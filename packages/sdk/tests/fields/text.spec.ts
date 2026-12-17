@@ -15,7 +15,7 @@ import { builtinRemappers, fields, remappers } from '../../src/main.ts'
 import { NODE_FOR, VALUE_FOR } from '../../src/symbols.ts'
 
 test.group('Field | text | node', () => {
-  test('produce a node in the role that the block asks for', ({ assert }) => {
+  test('build the field node for the requested role', ({ assert }) => {
     const node = fields
       .text('plan', {
         label: 'Plan',
@@ -38,7 +38,7 @@ test.group('Field | text | node', () => {
     })
   })
 
-  test('use the variant option of the {role} role')
+  test('use the configured variant for the {role} role')
     .with([
       { role: 'summary', variant: 'badge' },
       { role: 'detail', variant: 'indicator' },
@@ -54,7 +54,7 @@ test.group('Field | text | node', () => {
       assert.equal(field[NODE_FOR]({ role }).variant, variant)
     })
 
-  test('use the default variant {variant} of the {role} role')
+  test('default to the {variant} variant in the {role} role')
     .with([
       { role: 'summary', variant: 'plain' },
       { role: 'detail', variant: 'plain' },
@@ -64,9 +64,7 @@ test.group('Field | text | node', () => {
       assert.equal(fields.text('name')[NODE_FOR]({ role }).variant, variant)
     })
 
-  test('default the label to an empty string, and omit unset description and tone', ({
-    assert,
-  }) => {
+  test('default the label to an empty string and omit unset description and tone', ({ assert }) => {
     assert.deepEqual(fields.text('name')[NODE_FOR]({ role: 'summary' }), {
       kind: 'text',
       name: 'name',
@@ -119,9 +117,7 @@ test.group('Field | text | fallback role', (group) => {
     return () => remappers.registerRole('detail', builtinRemappers.detail)
   })
 
-  test('emit the node in the fallback role when the kind has no remapper in the role', ({
-    assert,
-  }) => {
+  test('use the fallback role when the requested role lacks a remapper', ({ assert }) => {
     const node = fields
       .text('name', { detailVariant: 'badge' })
       [NODE_FOR]({ role: 'detail', fallbackRole: 'summary' })
@@ -130,9 +126,7 @@ test.group('Field | text | fallback role', (group) => {
     assert.equal(node.variant, 'plain')
   })
 
-  test('throw when the kind has no remapper in the role and no fallback role is given', ({
-    assert,
-  }) => {
+  test('throw when the requested role lacks a remapper and no fallback is set', ({ assert }) => {
     assert.throws(
       () => fields.text('name')[NODE_FOR]({ role: 'detail' }),
       RuntimeException,
@@ -232,7 +226,7 @@ test.group('Field | text | configure callbacks', () => {
       { role: 'input', variant: 'textarea' },
     ] as const)
     .run(({ assert }, { role, variant }) => {
-      let calledWith: unknown
+      let configuredRow: unknown
       const field = fields
         .text('status', {
           summaryVariant: 'plain',
@@ -240,7 +234,7 @@ test.group('Field | text | configure callbacks', () => {
           inputVariant: variant === 'textarea' ? 'textarea' : 'input',
         })
         .configure((row: { status: string }) => {
-          calledWith = row
+          configuredRow = row
           return { tone: 'success' }
         })
       const node = field[NODE_FOR]({ role })
@@ -248,7 +242,7 @@ test.group('Field | text | configure callbacks', () => {
       const record = { status: 'paid' }
 
       assert.strictEqual(field[VALUE_FOR](record, node, report), 'paid')
-      assert.strictEqual(calledWith, record)
+      assert.strictEqual(configuredRow, record)
     })
 
   test('keep the plain string when a callback returns no tone', ({ assert }) => {
@@ -281,7 +275,7 @@ test.group('Field | text | configure callbacks', () => {
     assert.deepEqual(order, ['first', 'second'])
   })
 
-  test('keep null when the value is null even if a callback returns a tone', ({ assert }) => {
+  test('preserve null even when a callback supplies a tone', ({ assert }) => {
     const field = fields
       .text('status', { summaryVariant: 'badge' })
       .configure(() => ({ tone: 'info' }))
@@ -308,7 +302,7 @@ test.group('Field | text | clone', () => {
     })
   })
 
-  test('detach the configured copy from the source', ({ assert }) => {
+  test('keep the original field unchanged when configuring a copy', ({ assert }) => {
     const source = fields.text('status', { summaryVariant: 'badge', tone: 'info' })
     const copy = source.configure({ tone: 'danger' }).configure(() => ({ tone: 'warning' }))
     const sourceNode = source[NODE_FOR]({ role: 'summary' })

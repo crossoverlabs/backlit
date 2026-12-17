@@ -15,11 +15,9 @@ import { SameUnitScale } from '../same_unit_scale.ts'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Edits a number that names a record. It is monospace, with no group
- * separators, and takes only whole numbers. It has no step buttons, because
- * going from 104213 to 104214 is another record. The arrow keys do not step it.
- * The prefix of the field, such as "#", shows as a fixed marker before the
- * value, as in the chip of the value. An identifier has no suffix.
+ * Display whole IDs in monospace without grouping separators. Keep the
+ * prefix visible and omit the suffix. Disable stepping because incrementing
+ * an ID would select a different record.
  */
 export function IdentifierInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'identifier' }>>

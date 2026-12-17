@@ -12,19 +12,19 @@ import type { NumberField } from '@usebacklit/protocol'
 
 import { FractionDigits } from '../fraction_digits.ts'
 import type { Currency } from './currency.ts'
-import type { NumberFormatValueProps } from '../number_text.ts'
+import type { NumberFormatValueProps } from '../number_display_component.ts'
 
 /**
- * An amount of money in a known currency. It shows the symbol of the locale,
- * and the fraction digits of the currency: 1200 USD shows as "$1,200.00",
- * and 15800 JPY as "¥15,800". With `minorUnits`, the value is in the
- * smallest unit, and it shows the amount: 120050 USD shows as "$1,200.50".
+ * Use the locale’s currency symbol. The field’s `decimals` option overrides
+ * the currency’s default precision. With `minorUnits`, convert the stored
+ * amount first. For example, the input 120050 cents displays as "$1,200.50"
+ * in en-US.
  */
 export function KnownCurrencyValue({
   field,
   value,
   currency,
-  text: Text,
+  numberDisplay: NumberDisplay,
   prefix,
   suffix,
 }: Omit<NumberFormatValueProps<Extract<NumberField, { format: 'currency' }>>, 'value'> & {
@@ -32,8 +32,8 @@ export function KnownCurrencyValue({
   currency: Currency
 }): React.ReactNode {
   return (
-    <Text
-      value={currency.scale(field.minorUnits).toShown(value)}
+    <NumberDisplay
+      value={currency.scale(field.minorUnits).toDisplayValue(value)}
       format={{
         style: 'currency',
         currency: currency.code,

@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-react'
 import { Field } from '@base-ui/react/field'
 import { Input } from '../src/main.ts'
 
-test('an input gives a theme its slot and its class', async () => {
+test('an input exposes its slot and class for theming', async () => {
   await render(<Input aria-label="Name" />)
   const input = page.getByRole('textbox', { name: 'Name' })
 
@@ -45,7 +45,7 @@ test('an input with aria-invalid reads as invalid', async () => {
   await expect.element(page.getByRole('textbox', { name: 'Name' })).toBeInvalid()
 })
 
-test('an input takes the id of its Base UI field', async () => {
+test('the Base UI field label identifies the input', async () => {
   await render(
     <Field.Root>
       <Field.Label>Customer name</Field.Label>

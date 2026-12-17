@@ -5,7 +5,7 @@ import { render } from 'vitest-browser-react'
 import { Meter, MeterText } from '../src/main.ts'
 import { elementBySlot } from './helpers/slots.ts'
 
-test('a meter has the meter role and gives its value as aria-valuenow', async () => {
+test('a meter exposes its current value and maximum', async () => {
   await render(<Meter aria-label="Raised" value={4200} max={10000} />)
 
   const meter = page.getByRole('meter', { name: 'Raised' })
@@ -18,15 +18,18 @@ test.each([
   { value: 13100, max: 12480, fill: '100%' },
   { value: -500, max: 10000, fill: '0%' },
   { value: 4200, max: 0, fill: '0%' },
-])('a meter of $value against $max fills $fill of the track', async ({ value, max, fill }) => {
-  await render(<Meter aria-label="Raised" value={value} max={max} />)
+])(
+  'a meter with value $value and maximum $max reports $fill in aria-valuetext',
+  async ({ value, max, fill }) => {
+    await render(<Meter aria-label="Raised" value={value} max={max} />)
 
-  await expect
-    .element(page.getByRole('meter', { name: 'Raised' }))
-    .toHaveAttribute('aria-valuetext', fill)
-})
+    await expect
+      .element(page.getByRole('meter', { name: 'Raised' }))
+      .toHaveAttribute('aria-valuetext', fill)
+  }
+)
 
-test('a meter gives a theme its slots and its classes', async () => {
+test('a meter exposes its root slot and class for theming', async () => {
   await render(<Meter aria-label="Raised" value={4200} max={10000} />)
 
   const meter = page.getByRole('meter', { name: 'Raised' })
@@ -37,9 +40,9 @@ test('a meter gives a theme its slots and its classes', async () => {
 test('a meter with a tone writes the tone on its fill', async () => {
   await render(<Meter aria-label="Quota" value={95} max={100} tone="danger" />)
   // beacon-allow ui-design-tests: the fill has no role and no text, and `data-slot` is its stable name (docs/packages.md)
-  const part = page.elementLocator(elementBySlot('meter-indicator'))
+  const meterIndicator = page.elementLocator(elementBySlot('meter-indicator'))
 
-  await expect.element(part).toHaveAttribute('data-tone', 'danger')
+  await expect.element(meterIndicator).toHaveAttribute('data-tone', 'danger')
 })
 
 test('a meter with a tone writes no tone on the meter', async () => {
@@ -48,12 +51,12 @@ test('a meter with a tone writes no tone on the meter', async () => {
   await expect.element(page.getByRole('meter', { name: 'Quota' })).not.toHaveAttribute('data-tone')
 })
 
-test('a meter with no tone writes no tone on its fill', async () => {
+test('a meter omits data-tone on its fill when no tone is set', async () => {
   await render(<Meter aria-label="Quota" value={95} max={100} />)
   // beacon-allow ui-design-tests: the fill has no role and no text, and `data-slot` is its stable name (docs/packages.md)
-  const part = page.elementLocator(elementBySlot('meter-indicator'))
+  const meterIndicator = page.elementLocator(elementBySlot('meter-indicator'))
 
-  await expect.element(part).not.toHaveAttribute('data-tone')
+  await expect.element(meterIndicator).not.toHaveAttribute('data-tone')
 })
 
 test('meter text shows the percentage', async () => {

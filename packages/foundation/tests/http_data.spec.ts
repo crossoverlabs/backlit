@@ -14,9 +14,7 @@ import { HttpDataFactory } from '../src/factories/main.ts'
 import { HttpData } from '../src/main.ts'
 
 test.group('HttpData | request', () => {
-  test('give the method, the URL, the headers, the IP and the raw object of the adapter', ({
-    assert,
-  }) => {
+  test('expose the request method, URL, headers, IP address and raw request', ({ assert }) => {
     const raw = { framework: 'fake' }
     const http = new HttpDataFactory()
       .merge({
@@ -39,15 +37,15 @@ test.group('HttpData | request', () => {
 })
 
 test.group('HttpData | body', () => {
-  test('read nothing until body is called', ({ assert }) => {
+  test('defer reading the request body until the first call to body()', ({ assert }) => {
     const bodyparser = new FakeBodyparserAdapter('{"id":1}', 'application/json')
 
     new HttpDataFactory().merge({ bodyparser }).create()
 
-    assert.equal(bodyparser.reads, 0)
+    assert.equal(bodyparser.parseAttemptCount, 0)
   })
 
-  test('read the body once, and give the same promise on each call', async ({ assert }) => {
+  test('reuse the same promise for every call to body()', async ({ assert }) => {
     const bodyparser = new FakeBodyparserAdapter('{"id":1}', 'application/json')
     const http = new HttpDataFactory().merge({ bodyparser }).create()
 
@@ -56,15 +54,12 @@ test.group('HttpData | body', () => {
 
     assert.strictEqual(second, first)
     assert.deepEqual(await first, { id: 1 })
-    assert.equal(bodyparser.reads, 1)
+    assert.equal(bodyparser.parseAttemptCount, 1)
   })
 })
 
 test.group('HttpData | macros', () => {
-  test('call a method that a package adds with macro, with ctx.http as this', ({
-    assert,
-    cleanup,
-  }) => {
+  test('bind a macro to the current HttpData instance', ({ assert, cleanup }) => {
     HttpData.macro('accepts', function (this: HttpData, type: string) {
       return this.headers.get('Content-Type') === type
     })
@@ -80,25 +75,25 @@ test.group('HttpData | macros', () => {
     assert.isFalse(http.accepts('text/html'))
   })
 
-  test('give the value of a getter that a package adds', ({ assert, cleanup }) => {
-    HttpData.getter('requestId', function (this: HttpData) {
+  test('read the request method and path from a custom getter', ({ assert, cleanup }) => {
+    HttpData.getter('methodAndPath', function (this: HttpData) {
       return `${this.method} ${this.url.pathname}`
     })
     cleanup(() => {
-      Reflect.deleteProperty(HttpData.prototype, 'requestId')
+      Reflect.deleteProperty(HttpData.prototype, 'methodAndPath')
     })
 
     const http = new HttpDataFactory().merge({ method: 'POST' }).create()
 
-    assert.equal(http.requestId, 'POST /')
+    assert.equal(http.methodAndPath, 'POST /')
   })
 
-  test('compute a singleton getter one time for each call', ({ assert, cleanup }) => {
-    const stack: string[] = []
+  test('compute a singleton getter once per request', ({ assert, cleanup }) => {
+    const requestedMethods: string[] = []
     HttpData.getter(
       'requestId',
       function (this: HttpData) {
-        stack.push(this.method)
+        requestedMethods.push(this.method)
         return 'request-1'
       },
       true
@@ -113,6 +108,6 @@ test.group('HttpData | macros', () => {
     void post.requestId
     void get.requestId
 
-    assert.deepEqual(stack, ['POST', 'GET'])
+    assert.deepEqual(requestedMethods, ['POST', 'GET'])
   })
 })

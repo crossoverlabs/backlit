@@ -39,142 +39,115 @@ export interface NumberInputVariants {
 export type NumberInputVariant = NumberInputVariants[keyof NumberInputVariants]
 
 /**
- * The options of a plain number, a number with no format. Each format takes
- * these options, or leaves some out with `Omit`. An option set on the field
- * goes on the node. An option set for one record goes with the value of that
- * record, as `NumberRecordValue`.
+ * Plain numbers have no format. Other formats reuse these options and can
+ * exclude individual properties with `Omit`. Field defaults belong on the node.
+ * Record-specific overrides travel with the value in `NumberRecordValue`.
  */
 export type NumberPlainOptions = {
-  /**
-   * The count of fraction digits. It fixes the count: with `2`, 1.5 shows as
-   * "1.50". The input rounds the value to this count.
-   */
+  /** Fixed number of decimal places for display and rounding input. */
   decimals?: number
   /** The lowest value of the input. */
   min?: number
   /** The highest value of the input. */
   max?: number
-  /** The amount that the step buttons and the arrow keys add. The default is 1. */
+  /** Increment for step buttons and arrow keys. Defaults to 1. */
   step?: number
-  /** Keeps a typed value outside `min` and `max` as it is typed. */
+  /** Allow users to enter a value outside the configured range. */
   allowOutOfRange?: boolean
   /**
-   * The meaning of the colour of the number, such as `warning` for low
-   * stock. The summary role and the detail role show it. The input role has
-   * no tone.
+   * Use a tone such as `warning` for low stock in the Summary and Detail
+   * roles. Inputs ignore the tone.
    */
   tone?: Tone
   /**
-   * Free text before the number, in the language of the person, such as
-   * "approx.". It shows with a space before the formatted value: "approx.
-   * $49.00". A number with no value shows "—" alone. The input shows it as a
-   * fixed marker, and the value does not hold it.
+   * Text before the formatted number, as in "approx. $49.00". Omit the prefix
+   * for missing display values. Inputs show it outside the editable value.
    */
   prefix?: string
   /**
-   * Free text after the number, in the language of the person, such as
-   * "/ month" or "sets". It shows with a space after the formatted value:
-   * "$49.00 / month". A number with no value shows "—" alone. The input shows
-   * it as a fixed marker, and the value does not hold it.
+   * Text after the formatted number, as in "$49.00 / month". Omit the suffix
+   * for missing display values. Inputs show it outside the editable value.
    */
   suffix?: string
 }
 
-/**
- * The options of a number with the format `integer`. A whole number has no
- * fraction digits, so it leaves out `decimals`.
- */
+/** Whole numbers have no decimal places, so `integer` excludes `decimals`. */
 export type NumberIntegerOptions = Omit<NumberPlainOptions, 'decimals'>
 
 /**
- * The options of a number with the format `identifier`. A code that names a
- * record has no good or bad meaning, so it leaves out `tone`. The chip of an
- * identifier shows only the prefix and the raw value, so it leaves out
- * `suffix`.
+ * An identifier names a record. It has no tone, and the copy chip supports only
+ * a prefix.
  */
 export type NumberIdentifierOptions = Omit<NumberPlainOptions, 'tone' | 'suffix'>
 
-/**
- * The options of a number with the format `percent`: the options of a plain
- * number. `min` and `max` are ratios, as the value is, and `step` is in
- * percent units.
- */
+/** Store the value and limits as ratios. Specify the step in percentage points. */
 export type NumberPercentOptions = NumberPlainOptions
 
 /**
- * The options of a number with the format `currency`: the options of a plain
- * number, `currency` and `minorUnits`. Each one is set on the field, or for
- * one record.
+ * Currency fields add `currency` and `minorUnits` to the plain number options.
+ * Each can vary by record.
  */
 export type NumberCurrencyOptions = Prettify<
   NumberPlainOptions & {
     /**
-     * The ISO 4217 code of the currency, such as `USD`. Money with no
-     * currency shows as "—".
+     * ISO 4217 currency code, such as `USD`. Display a dash if the code is
+     * missing.
      */
     currency?: string
     /**
-     * The value is a whole number of the smallest unit of the currency, such
-     * as cents for USD. The scale is the fraction digits of the currency: 2
-     * for USD, 0 for JPY and 3 for KWD.
+     * Store whole minor units, such as cents for USD. The conversion uses the
+     * currency’s decimal places, such as 2 for USD, 0 for JPY and 3 for KWD.
      */
     minorUnits?: boolean
   }
 >
 
-/** The unit that the input of a file size edits in. */
+/** Unit for editing a file size. */
 export type NumberFileSizeInputUnit = 'kilobyte' | 'megabyte' | 'gigabyte' | 'terabyte'
 
 /**
- * The options of a number with the format `fileSize`: the options of a plain
- * number, `binary` and `inputUnit`. Each one is set on the field, or for one
- * record.
+ * File sizes add `binary` and `inputUnit` to the plain number options. Each can
+ * vary by record.
  */
 export type NumberFileSizeOptions = Prettify<
   NumberPlainOptions & {
     /**
-     * Divides by 1024 in place of 1000: 2,450,000 bytes shows as "2.34 MB".
-     * The labels of the units do not change.
+     * Scale by powers of 1024 instead of 1000 while keeping the same labels. For
+     * example, 2,450,000 bytes becomes "2.34 MB".
      */
     binary?: boolean
     /**
-     * The unit that the input edits in. The default is `megabyte`: 25 typed
-     * in the input is 25,000,000 bytes, or 26,214,400 bytes with `binary`.
+     * Default to megabytes. Entering 25 stores 25,000,000 bytes by default or
+     * 26,214,400 bytes with `binary`.
      */
     inputUnit?: NumberFileSizeInputUnit
   }
 >
 
-/** The unit that the value of a duration is in. */
+/** Unit for storing a duration. */
 export type NumberDurationStoredUnit = 'second' | 'millisecond'
 
-/** The unit that the input of a duration edits in. */
+/** Unit for editing a duration. */
 export type NumberDurationInputUnit = 'second' | 'minute' | 'hour' | 'day'
 
 /**
- * The options of a number with the format `duration`: the options of a plain
- * number, `storedUnit` and `inputUnit`. The value rounds to a whole unit, so
- * it leaves out `decimals`. Each one is set on the field, or for one record.
+ * Durations add `storedUnit` and `inputUnit` to the plain number options. Both
+ * can vary by record. Durations round to whole stored units, so they exclude
+ * `decimals`.
  */
 export type NumberDurationOptions = Prettify<
   Omit<NumberPlainOptions, 'decimals'> & {
-    /**
-     * The unit of the value. The default is `second`. With `millisecond`,
-     * the value shows its milliseconds too: 1,500 shows as "1s 500ms".
-     */
+    /** Storage unit. Defaults to seconds. */
     storedUnit?: NumberDurationStoredUnit
     /**
-     * The unit that the input edits in. The default is `minute`: 90 typed in
-     * the input is 5,400 seconds, or 5,400,000 milliseconds.
+     * Default to minutes. Entering 90 stores 5,400 seconds or 5,400,000
+     * milliseconds.
      */
     inputUnit?: NumberDurationInputUnit
   }
 >
 
-/**
- * A unit of `Intl.NumberFormat`: one of the 45 units of ECMA-402, as
- * `Intl.supportedValuesOf('unit')` gives them, such as `kilogram`.
- */
+/** A simple unit supported by `Intl.NumberFormat`, such as `kilogram`. */
 export type NumberSimpleUnit =
   | 'acre'
   | 'bit'
@@ -222,34 +195,26 @@ export type NumberSimpleUnit =
   | 'yard'
   | 'year'
 
-/**
- * The unit of a measurement: a unit of `Intl.NumberFormat`, such as
- * `kilogram`, or two of them joined with `-per-`, such as
- * `kilometer-per-hour`.
- */
+/** A simple unit or two units joined by `-per-`, such as `kilometer-per-hour`. */
 export type NumberUnit = NumberSimpleUnit | `${NumberSimpleUnit}-per-${NumberSimpleUnit}`
 
-/**
- * The options of a number with the format `unit`: the options of a plain
- * number and `unit`. Each one is set on the field, or for one record.
- */
+/** Measurements add a `unit` to the plain number options. It can vary by record. */
 export type NumberUnitOptions = Prettify<
   NumberPlainOptions & {
     /**
-     * The unit of the measurement, such as `kilogram`. It shows in its short
-     * form: "2.4 kg". A measurement with no unit shows as "—".
+     * The unit name, such as `kilogram`. Use its short label ("2.4 kg") or
+     * display a dash if the unit is missing.
      */
     unit?: NumberUnit
   }
 >
 
 /**
- * The open registry of number formats. It maps each format to its options. A
- * format says what the number is, such as a percentage or an amount of money.
- * A number with no format is a plain number, with `NumberPlainOptions`.
+ * Map each number format to the options it supports. Numbers without a format
+ * use `NumberPlainOptions`.
  *
- * An app adds a format with its options by declaration merging. A format
- * leaves out an option of a plain number with `Omit`:
+ * Add a format through declaration merging. Use `Omit` to exclude unsupported
+ * options.
  *
  * ```ts
  * declare module '@usebacklit/protocol' {
@@ -262,44 +227,28 @@ export type NumberUnitOptions = Prettify<
 export interface NumberFormats {
   /** A whole number, such as a count of seats. It shows no fraction digits. */
   integer: NumberIntegerOptions
-  /**
-   * A whole number that names a record and that a person copies, such as an
-   * order number. It is not a quantity: no one adds to it or compares its
-   * size.
-   */
+  /** A whole number that identifies a record, such as an order number. */
   identifier: NumberIdentifierOptions
   /**
-   * A share of a whole, such as a discount. The value is the ratio: `0.42`
-   * shows as "42%". `min` and `max` are ratios too, and `step` is in percent
-   * units.
+   * A ratio such as a discount. The value 0.42 represents 42%. Limits are ratios
+   * and the step is in percentage points.
    */
   percent: NumberPercentOptions
   /**
-   * An amount of money. The value is a number in the currency of `currency`:
-   * 1200 USD shows as "$1,200.00", with the fraction digits of the currency.
-   * With `minorUnits`, the value is a whole number of the smallest unit, such
-   * as cents.
+   * A monetary amount in the specified currency. With `minorUnits`, store an
+   * integer count of the smallest unit, such as cents.
    */
   currency: NumberCurrencyOptions
-  /**
-   * A measurement, such as a weight or a speed. `unit` gives its unit:
-   * 2.4 `kilogram` shows as "2.4 kg", and 88 `kilometer-per-hour` as
-   * "88 km/h".
-   */
+  /** A measurement such as weight in kilograms or speed in kilometers per hour. */
   unit: NumberUnitOptions
   /**
-   * A size in bytes, such as the size of an uploaded file. It shows in the
-   * largest unit that keeps the number at 1 or more, by 1000: 2,450,000
-   * shows as "2.45 MB". With `binary`, it divides by 1024. The input edits in
-   * `inputUnit`, and `step` is in `inputUnit`. `min` and `max` are bytes.
+   * Store the size and limits in bytes. Use `inputUnit` for editing and
+   * stepping. Display units scale by powers of 1000 or, with `binary`, 1024.
    */
   fileSize: NumberFileSizeOptions
   /**
-   * A length of time, such as the length of a call. The value is in seconds,
-   * or in milliseconds with `storedUnit: 'millisecond'`. It shows each unit
-   * that is not zero: 187,450 seconds shows as "2d 4h 4m 10s". The input
-   * edits in `inputUnit`, and `step` is in `inputUnit`. `min` and `max` are
-   * in the stored unit.
+   * Store the duration and limits in seconds by default or in milliseconds with
+   * `storedUnit: 'millisecond'`. Use `inputUnit` for editing and stepping.
    */
   duration: NumberDurationOptions
 }
@@ -308,10 +257,8 @@ export interface NumberFormats {
 export type NumberFormat = Extract<keyof NumberFormats, string>
 
 /**
- * The format of a number and its options. A plain number has no `format` and
- * the options of `NumberPlainOptions`. A number with a format has one member
- * for each format of `NumberFormats`, with only the options of that format:
- * a percentage cannot carry `currency`.
+ * Match each format to its allowed options. For example, a percentage cannot
+ * specify a currency. Without a format, use `NumberPlainOptions`.
  *
  * @example
  * ```ts
@@ -325,20 +272,15 @@ export type NumberFormatAndOptions =
       [Format in NumberFormat]: Prettify<{ format: Format } & NumberFormats[Format]>
     }[NumberFormat]
 
-/**
- * The options of a number with the format `Format`, or of a plain number
- * when `Format` is no format. `NumberFormatAndOptions['format']` is a format,
- * or no format.
- */
+/** Options for the specified format. Use `undefined` for plain numbers. */
 type NumberOptionsOf<Format extends NumberFormatAndOptions['format']> = Format extends NumberFormat
   ? NumberFormats[Format]
   : NumberPlainOptions
 
 /**
- * The value of a number field when a `configure` callback gives options for
- * one record: the number and the options of `Format`. `Format` is a format,
- * or no format for a plain number. With no `Format`, it is the value of each
- * format. With no options for the record, the value is a plain number.
+ * Pair a number with the options returned by a record’s `configure` callback.
+ * Omitting the type argument allows every format. If the callback provides no
+ * overrides, send the number directly.
  *
  * @example
  * ```ts

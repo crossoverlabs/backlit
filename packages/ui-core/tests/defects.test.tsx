@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-react'
 import { E_MISSING_DEFECTS_PROVIDER } from '../src/main.ts'
 import { collectDefects, DefectProbe } from './helpers/defects.tsx'
 
-test('reports a message once, however often the component renders', async () => {
+test('reports an unchanged message only once across consecutive renders', async () => {
   const { defects, Provider } = collectDefects()
   const { rerender } = await render(<DefectProbe message="a measurement has no unit" />, {
     wrapper: Provider,
@@ -16,7 +16,7 @@ test('reports a message once, however often the component renders', async () => 
   expect(defects).toEqual([{ message: 'a measurement has no unit' }])
 })
 
-test('reports a new message again', async () => {
+test('reports a different message on the next render', async () => {
   const { defects, Provider } = collectDefects()
   const { rerender } = await render(<DefectProbe message="a measurement has no unit" />, {
     wrapper: Provider,

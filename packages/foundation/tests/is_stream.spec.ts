@@ -13,11 +13,11 @@ import { streamOf, success } from './helpers/calls.ts'
 import { isStream } from '../src/main.ts'
 
 test.group('isStream', () => {
-  test('give true for a stream of responses', ({ assert }) => {
+  test('return true for a stream of responses', ({ assert }) => {
     assert.isTrue(isStream(streamOf(success())))
   })
 
-  test('give false for one response', ({ assert }) => {
+  test('return false for a single response', ({ assert }) => {
     assert.isFalse(isStream(success()))
   })
 })

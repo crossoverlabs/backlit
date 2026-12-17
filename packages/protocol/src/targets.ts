@@ -8,9 +8,9 @@
  */
 
 /**
- * The surface a target opens in. Absent reads as `page`: the view replaces
- * the current one. `modal` and `drawer` open the view over the current one,
- * with its own URL — a fresh load of that URL renders it as a page.
+ * If you omit `mode`, the view replaces the current page. A modal or drawer
+ * opens over the current view and has its own URL. Loading that URL directly
+ * opens the view as a page.
  */
 export type TargetMode = 'page' | 'modal' | 'drawer'
 
@@ -18,7 +18,7 @@ export type TargetMode = 'page' | 'modal' | 'drawer'
 export type ViewTargetAddress = {
   resource: string
   view: string
-  /** The values of the params of the view, in their order. */
+  /** View arguments in parameter order. */
   args?: string[]
   mode?: TargetMode
 }
@@ -29,7 +29,7 @@ export type LinkTargetAddress = ViewTargetAddress & {
 }
 
 /**
- * The address of a view with no args. The manifest points to a view with it.
+ * A view address without arguments, suitable for the manifest.
  *
  * ```json
  * { "resource": "invoices", "view": "index" }
@@ -41,8 +41,8 @@ export type ViewEntryAddress = {
 }
 
 /**
- * The address that the client calls to render a zone. A zone with no params
- * has no `args`.
+ * Request this address to render a zone. Omit `args` for a zone without
+ * parameters.
  *
  * ```json
  * { "resource": "invoices", "zone": "totals", "args": ["42"] }
@@ -51,13 +51,13 @@ export type ViewEntryAddress = {
 export type ZoneTargetAddress = {
   resource: string
   zone: string
-  /** The values of the params of the zone, in their order. */
+  /** Zone arguments in parameter order. */
   args?: string[]
 }
 
 /**
- * The address that the client calls to invoke an action, such as from a
- * button or a form of a block. An action with no params has no `args`.
+ * Invoke an action at this address from a button or form. Omit `args` for an
+ * action without parameters.
  *
  * ```json
  * { "resource": "invoices", "action": "approve", "args": ["42"] }
@@ -66,6 +66,6 @@ export type ZoneTargetAddress = {
 export type ActionTargetAddress = {
   resource: string
   action: string
-  /** The values of the params of the action, in their order. */
+  /** Action arguments in parameter order. */
   args?: string[]
 }

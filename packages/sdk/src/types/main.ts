@@ -13,8 +13,8 @@ export type * from './fields.ts'
 export type * from './resources.ts'
 
 /**
- * The types of `foundation` and `protocol` that the public API of `sdk` uses,
- * so that an app imports them from `sdk`.
+ * Re-export the Foundation and protocol types used by the SDK so applications
+ * can import them directly from the SDK.
  */
 export type { HttpErrorReporter } from '@usebacklit/foundation/types'
 export type {

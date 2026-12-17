@@ -1,11 +1,7 @@
 /**
- * A number with the options of `Intl.NumberFormat`, in the locale of the
- * browser. It gives the full text of the number, and its short form, such as
- * "12.5K" for 12,480.
- *
- * The short form takes the options of `format`, with `notation: 'compact'`
- * and at most 1 fraction digit. The fraction digits of `format`, such as a
- * fixed count, apply only to the full text.
+ * Format a number in the browser locale. The full value uses the supplied
+ * precision. By default, the compact value uses at most one decimal place.
+ * For example, 12,480 becomes "12.5K" in en-US.
  */
 export class FormattedNumber {
   #value: number
@@ -22,8 +18,8 @@ export class FormattedNumber {
   }
 
   /**
-   * The short text, such as "12.5K". When the locale does not shorten the
-   * value, it is the value with at most 1 fraction digit.
+   * Return the compact text. Significant digit options can override the
+   * default limit of one decimal place.
    */
   toCompactText(): string {
     return this.#toCompactParts()
@@ -32,8 +28,8 @@ export class FormattedNumber {
   }
 
   /**
-   * If the locale shortens the value. The locale decides: $12.50 has no
-   * short form, and 12,480 has none in `de-DE`.
+   * Check for a compact label such as "K". If there is none, the caller
+   * can show the full value without losing precision.
    */
   hasCompactForm(): boolean {
     return this.#toCompactParts().some((part) => part.type === 'compact')
@@ -41,10 +37,10 @@ export class FormattedNumber {
 
   /** The parts of the short form, from `formatToParts`. */
   #toCompactParts(): Intl.NumberFormatPart[] {
-    const compact: Intl.NumberFormatOptions = { ...this.#format }
-    delete compact.minimumFractionDigits
+    const compactOptions: Intl.NumberFormatOptions = { ...this.#format }
+    delete compactOptions.minimumFractionDigits
     return new Intl.NumberFormat(undefined, {
-      ...compact,
+      ...compactOptions,
       notation: 'compact',
       maximumFractionDigits: 1,
     }).formatToParts(this.#value)

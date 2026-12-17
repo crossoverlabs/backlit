@@ -11,9 +11,8 @@ export const stepperModes = [
 ]
 
 /**
- * A number input labelled "Stock" that keeps its value in state, as an app
- * does. It shows each value that `onValueChange` gives as JSON in the element
- * with the test id `value`.
+ * Render a controlled "Stock" input. Show each value received by
+ * `onValueChange` as JSON in the element with test ID `value`.
  */
 export function StockInput({
   initial,

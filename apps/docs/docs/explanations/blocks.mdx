@@ -16,8 +16,8 @@ This guide covers how Backlit represents page content as blocks and zones in `@u
 
 A Backlit screen is a tree of **blocks** and **zones** returned by a view or zone handler:
 
-- A **block** is a protocol node that shows content on a page, such as a card, a row layout, or a note. Each block has a unique `kind`. A block that holds child content puts those children in named lists under `slots`, where each slot is a `Slot` (`(Block | ZoneNode)[]`). A leaf block has no `slots`.
-- A **zone** is a named part of a page with its own address (`ZoneNode`) so the client can refresh it independently without reloading the rest of the screen. A zone is not a block, and it has no visual box of its own. Because every `Slot` holds `(Block | ZoneNode)[]`, zones can sit inside any block slot or inside another zone.
+- A **block** is a protocol node that shows content on a page, such as a card, a row layout, or a note. Each block has a `kind`, such as `note`. Blocks of the same kind use the same component. A block that holds child content puts those children in named lists under `slots`, where each slot is a `Slot` (`(Block | ZoneNode)[]`). A leaf block has no `slots`.
+- A **zone** is a named part of a page with its own address (`ZoneTargetAddress`) so the client can refresh it independently without reloading the rest of the screen. A zone is not a block, and it has no visual box of its own. Because every `Slot` holds `(Block | ZoneNode)[]`, zones can sit inside any block slot or inside another zone.
 
 `@usebacklit/protocol` keeps `Blocks` as an open, empty interface. Every block kind registers its node type through module augmentation on `Blocks`, and every client block component registers under that same `kind` key in `BacklitProvider`'s `components` prop.
 
@@ -66,7 +66,7 @@ declare module '@usebacklit/protocol' {
   - `ViewEntryAddress`: `{ resource, view }` (no `args`), used by `Manifest.home` and `Manifest.navigation[].to`.
   - `ZoneTargetAddress`: `{ resource, zone, args? }`, carried on `ZoneNode.address`.
   - `ActionTargetAddress`: `{ resource, action, args? }`, used when a block button or form targets an action.
-- **`BacklitResponse`:** every call returns one of four tagged objects carrying `backlit` (the release version) and `status`:
+- **`BacklitResponse`:** a handler returns one Backlit response or a stream of responses. Each response has one of four types and includes `backlit` (the release version) and `status`:
   - `SuccessResponse`: `{ backlit, type: 'success', status, content?: Slot }`.
   - `RefreshResponse`: `{ backlit, type: 'refresh', status, zones?: string[] }` (refreshes the whole view when `zones` is omitted, or only the named zone IDs when present).
   - `RedirectResponse`: `{ backlit, type: 'redirect', status, to: ViewTargetAddress | { url: string } }`.
@@ -118,7 +118,9 @@ export function Screen({ content }: { content: SlotNodes }) {
 
 ## How `Slot` renders zones
 
-When `Slot` encounters a `ZoneNode` in `nodes`, it renders the zone's children inside a wrapper element marked with `data-slot="zone"`, `data-zone-id={node.id}`, and `className="contents"`. Because `display: contents` creates no layout box of its own, blocks inside a zone participate directly in the parent container's flex or grid layout (for example, two notes inside a zone placed inside a `Row` lay out side by side in the flex row). A zone is a unit of partial refresh rather than a visual container, so style layout on your block components rather than on the zone wrapper. React keys each zone by `zone:<id>` so replacing a zone's content during a partial refresh preserves the surrounding blocks in the slot.
+When `Slot` renders a `ZoneNode`, it wraps the children in an element with `data-slot="zone"`, `data-zone-id={node.id}` and `className="contents"`. React uses `zone:<id>` as the key so refreshing the zone preserves the surrounding blocks.
+
+Apply layout styles to the blocks themselves. The zone wrapper uses `display: contents`, so its children participate directly in the parent’s flex or grid layout. For example, two notes in a zone inside a flex row appear side by side.
 
 In the following HTML output, `Slot` wraps the `invoices_payments_42` zone's content inside a `contents` container:
 
@@ -134,7 +136,7 @@ If `Slot` receives a block whose `kind` has no component registered in `BacklitP
 
 - If you provide `fallbackBlock` in `components` (typed as `React.ComponentType<BlockProps>`, receiving `node` as a `BlockShape`), `Slot` renders `fallbackBlock`.
 - If you omit `fallbackBlock`, `Slot` renders nothing for that block.
-- In both cases, `Slot` reports a defect once through `useDefect`: `no component for block kind "<kind>".`
+- In both cases, `Slot` reports a defect once through `useReportDefect`: `no component for block kind "<kind>".`
 
 In the following example, you register a `fallbackBlock` component to surface unknown block kinds during development:
 

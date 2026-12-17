@@ -14,12 +14,10 @@ import packageJson from '../../package.json' with { type: 'json' }
 import type { AppDefinition, ResourceMap } from '../types/resources.ts'
 
 /**
- * The manifest of an app: its title, the view at its root and its
- * navigation. `defineApp` makes it. It checks the definition at run time,
- * because an app that does not use TypeScript can pass it, and throws
- * `InvalidArgumentsException` for a wrong value. It checks that each
- * resource is a key of the resources map, and loads no resource module. It
- * does not check that a view exists: a wrong view gives a `404`.
+ * Build the title, home view and navigation for `defineApp`. Validate resource
+ * names against the map keys without importing modules. Invalid settings throw
+ * `InvalidArgumentsException`. View names are checked on request, so an unknown
+ * view returns 404.
  *
  * @example
  * ```ts
@@ -33,23 +31,22 @@ import type { AppDefinition, ResourceMap } from '../types/resources.ts'
  */
 export class AppManifest<Resources extends ResourceMap> {
   /**
-   * The title of the app
+   * Application title.
    */
   #title: string
 
   /**
-   * The view that the client renders at its root
+   * View shown at the root URL.
    */
   #home: Manifest['home']
 
   /**
-   * The entries of the navigation, in their order
+   * Navigation links in display order.
    */
   #navigation: Manifest['navigation']
 
   /**
-   * @param definition - The title, the resources, the home view and the
-   *   navigation of the app
+   * @param definition - Application title, resources, home view and navigation
    *
    * @example
    * ```ts
@@ -63,13 +60,13 @@ export class AppManifest<Resources extends ResourceMap> {
   }
 
   /**
-   * Checks each entry of the navigation, and gives the entries. It throws
-   * `InvalidArgumentsException` when the navigation is not an array, or
-   * when an entry has a wrong label or view.
+   * Validate and return the navigation links. Throw `InvalidArgumentsException`
+   * if navigation is not an array or a link has an invalid label or view
+   * address.
    */
   #assertNavigation(navigation: unknown, resources: ResourceMap): Manifest['navigation'] {
     /**
-     * The navigation is a list of entries
+     * Check the navigation container before validating individual links.
      */
     if (!Array.isArray(navigation)) {
       throw new InvalidArgumentsException(
@@ -87,16 +84,15 @@ export class AppManifest<Resources extends ResourceMap> {
   }
 
   /**
-   * Checks the address of a view with no params, and gives it. It throws
-   * `InvalidArgumentsException` when its resource is not a key of the
-   * resources map, or when its view is not a non-empty string.
+   * Validate and return a view address without parameters. Throw
+   * `InvalidArgumentsException` for an unknown resource or a view name that is
+   * not a nonempty string.
    */
   #assertViewEntry(entry: unknown, path: string, resources: ResourceMap): Manifest['home'] {
     const resource = this.#readKey(entry, 'resource')
 
     /**
-     * Only an own key of the map is a resource, so a name such as
-     * `constructor` is not known
+     * Ignore inherited properties such as `constructor`.
      */
     const isResourceKey = typeof resource === 'string' && Object.hasOwn(resources, resource)
     if (!isResourceKey) {
@@ -112,8 +108,8 @@ export class AppManifest<Resources extends ResourceMap> {
   }
 
   /**
-   * Gives a value, or throws `InvalidArgumentsException` when it is not a
-   * non-empty string. The message names the value by its key path.
+   * Require a nonempty string. If validation fails, include the full key path
+   * in the `InvalidArgumentsException`.
    */
   #assertNonEmptyString(value: unknown, path: string): string {
     const isNonEmptyString = typeof value === 'string' && value !== ''
@@ -127,12 +123,12 @@ export class AppManifest<Resources extends ResourceMap> {
   }
 
   /**
-   * Reads one key of a value that can be of any type. A value that is not an
-   * object has no keys, so the check of the key names the key path.
+   * Read a property from unvalidated input. Return `undefined` for non-objects
+   * so the caller can report the missing property by its full path.
    */
   #readKey(value: unknown, key: string): unknown {
     /**
-     * A value such as `undefined` or a string has no keys to read
+     * Treat a missing or non-object parent as a missing property.
      */
     const isObject = typeof value === 'object' && value !== null
     if (!isObject) {
@@ -143,7 +139,7 @@ export class AppManifest<Resources extends ResourceMap> {
   }
 
   /**
-   * Gives the manifest that the client gets before its first render.
+   * Return the manifest the client reads before its first render.
    *
    * @example
    * ```ts

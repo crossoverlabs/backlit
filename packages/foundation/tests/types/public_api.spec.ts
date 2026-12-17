@@ -56,7 +56,7 @@ import type {
 } from '../../src/types.ts'
 
 test.group('Types | context', () => {
-  test('give the address, the protocol and the transports', ({ expectTypeOf }) => {
+  test('expose the address, protocol, transport data and user on Context', ({ expectTypeOf }) => {
     expectTypeOf<Context['protocol']>().toEqualTypeOf<Protocol>()
     expectTypeOf<Context['kind']>().toEqualTypeOf<'view' | 'zone' | 'action'>()
     expectTypeOf<Context['resource']>().toEqualTypeOf<string>()
@@ -69,7 +69,9 @@ test.group('Types | context', () => {
     expectTypeOf<Context>().toHaveProperty('user').toEqualTypeOf<User | undefined>()
   })
 
-  test('make the context with the address, the protocol and the transports', ({ expectTypeOf }) => {
+  test('accept the call address, protocol and optional transport data in the Context constructor', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<ConstructorParameters<typeof Context>>().toEqualTypeOf<
       [
         {
@@ -96,11 +98,11 @@ test.group('Types | context', () => {
     ).toEqualTypeOf<Context>()
   })
 
-  test('take the values that an app merges into Context', ({ expectTypeOf }) => {
+  test('include properties added through Context declaration merging', ({ expectTypeOf }) => {
     expectTypeOf<Context>().toHaveProperty('tenant').toEqualTypeOf<string | undefined>()
   })
 
-  test('give the methods and the getters that a package adds and declares', ({ expectTypeOf }) => {
+  test('use the declared types for Context macros and getters', ({ expectTypeOf }) => {
     expectTypeOf<Context['can']>().toEqualTypeOf<(ability: string) => boolean>()
     expectTypeOf<Context['locale']>().toEqualTypeOf<string>()
     expectTypeOf(Context.macro<typeof Context, 'can'>)
@@ -111,45 +113,47 @@ test.group('Types | context', () => {
       .toEqualTypeOf<() => string>()
   })
 
-  test('refuse a method or a getter with no declaration', () => {
+  test('reject undeclared Context methods and getters', () => {
     const ctx = new ContextFactory().create()
-    /** The calls only prove the types, so the test does not run them. */
+    /** Type-check these calls without running them. */
     void (() => {
       // @ts-expect-error -- a package declares each method in `interface Context`
       Context.macro('impersonate', () => true)
       // @ts-expect-error -- a package declares each getter in `interface Context`
       Context.getter('tenantName', () => 'acme')
-      // @ts-expect-error -- the context has no method with no declaration
+      // @ts-expect-error -- Context does not declare `impersonate`
       ctx.impersonate()
     })
   })
 
-  test('refuse a macro that does not match its declaration', () => {
+  test('reject macros and getters that return the wrong type', () => {
     void (() => {
-      // @ts-expect-error -- `can` gives a boolean
+      // @ts-expect-error -- `can` must return a boolean
       Context.macro('can', (ability: string) => ability)
       // @ts-expect-error -- `locale` is a string
       Context.getter('locale', () => 1)
     })
   })
 
-  test('take the fields that an app merges into User', ({ expectTypeOf }) => {
+  test('include fields added through User declaration merging', ({ expectTypeOf }) => {
     expectTypeOf<User>().toEqualTypeOf<{ id: number }>()
   })
 
-  test('take the protocol names that an integration merges into Protocols', ({ expectTypeOf }) => {
+  test('include custom protocol names declared in Protocols', ({ expectTypeOf }) => {
     expectTypeOf<Protocol>().toEqualTypeOf<'backlit' | 'mcp'>()
   })
 })
 
 test.group('Types | middleware', () => {
-  test('take the context and next, and give one response or a stream', ({ expectTypeOf }) => {
+  test('accept ctx and next in middleware and resolve to a response or stream', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<CallResult>().toEqualTypeOf<BacklitResponse | AsyncIterable<BacklitResponse>>()
     expectTypeOf<NextFn>().toEqualTypeOf<() => Promise<CallResult>>()
     expectTypeOf<Middleware>().toEqualTypeOf<(ctx: Context, next: NextFn) => Promise<CallResult>>()
   })
 
-  test('take the error and the context in the error handler, and give a call result', ({
+  test('require an error handler that receives the error and context and returns Promise<CallResult>', ({
     expectTypeOf,
   }) => {
     expectTypeOf<ErrorHandler>().toEqualTypeOf<
@@ -160,34 +164,34 @@ test.group('Types | middleware', () => {
     >()
   })
 
-  test('refuse a middleware that returns something other than a call result', () => {
-    // @ts-expect-error -- a middleware gives a Backlit response or a stream of them
+  test('reject middleware with an invalid return type', () => {
+    // @ts-expect-error -- middleware must return a Backlit response or a stream of responses
     new MiddlewareRunner([async () => 'done'], toServerError)
   })
 
-  test('refuse a runner with no error handler', () => {
+  test('require an error handler when constructing MiddlewareRunner', () => {
     /**
-     * The constructor throws with no error handler, so the test does not run it.
+     * Type-check the invalid constructor call without executing it.
      */
     void (() => {
-      // @ts-expect-error -- the integration gives the error handler
+      // @ts-expect-error -- the runner requires an error handler
       new MiddlewareRunner([])
     })
   })
 
-  test('give a call result from the runner', ({ expectTypeOf }) => {
+  test('return Promise<CallResult> from MiddlewareRunner.run', ({ expectTypeOf }) => {
     expectTypeOf<MiddlewareRunner['run']>().returns.toEqualTypeOf<Promise<CallResult>>()
   })
 
-  test('give the Backlit response of protocol from the types subpath', ({ expectTypeOf }) => {
+  test('re-export BacklitResponse from the types subpath', ({ expectTypeOf }) => {
     expectTypeOf<FoundationTypes.BacklitResponse>().toEqualTypeOf<BacklitResponse>()
     expectTypeOf<Middleware>().returns.toEqualTypeOf<
       Promise<FoundationTypes.BacklitResponse | AsyncIterable<FoundationTypes.BacklitResponse>>
     >()
   })
 
-  test('give no ErrorResponse from the types subpath', ({ expectTypeOf }) => {
-    // @ts-expect-error -- only BacklitResponse is re-exported, and ErrorResponse is one member of it
+  test('exclude ErrorResponse from the types subpath', ({ expectTypeOf }) => {
+    // @ts-expect-error -- the types subpath exports BacklitResponse without its individual variants
     expectTypeOf<FoundationTypes.ErrorResponse>().toBeObject()
   })
 
@@ -202,7 +206,7 @@ test.group('Types | middleware', () => {
 })
 
 test.group('Types | App', () => {
-  test('give a handler isPublic, params and call', ({ expectTypeOf }) => {
+  test('require isPublic, params and call on each handler', ({ expectTypeOf }) => {
     expectTypeOf<Handler['isPublic']>().toEqualTypeOf<boolean>()
     expectTypeOf<Handler['params']>().toEqualTypeOf<readonly string[]>()
     expectTypeOf<Handler['call']>().toEqualTypeOf<
@@ -215,7 +219,7 @@ test.group('Types | App', () => {
     expectTypeOf<Handler<['id']>['call']>().parameter(0).toEqualTypeOf<HandlerContext<['id']>>()
   })
 
-  test('give ctx.params and ctx.args typed from the params of the handler', ({ expectTypeOf }) => {
+  test('infer ctx.params and ctx.args from the declared handler parameters', ({ expectTypeOf }) => {
     const handler: Handler<['id', 'line']> = {
       isPublic: true,
       params: ['id', 'line'],
@@ -230,7 +234,9 @@ test.group('Types | App', () => {
     void handler
   })
 
-  test('give the values of the params by name and in their order', ({ expectTypeOf }) => {
+  test('map parameter names to readonly properties and argument positions to tuple elements', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<GetParamValuesFor<['id', 'line']>>().toEqualTypeOf<{
       readonly id: string
       readonly line: string
@@ -240,7 +246,9 @@ test.group('Types | App', () => {
     expectTypeOf<GetArgValuesFor<[]>>().toEqualTypeOf<[]>()
   })
 
-  test('give each name as string or undefined when the names are not known', ({ expectTypeOf }) => {
+  test('allow undefined for parameter lookups when names are unknown at compile time', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<GetParamValuesFor<readonly string[]>>().toEqualTypeOf<
       Record<string, string | undefined>
     >()
@@ -249,7 +257,7 @@ test.group('Types | App', () => {
     expectTypeOf<HandlerContext['args']>().toEqualTypeOf<string[]>()
   })
 
-  test('refuse a param name that the handler does not declare', () => {
+  test('reject undeclared parameter names and argument indexes', () => {
     const handler: Handler<['id']> = {
       isPublic: true,
       params: ['id'],
@@ -264,7 +272,7 @@ test.group('Types | App', () => {
     void handler
   })
 
-  test('refuse a param of a handler with no params', () => {
+  test('reject parameter and argument access on a parameterless handler', () => {
     const handler: Handler<[]> = {
       isPublic: true,
       params: [],
@@ -279,22 +287,22 @@ test.group('Types | App', () => {
     void handler
   })
 
-  test('refuse params that differ from the names of the handler', () => {
+  test('reject parameter names that differ from the declared handler type', () => {
     const handler: Handler<['id']> = {
       isPublic: true,
-      // @ts-expect-error -- the names of the params are `['id']`
+      // @ts-expect-error -- the handler declares `id`, not `slug`
       params: ['slug'],
       call: async () => ({ backlit: '0.0.0', type: 'success', status: 200 }),
     }
     void handler
   })
 
-  test('refuse a write to a param of the handler', () => {
+  test('prevent handlers from assigning to ctx.params properties', () => {
     const handler: Handler<['id']> = {
       isPublic: true,
       params: ['id'],
       call: async (ctx) => {
-        // @ts-expect-error -- the core sets the params
+        // @ts-expect-error -- handler parameters are read-only
         ctx.params.id = '8'
         return { backlit: '0.0.0', type: 'success', status: 200 }
       },
@@ -302,7 +310,7 @@ test.group('Types | App', () => {
     void handler
   })
 
-  test('give the context of a handler where a Context is taken', ({ expectTypeOf }) => {
+  test('accept HandlerContext wherever Context is expected', ({ expectTypeOf }) => {
     expectTypeOf<HandlerContext<['id']>>().toExtend<Context>()
     const readTenant = (ctx: Context) => ctx.tenant
     const handler: Handler<['id']> = {
@@ -318,7 +326,7 @@ test.group('Types | App', () => {
     void handler
   })
 
-  test('take a handler with params from a resolver', () => {
+  test('allow a resolver to return a handler with named parameters', () => {
     const showInvoice: Handler<['id']> = {
       isPublic: true,
       params: ['id'],
@@ -332,9 +340,9 @@ test.group('Types | App', () => {
     void resolver
   })
 
-  test('refuse a handler with public in place of isPublic', () => {
+  test('reject handlers that use public instead of isPublic', () => {
     const handler: Handler = {
-      // @ts-expect-error -- a handler gives `isPublic`, not `public`
+      // @ts-expect-error -- the required property is `isPublic`
       public: true,
       params: [],
       call: async () => ({ backlit: '0.0.0', type: 'success', status: 200 }),
@@ -342,8 +350,8 @@ test.group('Types | App', () => {
     void handler
   })
 
-  test('refuse a handler with no params', () => {
-    // @ts-expect-error -- a handler gives the names of its params
+  test('require handlers to declare params', () => {
+    // @ts-expect-error -- handlers must declare their parameter names
     const handler: Handler = {
       isPublic: true,
       call: async () => ({ backlit: '0.0.0', type: 'success', status: 200 }),
@@ -351,7 +359,7 @@ test.group('Types | App', () => {
     void handler
   })
 
-  test('give the address of a view, a zone and an action with their args', ({ expectTypeOf }) => {
+  test('require args on view, zone and action addresses', ({ expectTypeOf }) => {
     expectTypeOf<ViewAddress>().toEqualTypeOf<{ resource: string; view: string; args: string[] }>()
     expectTypeOf<ZoneAddress>().toEqualTypeOf<{ resource: string; zone: string; args: string[] }>()
     expectTypeOf<ActionAddress>().toEqualTypeOf<{
@@ -361,7 +369,7 @@ test.group('Types | App', () => {
     }>()
   })
 
-  test('give a handler or null from each method of a resolver', ({ expectTypeOf }) => {
+  test('resolve each address to a handler or null', ({ expectTypeOf }) => {
     expectTypeOf<Resolver['view']>().toEqualTypeOf<
       (address: ViewAddress) => Promise<Handler | null>
     >()
@@ -379,31 +387,29 @@ test.group('Types | App', () => {
     void resolver
   })
 
-  test('refuse a resolver with no zone', () => {
-    // @ts-expect-error -- a resolver gives the handler of a zone
+  test('require a zone method on the resolver', () => {
+    // @ts-expect-error -- the resolver must implement `zone`
     const resolver: Resolver = { view: async () => null, action: async () => null }
     void resolver
   })
 
-  test('refuse a resolver that gives undefined for an unknown address', () => {
+  test('reject resolvers that return undefined for unknown addresses', () => {
     const resolver: Resolver = {
-      // @ts-expect-error -- a resolver gives `null` for an address that it does not know
+      // @ts-expect-error -- unknown addresses must resolve to `null`
       view: async () => undefined,
-      // @ts-expect-error -- a resolver gives `null` for an address that it does not know
+      // @ts-expect-error -- unknown addresses must resolve to `null`
       zone: async () => undefined,
-      // @ts-expect-error -- a resolver gives `null` for an address that it does not know
+      // @ts-expect-error -- unknown addresses must resolve to `null`
       action: async () => undefined,
     }
     void resolver
   })
 
-  test('give isFound and isPublic in a resolution', ({ expectTypeOf }) => {
+  test('expose isFound and isPublic on Resolution', ({ expectTypeOf }) => {
     expectTypeOf<Resolution>().toEqualTypeOf<{ isFound: boolean; isPublic: boolean }>()
   })
 
-  test('give a resolution from resolve, and a call result from each entry point', ({
-    expectTypeOf,
-  }) => {
+  test('resolve addresses to Resolution and handler calls to CallResult', ({ expectTypeOf }) => {
     const app = new App(new FakeResolver())
     expectTypeOf(
       app.resolve('view', { resource: 'invoices', view: 'index', args: [] })
@@ -419,7 +425,7 @@ test.group('Types | App', () => {
     expectTypeOf(app.invokeAction).returns.toEqualTypeOf<Promise<CallResult>>()
   })
 
-  test('make the App with the resolver and an optional manifest', ({ expectTypeOf }) => {
+  test('accept a resolver and an optional manifest in the App constructor', ({ expectTypeOf }) => {
     expectTypeOf<ConstructorParameters<typeof App>>().toEqualTypeOf<
       [Resolver, (AppOptions | undefined)?]
     >()
@@ -427,26 +433,25 @@ test.group('Types | App', () => {
     expectTypeOf(new App(new FakeResolver(), { manifest: makeManifest() })).toEqualTypeOf<App>()
   })
 
-  test('give the manifest or null from getManifest', ({ expectTypeOf }) => {
+  test('return Manifest or null from getManifest', ({ expectTypeOf }) => {
     expectTypeOf<App['getManifest']>().toEqualTypeOf<() => Manifest | null>()
   })
 
-  test('refuse a manifest that is not a manifest', () => {
+  test('reject a manifest with only a title', () => {
     /**
-     * The constructor throws for a manifest that is not an object, so the
-     * test does not run it.
+     * Check the manifest type without constructing the app.
      */
     void (() => {
-      // @ts-expect-error -- the manifest has a title, a home view and the navigation
+      // @ts-expect-error -- the manifest is missing `home` and `navigation`
       new App(new FakeResolver(), { manifest: { title: 'Acme' } })
     })
   })
 
-  test('refuse an address with no args', () => {
+  test('require args on every address passed to App', () => {
     const app = new App(new FakeResolver())
     const ctx = new ContextFactory().create()
     /**
-     * The calls only prove the types, so the test does not run them.
+     * Type-check these calls without running them.
      */
     void (() => {
       // @ts-expect-error -- the address of a view has `args`
@@ -458,23 +463,25 @@ test.group('Types | App', () => {
     })
   })
 
-  test('give the App to an adapter with mount', ({ expectTypeOf }) => {
+  test('App.mount accepts an adapter and AdapterContract.attach accepts an App', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<AdapterContract>().toEqualTypeOf<{ attach(app: App): void }>()
     expectTypeOf<App['mount']>().toEqualTypeOf<(adapter: AdapterContract) => void>()
   })
 
-  test('refuse an adapter with no attach', () => {
+  test('require adapters to implement attach', () => {
     const app = new App(new FakeResolver())
     /**
-     * The call only proves the type, so the test does not run it.
+     * Type-check the call without running it.
      */
     void (() => {
-      // @ts-expect-error -- an adapter gives `attach(app)`
+      // @ts-expect-error -- adapters must implement `attach(app)`
       app.mount({})
     })
   })
 
-  test('refuse an address that does not match its kind', () => {
+  test('reject addresses that do not match the requested kind', () => {
     const app = new App(new FakeResolver())
     // @ts-expect-error -- a view address has `view`, not `action`
     void app.resolve('view', { resource: 'invoices', action: 'delete', args: [] })
@@ -484,7 +491,7 @@ test.group('Types | App', () => {
     void app.resolve('zone', { resource: 'invoices', view: 'index', args: [] })
   })
 
-  test('refuse an action with no input', () => {
+  test('require an input argument when calling invokeAction', () => {
     const app = new App(new FakeResolver())
     // @ts-expect-error -- `invokeAction` takes the input as its third argument
     void app.invokeAction(new ContextFactory().create(), {
@@ -496,7 +503,7 @@ test.group('Types | App', () => {
 })
 
 test.group('Types | ctx.http', () => {
-  test('give the seven members of ctx.http', ({ expectTypeOf }) => {
+  test('expose request data, cookies and body() on ctx.http', ({ expectTypeOf }) => {
     expectTypeOf<HttpData['method']>().toEqualTypeOf<string>()
     expectTypeOf<HttpData['url']>().toEqualTypeOf<URL>()
     expectTypeOf<HttpData['headers']>().toEqualTypeOf<Headers>()
@@ -506,9 +513,7 @@ test.group('Types | ctx.http', () => {
     expectTypeOf<HttpData['raw']>().toEqualTypeOf<unknown>()
   })
 
-  test('give the methods and the getters that a package adds and declares on ctx.http', ({
-    expectTypeOf,
-  }) => {
+  test('use the declared types for HttpData macros and getters', ({ expectTypeOf }) => {
     expectTypeOf<HttpData['accepts']>().toEqualTypeOf<(type: string) => boolean>()
     expectTypeOf<HttpData['requestId']>().toEqualTypeOf<string>()
     expectTypeOf<NonNullable<Context['http']>['accepts']>().toEqualTypeOf<
@@ -517,13 +522,13 @@ test.group('Types | ctx.http', () => {
     expectTypeOf<NonNullable<Context['http']>['requestId']>().toEqualTypeOf<string>()
   })
 
-  test('refuse a method or a getter on ctx.http with no declaration', () => {
-    const readHttp = (http: HttpData) => {
-      // @ts-expect-error -- ctx.http has no method with no declaration
+  test('reject undeclared HttpData methods and getters', () => {
+    const checkUndeclaredHttpMethod = (http: HttpData) => {
+      // @ts-expect-error -- HttpData does not declare `negotiate`
       http.negotiate()
     }
-    void readHttp
-    /** The calls only prove the types, so the test does not run them. */
+    void checkUndeclaredHttpMethod
+    /** Type-check these calls without running them. */
     void (() => {
       // @ts-expect-error -- a package declares each method in `interface HttpData`
       HttpData.macro('negotiate', () => 'json')
@@ -532,20 +537,20 @@ test.group('Types | ctx.http', () => {
     })
   })
 
-  test('refuse json and formdata on ctx.http and on the bodyparser adapter', () => {
-    const readBody = (http: HttpData) => {
+  test('require body() as the only method for reading the request body', () => {
+    const checkUnsupportedBodyReaders = (http: HttpData) => {
       // @ts-expect-error -- `ctx.http` reads the body only with `body()`
       void http.json
       // @ts-expect-error -- `ctx.http` reads the body only with `body()`
       void http.formdata
     }
-    // @ts-expect-error -- the bodyparser adapter has only `body`
+    // @ts-expect-error -- the body parser must implement `body()`
     const bodyparser: BodyparserContract = { json: async () => undefined }
-    void readBody
+    void checkUnsupportedBodyReaders
     void bodyparser
   })
 
-  test('make ctx.http from the request and the two adapters', ({ expectTypeOf }) => {
+  test('accept request data and both adapters in the HttpData constructor', ({ expectTypeOf }) => {
     expectTypeOf<ConstructorParameters<typeof HttpData>>().toEqualTypeOf<
       [
         {
@@ -561,7 +566,7 @@ test.group('Types | ctx.http', () => {
     >()
   })
 
-  test('give get, getOrFail, set and delete on the cookie jar', ({ expectTypeOf }) => {
+  test('expose get, getOrFail, set and delete on CookieJar', ({ expectTypeOf }) => {
     expectTypeOf<CookieJar['get']>().toEqualTypeOf<(name: string) => string | null>()
     expectTypeOf<CookieJar['getOrFail']>().toEqualTypeOf<(name: string) => string>()
     expectTypeOf<CookieJar['set']>().toEqualTypeOf<
@@ -572,7 +577,7 @@ test.group('Types | ctx.http', () => {
     >()
   })
 
-  test('take the seven cookie options, each optional', ({ expectTypeOf }) => {
+  test('make all cookie options optional', ({ expectTypeOf }) => {
     expectTypeOf<CookieOptions>().toEqualTypeOf<{
       maxAge?: number
       expires?: Date
@@ -585,8 +590,8 @@ test.group('Types | ctx.http', () => {
     expectTypeOf<DeleteCookieOptions>().toEqualTypeOf<{ path?: string; domain?: string }>()
   })
 
-  test('refuse a cookie option that is not one of the seven', () => {
-    // @ts-expect-error -- `set` takes only the seven options
+  test('reject unknown cookie options and invalid sameSite values', () => {
+    // @ts-expect-error -- `priority` is not a supported cookie option
     const unknownOption: CookieOptions = { priority: 'high' }
     // @ts-expect-error -- `sameSite` is `strict`, `lax` or `none`
     const unknownSameSite: CookieOptions = { sameSite: 'always' }
@@ -594,11 +599,11 @@ test.group('Types | ctx.http', () => {
     void unknownSameSite
   })
 
-  test('give the cookie jar as a CookiesContract', ({ expectTypeOf }) => {
+  test('accept CookieJar wherever CookiesContract is expected', ({ expectTypeOf }) => {
     expectTypeOf<CookieJar>().toMatchTypeOf<CookiesContract>()
   })
 
-  test('give the functions of the two contracts', ({ expectTypeOf }) => {
+  test('define the methods required by the cookie and body parser adapters', ({ expectTypeOf }) => {
     expectTypeOf<CookiesContract>().toEqualTypeOf<{
       get(name: string): string | null
       set(name: string, value: string, options: CookieOptions): void
@@ -611,7 +616,9 @@ test.group('Types | ctx.http', () => {
 })
 
 test.group('Types | HttpKernel', () => {
-  test('make the kernel with the app, the middleware and onError', ({ expectTypeOf }) => {
+  test('accept the app, middleware and onError in the HttpKernel constructor', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<ConstructorParameters<typeof HttpKernel>>().toEqualTypeOf<
       [App, HttpKernelOptions]
     >()
@@ -621,17 +628,19 @@ test.group('Types | HttpKernel', () => {
     }>()
   })
 
-  test('refuse a kernel with no onError', () => {
+  test('require onError when constructing HttpKernel', () => {
     /**
-     * The constructor throws with no `onError`, so the test does not run it.
+     * Type-check the invalid constructor call without executing it.
      */
     void (() => {
-      // @ts-expect-error -- the adapter gives `onError`
+      // @ts-expect-error -- the adapter must supply `onError`
       new HttpKernel(new App(new FakeResolver()), { middleware: [] })
     })
   })
 
-  test('take ctx.http and the address, and give the reply', ({ expectTypeOf }) => {
+  test('return Promise<HttpReply> from handle for an HTTP request and address', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<CallAddress>().toEqualTypeOf<{
       kind: 'view' | 'zone' | 'action'
       resource: string
@@ -644,17 +653,19 @@ test.group('Types | HttpKernel', () => {
     >()
   })
 
-  test('give the reply of the manifest with no ctx.http and no address', ({ expectTypeOf }) => {
+  test('return an HttpReply from manifest without request data or an address', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<HttpKernel['manifest']>().toEqualTypeOf<() => HttpReply>()
   })
 
-  test('refuse an HTTP address with no args', () => {
-    // @ts-expect-error -- the route gives the args of the address
+  test('require args on HTTP addresses', () => {
+    // @ts-expect-error -- HTTP addresses require `args`
     const address: HttpAddress = { kind: 'zone', resource: 'invoices', name: 'payments' }
     void address
   })
 
-  test('give a string body with the Backlit media type, and SSE events with the stream type', ({
+  test('narrow the reply body to a string or an event stream by content type', ({
     expectTypeOf,
   }) => {
     const reply = {} as HttpReply
@@ -670,7 +681,7 @@ test.group('Types | HttpKernel', () => {
 })
 
 test.group('Types | tracing channels', () => {
-  test('give the tracing channel of handle with its data', ({ expectTypeOf }) => {
+  test('type the httpHandle tracing channel with HttpHandleTracingData', ({ expectTypeOf }) => {
     expectTypeOf(tracingChannels.httpHandle).toEqualTypeOf<TracingChannel<HttpHandleTracingData>>()
     expectTypeOf<HttpHandleTracingData>().toEqualTypeOf<{
       kind: 'view' | 'zone' | 'action'
@@ -681,26 +692,26 @@ test.group('Types | tracing channels', () => {
     }>()
   })
 
-  test('refuse a body, a cookie, a header or a user in the data of a trace', () => {
+  test('exclude request bodies, users and route arguments from trace data', () => {
     const body: HttpHandleTracingData = {
       kind: 'action',
       resource: 'invoices',
       name: 'update',
-      // @ts-expect-error -- the data of a trace never has the body
+      // @ts-expect-error -- trace data excludes request bodies
       body: { amount: 10 },
     }
     const user: HttpHandleTracingData = {
       kind: 'view',
       resource: 'invoices',
       name: 'index',
-      // @ts-expect-error -- the data of a trace never has the user
+      // @ts-expect-error -- trace data excludes users
       user: { id: 1 },
     }
     const args: HttpHandleTracingData = {
       kind: 'zone',
       resource: 'invoices',
       name: 'payments',
-      // @ts-expect-error -- the data of a trace never has the args
+      // @ts-expect-error -- trace data excludes route arguments
       args: ['7'],
     }
     void [body, user, args]

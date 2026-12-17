@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-/** The fixed count of fraction digits that `decimals` gives a number, or no count. */
+/** An optional fixed number of decimal places. */
 export class FractionDigits {
   #count: number | undefined
 
@@ -16,13 +16,12 @@ export class FractionDigits {
   }
 
   /**
-   * The options of `Intl.NumberFormat` that fix the count. With no count, it
-   * returns `otherwise`: the default of the format, such as
-   * `{ maximumFractionDigits: 1 }` for a percentage, or no options.
+   * Set both fraction digit limits to the same count. If no count is specified,
+   * use the caller’s default formatting options.
    */
-  toFormat(otherwise: Intl.NumberFormatOptions = {}): Intl.NumberFormatOptions {
+  toFormat(defaultFormatOptions: Intl.NumberFormatOptions = {}): Intl.NumberFormatOptions {
     if (this.#count === undefined) {
-      return otherwise
+      return defaultFormatOptions
     }
 
     return { minimumFractionDigits: this.#count, maximumFractionDigits: this.#count }

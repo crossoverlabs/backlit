@@ -22,38 +22,38 @@ import { ViewError } from './view_error.tsx'
  */
 export function ViewBody({
   firstLoadError,
-  firstLoadSlow,
+  isFirstLoadSlow,
   content,
-  viewFailed,
-  failedZonesCount,
-  viewSlow,
-  zoneSlow,
+  hasViewFailed,
+  failedZoneCount,
+  isViewSlow,
+  hasSlowZone,
   onRetryView,
   onRetryZones,
 }: {
   firstLoadError: RequestError | null
-  firstLoadSlow: boolean
+  isFirstLoadSlow: boolean
   content: SlotNodes
-  viewFailed: boolean
-  failedZonesCount: number
-  viewSlow: boolean
-  zoneSlow: boolean
+  hasViewFailed: boolean
+  failedZoneCount: number
+  isViewSlow: boolean
+  hasSlowZone: boolean
   onRetryView: () => void
   onRetryZones: () => void
 }): React.ReactElement {
   if (firstLoadError !== null) {
     return <ViewError error={firstLoadError} onRetry={onRetryView} />
   }
-  if (firstLoadSlow) {
+  if (isFirstLoadSlow) {
     return <SlowViewLoad />
   }
   return (
     <ViewContent
       content={content}
-      viewFailed={viewFailed}
-      failedZonesCount={failedZonesCount}
-      viewSlow={viewSlow}
-      zoneSlow={zoneSlow}
+      hasViewFailed={hasViewFailed}
+      failedZoneCount={failedZoneCount}
+      isViewSlow={isViewSlow}
+      hasSlowZone={hasSlowZone}
       onRetryView={onRetryView}
       onRetryZones={onRetryZones}
     />

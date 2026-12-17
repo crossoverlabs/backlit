@@ -18,31 +18,26 @@ import type {
 } from '@usebacklit/protocol'
 
 /**
- * The props of a field value: a component that shows one value of a field in
- * a value role, such as `summary` or `detail`. It is written for a specific
- * kind (`FieldValueProps<BooleanField>`), registered under that kind and the
- * role, and picked at render time by looking at `field.kind`.
+ * Props for a component that displays a field value. The registry selects the
+ * component by field kind and role, such as a boolean in the summary role.
  */
 export type FieldValueProps<F extends Field = Field> = {
   /** The field being rendered, carrying its kind and everything that kind defines. */
   field: F
-  /** The complete value prepared for this role by the server remapper. */
+  /** The plain value. FieldValue applies the record’s options to field. */
   value: unknown
 }
 
 /**
- * The props of a field input: a component that edits one field in an input
- * role, such as `input`. It is written for a specific kind
- * (`FieldInputProps<BooleanField>`), registered under that kind and the role,
- * and picked at render time by looking at `field.kind`.
+ * Props for a component that edits a field. The registry selects the input
+ * component by field kind.
  */
 export type FieldInputProps<F extends Field = Field> = {
   /** The field being edited, carrying its kind and everything that kind defines. */
   field: F
   /**
-   * The path this control's value submits under — `taxId`, `shipTo.line1`. It
-   * is the name the control registers with the form, so what the form reads is
-   * keyed the way the action expects it.
+   * The form path for this value, such as `taxId` or `shipTo.line1`.
+   * Register the control at the path the action expects.
    */
   name: string
   /** Whether the control is disabled, by its enable condition or by its parent. */
@@ -97,11 +92,8 @@ type MergeFieldRoleComponentMaps<Maps> = (
   : never
 
 /**
- * The props of a block: a component that renders one node of a block kind.
- * It is written for a specific kind (`BlockProps<Blocks['note']>`),
- * registered under that kind, and picked at render time by looking at
- * `node.kind`. A block that holds other blocks renders each of its `slots`
- * with `Slot`.
+ * Props for a block component. Register the component under its node kind and
+ * use `Slot` to render nested content.
  */
 export type BlockProps<Node extends BlockShape = BlockShape> = {
   /** The node of the block, as the server sends it. */
@@ -109,25 +101,16 @@ export type BlockProps<Node extends BlockShape = BlockShape> = {
 }
 
 /**
- * Every component the app can use. A field component is keyed by its field
- * kind and role — `booleanSummary`, `booleanDetail`, `booleanInput` and so
- * on. Each entry is typed for the kind and role its key names. The `input`
- * role receives a form path. Each other role receives a remapped value. A
- * block component is keyed by its block kind, a key of `Blocks` of
- * `protocol`, and receives the node type of that kind.
+ * Override individual built-in components or register new ones. Field keys
+ * combine kind and role, as in `booleanSummary` and `booleanInput`. Inputs
+ * receive a form path. Other roles receive a normalized value. Each block key
+ * matches its node kind and determines its node type.
  *
- * Every key is optional so an application can supply only the ones it wants to
- * change; the built-in components fill in the rest.
- *
- * `fallbackValue` renders any field whose kind has no component for its role,
- * as plain text, so an unrecognised kind still shows something instead of
- * breaking the page. `fallbackInput` is its input-role twin: it shows the
- * current value of the form as plain text. The two cannot be one component
- * because their props differ. `fallbackBlock` renders a block of a kind with
- * no component, with the node as a `BlockShape`. With no `fallbackBlock`, the
- * block renders nothing. In both cases, `Slot` reports a defect that names
- * the kind. The fallbacks sit in the map like the others, so they can be
- * replaced the same way.
+ * If a field component is missing, `fallbackValue` displays the value and
+ * `fallbackInput` displays the current form value. Both default to plain text.
+ * For an unknown block, `Slot` reports a defect and passes the node to
+ * `fallbackBlock` as a `BlockShape`. Without a block fallback, the slot skips
+ * that block.
  *
  * @example
  * ```tsx
@@ -152,8 +135,8 @@ export type ComponentRegistry = Partial<
   >
 >
 
-/** What `BacklitProvider` gives every component below it. */
+/** Context available to descendants of `BacklitProvider`. */
 export type BacklitContextValue = {
-  /** The field and block components, the built-in ones with the app's layered over them. */
+  /** Built-in field components plus the field and block components the app supplies. */
   components: ComponentRegistry
 }

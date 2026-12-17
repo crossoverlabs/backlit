@@ -16,7 +16,7 @@ test.each([
   ['not-found', FileNotFoundIcon],
   ['offline', WifiOff01Icon],
   ['sidebar', PanelLeftIcon],
-] as const)('Icon draws the default icon of "%s"', async (name, svg) => {
+] as const)('Icon renders the default icon for "%s"', async (name, svg) => {
   const Expected = createIcon(svg)
   await render(
     <>
@@ -34,7 +34,7 @@ test.each([
   )
 })
 
-test('Icon draws nothing for a name with no icon', async () => {
+test('Icon renders nothing when the registry lacks the requested icon', async () => {
   await render(
     <IconsProvider icons={{}}>
       <span data-testid="host">

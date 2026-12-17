@@ -17,14 +17,13 @@ import type { RouterAdapterContract } from '../types.ts'
 const MEMORY_ORIGIN = 'http://memory.invalid'
 
 /**
- * The location of a memory router, and the navigation that waits while a
- * blocker is on. React reads it as an external store.
+ * Track the current path and any destination blocked by unsaved changes.
  */
 class MemoryHistory {
   #path: string
   /** The path of the navigation that waits for `proceed` or `reset`. */
-  #held: string | null = null
-  #blockers = 0
+  #blockedPath: string | null = null
+  #blockerCount = 0
   #listeners = new Set<() => void>()
 
   constructor(path: string) {
@@ -40,42 +39,42 @@ class MemoryHistory {
 
   path = (): string => this.#path
 
-  isHeld = (): boolean => this.#held !== null
+  isNavigationBlocked = (): boolean => this.#blockedPath !== null
 
-  /** Goes to `path`, or holds the navigation while a blocker is on. */
-  go(path: string): void {
-    if (this.#blockers > 0) {
-      this.#held = path
+  /** Navigate to `path` unless a blocker requires confirmation. */
+  navigate(path: string): void {
+    if (this.#blockerCount > 0) {
+      this.#blockedPath = path
     } else {
       this.#path = path
     }
     this.#notify()
   }
 
-  /** Turns on a blocker. The function that it gives turns it off. */
-  block(): () => void {
-    this.#blockers += 1
+  /** Register a blocker and return a function that removes it. */
+  addBlocker(): () => void {
+    this.#blockerCount += 1
     return () => {
-      this.#blockers -= 1
-      if (this.#blockers === 0) {
+      this.#blockerCount -= 1
+      if (this.#blockerCount === 0) {
         this.reset()
       }
     }
   }
 
-  /** Lets the held navigation go. */
+  /** Resume the blocked navigation. */
   proceed = (): void => {
-    if (this.#held === null) {
+    if (this.#blockedPath === null) {
       return
     }
-    this.#path = this.#held
-    this.#held = null
+    this.#path = this.#blockedPath
+    this.#blockedPath = null
     this.#notify()
   }
 
-  /** Drops the held navigation, and stays on the path. */
+  /** Cancel the blocked navigation and keep the current path. */
   reset = (): void => {
-    this.#held = null
+    this.#blockedPath = null
     this.#notify()
   }
 
@@ -87,15 +86,12 @@ class MemoryHistory {
 }
 
 /**
- * Makes a router adapter that keeps the location in memory, from the path
- * `path`, such as `/invoices?page=2`. It needs no browser and no router
- * library, so Storybook, the docs previews and the tests give it to
- * `BacklitProvider` of `ui`, or to `RouterProvider`.
+ * Create a router for tests, Storybook and docs previews. Start at `path`,
+ * for example `/invoices?page=2`. A blocker can intercept both links and
+ * programmatic navigation.
  *
- * While a blocker is on, a link and `navigate` wait. It keeps only the current
- * path, so `replace` and a push do the same. It has no page to load, so it is
- * never pending. It has no page of the browser, so nothing warns before a
- * reload or a close.
+ * The router stores only the current path, so push and replace behave alike.
+ * It never loads a page or requests a browser warning.
  */
 export function createMemoryRouter(path: string): RouterAdapterContract {
   const history = new MemoryHistory(path)
@@ -109,7 +105,7 @@ export function createMemoryRouter(path: string): RouterAdapterContract {
           {...rest}
           onClick={(event) => {
             event.preventDefault()
-            history.go(to)
+            history.navigate(to)
           }}
         >
           {children}
@@ -125,7 +121,7 @@ export function createMemoryRouter(path: string): RouterAdapterContract {
     },
     useNavigate() {
       return useCallback((to: string) => {
-        history.go(to)
+        history.navigate(to)
       }, [])
     },
     // beacon-allow ui-component-design: the rule gives the `use` prefix only to a function that calls a hook, but the `RouterAdapterContract` interface names this member `usePending`, and each adapter must give it.
@@ -138,10 +134,13 @@ export function createMemoryRouter(path: string): RouterAdapterContract {
         if (!when) {
           return
         }
-        return history.block()
+        return history.addBlocker()
       }, [when])
-      const blocked = useSyncExternalStore(history.subscribe, history.isHeld)
-      return { blocked, proceed: history.proceed, reset: history.reset }
+      const isNavigationBlocked = useSyncExternalStore(
+        history.subscribe,
+        history.isNavigationBlocked
+      )
+      return { blocked: isNavigationBlocked, proceed: history.proceed, reset: history.reset }
     },
   }
 }

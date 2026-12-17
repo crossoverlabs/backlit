@@ -11,14 +11,14 @@ import { test } from '@japa/runner'
 
 import { defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { appOf, note, VERSION } from '../helpers/resources.ts'
+import { createAppWithResources, note, VERSION } from '../helpers/resources.ts'
 
 test.group('ViewDefinition', () => {
-  test('wrap one node of the handler in a success response with content', async ({ assert }) => {
+  test('wrap a single node from the handler in a success response', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => note(`Invoice ${ctx.params.id}`))
 
-    const response = await appOf(invoices).renderView(
+    const response = await createAppWithResources(invoices).renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',
@@ -35,13 +35,11 @@ test.group('ViewDefinition', () => {
     })
   })
 
-  test('wrap a list of nodes of the handler in a success response with content', async ({
-    assert,
-  }) => {
+  test('wrap a list of nodes from the handler in a success response', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('index').use(async () => [note('Paid'), note('Due')])
 
-    const response = await appOf(invoices).renderView(
+    const response = await createAppWithResources(invoices).renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',
@@ -61,11 +59,11 @@ test.group('ViewDefinition', () => {
     })
   })
 
-  test('give the Backlit response that the handler returns', async ({ assert }) => {
+  test('preserve the response returned by the handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => ctx.notFound(`No invoice ${ctx.params.id}`))
 
-    const response = await appOf(invoices).renderView(
+    const response = await createAppWithResources(invoices).renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',
@@ -82,14 +80,14 @@ test.group('ViewDefinition', () => {
     })
   })
 
-  test('run the handler of the last .use()', async ({ assert }) => {
+  test('run the last handler registered with use', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices
       .view('index')
       .use(() => note('First'))
       .use(() => note('Second'))
 
-    const response = await appOf(invoices).renderView(
+    const response = await createAppWithResources(invoices).renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',
@@ -112,7 +110,7 @@ test.group('ViewDefinition', () => {
 
     await assert.rejects(
       () =>
-        appOf(invoices).renderView(
+        createAppWithResources(invoices).renderView(
           new ContextFactory().merge({ kind: 'view', user: {} }).create(),
           {
             resource: 'invoices',
@@ -120,7 +118,7 @@ test.group('ViewDefinition', () => {
             args: [],
           }
         ),
-      'The view "invoices.index" has no handler. Give it one with ".use()"'
+      'The view "invoices.index" has no handler. Register a handler with .use()'
     )
   })
 })

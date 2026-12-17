@@ -1,7 +1,6 @@
 /**
- * Joins free text to a formatted value with a space: the prefix "approx.",
- * the value "$49.00" and the suffix "/ month" give "approx. $49.00 / month".
- * A missing or empty text adds nothing.
+ * Join the prefix, formatted value and suffix with spaces, skipping missing or
+ * empty parts. For example, "approx. $49.00 / month".
  */
 export function joinAffixes(
   value: string,

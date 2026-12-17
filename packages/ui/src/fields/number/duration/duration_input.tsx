@@ -12,13 +12,12 @@ import type { NumberField } from '@usebacklit/protocol'
 
 import { DurationInputUnit } from './duration_input_unit.ts'
 import { KnownDurationInput } from './known_duration_input.tsx'
-import { MissingDurationInput } from './missing_duration_input.tsx'
+import { UnsupportedDurationUnitInput } from './unsupported_duration_unit_input.tsx'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Edits a length of time. It chooses by the input unit of the field. A unit
- * that a duration does not edit in edits in `minute`, and reports a defect
- * once. Each other duration edits in its input unit, `minute` by default.
+ * Use the configured input unit or default to minutes. Report unsupported
+ * units and fall back to minutes.
  */
 export function DurationInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'duration' }>>
@@ -26,7 +25,7 @@ export function DurationInput(
   const unit = DurationInputUnit.fromField(props.field)
 
   if (unit === undefined) {
-    return <MissingDurationInput {...props} />
+    return <UnsupportedDurationUnitInput {...props} />
   }
   return <KnownDurationInput {...props} unit={unit} />
 }

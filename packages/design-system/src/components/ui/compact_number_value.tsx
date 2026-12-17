@@ -1,28 +1,21 @@
 import type * as React from 'react'
 
 import { FormattedNumber } from '../../number/formatted_number.ts'
-import { CompactFormNumberValue } from './compact_form_number_value.tsx'
+import { CompactNumberWithTooltip } from './compact_number_with_tooltip.tsx'
 import { NumberValue } from './number_value.tsx'
 
 /**
- * A number in its short form, such as "12.5K" for 12,480. It takes the props
- * of `NumberValue`: `format` goes to `Intl.NumberFormat` in the locale of the
- * browser, with `notation: 'compact'` and at most 1 fraction digit. A tooltip
- * shows the full value with `format` when the pointer rests on the number, or
- * when the number gets the keyboard focus.
+ * Display a localized abbreviation such as "12.5K" for 12,480 in en-US.
+ * Hover or focus to see the full value. By default, the compact form uses
+ * at most one decimal place. Significant digit options can override this
+ * limit. The tooltip uses the precision specified in `format`.
  *
- * The locale decides what shortens. When `Intl.NumberFormat` does not shorten
- * the value, such as $12.50, or 12,480 in `de-DE`, it draws the full value as
- * `NumberValue` does, with no tooltip. `null` draws "—" alone in the muted
- * colour.
+ * When the locale has no abbreviation for this value, render `NumberValue`
+ * without a tooltip. A null value displays a muted dash.
  *
- * `tone` colours the short text as `NumberValue` colours a number: it writes
- * `data-tone` and draws in `--tone-foreground`, except for `neutral`. The
- * full value in the tooltip has no tone.
- *
- * `prefix` and `suffix` are free text around the value, joined with a space,
- * in the short form and in the full value of the tooltip: "12.5K views", and
- * "12,480 views" on hover. They take the colour of the text that they wrap.
+ * Both forms include the prefix and suffix, as in "12.5K views" and
+ * "12,480 views". The tone applies to the displayed number,
+ * abbreviated or not. The tooltip uses its own text color.
  */
 function CompactNumberValue({
   value,
@@ -38,9 +31,9 @@ function CompactNumberValue({
   prefix?: string | undefined
   suffix?: string | undefined
 }) {
-  const number = value === null ? null : new FormattedNumber(value, format)
+  const formattedNumber = value === null ? null : new FormattedNumber(value, format)
 
-  if (number === null || !number.hasCompactForm()) {
+  if (formattedNumber === null || !formattedNumber.hasCompactForm()) {
     return (
       <NumberValue
         data-slot="number-value"
@@ -55,9 +48,9 @@ function CompactNumberValue({
   }
 
   return (
-    <CompactFormNumberValue
+    <CompactNumberWithTooltip
       data-slot="compact-number-value"
-      number={number}
+      formattedNumber={formattedNumber}
       tone={tone}
       prefix={prefix}
       suffix={suffix}

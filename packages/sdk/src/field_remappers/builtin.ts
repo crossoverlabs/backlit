@@ -13,25 +13,24 @@ import { NumberRemapper } from './number_remapper.ts'
 import type { FieldRemapperMap } from '../types/main.ts'
 
 /**
- * Converts the stored values of a boolean field, for each built-in role
+ * Shared boolean remapper for the built-in roles.
  */
-const boolean = new BooleanRemapper()
+const booleanRemapper = new BooleanRemapper()
 
 /**
- * Converts the stored values of a text field, for each built-in role
+ * Shared text remapper for the built-in roles.
  */
-const text = new TextRemapper()
+const textRemapper = new TextRemapper()
 
 /**
- * Converts the stored values of a number field, for each built-in role
+ * Shared number remapper for the built-in roles.
  */
-const number = new NumberRemapper()
+const numberRemapper = new NumberRemapper()
 
 /**
- * The remappers that Backlit gives, for each built-in role and kind, with the
- * default variant of the kind in the role. Each key is present, so an app that
- * changes a conversion can handle its own stored values and hand each other
- * value to the built-in remapper.
+ * Built-in remappers and default variants by role and field kind. Custom
+ * remappers can handle application-specific values and delegate the rest to the
+ * corresponding built-in remapper.
  */
 export const builtinRemappers: {
   summary: Pick<FieldRemapperMap<'summary'>, 'boolean' | 'text' | 'number'>
@@ -40,49 +39,52 @@ export const builtinRemappers: {
 } = {
   summary: {
     boolean: {
-      remap: (value, field, record, _parent, report) =>
-        boolean.remapShown(value, field, record, report),
+      remap: (value, field, record, _registry, report) =>
+        booleanRemapper.remapForDisplay(value, field, record, report),
       defaultVariant: 'check',
     },
     text: {
-      remap: (value, field, record, _parent, report) =>
-        text.remapShown(value, field, record, report),
+      remap: (value, field, record, _registry, report) =>
+        textRemapper.remapForDisplay(value, field, record, report),
       defaultVariant: 'plain',
     },
     number: {
-      remap: (value, field, record, _parent, report) =>
-        number.remapShown(value, field, record, report),
+      remap: (value, field, record, _registry, report) =>
+        numberRemapper.remapForDisplay(value, field, record, report),
       defaultVariant: 'plain',
     },
   },
   detail: {
     boolean: {
-      remap: (value, field, record, _parent, report) =>
-        boolean.remapShown(value, field, record, report),
+      remap: (value, field, record, _registry, report) =>
+        booleanRemapper.remapForDisplay(value, field, record, report),
       defaultVariant: 'check',
     },
     text: {
-      remap: (value, field, record, _parent, report) =>
-        text.remapShown(value, field, record, report),
+      remap: (value, field, record, _registry, report) =>
+        textRemapper.remapForDisplay(value, field, record, report),
       defaultVariant: 'plain',
     },
     number: {
-      remap: (value, field, record, _parent, report) =>
-        number.remapShown(value, field, record, report),
+      remap: (value, field, record, _registry, report) =>
+        numberRemapper.remapForDisplay(value, field, record, report),
       defaultVariant: 'plain',
     },
   },
   input: {
     boolean: {
-      remap: (value, _field, _record, _parent, report) => boolean.read(value, report),
+      remap: (value, _field, _record, _registry, report) =>
+        booleanRemapper.normalizeValue(value, report),
       defaultVariant: 'checkbox',
     },
     text: {
-      remap: (value, _field, _record, _parent, report) => text.read(value, report),
+      remap: (value, _field, _record, _registry, report) =>
+        textRemapper.normalizeValue(value, report),
       defaultVariant: 'input',
     },
     number: {
-      remap: (value, _field, _record, _parent, report) => number.read(value, report),
+      remap: (value, _field, _record, _registry, report) =>
+        numberRemapper.normalizeValue(value, report),
       defaultVariant: 'input',
     },
   },

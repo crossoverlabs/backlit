@@ -21,13 +21,13 @@ function rootElements(expression) {
 
 /** The `return` statements of a function body, without those of nested functions. */
 function returnStatements(node) {
-  const found = []
+  const returnsInBody = []
   const walk = (current) => {
     if (!current || typeof current.type !== 'string') {
       return
     }
     if (current.type === 'ReturnStatement') {
-      found.push(current)
+      returnsInBody.push(current)
       return
     }
     if (current.type.includes('Function') || current.type === 'ClassBody') {
@@ -45,7 +45,7 @@ function returnStatements(node) {
     }
   }
   node.body.forEach(walk)
-  return found
+  return returnsInBody
 }
 
 /** The JSX elements at the root of what a component returns. */

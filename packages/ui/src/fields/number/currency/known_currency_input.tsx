@@ -17,12 +17,9 @@ import type { Currency } from './currency.ts'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Edits an amount of money in a known currency. It shows the symbol of its
- * currency as a fixed marker, on the side where the locale puts it, and
- * edits with the fraction digits of the currency: a typed 1.234 USD gives
- * 1.23. With `minorUnits`, the form holds a whole number of the smallest
- * unit. The free text of the field joins the symbol on its own side:
- * "approx. $", and "€ / Monat" in de-DE.
+ * Place the currency symbol according to the locale, beside any prefix or
+ * suffix. Use the currency’s default precision unless `decimals` overrides it.
+ * With `minorUnits`, store the amount as an integer in the smallest unit.
  */
 export function KnownCurrencyInput({
   currency,
@@ -39,7 +36,7 @@ export function KnownCurrencyInput({
         new FractionDigits(currency.fractionDigits()).toFormat()
       )}
       scale={currency.scale(field.minorUnits)}
-      {...Affixes.fromField(field).around(currency.marker())}
+      {...Affixes.fromField(field).wrapMarkers(currency.marker())}
     />
   )
 }

@@ -2,27 +2,27 @@ import { expect, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
-import { PageProbe, routerAt, SecondForm } from './helpers/router.tsx'
+import { PageProbe, createMemoryRouterProvider, SecondForm } from './helpers/router.tsx'
 
 test('useRouter gives the location "/invoices?page=2" of a memory router at that path', async () => {
-  const { Provider } = routerAt('/invoices?page=2')
-  await render(<PageProbe unsaved={false} />, { wrapper: Provider })
+  const { Provider } = createMemoryRouterProvider('/invoices?page=2')
+  await render(<PageProbe hasUnsavedChanges={false} />, { wrapper: Provider })
 
   await expect.element(page.getByText('/invoices?page=2', { exact: true })).toBeVisible()
 })
 
 test('a click on the Link of useRouter goes to "/invoices"', async () => {
-  const { Provider } = routerAt('/')
-  await render(<PageProbe unsaved={false} />, { wrapper: Provider })
+  const { Provider } = createMemoryRouterProvider('/')
+  await render(<PageProbe hasUnsavedChanges={false} />, { wrapper: Provider })
 
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
 
   await expect.element(page.getByText('/invoices', { exact: true })).toBeVisible()
 })
 
-test('with no unsaved changes, the leave warning lets navigate go to "/customers"', async () => {
-  const { Provider } = routerAt('/')
-  await render(<PageProbe unsaved={false} />, { wrapper: Provider })
+test('with no unsaved changes, the leave warning allows programmatic navigation to "/customers"', async () => {
+  const { Provider } = createMemoryRouterProvider('/')
+  await render(<PageProbe hasUnsavedChanges={false} />, { wrapper: Provider })
 
   await userEvent.click(page.getByRole('button', { name: 'Customers' }))
 
@@ -30,9 +30,9 @@ test('with no unsaved changes, the leave warning lets navigate go to "/customers
   await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
 })
 
-test('with unsaved changes, the leave warning holds a click on a link, and the location stays "/"', async () => {
-  const { Provider } = routerAt('/')
-  await render(<PageProbe unsaved />, { wrapper: Provider })
+test('with unsaved changes, the leave warning blocks link navigation, and the location stays "/"', async () => {
+  const { Provider } = createMemoryRouterProvider('/')
+  await render(<PageProbe hasUnsavedChanges />, { wrapper: Provider })
 
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
 
@@ -40,9 +40,9 @@ test('with unsaved changes, the leave warning holds a click on a link, and the l
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
 })
 
-test('with unsaved changes, the leave warning holds navigate to "/customers"', async () => {
-  const { Provider } = routerAt('/')
-  await render(<PageProbe unsaved />, { wrapper: Provider })
+test('with unsaved changes, the leave warning blocks programmatic navigation to "/customers"', async () => {
+  const { Provider } = createMemoryRouterProvider('/')
+  await render(<PageProbe hasUnsavedChanges />, { wrapper: Provider })
 
   await userEvent.click(page.getByRole('button', { name: 'Customers' }))
 
@@ -50,9 +50,9 @@ test('with unsaved changes, the leave warning holds navigate to "/customers"', a
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
 })
 
-test('proceed of the leave warning lets the held navigation go to "/invoices"', async () => {
-  const { Provider } = routerAt('/')
-  await render(<PageProbe unsaved />, { wrapper: Provider })
+test('proceed resumes navigation to "/invoices"', async () => {
+  const { Provider } = createMemoryRouterProvider('/')
+  await render(<PageProbe hasUnsavedChanges />, { wrapper: Provider })
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
 
   await userEvent.click(page.getByRole('button', { name: 'Leave' }))
@@ -61,10 +61,10 @@ test('proceed of the leave warning lets the held navigation go to "/invoices"', 
   await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
 })
 
-test('when the changes are saved, the leave warning lets a click on a link go to "/invoices"', async () => {
-  const { Provider } = routerAt('/')
-  const { rerender } = await render(<PageProbe unsaved />, { wrapper: Provider })
-  await rerender(<PageProbe unsaved={false} />)
+test('when the changes are saved, the leave warning allows link navigation to "/invoices"', async () => {
+  const { Provider } = createMemoryRouterProvider('/')
+  const { rerender } = await render(<PageProbe hasUnsavedChanges />, { wrapper: Provider })
+  await rerender(<PageProbe hasUnsavedChanges={false} />)
 
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
 
@@ -72,9 +72,9 @@ test('when the changes are saved, the leave warning lets a click on a link go to
   await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
 })
 
-test('reset of the leave warning stays on "/", and the warning closes', async () => {
-  const { Provider } = routerAt('/')
-  await render(<PageProbe unsaved />, { wrapper: Provider })
+test('reset cancels navigation, closes the warning and keeps the location at "/"', async () => {
+  const { Provider } = createMemoryRouterProvider('/')
+  await render(<PageProbe hasUnsavedChanges />, { wrapper: Provider })
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
 
   await userEvent.click(page.getByRole('button', { name: 'Stay' }))
@@ -83,31 +83,31 @@ test('reset of the leave warning stays on "/", and the warning closes', async ()
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
 })
 
-test('when the changes are saved while the leave warning holds a link, the warning closes, and the location stays "/"', async () => {
-  const { Provider } = routerAt('/')
-  const { rerender } = await render(<PageProbe unsaved />, { wrapper: Provider })
+test('saving while navigation is blocked closes the warning and keeps the location at "/"', async () => {
+  const { Provider } = createMemoryRouterProvider('/')
+  const { rerender } = await render(<PageProbe hasUnsavedChanges />, { wrapper: Provider })
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
   await expect.element(page.getByRole('alertdialog', { name: 'Leave this page?' })).toBeVisible()
 
-  await rerender(<PageProbe unsaved={false} />)
+  await rerender(<PageProbe hasUnsavedChanges={false} />)
 
   await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
 })
 
-test('when one of two forms saves its changes, the leave warning of the other still holds a click on a link', async () => {
-  const { Provider } = routerAt('/')
+test('when one of two forms saves its changes, the leave warning of the other still blocks link navigation', async () => {
+  const { Provider } = createMemoryRouterProvider('/')
   const { rerender } = await render(
     <>
-      <PageProbe unsaved />
-      <SecondForm unsaved />
+      <PageProbe hasUnsavedChanges />
+      <SecondForm hasUnsavedChanges />
     </>,
     { wrapper: Provider }
   )
   await rerender(
     <>
-      <PageProbe unsaved />
-      <SecondForm unsaved={false} />
+      <PageProbe hasUnsavedChanges />
+      <SecondForm hasUnsavedChanges={false} />
     </>
   )
 
@@ -118,8 +118,8 @@ test('when one of two forms saves its changes, the leave warning of the other st
 })
 
 test('the Link of a memory router gives aria-current="page" to its link', async () => {
-  const { Provider } = routerAt('/')
-  await render(<PageProbe unsaved={false} />, { wrapper: Provider })
+  const { Provider } = createMemoryRouterProvider('/')
+  await render(<PageProbe hasUnsavedChanges={false} />, { wrapper: Provider })
 
   await expect
     .element(page.getByRole('link', { name: 'Home' }))

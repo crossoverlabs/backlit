@@ -1,12 +1,10 @@
 import { onTestFinished } from 'vitest'
 
 /**
- * Puts a clipboard that keeps each written text in memory in place of the
- * clipboard of the browser, and gives the list of texts. `navigator.clipboard`
- * is a getter of the prototype of `navigator`, so the own property hides it,
- * and its removal brings the real clipboard back.
+ * Replace the browser clipboard and return a list of strings passed to writeText.
+ * Deleting the temporary property restores the browser’s getter after the test.
  */
-export function fakeClipboard(): string[] {
+export function captureClipboardWrites(): string[] {
   const written: string[] = []
   Object.defineProperty(navigator, 'clipboard', {
     configurable: true,

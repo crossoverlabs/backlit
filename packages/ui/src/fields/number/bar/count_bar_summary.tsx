@@ -15,9 +15,8 @@ import { NumberBarCount } from './number_bar_count.tsx'
 import { Share } from './share.ts'
 
 /**
- * The bar of a count, with its fill in the tone of the field. Its tooltip shows the percentage and the count, such as
- * "42% · $4,200.00 / $10,000.00". With no percentage, such as with a `max` of
- * 0, it shows the count alone.
+ * Show the percentage and count in a tooltip, as in "42% · $4,200 / $10,000".
+ * Show only the count if the maximum is missing or nonpositive.
  */
 export function CountBarSummary({
   field,

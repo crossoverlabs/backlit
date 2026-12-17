@@ -18,11 +18,9 @@ import type { BacklitResponse, Block, Slot, ZoneNode } from '@usebacklit/protoco
 import type { Resource } from '../resources/resource.ts'
 
 /**
- * The context that the handler of a view, a zone or an action gets. It is
- * the `Context` of the call, with `params` typed by the names of the params of
- * the definition, and `args` typed as a tuple of the same length. Its
- * `params` replace the `params` of the `Context`, so a name that the
- * definition does not declare is refused.
+ * Context passed to view, zone and action handlers. The declared path
+ * parameters determine the keys of `ctx.params` and the length of the
+ * `ctx.args` tuple. TypeScript rejects undeclared parameter names.
  *
  * @example
  * ```ts
@@ -32,50 +30,46 @@ import type { Resource } from '../resources/resource.ts'
 export type { HandlerContext }
 
 /**
- * The values of the params of a definition, by their names, such as
- * `{ id: string }` for `['id']`.
+ * Path arguments indexed by parameter name, such as `{ id: string }` for
+ * `['id']`.
  */
 export type ParamValues<Params extends readonly string[]> = GetParamValuesFor<Params>
 
 /**
- * The values of the args of a definition, in the order of its params, such as
- * `[string]` for `['id']`.
+ * Path arguments in declaration order, such as `[string]` for `['id']`.
  */
 export type ArgValues<Params extends readonly string[]> = GetArgValuesFor<Params>
 
 /**
- * The args that a helper of `ctx` takes for a definition, such as
- * `ctx.redirect(show, [id])`. A definition with no params takes no args, or an
- * empty list.
+ * Arguments accepted by a context helper such as `ctx.redirect(show, [id])`.
+ * For a definition without parameters, omit the arguments or pass an empty
+ * array.
  */
 export type DefinitionArgs<Params extends readonly string[]> = Params extends readonly []
   ? [args?: []]
   : [args: ArgValues<Params>]
 
 /**
- * The content of a view or a zone: one node, or a list of nodes.
+ * View or zone content as a single node or a list of nodes.
  */
 export type ContentResult = Block | ZoneNode | Slot
 
 /**
- * What the handler of a view or a zone returns: its content, which the SDK
- * wraps in a `success` response, or a Backlit response of `ctx`, such as
- * `ctx.notFound()`.
+ * A view or zone handler can return content for the SDK to wrap in a success
+ * response, or an explicit response such as `ctx.notFound()`.
  */
-export type ViewResult = ContentResult | BacklitResponse
+export type ContentHandlerResult = ContentResult | BacklitResponse
 
 /**
- * The handler of a view or a zone. It reads data, and gives the content of
- * the view or the zone.
+ * Read data and return view or zone content or a Backlit response.
  */
 export type ContentHandler<Params extends readonly string[]> = (
   ctx: HandlerContext<Params>
-) => ViewResult | Promise<ViewResult>
+) => ContentHandlerResult | Promise<ContentHandlerResult>
 
 /**
- * The handler of an action. It gets the input of the action, checked by its
- * schema, and gives a Backlit response of `ctx`. A handler that returns
- * nothing gives `success`.
+ * Receive the action input after any schema validation. Return a Backlit
+ * response or omit the return value to signal success.
  */
 export type ActionHandler<Params extends readonly string[], Input> = (
   ctx: HandlerContext<Params>,
@@ -83,14 +77,13 @@ export type ActionHandler<Params extends readonly string[], Input> = (
 ) => BacklitResponse | undefined | Promise<BacklitResponse | undefined>
 
 /**
- * The input of an action with the schema that it declares: the output of a
- * Standard Schema, or `unknown` with no schema.
+ * The schema’s output type, or `unknown` when the action has no schema.
  */
 export type InferActionInput<Schema extends StandardSchemaV1 | undefined> =
   Schema extends StandardSchemaV1 ? StandardSchemaV1.InferOutput<Schema> : unknown
 
 /**
- * A URL that `ctx.redirect` sends the client to, in place of a Backlit view.
+ * URL destination for `ctx.redirect`.
  *
  * @example
  * ```ts
@@ -100,13 +93,12 @@ export type InferActionInput<Schema extends StandardSchemaV1 | undefined> =
 export type RedirectUrl = { url: string }
 
 /**
- * The kind of a definition of a resource: a view, a zone or an action.
+ * Resource definition kind. Each resource can define views, zones and actions.
  */
 export type DefinitionKind = 'view' | 'zone' | 'action'
 
 /**
- * The module of a resource. Its default export is the resource that
- * `defineResource` gives.
+ * A module that exports the result of `defineResource` as its default export.
  *
  * @example
  * ```ts
@@ -117,8 +109,8 @@ export type DefinitionKind = 'view' | 'zone' | 'action'
 export type ResourceModule = { default: Resource }
 
 /**
- * A map from the name of each resource of an app to the lazy import of its
- * module. The app imports a module the first time that a call needs it.
+ * Map resource names to import functions. The first call to a resource loads
+ * its module.
  *
  * @example
  * ```ts
@@ -130,9 +122,9 @@ export type ResourceModule = { default: Resource }
 export type ResourceMap = Record<string, () => Promise<ResourceModule>>
 
 /**
- * The address of a view with no params, which the manifest points to. Its
- * resource is a name of the resources map of the app. Its view is any
- * string: a view that the resource does not define gives a `404`.
+ * A manifest link to a view without parameters. TypeScript checks the resource
+ * name against the resource map. The view name accepts any string, so a missing
+ * view returns 404 at runtime.
  *
  * @example
  * ```ts
@@ -147,7 +139,7 @@ export type ViewEntry<Resources extends ResourceMap> = {
 }
 
 /**
- * One entry of the navigation of an app. It points to a view with no params.
+ * Navigation link to a view without parameters.
  *
  * @example
  * ```ts
@@ -165,8 +157,8 @@ export type NavigationEntry<Resources extends ResourceMap> = {
 }
 
 /**
- * The options of `defineApp`: the title of the app, its resources, the view
- * at its root, and its navigation.
+ * Options for `defineApp`, including the title, resource map, home view and
+ * navigation.
  *
  * @example
  * ```ts

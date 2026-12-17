@@ -2,27 +2,26 @@ import type React from 'react'
 import { FormProvider, useForm, useWatch } from 'react-hook-form'
 
 /** Shows the current values of the form as JSON. */
-function Values() {
+function FormValuesOutput() {
   const values = useWatch()
   return <output data-testid="values">{JSON.stringify(values)}</output>
 }
 
 /**
- * A form for one test, with its initial values. It shows the current values
- * as JSON in the element with the test id `values`.
+ * Expose the current form values as JSON in the element with test ID `values`.
  */
 export function TestForm({
-  values,
+  defaultValues,
   children,
 }: {
-  values: Record<string, unknown>
+  defaultValues: Record<string, unknown>
   children: React.ReactNode
 }) {
-  const form = useForm({ defaultValues: values })
+  const form = useForm({ defaultValues })
   return (
     <FormProvider {...form}>
       {children}
-      <Values />
+      <FormValuesOutput />
     </FormProvider>
   )
 }

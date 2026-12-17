@@ -2,9 +2,8 @@ import { SERVER_RULES } from './rules.js'
 import { BACKLIT_JS_PLUGIN, CATEGORIES_OFF, IGNORE_PATTERNS, build } from './shared.js'
 
 /**
- * The oxlint preset for a server package, or for `protocol`. It lints `.ts`
- * files only, as the old ESLint config did. It adds the rules of the package
- * that `name` gives.
+ * Apply the server rules and the rules for the named package to TypeScript
+ * files. This preset excludes TSX files.
  *
  * @example
  * ```ts

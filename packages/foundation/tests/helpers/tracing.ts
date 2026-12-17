@@ -13,8 +13,7 @@ import { tracingChannels } from '../../src/main.ts'
 import type { HttpHandleTracingData } from '../../src/types.ts'
 
 /**
- * One event of the tracing channel, with a copy of its data at the time of
- * the event.
+ * A trace event with a snapshot of its data.
  */
 export type TraceEvent = {
   event: 'start' | 'end' | 'asyncStart' | 'asyncEnd' | 'error'
@@ -22,9 +21,8 @@ export type TraceEvent = {
 }
 
 /**
- * Subscribes to the tracing channel `backlit.foundation.http.handle`, as a
- * monitoring tool does, and keeps each event in a list. The test removes the
- * subscription in its cleanup.
+ * Record events from `backlit.foundation.http.handle` in order.
+ * Unsubscribe when the current test finishes.
  */
 export function recordTraces(): TraceEvent[] {
   const events: TraceEvent[] = []
@@ -46,7 +44,7 @@ export function recordTraces(): TraceEvent[] {
 }
 
 /**
- * The names of the events, in their order.
+ * Return event names in the order they arrived.
  */
 export function eventNames(events: TraceEvent[]): TraceEvent['event'][] {
   return events.map((event) => event.event)

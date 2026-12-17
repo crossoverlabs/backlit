@@ -8,13 +8,12 @@
  */
 
 import { HttpData } from '../http/http_data.ts'
-import { CookiesFactory } from './cookies_factory.ts'
+import { InMemoryCookies } from './in_memory_cookies.ts'
 
 /**
- * Makes a ready `HttpData` in a test, so that a test gives only the values
- * that it needs. With no values, it makes a `GET` request to
- * `https://example.com/`, with no headers, no IP, no raw object, cookies in
- * memory, and a body of `undefined`. Each `create()` makes new objects.
+ * Builds HTTP request data for tests. The default request is a GET to
+ * `https://example.com/` with no headers, IP address, raw request or body.
+ * Each request gets its own in-memory cookie store unless you supply one.
  *
  * @example
  * ```ts
@@ -27,15 +26,15 @@ import { CookiesFactory } from './cookies_factory.ts'
  */
 export class HttpDataFactory {
   /**
-   * The values that the test gave, which replace the defaults
+   * Overrides to apply to each new instance.
    */
-  #values: Partial<ConstructorParameters<typeof HttpData>[0]> = {}
+  #overrides: Partial<ConstructorParameters<typeof HttpData>[0]> = {}
 
   /**
-   * Gives values of the request, in place of the defaults. A later call
-   * replaces the values of the same keys, and keeps the other keys.
+   * Overrides the defaults for subsequent calls to `create()`. If you
+   * override the same key twice, the last value wins.
    *
-   * @param values - Any part of what the constructor of `HttpData` takes
+   * @param values - Options to pass to the `HttpData` constructor
    *
    * @example
    * ```ts
@@ -46,12 +45,12 @@ export class HttpDataFactory {
    * ```
    */
   merge(values: Partial<ConstructorParameters<typeof HttpData>[0]>): this {
-    this.#values = { ...this.#values, ...values }
+    this.#overrides = { ...this.#overrides, ...values }
     return this
   }
 
   /**
-   * Makes the `HttpData`, with the values of `merge` over the defaults.
+   * Creates a new `HttpData` with the configured overrides.
    *
    * @example
    * ```ts
@@ -65,10 +64,10 @@ export class HttpDataFactory {
       url: new URL('https://example.com/'),
       headers: new Headers(),
       ip: undefined,
-      cookies: new CookiesFactory(),
+      cookies: new InMemoryCookies(),
       bodyparser: { body: async () => undefined },
       raw: undefined,
-      ...this.#values,
+      ...this.#overrides,
     })
   }
 }

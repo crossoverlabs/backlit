@@ -4,7 +4,7 @@ const COMPONENT_NAME = /^[A-Z]/
 /** The name of a callback: `on`, then a capital letter, such as `onChange` or `onDefect`. */
 const CALLBACK_NAME = /^on[A-Z]/
 
-/** The nodes that start a function. A call inside one runs later, in a handler or an effect. */
+/** Skip nested functions. This rule does not track when they run. */
 const FUNCTION_NODES = new Set([
   'ArrowFunctionExpression',
   'FunctionExpression',
@@ -32,7 +32,7 @@ function componentOf(statement) {
   return undefined
 }
 
-/** The name of the callback that a call calls: `onDefect(…)` or `props.onChange(…)`. */
+/** Return `onDefect` for `onDefect(…)` and `onChange` for `props.onChange(…)`. */
 function calleeName(call) {
   if (call.callee.type === 'Identifier') {
     return call.callee.name
@@ -45,14 +45,14 @@ function calleeName(call) {
 
 /**
  * Reports a call to a callback, such as `onDefect(…)`, in the body of a
- * component, outside a handler or an effect. The call runs on each render.
+ * component, outside a handler or an effect. The callback can run during render.
  */
 export default {
   meta: {
     type: 'problem',
     messages: {
       render:
-        'Do not call `{{name}}` while the component renders. Call it in an event handler or in an effect. See the `component-design` skill.',
+        'Do not call `{{name}}` while the component renders. Call it in an event handler or in an effect. See the `ui-component-design` skill.',
     },
   },
   create(context) {
@@ -63,14 +63,14 @@ export default {
           if (!component?.body) {
             continue
           }
-          const visit = (node, nested) => {
+          const visit = (node) => {
             if (!node || typeof node.type !== 'string') {
               return
             }
             if (node !== component && FUNCTION_NODES.has(node.type)) {
               return
             }
-            if (node.type === 'CallExpression' && !nested) {
+            if (node.type === 'CallExpression') {
               const name = calleeName(node)
               if (name !== undefined && CALLBACK_NAME.test(name)) {
                 context.report({ node, messageId: 'render', data: { name } })
@@ -81,13 +81,13 @@ export default {
                 continue
               }
               if (Array.isArray(value)) {
-                value.forEach((child) => visit(child, nested))
+                value.forEach((child) => visit(child))
               } else if (value && typeof value.type === 'string') {
-                visit(value, nested)
+                visit(value)
               }
             }
           }
-          visit(component, false)
+          visit(component)
         }
       },
     }

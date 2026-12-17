@@ -1,6 +1,6 @@
 /*
- * What the server of an app registers for its merges: the builder and the
- * remappers of the `rating` kind, and the remappers of the `print` role.
+ * Register the builder and remappers for the custom `rating` field and the
+ * remappers for the custom `print` role.
  */
 
 import type { FieldBase } from '@usebacklit/protocol'
@@ -93,21 +93,21 @@ function normalizeRating(value: unknown, field: RatingField, report: ReportDefec
 remappers.registerRole('summary', {
   ...builtinRemappers.summary,
   rating: {
-    remap: (value, field, _record, _parent, report) => normalizeRating(value, field, report),
+    remap: (value, field, _record, _registry, report) => normalizeRating(value, field, report),
     defaultVariant: 'stars',
   },
 })
 
 remappers.registerRemappers('detail', {
   rating: {
-    remap: (value, field, _record, _parent, report) => normalizeRating(value, field, report),
+    remap: (value, field, _record, _registry, report) => normalizeRating(value, field, report),
     defaultVariant: 'stars',
   },
 })
 
 remappers.registerRemappers('input', {
   rating: {
-    remap: (value, field, _record, _parent, report) => normalizeRating(value, field, report),
+    remap: (value, field, _record, _registry, report) => normalizeRating(value, field, report),
   },
 })
 

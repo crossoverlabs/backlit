@@ -7,50 +7,41 @@ import { Tooltip } from './tooltip.tsx'
 import { TooltipContent } from './tooltip_content.tsx'
 import { TooltipTrigger } from './tooltip_trigger.tsx'
 
-/** The text of the tooltip of a `CopyChip` in each state. */
+/** Tooltip labels for each copy state. */
 export type CopyChipLabels = {
   /** Shows on hover and on focus. */
   copy: string
   /** Shows for about 1 second after the value is on the clipboard. */
   copied: string
-  /** Shows for about 1 second when the browser refuses the clipboard. */
+  /** Shows for about one second if the clipboard is unavailable or the copy fails. */
   failed: string
 }
 
 type CopyStatus = 'idle' | 'copied' | 'failed'
 
-/** The labels of a `CopyChip` that the caller does not translate. */
+/** Default labels for untranslated copy chips. */
 const DEFAULT_LABELS: CopyChipLabels = { copy: 'Copy', copied: 'Copied', failed: 'Copy failed' }
 
 /** How long "Copied" and "Copy failed" show, in milliseconds. */
-const STATUS_DURATION = 1000
+const STATUS_DURATION_MS = 1000
 
 /*
- * Monospace text on the `--secondary` fill, with no icon, because an icon
- * that shows on hover makes the chip wider. On hover, the fill mixes in 10%
- * of the text colour. The chip trims its text box to the cap height and the
- * baseline, so the 5px above the digits and the 5px below them look equal.
- * A browser without `text-box` draws the normal line box. While it is
- * pressed, the chip scales to 0.96.
+ * Keep the chip width stable by changing its background on hover instead of
+ * adding an icon. Trim the text box to balance the padding above and below the
+ * digits.
  */
 const chipClasses =
   'inline-block rounded-md bg-secondary px-1.5 py-1.25 font-mono text-[0.8125rem] whitespace-nowrap text-secondary-foreground [text-box:trim-both_cap_alphabetic] transition-[background-color,box-shadow,scale] outline-none hover:bg-[color-mix(in_oklab,var(--secondary),var(--secondary-foreground)_10%)] focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-96'
 
 /**
- * A value that a person copies with one click, such as an order number. The
- * whole chip is the button. It shows `value`, and a click puts `value` on the
- * clipboard.
+ * Click anywhere on the chip to copy `value`. The muted prefix appears alongside
+ * the value but stays out of the clipboard. For example, clicking "#104213"
+ * copies "104213". The click stops at the chip so it cannot also open the
+ * containing row.
  *
- * A tooltip says "Copy" on hover. After a click, it says "Copied" for about
- * 1 second. When the browser refuses the clipboard, such as on a page over
- * `http` that is not `localhost`, it says "Copy failed" for about 1 second.
- * The caller passes translated `labels`.
- *
- * `prefix` is free text tight before the value, in the muted colour, such as
- * the "#" of "#104213". The click puts only `value` on the clipboard.
- *
- * The click stops at the chip, so a parent element, such as a row that opens
- * the record, does not get it.
+ * The tooltip shows "Copy" on hover or focus. After a click, it shows "Copied"
+ * or "Copy failed" for about one second. Pass `labels` to translate these
+ * messages.
  */
 function CopyChip({
   value,
@@ -64,28 +55,27 @@ function CopyChip({
   prefix?: string | undefined
   labels?: CopyChipLabels | undefined
 }) {
-  const [open, setOpen] = useState(false)
+  const [isTooltipRequested, setIsTooltipRequested] = useState(false)
   const [status, setStatus] = useState<CopyStatus>('idle')
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   /**
-   * Shows "Copied" or "Copy failed", and goes back to "Copy" after
-   * `STATUS_DURATION`. A second click starts the duration again.
+   * Show the result for `STATUS_DURATION_MS` milliseconds. Restart the
+   * timer when the next copy succeeds or fails.
    */
   function showStatus(next: Exclude<CopyStatus, 'idle'>) {
     setStatus(next)
     clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(() => setStatus('idle'), STATUS_DURATION)
+    timerRef.current = setTimeout(() => setStatus('idle'), STATUS_DURATION_MS)
   }
 
-  function copy(event: React.MouseEvent<HTMLButtonElement>) {
+  function handleClick(event: React.MouseEvent<HTMLButtonElement>) {
     event.stopPropagation()
     onClick?.(event)
 
     /*
-     * The browser gives no clipboard on a page that is not secure, such as a
-     * page over `http` that is not `localhost`. It rejects with a
-     * `DOMException` when it blocks the clipboard.
+     * The Clipboard API can be unavailable on insecure pages. Browsers can also
+     * reject a write with a `DOMException`.
      */
     if (!('clipboard' in navigator)) {
       showStatus('failed')
@@ -107,7 +97,11 @@ function CopyChip({
     status === 'copied' ? labels.copied : status === 'failed' ? labels.failed : labels.copy
 
   return (
-    <Tooltip data-slot="copy-chip-tooltip" open={open || status !== 'idle'} onOpenChange={setOpen}>
+    <Tooltip
+      data-slot="copy-chip-tooltip"
+      open={isTooltipRequested || status !== 'idle'}
+      onOpenChange={setIsTooltipRequested}
+    >
       <TooltipTrigger
         closeOnClick={false}
         render={
@@ -116,7 +110,7 @@ function CopyChip({
             data-slot="copy-chip"
             data-status={status}
             className={cn(chipClasses, className, getVariantClasses('cn-copy-chip', { status }))}
-            onClick={copy}
+            onClick={handleClick}
             {...props}
           />
         }

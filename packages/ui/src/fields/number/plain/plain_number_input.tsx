@@ -17,8 +17,8 @@ import { SameUnitScale } from '../same_unit_scale.ts'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Edits a number with no format. With `decimals`, the input rounds the typed
- * value to that count. The free text of the field shows as fixed markers.
+ * Round to `decimals` places when specified. Keep the prefix and suffix
+ * outside the editable value.
  */
 export function PlainNumberInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input' }>>
@@ -30,7 +30,7 @@ export function PlainNumberInput(
       {...props}
       format={new FractionDigits(decimals).toFormat()}
       scale={new SameUnitScale()}
-      {...Affixes.fromField(props.field).around({})}
+      {...Affixes.fromField(props.field).wrapMarkers({})}
     />
   )
 }

@@ -23,8 +23,8 @@ export type ConditionCheckOptions = {
   /** The form values. They can have any shape. */
   values: unknown
   /**
-   * Gives the value at `path` inside `source`. The check reads the form
-   * values at the top level, and one array item inside a quantifier.
+   * Read `path` from the form values. Inside `some` or `every`, `source` is
+   * the current array item.
    */
   get: (source: unknown, path: string) => unknown
   /** Receives each defect. */
@@ -32,13 +32,13 @@ export type ConditionCheckOptions = {
 }
 
 /** A predicate that reads a right operand. */
-export type Comparison = Extract<ConditionPredicate, { right: ConditionOperand }>
+export type BinaryPredicate = Extract<ConditionPredicate, { right: ConditionOperand }>
 
 /** A predicate that reads only the state of its left path. */
-export type ValueState = Exclude<ConditionPredicate, Comparison>
+export type ValueStatePredicate = Exclude<ConditionPredicate, BinaryPredicate>
 
-/** Reports a defect of the predicate under test, with the detail of the problem. */
-export type ReportDetail = (detail: string) => void
+/** Report why the current predicate could not compare its operands. */
+export type ReportPredicateDefect = (detail: string) => void
 
 /** The props of the `Link` of a router adapter. */
 export type LinkProps = {
@@ -51,8 +51,8 @@ export type LinkProps = {
 }
 
 /**
- * A navigation that waits while a blocker is on. `blocked` is true while a
- * navigation waits. `proceed` lets it go, and `reset` stays on the page.
+ * When `blocked` is true, call `proceed` to resume navigation or `reset`
+ * to cancel it and stay on the current page.
  */
 export type Blocker = {
   blocked: boolean
@@ -75,9 +75,8 @@ export interface RouterAdapterContract {
   /** True while the router loads the next page. */
   usePending(): boolean
   /**
-   * While `when` is true, holds each navigation of a link and of `navigate`,
-   * and asks the browser to warn before a reload, a close, or a page outside
-   * the app.
+   * While `when` is true, block links and programmatic navigation. Browser
+   * adapters also request a warning before the user leaves the page.
    */
   useBlocker(when: boolean): Blocker
 }
@@ -109,7 +108,7 @@ export type ManifestResult = {
   /** The manifest, or `null` until it comes. */
   manifest: Manifest | null
   state: RequestState
-  /** True when the running request takes longer than `slowAfter`. */
+  /** True once the request reaches the configured slow request threshold. */
   slow: boolean
   error: RequestError | null
 }
@@ -119,7 +118,7 @@ export type ContentResult = {
   /** The content of the view or the zone. It is empty until the first content comes. */
   content: Slot
   state: RequestState
-  /** True when the running request takes longer than `slowAfter`. */
+  /** True once the request reaches the configured slow request threshold. */
   slow: boolean
   error: RequestError | null
 }
@@ -131,7 +130,7 @@ export type DataProviderProps = {
   /** Sends each request. It has the shape of `fetch`. */
   fetch: typeof globalThis.fetch
   /** After this many milliseconds, a request is slow. 3000 by default. */
-  slowAfter?: number
+  slowAfterMilliseconds?: number
   /** The path under which the app shows Backlit, such as `'/admin'`. `''` by default. */
   basePath?: string
   children: React.ReactNode
@@ -144,12 +143,13 @@ export type DataProviderProps = {
 export type RefreshTarget = ViewTargetAddress | { zones: string[] }
 
 /**
- * The zones inside a content tree, at any depth, whose refresh failed, and
- * whether any zone inside the tree has a slow request.
+ * Request status for all zones in a slot, including nested zones.
  */
-export type ZoneProblems = {
-  failed: string[]
-  slow: boolean
+export type ZoneRequestStatus = {
+  /** IDs of failed zones, excluding those currently retrying. */
+  failedZoneIds: string[]
+  /** True while at least one zone request has reached the slow request threshold. */
+  hasSlowZone: boolean
 }
 
 /** One entry of the navigation, with its label and the path it links to. */
@@ -159,7 +159,7 @@ export type NavigationEntry = {
 }
 
 /** One entry of the navigation ready for the shell to render, with `active`. */
-export type ShellEntry = {
+export type ShellNavigationEntry = {
   label: string
   to: string
   active: boolean

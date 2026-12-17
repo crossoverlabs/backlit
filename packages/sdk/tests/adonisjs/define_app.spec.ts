@@ -10,12 +10,12 @@
 import { test } from '@japa/runner'
 
 import { error, startAdonisJsApp, VERSION } from '../helpers/adonisjs.ts'
-import { countedResourceMap } from '../helpers/resource_map.ts'
+import { createResourceMapsWithImportLog } from '../helpers/resource_map.ts'
 import { defineApp, type Context } from '../../src/main.ts'
 
 test.group('AdonisJS adapter | defineApp', () => {
-  test('serve the manifest with no resource module loaded', async ({ assert }) => {
-    const { resources, imports } = countedResourceMap()
+  test('serve the manifest without importing any resources', async ({ assert }) => {
+    const { resources, importAttempts } = createResourceMapsWithImportLog()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -33,17 +33,15 @@ test.group('AdonisJS adapter | defineApp', () => {
       home: { resource: 'invoices', view: 'index' },
       navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
     })
-    assert.deepEqual(imports, [])
+    assert.deepEqual(importAttempts, [])
   })
 
-  test('give the error response 500 and the original error of a load that fails to onError', async ({
-    assert,
-  }) => {
+  test('return 500 and pass the original import error to onError', async ({ assert }) => {
     const reported: unknown[] = []
-    const { unstableResources, unstableError } = countedResourceMap()
+    const { resourcesThatFailFirstImport, firstImportError } = createResourceMapsWithImportLog()
     const app = defineApp({
       title: 'Acme admin',
-      resources: unstableResources,
+      resources: resourcesThatFailFirstImport,
       home: { resource: 'invoices', view: 'index' },
       navigation: [],
     })
@@ -58,14 +56,14 @@ test.group('AdonisJS adapter | defineApp', () => {
 
     assert.equal(response.status, 500)
     assert.deepEqual(await response.json(), error(500, 'Server error'))
-    assert.deepEqual(reported, [unstableError])
+    assert.deepEqual(reported, [firstImportError])
   })
 
-  test('render the view at the next call after a load that fails', async ({ assert }) => {
-    const { unstableResources, imports } = countedResourceMap()
+  test('retry a failed import and render the view on the next request', async ({ assert }) => {
+    const { resourcesThatFailFirstImport, importAttempts } = createResourceMapsWithImportLog()
     const app = defineApp({
       title: 'Acme admin',
-      resources: unstableResources,
+      resources: resourcesThatFailFirstImport,
       home: { resource: 'invoices', view: 'index' },
       navigation: [],
     })
@@ -81,6 +79,6 @@ test.group('AdonisJS adapter | defineApp', () => {
       status: 200,
       content: [{ kind: 'note', title: 'Invoices' }],
     })
-    assert.deepEqual(imports, ['invoices', 'invoices'])
+    assert.deepEqual(importAttempts, ['invoices', 'invoices'])
   })
 })

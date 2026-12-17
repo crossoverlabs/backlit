@@ -4,14 +4,11 @@ import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 
 /**
- * A text label preceded by an 8px dot in the colour of its tone. The dot stays
- * optically aligned with the start of the first line when the text wraps, and
- * is `aria-hidden` because the text carries the meaning.
+ * Place an 8px dot beside the first line of text. Hide it from screen readers
+ * because the text already conveys the meaning.
  *
- * `tone` gives the meaning of the colour, such as `success` or `danger`. The
- * indicator writes it as `data-tone`, and draws the dot in `--tone`. An
- * indicator with no tone, or with a tone that has no CSS rule, draws as
- * `neutral`.
+ * The dot takes its color from `--tone` via `data-tone`. Missing or unrecognized
+ * tones use the neutral color.
  */
 function Indicator({
   className,

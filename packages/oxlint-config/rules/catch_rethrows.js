@@ -1,4 +1,4 @@
-/** Tells whether each path through a statement ends with a `throw`. */
+/** Look for a final `throw` in the last statement of a block or both branches of an `if`. */
 function endsWithThrow(node) {
   if (!node) {
     return false
@@ -15,12 +15,12 @@ function endsWithThrow(node) {
   }
 }
 
-/** Reports a `catch` block that does not throw again on its last path. */
+/** Report a catch block unless its final statement throws on every branch. */
 export default {
   meta: {
     type: 'problem',
     messages: {
-      rethrow: 'A `catch` handles only the errors that it expects. Throw each other error again.',
+      rethrow: 'Handle the errors you expect and rethrow all others.',
     },
   },
   create(context) {

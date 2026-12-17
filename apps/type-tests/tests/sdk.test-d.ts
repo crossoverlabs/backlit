@@ -37,7 +37,7 @@ test('adds the merged kind, role, variant and tone to the protocol', () => {
   >()
 })
 
-test('gives a node of the merged kind the role and the variant of each role', () => {
+test('infers the allowed variants for each rating and boolean role and omits variant for printed text', () => {
   expectTypeOf<GetFieldRoleAndVariantFor<'rating'>>().toEqualTypeOf<
     | { role: 'summary'; variant: 'stars' | 'number' }
     | { role: 'detail'; variant: 'stars' | 'number' }
@@ -52,7 +52,7 @@ test('gives a node of the merged kind the role and the variant of each role', ()
   expectTypeOf<Extract<TextField, { role: 'print' }>>().not.toHaveProperty('variant')
 })
 
-test('gives the variant options of the merged role and variant', () => {
+test('field options restrict variants to those registered for each role', () => {
   expectTypeOf<GetFieldRoleOptionsFor<'boolean'>>().toEqualTypeOf<{
     summaryVariant?: 'check' | 'badge' | 'dot'
     detailVariant?: 'check' | 'badge'
@@ -109,7 +109,7 @@ test('requires an entry for the merged kind in each role map that supports it', 
   registry.registerRole('summary', builtinRemappers.summary)
 })
 
-test('gives no default variant to a kind with no variants in the role', () => {
+test('a field kind without variants in a role rejects defaultVariant', () => {
   expectTypeOf<FieldRemapperEntry<'input', 'rating'>['defaultVariant']>().toEqualTypeOf<undefined>()
   expectTypeOf<FieldRemapperEntry<'print', 'text'>['defaultVariant']>().toEqualTypeOf<undefined>()
 
@@ -145,7 +145,7 @@ test('refuses a default variant of another role when it reuses a built-in remapp
   })
 })
 
-test('accepts bar in the merged role with or with no max, as a variant does not change the options', () => {
+test('allows the bar variant in the print role with or without max', () => {
   fields.number('pages', { printVariant: 'bar', max: 300 })
   fields.number('pages', { summaryVariant: 'plain', printVariant: 'bar', max: 300 })
   fields.number('done', { format: 'percent', printVariant: 'bar' })
@@ -168,7 +168,7 @@ test('adds the merged number format with its options', () => {
   fields.number('position', { ordinal: true })
 })
 
-test('gives the node and the record value of the merged format only its options', () => {
+test('rank fields and record values accept ordinal, and rank values reject decimals', () => {
   const position: NumberField = {
     kind: 'number',
     name: 'position',
@@ -180,8 +180,8 @@ test('gives the node and the record value of the merged format only its options'
   }
   const share: NumberField = {
     kind: 'number',
-    name: 'position',
-    label: 'Position',
+    name: 'share',
+    label: 'Share',
     role: 'summary',
     variant: 'plain',
     format: 'percent',
@@ -197,7 +197,7 @@ test('gives the node and the record value of the merged format only its options'
   void withDecimals
 })
 
-test('refuses bar in the merged role with the identifier format', () => {
+test('rejects the bar variant for identifiers in the print role', () => {
   expectTypeOf<NumberVariantOptions<'identifier'>>().toEqualTypeOf<{
     summaryVariant?: 'plain'
     detailVariant?: 'plain'
@@ -206,8 +206,8 @@ test('refuses bar in the merged role with the identifier format', () => {
   }>()
 
   fields.number('orderId', { format: 'identifier', printVariant: 'plain' })
-  // @ts-expect-error an identifier has no total to show a bar against, in each role
+  // @ts-expect-error the identifier format excludes the bar variant in every role
   fields.number('orderId', { format: 'identifier', printVariant: 'bar', max: 500 })
-  // @ts-expect-error an identifier has no total to show a bar against, in each role
+  // @ts-expect-error the identifier format excludes the bar variant in every role
   fields.number('orderId', { format: 'identifier' }).configure({ printVariant: 'bar', max: 500 })
 })

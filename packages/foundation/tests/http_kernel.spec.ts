@@ -24,13 +24,13 @@ import type { HttpAddress, HttpKernelOptions, Middleware } from '../src/types.ts
 
 test.group('HttpKernel | entry points', () => {
   test('call the view with the protocol, the address and ctx.http', async ({ assert }) => {
-    const seen: Context[] = []
+    const viewContexts: Context[] = []
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
         call: async (ctx) => {
-          seen.push(ctx)
+          viewContexts.push(ctx)
           return success()
         },
       }
@@ -44,14 +44,14 @@ test.group('HttpKernel | entry points', () => {
       args: [],
     })
 
-    assert.lengthOf(seen, 1)
-    assert.instanceOf(seen[0], Context)
-    assert.equal(seen[0]?.protocol, 'backlit')
-    assert.equal(seen[0]?.kind, 'view')
-    assert.equal(seen[0]?.resource, 'invoices')
-    assert.equal(seen[0]?.name, 'index')
-    assert.isTrue(seen[0]?.isPublic)
-    assert.strictEqual(seen[0]?.http, http)
+    assert.lengthOf(viewContexts, 1)
+    assert.instanceOf(viewContexts[0], Context)
+    assert.equal(viewContexts[0]?.protocol, 'backlit')
+    assert.equal(viewContexts[0]?.kind, 'view')
+    assert.equal(viewContexts[0]?.resource, 'invoices')
+    assert.equal(viewContexts[0]?.name, 'index')
+    assert.isTrue(viewContexts[0]?.isPublic)
+    assert.strictEqual(viewContexts[0]?.http, http)
   })
 
   test('call the action with ctx.http and the JSON body as its input', async ({ assert }) => {
@@ -87,7 +87,7 @@ test.group('HttpKernel | entry points', () => {
     assert.deepEqual(calls[0]?.input, { amount: 10 })
   })
 
-  test('give the action the object of a {contentType} body, as the framework parsed it')
+  test('pass the parsed {contentType} body to the action')
     .with([
       { contentType: 'application/x-www-form-urlencoded', body: 'amount=10' },
       {
@@ -121,9 +121,7 @@ test.group('HttpKernel | entry points', () => {
       assert.deepEqual(inputs, [{ amount: '10' }])
     })
 
-  test('give the action what the body method gives for a body of another content type', async ({
-    assert,
-  }) => {
+  test('pass the body parser result to the action for other content types', async ({ assert }) => {
     const inputs: unknown[] = []
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'update' },
@@ -146,19 +144,19 @@ test.group('HttpKernel | entry points', () => {
     })
 
     assert.deepEqual(inputs, ['amount'])
-    assert.equal(bodyparser.reads, 1)
+    assert.equal(bodyparser.parseAttemptCount, 1)
   })
 
-  test('give the action the same body from ctx.http.body() as its input, with one read', async ({
+  test('reuse the parsed action input when the handler calls ctx.http.body()', async ({
     assert,
   }) => {
-    const reads: { input: unknown; body: unknown }[] = []
+    const handlerReads: { input: unknown; body: unknown }[] = []
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'update' },
       {
         isPublic: true,
         call: async (ctx, input) => {
-          reads.push({ input, body: await ctx.http?.body() })
+          handlerReads.push({ input, body: await ctx.http?.body() })
           return refresh()
         },
       }
@@ -173,9 +171,9 @@ test.group('HttpKernel | entry points', () => {
       args: [],
     })
 
-    assert.lengthOf(reads, 1)
-    assert.strictEqual(reads[0]?.body, reads[0]?.input)
-    assert.equal(bodyparser.reads, 1)
+    assert.lengthOf(handlerReads, 1)
+    assert.strictEqual(handlerReads[0]?.body, handlerReads[0]?.input)
+    assert.equal(bodyparser.parseAttemptCount, 1)
   })
 
   test('read no body for a view', async ({ assert }) => {
@@ -194,10 +192,10 @@ test.group('HttpKernel | entry points', () => {
     })
 
     assert.equal(reply.status, 200)
-    assert.equal(bodyparser.reads, 0)
+    assert.equal(bodyparser.parseAttemptCount, 0)
   })
 
-  test('run the middleware list in its order, then the entry point', async ({ assert }) => {
+  test('run middleware in registration order before the handler', async ({ assert }) => {
     const steps: string[] = []
     const first: Middleware = async (_ctx, next) => {
       steps.push('first')
@@ -231,9 +229,7 @@ test.group('HttpKernel | entry points', () => {
     assert.deepEqual(steps, ['first', 'second', 'view'])
   })
 
-  test('give the user that a middleware sets to the check of a private view', async ({
-    assert,
-  }) => {
+  test('authorize a private view with the user set by middleware', async ({ assert }) => {
     const auth: Middleware = async (ctx, next) => {
       if (ctx.http?.cookies.get('session') === 'abc') {
         ctx.user = { id: 1 }
@@ -247,29 +243,29 @@ test.group('HttpKernel | entry points', () => {
     const kernel = new HttpKernel(new App(resolver), { middleware: [auth], onError: () => {} })
     const address: HttpAddress = { kind: 'view', resource: 'invoices', name: 'index', args: [] }
 
-    const signedIn = await kernel.handle(
+    const signedInReply = await kernel.handle(
       new HttpDataFactory().merge({ cookies: new FakeCookiesAdapter({ session: 'abc' }) }).create(),
       address
     )
-    const guest = await kernel.handle(new HttpDataFactory().create(), address)
+    const guestReply = await kernel.handle(new HttpDataFactory().create(), address)
 
-    assert.equal(signedIn.status, 200)
-    assert.equal(guest.status, 401)
+    assert.equal(signedInReply.status, 200)
+    assert.equal(guestReply.status, 401)
   })
 })
 
 test.group('HttpKernel | zones and args', () => {
-  test('call the zone with its kind, its args and its params, and read no body', async ({
+  test('pass the kind, args and params to the zone without reading the body', async ({
     assert,
   }) => {
-    const seen: Context[] = []
+    const zoneContexts: Context[] = []
     const resolver = new FakeResolver().addZone(
       { resource: 'invoices', zone: 'payments' },
       {
         isPublic: true,
         params: ['id'],
         call: async (ctx) => {
-          seen.push(ctx)
+          zoneContexts.push(ctx)
           return success()
         },
       }
@@ -285,13 +281,13 @@ test.group('HttpKernel | zones and args', () => {
     })
 
     assert.equal(reply.status, 200)
-    assert.equal(bodyparser.reads, 0)
-    assert.lengthOf(seen, 1)
-    assert.equal(seen[0]?.kind, 'zone')
-    assert.equal(seen[0]?.name, 'payments')
-    assert.deepEqual(seen[0]?.args, ['7'])
-    assert.deepEqual(seen[0]?.params, { id: '7' })
-    assert.strictEqual(seen[0]?.http, http)
+    assert.equal(bodyparser.parseAttemptCount, 0)
+    assert.lengthOf(zoneContexts, 1)
+    assert.equal(zoneContexts[0]?.kind, 'zone')
+    assert.equal(zoneContexts[0]?.name, 'payments')
+    assert.deepEqual(zoneContexts[0]?.args, ['7'])
+    assert.deepEqual(zoneContexts[0]?.params, { id: '7' })
+    assert.strictEqual(zoneContexts[0]?.http, http)
   })
 
   test('call the action with its params and the body as its input', async ({ assert }) => {
@@ -324,14 +320,14 @@ test.group('HttpKernel | zones and args', () => {
     assert.deepEqual(calls, [{ params: { id: '7' }, input: { note: 'Paid' } }])
   })
 
-  test('give the args of the route to the middleware', async ({ assert }) => {
-    const seen: string[][] = []
+  test('pass route arguments to middleware', async ({ assert }) => {
+    const middlewareArgs: string[][] = []
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'show' },
       { isPublic: true, params: ['id'], call: async () => success() }
     )
     const middleware: Middleware = async (ctx, next) => {
-      seen.push(ctx.args)
+      middlewareArgs.push(ctx.args)
       return next()
     }
 
@@ -340,12 +336,12 @@ test.group('HttpKernel | zones and args', () => {
       { kind: 'view', resource: 'invoices', name: 'show', args: ['7'] }
     )
 
-    assert.deepEqual(seen, [['7']])
+    assert.deepEqual(middlewareArgs, [['7']])
   })
 })
 
 test.group('HttpKernel | manifest', () => {
-  test('give the manifest with status 200 and the Backlit media type', ({ assert }) => {
+  test('return the manifest with status 200 and the Backlit media type', ({ assert }) => {
     const manifest = makeManifest()
     const kernel = new HttpKernel(new App(new FakeResolver(), { manifest }), {
       onError: () => {},
@@ -358,7 +354,7 @@ test.group('HttpKernel | manifest', () => {
     })
   })
 
-  test('give an error response with status 404 when the app has no manifest', ({ assert }) => {
+  test('return 404 when the app has no manifest', ({ assert }) => {
     const kernel = new HttpKernel(new App(new FakeResolver()), { onError: () => {} })
 
     assert.deepEqual(kernel.manifest(), {
@@ -368,7 +364,7 @@ test.group('HttpKernel | manifest', () => {
     })
   })
 
-  test('give the manifest with no middleware of the list and no resolver', ({ assert }) => {
+  test('serve the manifest without running middleware or resolving an address', ({ assert }) => {
     const stack: string[] = []
     const refuse: Middleware = async () => {
       stack.push('middleware')
@@ -386,12 +382,12 @@ test.group('HttpKernel | manifest', () => {
 })
 
 test.group('HttpKernel | unknown address', () => {
-  test('give an error response with status 404 for an unknown {kind}, and run no middleware')
+  test('return 404 for an unknown {kind} before running middleware')
     .with([{ kind: 'view' as const }, { kind: 'zone' as const }, { kind: 'action' as const }])
     .run(async ({ assert }, { kind }) => {
-      let ran = false
+      let hasMiddlewareRun = false
       const middleware: Middleware = async (_ctx, next) => {
-        ran = true
+        hasMiddlewareRun = true
         return next()
       }
 
@@ -410,12 +406,10 @@ test.group('HttpKernel | unknown address', () => {
         contentType: 'application/vnd.backlit+json',
         body: JSON.stringify(error(404, `Unknown ${kind} "invoices.missing"`)),
       })
-      assert.isFalse(ran)
+      assert.isFalse(hasMiddlewareRun)
     })
 
-  test(
-    'give an error response with status 404 for a {kind} with {count} args, and run no middleware'
-  )
+  test('return 404 before running middleware for a {kind} with {count} args')
     .with([
       { kind: 'view' as const, count: 'no', args: [] },
       { kind: 'zone' as const, count: 'two', args: ['7', '8'] },
@@ -458,7 +452,7 @@ test.group('HttpKernel | unknown address', () => {
       assert.deepEqual(stack, [])
     })
 
-  test('give the 404 before it reads the body of an unknown action', async ({ assert }) => {
+  test('return 404 for an unknown action without reading the body', async ({ assert }) => {
     const bodyparser = new FakeBodyparserAdapter('{', 'application/json')
     const http = new HttpDataFactory().merge({ method: 'POST', bodyparser }).create()
 
@@ -468,14 +462,12 @@ test.group('HttpKernel | unknown address', () => {
     )
 
     assert.equal(reply.status, 404)
-    assert.equal(bodyparser.reads, 0)
+    assert.equal(bodyparser.parseAttemptCount, 0)
   })
 })
 
 test.group('HttpKernel | replies', () => {
-  test('give one response with its status, the Backlit media type and the JSON body', async ({
-    assert,
-  }) => {
+  test('return the response status, Backlit media type and JSON body', async ({ assert }) => {
     const response = error(422, 'The amount is too high')
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
@@ -494,9 +486,7 @@ test.group('HttpKernel | replies', () => {
     })
   })
 
-  test('give a stream with status 200, the SSE type and one event for each response', async ({
-    assert,
-  }) => {
+  test('stream one SSE event per response with status 200', async ({ assert }) => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'import' },
       { isPublic: true, call: () => streamOf(success(), refresh()) }
@@ -514,9 +504,9 @@ test.group('HttpKernel | replies', () => {
 })
 
 test.group('HttpKernel | errors', () => {
-  test('give an error response with status 500 for an error from {source}, and give it to onError')
+  test('report errors from {source} to onError and return 500')
     .with([
-      { source: 'a middleware', failIn: 'middleware' as const },
+      { source: 'a middleware function', failIn: 'middleware' as const },
       { source: 'a view', failIn: 'view' as const },
       { source: 'an action', failIn: 'action' as const },
     ])
@@ -542,8 +532,8 @@ test.group('HttpKernel | errors', () => {
 
       const reply = await new HttpKernel(new App(resolver), {
         middleware: [middleware],
-        onError: (failed, ctx) => {
-          reported.push({ error: failed, ctx })
+        onError: (reportedError, ctx) => {
+          reported.push({ error: reportedError, ctx })
         },
       }).handle(
         http,
@@ -563,7 +553,7 @@ test.group('HttpKernel | errors', () => {
       assert.equal(reported[0]?.ctx.resource, 'invoices')
     })
 
-  test('end a stream that throws with an error event', async ({ assert }) => {
+  test('send a final error event when the stream throws', async ({ assert }) => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'import' },
       {
@@ -587,9 +577,7 @@ test.group('HttpKernel | errors', () => {
     ])
   })
 
-  test('give the error of a stream to onError, with the context of the call', async ({
-    assert,
-  }) => {
+  test('pass stream errors and the request context to onError', async ({ assert }) => {
     const failure = new TypeError('Lost the connection to the database')
     const reported: { error: unknown; ctx: Context }[] = []
     const resolver = new FakeResolver().addAction(
@@ -604,8 +592,8 @@ test.group('HttpKernel | errors', () => {
     )
 
     const reply = await new HttpKernel(new App(resolver), {
-      onError: (failed, ctx) => {
-        reported.push({ error: failed, ctx })
+      onError: (reportedError, ctx) => {
+        reported.push({ error: reportedError, ctx })
       },
     }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
       kind: 'action',
@@ -620,7 +608,7 @@ test.group('HttpKernel | errors', () => {
     assert.equal(reported[0]?.ctx.name, 'import')
   })
 
-  test('give an error response with status 400 for {title}, before the middleware runs')
+  test('return 400 for {title} before running middleware')
     .with([
       { title: 'a JSON body that is not valid', contentType: 'application/json', body: '{' },
       {
@@ -630,10 +618,10 @@ test.group('HttpKernel | errors', () => {
       },
     ])
     .run(async ({ assert }, { contentType, body }) => {
-      let ran = false
+      let hasMiddlewareRun = false
       const reported: unknown[] = []
       const middleware: Middleware = async (_ctx, next) => {
-        ran = true
+        hasMiddlewareRun = true
         return next()
       }
       const resolver = new FakeResolver().addAction(
@@ -643,8 +631,8 @@ test.group('HttpKernel | errors', () => {
 
       const reply = await new HttpKernel(new App(resolver), {
         middleware: [middleware],
-        onError: (failed) => {
-          reported.push(failed)
+        onError: (reportedError) => {
+          reported.push(reportedError)
         },
       }).handle(
         new HttpDataFactory()
@@ -663,10 +651,10 @@ test.group('HttpKernel | errors', () => {
         contentType: 'application/vnd.backlit+json',
         body: JSON.stringify(error(400, 'Bad request')),
       })
-      assert.isFalse(ran)
+      assert.isFalse(hasMiddlewareRun)
       assert.deepEqual(reported, [])
     })
-  test('give an error response with status 500 for an error of the resolver of {target}')
+  test('return 500 when the resolver throws for {target}')
     .with([
       { target: 'a view', kind: 'view' as const },
       { target: 'a zone', kind: 'zone' as const },
@@ -687,7 +675,7 @@ test.group('HttpKernel | errors', () => {
       })
     })
 
-  test('give an error of the resolver of {target} to onError, with a private context of the route')
+  test('report resolver errors for {target} to onError with a private route context')
     .with([
       { target: 'a view', kind: 'view' as const },
       { target: 'a zone', kind: 'zone' as const },
@@ -699,8 +687,8 @@ test.group('HttpKernel | errors', () => {
       const http = new HttpDataFactory().merge({ method: 'POST' }).create()
 
       await new HttpKernel(new App(new FailingResolver(failure)), {
-        onError: (failed, ctx) => {
-          reported.push({ error: failed, ctx })
+        onError: (reportedError, ctx) => {
+          reported.push({ error: reportedError, ctx })
         },
       }).handle(http, { kind, resource: 'invoices', name: 'index', args: [] })
 
@@ -715,9 +703,7 @@ test.group('HttpKernel | errors', () => {
       assert.strictEqual(reported[0]?.ctx.http, http)
     })
 
-  test('give an error response with status 500 for an error of the bodyparser that is not about the body', async ({
-    assert,
-  }) => {
+  test('return 500 for an unexpected body parser error', async ({ assert }) => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'update' },
       { isPublic: true, call: async () => refresh() }
@@ -743,7 +729,7 @@ test.group('HttpKernel | errors', () => {
     })
   })
 
-  test('give an error of the bodyparser that is not about the body to onError, with the context of the call', async ({
+  test('pass unexpected body parser errors and the request context to onError', async ({
     assert,
   }) => {
     const failure = new RangeError('The body is larger than the limit of the framework')
@@ -757,8 +743,8 @@ test.group('HttpKernel | errors', () => {
       .create()
 
     await new HttpKernel(new App(resolver), {
-      onError: (failed, ctx) => {
-        reported.push({ error: failed, ctx })
+      onError: (reportedError, ctx) => {
+        reported.push({ error: reportedError, ctx })
       },
     }).handle(http, { kind: 'action', resource: 'invoices', name: 'update', args: [] })
 
@@ -771,8 +757,8 @@ test.group('HttpKernel | errors', () => {
 })
 
 test.group('HttpKernel | cookies', () => {
-  test('keep a cookie that a middleware sets before the reply', async ({ assert }) => {
-    const remember: Middleware = async (ctx, next) => {
+  test('preserve cookies set by middleware', async ({ assert }) => {
+    const setThemeCookie: Middleware = async (ctx, next) => {
       ctx.http?.cookies.set('theme', 'dark')
       return next()
     }
@@ -783,10 +769,10 @@ test.group('HttpKernel | cookies', () => {
     const cookies = new FakeCookiesAdapter()
     const http = new HttpDataFactory().merge({ cookies }).create()
 
-    await new HttpKernel(new App(resolver), { middleware: [remember], onError: () => {} }).handle(
-      http,
-      { kind: 'view', resource: 'invoices', name: 'index', args: [] }
-    )
+    await new HttpKernel(new App(resolver), {
+      middleware: [setThemeCookie],
+      onError: () => {},
+    }).handle(http, { kind: 'view', resource: 'invoices', name: 'index', args: [] })
 
     assert.equal(cookies.get('theme'), 'dark')
   })
@@ -794,8 +780,7 @@ test.group('HttpKernel | cookies', () => {
 
 test.group('HttpKernel | options', () => {
   /**
-   * An app that does not use TypeScript can pass any value, so each test
-   * casts the options.
+   * Cast invalid options to test runtime validation for JavaScript callers.
    */
   const makeKernel = (options: unknown) =>
     new HttpKernel(new App(new FakeResolver()), options as HttpKernelOptions)
@@ -826,7 +811,7 @@ test.group('HttpKernel | options', () => {
     }
   })
 
-  test('throw when an item of middleware is not a function', ({ assert }) => {
+  test('throw when a middleware entry is not a function', ({ assert }) => {
     assert.plan(2)
     try {
       makeKernel({ onError: () => {}, middleware: [async () => success(), 'auth'] })
@@ -849,9 +834,7 @@ test.group('HttpKernel | tracing', (group) => {
     )
   )
 
-  test('publish the kind, the resource and the name of the call at the start', async ({
-    assert,
-  }) => {
+  test('publish the call kind, resource and name when the trace starts', async ({ assert }) => {
     const events = recordTraces()
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
@@ -869,7 +852,7 @@ test.group('HttpKernel | tracing', (group) => {
     })
   })
 
-  test('end the span of one response when handle gives its reply, with the status of the reply', async ({
+  test('end the span with the HTTP status when handle returns a single response', async ({
     assert,
   }) => {
     const events = recordTraces()
@@ -897,11 +880,11 @@ test.group('HttpKernel | tracing', (group) => {
     })
   })
 
-  test('publish an error event for an error of {source} that goes to onError')
+  test('publish an error event when onError receives an error from {source}')
     .with([
       { source: 'the resolver', failIn: 'resolver' as const },
       { source: 'the body', failIn: 'body' as const },
-      { source: 'a middleware', failIn: 'middleware' as const },
+      { source: 'a middleware function', failIn: 'middleware' as const },
       { source: 'a view', failIn: 'view' as const },
       { source: 'an action', failIn: 'action' as const },
     ])
@@ -940,8 +923,8 @@ test.group('HttpKernel | tracing', (group) => {
 
       await new HttpKernel(new App(resolver), {
         middleware: [middleware],
-        onError: (failed) => {
-          reported.push(failed)
+        onError: (reportedError) => {
+          reported.push(reportedError)
         },
       }).handle(
         http,
@@ -956,7 +939,7 @@ test.group('HttpKernel | tracing', (group) => {
       assert.deepEqual(reported, [failure])
     })
 
-  test('publish an error event for an error of a stream while it is read', async ({ assert }) => {
+  test('publish an error event if reading the stream fails', async ({ assert }) => {
     const events = recordTraces()
     const failure = new RangeError('Lost the connection to the database')
     const resolver = new FakeResolver().addAction(
@@ -981,7 +964,7 @@ test.group('HttpKernel | tracing', (group) => {
     assert.equal(events[4]?.data.status, 200)
   })
 
-  test('publish no error event for a {status}, only its status')
+  test('record status {status} without publishing an error event')
     .with([
       { status: 404, kind: 'view' as const, name: 'missing', body: '' },
       { status: 400, kind: 'action' as const, name: 'update', body: '{' },
@@ -1014,7 +997,7 @@ test.group('HttpKernel | tracing', (group) => {
       assert.equal(events[3]?.data.status, status)
     })
 
-  test('end the span of a stream only after its last event is read', async ({ assert }) => {
+  test('keep the span open until the last stream event is read', async ({ assert }) => {
     const events = recordTraces()
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'import' },
@@ -1057,7 +1040,7 @@ test.group('HttpKernel | tracing', (group) => {
     assert.equal(events[3]?.data.status, 200)
   })
 
-  test('end the span with the error of onError, and reject with it', async ({ assert }) => {
+  test('trace and propagate errors thrown by onError', async ({ assert }) => {
     const events = recordTraces()
     const failure = new RangeError('Lost the connection to the database')
     const reporterFailure = new RangeError('The error tracker is down')
@@ -1089,7 +1072,7 @@ test.group('HttpKernel | tracing', (group) => {
     assert.strictEqual(events[3]?.data.error, reporterFailure)
   })
 
-  test('publish the kind zone and no args for a call of a zone', async ({ assert }) => {
+  test('publish the zone kind without exposing route arguments', async ({ assert }) => {
     const events = recordTraces()
     const resolver = new FakeResolver().addZone(
       { resource: 'invoices', zone: 'payments' },
@@ -1126,7 +1109,7 @@ test.group('HttpKernel | tracing', (group) => {
     assert.deepEqual(events, [])
   })
 
-  test('publish nothing for a call that starts with no subscriber', async ({ assert }) => {
+  test('skip tracing if the call starts without a subscriber', async ({ assert }) => {
     let events: ReturnType<typeof recordTraces> = []
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },

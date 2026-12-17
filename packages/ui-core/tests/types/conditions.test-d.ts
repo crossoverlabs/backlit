@@ -16,7 +16,7 @@ const condition: Condition = {
   right: { value: 'paid' },
 }
 
-test('gives the form values, the reader of a path and the reporter of a check', () => {
+test('accepts form values, a path reader and a defect reporter', () => {
   expectTypeOf<ConditionCheckOptions>().toEqualTypeOf<{
     values: unknown
     get: (source: unknown, path: string) => unknown
@@ -24,14 +24,14 @@ test('gives the form values, the reader of a path and the reporter of a check', 
   }>()
 })
 
-test('evaluates a condition with its options, and returns a boolean', () => {
+test('evaluate takes ConditionCheckOptions and returns a boolean', () => {
   const check = new ConditionCheck(condition)
 
   expectTypeOf(check.evaluate).parameters.toEqualTypeOf<[options: ConditionCheckOptions]>()
   expectTypeOf(check.evaluate).returns.toEqualTypeOf<boolean>()
 })
 
-test('accepts the get of react-hook-form and form values of any shape', () => {
+test('accepts React Hook Form’s get for an object and a custom reader for undefined', () => {
   const check = new ConditionCheck(condition)
 
   expectTypeOf(check.evaluate).toBeCallableWith({
@@ -47,21 +47,21 @@ test('accepts the get of react-hook-form and form values of any shape', () => {
   })
 })
 
-test('refuses options with no reporter', () => {
+test('requires a defect reporter', () => {
   const check = new ConditionCheck(condition)
 
   // @ts-expect-error the caller gives onDefect, so each defect has a place to go
   expectTypeOf(check.evaluate).toBeCallableWith({ values: {}, get })
 })
 
-test('refuses options with no reader of a path', () => {
+test('requires a path reader', () => {
   const check = new ConditionCheck(condition)
 
   // @ts-expect-error the caller gives get
   expectTypeOf(check.evaluate).toBeCallableWith({ values: {}, onDefect: createDefectReporter() })
 })
 
-test('refuses the two readers of the old options', () => {
+test('rejects the two legacy path readers', () => {
   const check = new ConditionCheck(condition)
 
   expectTypeOf(check.evaluate).toBeCallableWith({
@@ -72,18 +72,18 @@ test('refuses the two readers of the old options', () => {
   })
 })
 
-test('refuses a reader of a path that does not take the source', () => {
+test('rejects a path reader that requires a numeric source', () => {
   const check = new ConditionCheck(condition)
 
   expectTypeOf(check.evaluate).toBeCallableWith({
     values: {},
-    // @ts-expect-error get takes the source first, then the path
-    get: (path: number) => path,
+    // @ts-expect-error get must accept an unknown source
+    get: (source: number) => source,
     onDefect: createDefectReporter(),
   })
 })
 
-test('refuses a value that is not a condition', () => {
+test('rejects a value that is not a condition', () => {
   // @ts-expect-error a condition has a kind
   expectTypeOf(ConditionCheck).toBeConstructibleWith({ path: 'status', op: 'eq' })
   const between = { kind: 'condition-predicate', path: 'total', op: 'between' } as const
@@ -91,9 +91,9 @@ test('refuses a value that is not a condition', () => {
   expectTypeOf(ConditionCheck).toBeConstructibleWith(between)
 })
 
-test('gives the paths of a condition as strings', () => {
+test('returns condition paths as strings', () => {
   const check = new ConditionCheck(condition)
 
-  expectTypeOf(check.paths).parameters.toEqualTypeOf<[]>()
-  expectTypeOf(check.paths).returns.toEqualTypeOf<string[]>()
+  expectTypeOf(check.pathsToWatch).parameters.toEqualTypeOf<[]>()
+  expectTypeOf(check.pathsToWatch).returns.toEqualTypeOf<string[]>()
 })

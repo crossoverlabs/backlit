@@ -10,55 +10,54 @@
 import type { ResourceModule } from '../../src/main.ts'
 
 /**
- * The resources map of a test app. Each lazy import pushes the name of its
- * resource to `imports` when it runs, so a test sees each load. The
- * `unstable` resource rejects its first import with `unstableError`, as an
- * import fails on a disk that is busy, and loads `invoices` after it.
+ * Record each resource import in `importAttempts`. The first attempt to load the
+ * unstable resource rejects with `firstImportError`. Later attempts load
+ * `invoices` so tests can verify that a failed import can be retried.
  */
-export function countedResourceMap() {
-  const imports: string[] = []
-  const unstableError = new Error('The disk is busy')
+export function createResourceMapsWithImportLog() {
+  const importAttempts: string[] = []
+  const firstImportError = new Error('The disk is busy')
 
   const resources = {
     invoices: () => {
-      imports.push('invoices')
+      importAttempts.push('invoices')
       return import('../fixtures/resources/invoices.ts')
     },
     customers: () => {
-      imports.push('customers')
+      importAttempts.push('customers')
       return import('../fixtures/resources/customers.ts')
     },
   }
 
   const misnamedResources = {
     customers: () => {
-      imports.push('customers')
+      importAttempts.push('customers')
       return import('../fixtures/resources/clients.ts')
     },
   }
 
-  const unstableResources = {
+  const resourcesThatFailFirstImport = {
     invoices: () => {
-      imports.push('invoices')
-      return imports.length === 1
-        ? Promise.reject(unstableError)
+      importAttempts.push('invoices')
+      return importAttempts.length === 1
+        ? Promise.reject(firstImportError)
         : import('../fixtures/resources/invoices.ts')
     },
   }
 
   const noDefaultResources = {
     invoices: () => {
-      imports.push('invoices')
+      importAttempts.push('invoices')
       return import('../fixtures/resources/no_default.ts') as unknown as Promise<ResourceModule>
     },
   }
 
   return {
-    imports,
-    unstableError,
+    importAttempts,
+    firstImportError,
     resources,
     misnamedResources,
-    unstableResources,
+    resourcesThatFailFirstImport,
     noDefaultResources,
   }
 }

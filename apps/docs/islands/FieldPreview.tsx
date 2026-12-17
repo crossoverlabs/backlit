@@ -52,7 +52,7 @@ function addDocumentRules() {
   document.head.append(style)
 }
 
-/** Gives the element a shadow root that holds the stylesheet of the design system. */
+/** Install the design system stylesheet in the preview’s shadow root. */
 function attachShadow(host: HTMLElement): ShadowRoot {
   addDocumentRules()
   const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
@@ -62,14 +62,14 @@ function attachShadow(host: HTMLElement): ShadowRoot {
   return root
 }
 
-/** Reads the colour mode of the docs site, and follows each change. */
+/** Keep the preview in sync with the docs site’s color theme. */
 function useDarkMode() {
   const [isDark, setIsDark] = useState(false)
   useEffect(() => {
     const root = document.documentElement
-    const read = () => setIsDark(root.dataset.theme === 'dark')
-    read()
-    const observer = new MutationObserver(read)
+    const syncTheme = () => setIsDark(root.dataset.theme === 'dark')
+    syncTheme()
+    const observer = new MutationObserver(syncTheme)
     observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] })
     return () => observer.disconnect()
   }, [])
@@ -84,47 +84,46 @@ function RoleView({ field, value }: { field: Field; value: unknown }) {
 }
 
 /**
- * Edits the field in a form. `RecordValue` moves the options of the record
- * onto the field, so the form holds only the plain value, as a form does.
+ * Apply record-specific options to the field before initializing the form
+ * so only the editable value goes into form state.
  */
 function InputView({ field, value }: { field: Extract<Field, { role: 'input' }>; value: unknown }) {
-  const record = new RecordValue(field, value)
-  const form = useForm({ defaultValues: { [field.name]: record.value } })
+  const resolvedFieldValue = new RecordValue(field, value)
+  const form = useForm({ defaultValues: { [field.name]: resolvedFieldValue.value } })
   return (
     <FormProvider {...form}>
-      <FieldInput field={record.field} name={field.name} />
+      <FieldInput field={resolvedFieldValue.field} name={field.name} />
     </FormProvider>
   )
 }
 
 /**
- * Shows one field in one role, as `ui` renders it. The preview renders in a
- * shadow root, so the styles of the design system and the styles of the docs
- * site do not reach each other.
+ * Render the field inside a shadow root to isolate the preview’s styles
+ * from the surrounding documentation.
  */
 export default function FieldPreview({
   json,
-  example,
+  examplePath,
 }: {
   json: { field: Field; value: unknown }
   /** The folder of an extension example, whose components the preview uses. */
-  example?: string | undefined
+  examplePath?: string | undefined
 }) {
-  const components = example === undefined ? undefined : exampleComponents[example]
+  const components = examplePath === undefined ? undefined : exampleComponents[examplePath]
   const [host, setHost] = useState<HTMLDivElement | null>(null)
-  const [shadow, setShadow] = useState<ShadowRoot | null>(null)
+  const [shadowRoot, setShadowRoot] = useState<ShadowRoot | null>(null)
   const isDark = useDarkMode()
 
   useEffect(() => {
     if (host === null) {
       return
     }
-    setShadow(attachShadow(host))
+    setShadowRoot(attachShadow(host))
   }, [host])
 
   return (
     <div ref={setHost} style={{ minHeight: '7rem' }}>
-      {shadow === null
+      {shadowRoot === null
         ? null
         : createPortal(
             <div className={isDark ? 'dark' : undefined}>
@@ -141,7 +140,7 @@ export default function FieldPreview({
                 </BacklitProvider>
               </div>
             </div>,
-            shadow
+            shadowRoot
           )}
     </div>
   )

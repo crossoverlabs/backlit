@@ -22,7 +22,7 @@ import {
 import type {} from '../helpers/rank_format.ts'
 
 test.group('Types | configure | text', () => {
-  test('give a tone for each record', ({ expectTypeOf }) => {
+  test('allow a configure callback to set a tone per record', ({ expectTypeOf }) => {
     expectTypeOf<TextFieldRecordOptions>().toEqualTypeOf<{ tone?: Tone | undefined }>()
     expectTypeOf<TextFieldConfigureCallback<{ status: string }>>().toEqualTypeOf<
       (row: { status: string }) => TextFieldRecordOptions
@@ -30,18 +30,18 @@ test.group('Types | configure | text', () => {
   })
 
   test('accept prefix and suffix in configure', ({ expectTypeOf }) => {
-    type Product = { reps: number }
+    type Exercise = { setCount: number }
     const field = fields
-      .number('reps', { suffix: 'sets' })
+      .number('setCount', { suffix: 'sets' })
       .configure({ prefix: 'approx.' })
-      .configure((row: Product) => ({ suffix: row.reps === 1 ? 'set' : 'sets' }))
+      .configure((row: Exercise) => ({ suffix: row.setCount === 1 ? 'set' : 'sets' }))
 
-    expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'reps', Product>>()
+    expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'setCount', Exercise>>()
     // @ts-expect-error a suffix is text
-    fields.number('reps').configure(() => ({ suffix: 1 }))
+    fields.number('setCount').configure(() => ({ suffix: 1 }))
   })
 
-  test('take the row of the callback as the row of the field', ({ expectTypeOf }) => {
+  test('infer the field’s row type from the configure callback', ({ expectTypeOf }) => {
     type Order = { status: string }
     const field = fields
       .text('status', { summaryVariant: 'badge' })
@@ -50,18 +50,20 @@ test.group('Types | configure | text', () => {
     expectTypeOf(field).toEqualTypeOf<TextFieldBuilder<'status', Order>>()
   })
 
-  test('join the rows of two callbacks', ({ expectTypeOf }) => {
+  test('intersect the row types required by two callbacks', ({ expectTypeOf }) => {
     type Order = { status: string }
-    type Payment = { refunded: boolean }
+    type Payment = { isRefunded: boolean }
     const field = fields
       .text('status')
       .configure((row: Order) => ({ tone: row.status === 'paid' ? 'success' : undefined }))
-      .configure((row: Payment) => ({ tone: row.refunded ? 'warning' : undefined }))
+      .configure((row: Payment) => ({ tone: row.isRefunded ? 'warning' : undefined }))
 
     expectTypeOf(field).toEqualTypeOf<TextFieldBuilder<'status', Order & Payment>>()
   })
 
-  test('keep the row of the callbacks when configure gives options', ({ expectTypeOf }) => {
+  test('preserve the inferred row type when configure receives an options object', ({
+    expectTypeOf,
+  }) => {
     type Order = { status: string }
     const field = fields
       .text('status')
@@ -71,24 +73,24 @@ test.group('Types | configure | text', () => {
     expectTypeOf(field).toEqualTypeOf<TextFieldBuilder<'status', Order>>()
   })
 
-  test('refuse a tone that is not registered from a callback', () => {
+  test('reject unregistered tones returned by a callback', () => {
     // @ts-expect-error 'brand' is not a tone until an app merges it into Tones
     fields.text('status').configure(() => ({ tone: 'brand' }))
   })
 
-  test('refuse an option that a text field does not have from a callback', () => {
+  test('reject unsupported text field options returned by a callback', () => {
     // @ts-expect-error a text field has no option color
     fields.text('status').configure(() => ({ color: 'red' }))
     // @ts-expect-error a text field has no option color
     fields.text('status').configure(() => ({ tone: 'success', color: 'red' }))
   })
 
-  test('send the value of a record with a tone as { value, tone }', ({ expectTypeOf }) => {
+  test('represent a value with a per-record tone as { value, tone }', ({ expectTypeOf }) => {
     expectTypeOf<TextRecordValue>().toEqualTypeOf<{ value: string; tone: Tone }>()
 
     // @ts-expect-error the value of a text field is a string
     const notString: TextRecordValue = { value: 3, tone: 'success' }
-    // @ts-expect-error the value travels with the tone that the callback gives
+    // @ts-expect-error the wrapped value must include the tone returned by the callback
     const noTone: TextRecordValue = { value: 'Paid' }
     void notString
     void noTone
@@ -96,7 +98,7 @@ test.group('Types | configure | text', () => {
 })
 
 test.group('Types | configure | number', () => {
-  test('give the options of the format for each record', ({ expectTypeOf }) => {
+  test('restrict per-record options to the field’s format', ({ expectTypeOf }) => {
     expectTypeOf<NumberFieldRecordOptions>().toEqualTypeOf<
       | NumberFieldRecordOptions<undefined>
       | NumberFieldRecordOptions<'integer'>
@@ -167,7 +169,7 @@ test.group('Types | configure | number', () => {
     >()
   })
 
-  test('take the row of the callback as the row of the field', ({ expectTypeOf }) => {
+  test('infer the field’s row type from the configure callback', ({ expectTypeOf }) => {
     type Product = { stock: number }
     const field = fields
       .number('stock')
@@ -176,36 +178,36 @@ test.group('Types | configure | number', () => {
     expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'stock', Product>>()
   })
 
-  test('join the rows of two callbacks, and keep the format', ({ expectTypeOf }) => {
+  test('intersect callback row types while preserving the format', ({ expectTypeOf }) => {
     type Product = { currency: string }
-    type Store = { cents: boolean }
+    type Store = { usingMinorUnits: boolean }
     const field = fields
       .number('price', { format: 'currency' })
       .configure((row: Product) => ({ currency: row.currency }))
-      .configure((row: Store) => ({ minorUnits: row.cents }))
+      .configure((row: Store) => ({ minorUnits: row.usingMinorUnits }))
 
     expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'price', Product & Store, 'currency'>>()
   })
 
-  test('keep the format when configure gives options with no format', ({ expectTypeOf }) => {
+  test('preserve the format when configure omits it', ({ expectTypeOf }) => {
     const field = fields.number('seats', { format: 'integer' }).configure({ max: 50 })
 
     expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'seats', unknown, 'integer'>>()
   })
 
-  test('change the format when configure gives a new format', ({ expectTypeOf }) => {
+  test('update the format type when configure switches formats', ({ expectTypeOf }) => {
     const field = fields.number('price').configure({ format: 'currency', currency: 'EUR' })
 
     expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'price', unknown, 'currency'>>()
   })
 
-  test('accept currency and minorUnits from a callback with the currency format', () => {
+  test('accept currency and minorUnits from currency callbacks', () => {
     fields
       .number('price', { format: 'currency' })
       .configure((row: { currency: string }) => ({ currency: row.currency, minorUnits: true }))
   })
 
-  test('accept unit from a callback with the unit format', ({ expectTypeOf }) => {
+  test('accept unit from measurement callbacks', ({ expectTypeOf }) => {
     expectTypeOf<NumberFieldRecordOptions<'unit'>>().toEqualTypeOf<{
       decimals?: number | undefined
       min?: number | undefined
@@ -218,41 +220,44 @@ test.group('Types | configure | number', () => {
       unit?: NumberUnit | undefined
     }>()
 
-    fields.number('speed', { format: 'unit' }).configure((row: { metric: boolean }) => ({
-      unit: row.metric ? ('kilometer-per-hour' as const) : ('mile-per-hour' as const),
+    fields.number('speed', { format: 'unit' }).configure((row: { usingMetricUnits: boolean }) => ({
+      unit: row.usingMetricUnits ? ('kilometer-per-hour' as const) : ('mile-per-hour' as const),
     }))
   })
 
-  test('refuse a name that is not a unit from a callback', () => {
+  test('reject unsupported unit names returned by a callback', () => {
     // @ts-expect-error 'kgs' is not a unit of Intl.NumberFormat
     fields.number('weight', { format: 'unit' }).configure(() => ({ unit: 'kgs' }))
     fields
       .number('weight', { format: 'unit' })
-      // @ts-expect-error a string is not a unit of Intl.NumberFormat
+      // @ts-expect-error the unit must be a supported name, not an arbitrary string
       .configure((row: { unit: string }) => ({ unit: row.unit }))
   })
 
-  test('refuse unit from a callback with another format', () => {
+  test('reject unit from callbacks for other formats', () => {
     // @ts-expect-error unit applies only to the unit format
     fields.number('weight').configure(() => ({ unit: 'kilogram' }))
     // @ts-expect-error unit applies only to the unit format
     fields.number('weight', { format: 'currency' }).configure(() => ({ unit: 'kilogram', max: 3 }))
   })
 
-  test('accept binary and inputUnit from a callback with the fileSize format', () => {
+  test('accept binary and inputUnit from file size callbacks', () => {
     fields
       .number('size', { format: 'fileSize' })
-      .configure((row: { binary: boolean }) => ({ binary: row.binary, inputUnit: 'gigabyte' }))
+      .configure((row: { usingBinaryUnits: boolean }) => ({
+        binary: row.usingBinaryUnits,
+        inputUnit: 'gigabyte',
+      }))
   })
 
-  test('refuse binary and inputUnit in the options with another format', () => {
+  test('reject file size options on other formats', () => {
     // @ts-expect-error binary applies only to the fileSize format
     fields.number('size').configure({ binary: true })
     // @ts-expect-error inputUnit applies only to the fileSize and duration formats
     fields.number('size', { format: 'percent' }).configure({ inputUnit: 'megabyte' })
   })
 
-  test('refuse binary and inputUnit from a callback with another format', () => {
+  test('reject file size options from callbacks for other formats', () => {
     // @ts-expect-error binary applies only to the fileSize format
     fields.number('size').configure(() => ({ binary: true }))
     // @ts-expect-error inputUnit applies only to the fileSize and duration formats
@@ -261,32 +266,32 @@ test.group('Types | configure | number', () => {
     fields.number('size', { format: 'currency' }).configure(() => ({ binary: true, max: 3 }))
   })
 
-  test('accept storedUnit and inputUnit from a callback with the duration format', () => {
+  test('accept storedUnit and inputUnit from duration callbacks', () => {
     fields
       .number('callLength', { format: 'duration' })
-      .configure((row: { isPrecise: boolean }) => ({
-        storedUnit: row.isPrecise ? 'millisecond' : 'second',
+      .configure((row: { isStoredInMilliseconds: boolean }) => ({
+        storedUnit: row.isStoredInMilliseconds ? 'millisecond' : 'second',
         inputUnit: 'hour',
       }))
   })
 
-  test('refuse decimals and other units from a callback with the duration format', () => {
-    // @ts-expect-error a duration rounds to a whole unit, so it has no fraction digits
+  test('reject decimals and unsupported units in duration callbacks', () => {
+    // @ts-expect-error durations use whole stored units and do not accept decimals
     fields.number('callLength', { format: 'duration' }).configure(() => ({ decimals: 2 }))
-    // @ts-expect-error a duration edits in second, minute, hour or day
+    // @ts-expect-error duration inputs support seconds, minutes, hours and days
     fields.number('callLength', { format: 'duration' }).configure(() => ({ inputUnit: 'week' }))
-    // @ts-expect-error a duration edits in second, minute, hour or day
+    // @ts-expect-error duration inputs support seconds, minutes, hours and days
     fields.number('callLength', { format: 'duration' }).configure(() => ({ inputUnit: 'megabyte' }))
   })
 
-  test('refuse storedUnit and inputUnit in the options with another format', () => {
+  test('reject duration options on other formats', () => {
     // @ts-expect-error storedUnit applies only to the duration format
     fields.number('callLength').configure({ storedUnit: 'millisecond' })
     // @ts-expect-error inputUnit applies only to the fileSize and duration formats
     fields.number('callLength', { format: 'percent' }).configure({ inputUnit: 'hour' })
   })
 
-  test('refuse storedUnit and inputUnit from a callback with another format', () => {
+  test('reject duration options from callbacks for other formats', () => {
     // @ts-expect-error storedUnit applies only to the duration format
     fields.number('callLength').configure(() => ({ storedUnit: 'second' }))
     // @ts-expect-error inputUnit applies only to the fileSize and duration formats
@@ -296,7 +301,7 @@ test.group('Types | configure | number', () => {
     money.configure(() => ({ storedUnit: 'second', max: 3 }))
   })
 
-  test('refuse decimals from a callback with the integer format', () => {
+  test('reject decimals in integer callbacks', () => {
     fields.number('seats', { format: 'integer' }).configure(() => ({ max: 50 }))
     // @ts-expect-error a whole number has no fraction digits
     fields.number('seats', { format: 'integer' }).configure(() => ({ decimals: 2, max: 50 }))
@@ -307,19 +312,19 @@ test.group('Types | configure | number', () => {
       .configure(() => ({ decimals: 2 }))
   })
 
-  test('refuse decimals in the options with the integer format', () => {
+  test('reject decimals in integer options', () => {
     // @ts-expect-error a whole number has no fraction digits
     fields.number('seats', { format: 'integer' }).configure({ decimals: 2 })
   })
 
-  test('refuse currency and minorUnits in the options with another format', () => {
+  test('reject currency options on other formats', () => {
     // @ts-expect-error currency applies only to the currency format
     fields.number('price').configure({ currency: 'USD' })
     // @ts-expect-error minorUnits applies only to the currency format
     fields.number('price', { format: 'percent' }).configure({ minorUnits: true })
   })
 
-  test('refuse currency and minorUnits from a callback with another format', () => {
+  test('reject currency options from callbacks for other formats', () => {
     // @ts-expect-error currency applies only to the currency format
     fields.number('price').configure(() => ({ currency: 'USD' }))
     // @ts-expect-error minorUnits applies only to the currency format
@@ -341,12 +346,12 @@ test.group('Types | configure | number', () => {
       .configure((row: { balance: number }) => ({ tone: row.balance < 0 ? 'danger' : 'success' }))
   })
 
-  test('refuse a tone from a callback with the identifier format', () => {
-    // @ts-expect-error a code that names a record has no good or bad meaning
+  test('reject tone in identifier callbacks', () => {
+    // @ts-expect-error identifier fields do not support tones
     fields.number('orderNumber', { format: 'identifier' }).configure(() => ({ tone: 'warning' }))
   })
 
-  test('refuse format from a callback', () => {
+  test('prevent callbacks from changing the field format', () => {
     fields.number('price').configure(() => ({ decimals: 2 }))
     // @ts-expect-error format is set only on the field
     fields.number('price').configure(() => ({ format: 'percent' }))
@@ -354,7 +359,9 @@ test.group('Types | configure | number', () => {
     fields.number('price').configure(() => ({ format: 'percent', max: 3 }))
   })
 
-  test('send the value of a record with options as { value, ...options }', ({ expectTypeOf }) => {
+  test('represent a value with per-record overrides as { value, ...options }', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<NumberRecordValue<undefined>>().toEqualTypeOf<{
       value: number
       decimals?: number
@@ -394,22 +401,22 @@ test.group('Types | configure | number', () => {
     const money: NumberRecordValue<'currency'> = { value: 1200, currency: 'USD' }
     // @ts-expect-error the value of a number field is a number
     const notNumber: NumberRecordValue<'currency'> = { value: '1200', currency: 'USD' }
-    // @ts-expect-error the options travel with the value of the record
+    // @ts-expect-error record options belong alongside the value
     const noValue: NumberRecordValue<'currency'> = { currency: 'USD' }
     void money
     void notNumber
     void noValue
   })
 
-  test('give the value of a record only the options of its format', () => {
+  test('limit record overrides to options for the current format', () => {
     // @ts-expect-error currency applies only to the currency format
     const share: NumberRecordValue<'percent'> = { value: 0.4, currency: 'USD' }
-    // @ts-expect-error a duration rounds to a whole unit, so it has no fraction digits
-    const call: NumberRecordValue<'duration'> = { value: 90, decimals: 2 }
-    // @ts-expect-error a file size edits in kilobyte, megabyte, gigabyte or terabyte
+    // @ts-expect-error durations use whole stored units and do not accept decimals
+    const callDuration: NumberRecordValue<'duration'> = { value: 90, decimals: 2 }
+    // @ts-expect-error file size inputs support kilobytes, megabytes, gigabytes and terabytes
     const upload: NumberRecordValue<'fileSize'> = { value: 5e6, inputUnit: 'hour' }
     void share
-    void call
+    void callDuration
     void upload
   })
 })

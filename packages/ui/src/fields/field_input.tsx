@@ -9,16 +9,15 @@
 
 import type React from 'react'
 import type { Field } from '@usebacklit/protocol'
-import { useDefect } from '@usebacklit/ui-core'
+import { useReportDefect } from '@usebacklit/ui-core'
 
 import { useBacklit } from '../context.ts'
 import { FallbackInput } from './fallback/fallback_input.tsx'
 import type { FieldInputProps } from '../types.ts'
 
 /**
- * Edits one value of a field in the form around it, through the input
- * component of its kind, such as `booleanInput`. A kind with no input
- * component shows the value as plain text, and reports a defect once.
+ * Render the input registered for this field kind, such as `booleanInput`.
+ * If none is registered, report a defect and use the fallback input.
  */
 export function FieldInput({
   field,
@@ -29,12 +28,12 @@ export function FieldInput({
   const registry = components as Record<string, React.ComponentType<FieldInputProps> | undefined>
   const Component = registry[`${field.kind}Input`]
 
-  useDefect(
+  useReportDefect(
     Component === undefined
-      ? `no input component for field kind "${field.kind}"; showing the value as plain text.`
+      ? `no input component for field kind "${field.kind}". Using the fallback input.`
       : undefined
   )
 
-  const Shown = Component ?? registry.fallbackInput ?? FallbackInput
-  return <Shown field={field} name={name} disabled={disabled} />
+  const InputComponent = Component ?? registry.fallbackInput ?? FallbackInput
+  return <InputComponent field={field} name={name} disabled={disabled} />
 }

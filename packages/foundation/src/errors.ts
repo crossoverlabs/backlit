@@ -10,8 +10,8 @@
 import { createError } from '@poppinss/exception'
 
 /**
- * Thrown by `ctx.http.cookies.getOrFail` when the request does not have the
- * cookie. Args fill the message: the name of the cookie.
+ * `ctx.http.cookies.getOrFail(name)` throws this error if the request lacks
+ * the named cookie. The message includes the cookie name.
  *
  * @example
  * ```ts

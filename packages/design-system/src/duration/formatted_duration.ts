@@ -1,8 +1,7 @@
 /**
- * A length of time with the options of `Intl.DurationFormat`, in the locale
- * of the browser. The value gives the amount of each unit, such as
- * `{ hours: 1, minutes: 30 }`. With no format, it shows in the short style:
- * "1 hr, 30 min".
+ * Use `Intl.DurationFormat` to format units such as `{ hours: 1, minutes: 30
+ * }` in the browser locale. The default short style produces text such as "1
+ * hr, 30 min".
  */
 export class FormattedDuration {
   #value: Partial<Record<Intl.DurationFormatUnit, number>>

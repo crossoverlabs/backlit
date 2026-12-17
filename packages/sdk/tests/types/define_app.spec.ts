@@ -19,7 +19,7 @@ import {
 } from '../../src/main.ts'
 
 test.group('Types | defineApp', () => {
-  test('give the App of foundation', ({ expectTypeOf }) => {
+  test('return a Foundation App instance', ({ expectTypeOf }) => {
     const define = () =>
       defineApp({
         title: 'Acme admin',
@@ -31,20 +31,20 @@ test.group('Types | defineApp', () => {
     expectTypeOf(define).returns.toEqualTypeOf<App>()
   })
 
-  test('accept a lazy import of a resource module as a resource', ({ expectTypeOf }) => {
+  test('accept a lazy import for a resource module', ({ expectTypeOf }) => {
     const resources = { invoices: () => import('../fixtures/resources/invoices.ts') }
 
     expectTypeOf(resources).toExtend<ResourceMap>()
   })
 
-  test('refuse a resource that is not a lazy import of a resource module', ({ expectTypeOf }) => {
+  test('reject entries that do not lazily import a resource module', ({ expectTypeOf }) => {
     expectTypeOf({ invoices: '#backlit/invoices' }).not.toExtend<ResourceMap>()
     expectTypeOf({
       invoices: () => import('../fixtures/resources/no_default.ts'),
     }).not.toExtend<ResourceMap>()
   })
 
-  test('type the resource of home and of each entry from the keys of resources', ({
+  test('infer valid home and navigation resource names from the resource map', ({
     expectTypeOf,
   }) => {
     type Resources = {
@@ -60,7 +60,7 @@ test.group('Types | defineApp', () => {
     >()
   })
 
-  test('refuse a resource of home that the resources map does not have', () => {
+  test('reject an unregistered home resource', () => {
     const define = () =>
       defineApp({
         title: 'Acme admin',
@@ -73,7 +73,7 @@ test.group('Types | defineApp', () => {
     void define
   })
 
-  test('refuse a resource of a navigation entry that the resources map does not have', () => {
+  test('reject an unregistered navigation resource', () => {
     const define = () =>
       defineApp({
         title: 'Acme admin',
@@ -86,7 +86,7 @@ test.group('Types | defineApp', () => {
     void define
   })
 
-  test('take the view of home and of each entry as a string', ({ expectTypeOf }) => {
+  test('accept string view names for home and navigation links', ({ expectTypeOf }) => {
     type Resources = {
       invoices: () => Promise<typeof import('../fixtures/resources/invoices.ts')>
     }
@@ -95,7 +95,7 @@ test.group('Types | defineApp', () => {
     expectTypeOf<NavigationEntry<Resources>['to']['view']>().toEqualTypeOf<string>()
   })
 
-  test('refuse args in home and in each entry', () => {
+  test('reject arguments in home and navigation links', () => {
     const define = () =>
       defineApp({
         title: 'Acme admin',

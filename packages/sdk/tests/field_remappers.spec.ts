@@ -16,7 +16,7 @@ import { builtinRemappers, fields, FieldRemappers } from '../src/main.ts'
 import { NODE_FOR } from '../src/symbols.ts'
 
 test.group('Field remappers', () => {
-  test('replace the complete map of a role', ({ assert }) => {
+  test('use the custom boolean remapper when registering the detail role', ({ assert }) => {
     const registry = new FieldRemappers()
     const node = fields.boolean('isPaid')[NODE_FOR]({ role: 'detail' })
     const { report } = collectDefects()
@@ -30,16 +30,18 @@ test.group('Field remappers', () => {
     assert.isTrue(registry.remapField(node, { isPaid: 'Y' }, 'Y', report))
   })
 
-  test('replace one remapper of a role and keep the others', ({ assert }) => {
+  test('replace the summary boolean remapper and keep the detail boolean remapper', ({
+    assert,
+  }) => {
     const registry = new FieldRemappers()
     const { report } = collectDefects()
 
     registry.registerRemappers('summary', {
       boolean: {
-        remap: (_value, field, record, parent) => ({
+        remap: (_value, field, record, fieldRegistry) => ({
           name: field.name,
           record,
-          sameParent: parent === registry,
+          isExpectedRegistry: fieldRegistry === registry,
         }),
         defaultVariant: 'check',
       },
@@ -51,12 +53,14 @@ test.group('Field remappers', () => {
     assert.deepEqual(registry.remapField(summary, { isPaid: 1 }, 1, report), {
       name: 'isPaid',
       record: { isPaid: 1 },
-      sameParent: true,
+      isExpectedRegistry: true,
     })
     assert.isTrue(registry.remapField(detail, { isPaid: 1 }, 1, report))
   })
 
-  test('normalize new stored values and hand the others to the built-in remapper', ({ assert }) => {
+  test('normalize additional values and delegate the rest to the built-in remapper', ({
+    assert,
+  }) => {
     const registry = new FieldRemappers()
     const node = fields.boolean('isPaid')[NODE_FOR]({ role: 'summary' })
     const { report, reasons } = collectDefects()
@@ -66,13 +70,13 @@ test.group('Field remappers', () => {
     registry.registerRemappers('summary', {
       boolean: {
         ...builtin,
-        remap: (value, field, record, parent, defect) =>
+        remap: (value, field, record, fieldRegistry, reportDefect) =>
           builtin.remap(
             typeof value === 'string' ? (stored[value] ?? value) : value,
             field,
             record,
-            parent,
-            defect
+            fieldRegistry,
+            reportDefect
           ),
       },
     })
@@ -83,7 +87,7 @@ test.group('Field remappers', () => {
     assert.deepEqual(reasons, ['expected a boolean, got "yes"'])
   })
 
-  test('refuse remappers for a role that is not registered', ({ assert }) => {
+  test('reject remappers for an unregistered role', ({ assert }) => {
     const registry = new FieldRemappers()
 
     assert.throws(
@@ -97,19 +101,19 @@ test.group('Field remappers', () => {
 })
 
 test.group('Field remappers | lookup', () => {
-  test('return the remapper and the default variant of a kind in a role', ({ assert }) => {
+  test('return checkbox as the default variant for boolean inputs', ({ assert }) => {
     const registry = new FieldRemappers()
 
     assert.equal(registry.get('input', 'boolean')?.defaultVariant, 'checkbox')
   })
 
-  test('return null when the kind has no remapper in the role', ({ assert }) => {
+  test('return null when no remapper matches the field kind and role', ({ assert }) => {
     const registry = new FieldRemappers()
 
     assert.isNull(registry.get('summary', 'rating'))
   })
 
-  test('return the remapper of a kind in a role from getOrFail', ({ assert }) => {
+  test('return the matching remapper from getOrFail', ({ assert }) => {
     const registry = new FieldRemappers()
 
     assert.strictEqual(
@@ -118,7 +122,7 @@ test.group('Field remappers | lookup', () => {
     )
   })
 
-  test('throw from getOrFail when the kind has no remapper in the role', ({ assert }) => {
+  test('throw from getOrFail when no remapper matches the field kind and role', ({ assert }) => {
     const registry = new FieldRemappers()
 
     assert.throws(
@@ -129,7 +133,7 @@ test.group('Field remappers | lookup', () => {
     )
   })
 
-  test('throw when a node has a role with no remapper for its kind', ({ assert }) => {
+  test('throw when the registry cannot remap a node in its role', ({ assert }) => {
     const registry = new FieldRemappers()
     const node = {
       kind: 'rating',

@@ -1,10 +1,9 @@
 import type React from 'react'
 
-import { DefectsProvider, useDefect, type Defect } from '../../src/main.ts'
+import { DefectsProvider, useReportDefect, type Defect } from '../../src/main.ts'
 
 /**
- * A reporter of the app that keeps each defect in memory, and a provider that
- * hands it to the tree.
+ * Collect defects in memory and provide the reporter to the test tree.
  */
 export function collectDefects(): {
   defects: Defect[]
@@ -28,10 +27,9 @@ export function collectDefects(): {
 }
 
 /**
- * A component that reports its message through `useDefect`, as a component of
- * the app does. It renders nothing.
+ * Report the message through `useReportDefect` without rendering any content.
  */
 export function DefectProbe({ message }: { message?: string | undefined }): null {
-  useDefect(message)
+  useReportDefect(message)
   return null
 }

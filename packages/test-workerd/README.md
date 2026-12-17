@@ -1,15 +1,15 @@
 # `@usebacklit/test-workerd`
 
-Runs the Japa suite of a server package inside `workerd`, the runtime of Cloudflare Workers. It is private, and it is not published.
+This private package runs a server package’s Japa tests in `workerd`, the Cloudflare Workers runtime.
 
-Run `test-workerd` in a package folder. It:
+Run `test-workerd` from the package directory. The command performs three steps.
 
-1. Writes a test entry that loads each file of `tests/**/*.spec.ts`, except the files that `--exclude` matches, into `node_modules/.cache/test-workerd/`.
-2. Bundles the entry with `wrangler deploy --dry-run --outdir`.
-3. Runs the bundle with `workerd test`. The Worker has no compatibility flags, and its compatibility date is the newest date that the installed `workerd` supports, capped at the current date. This is the default compatibility of a new Worker.
+1. Generate an entry file in `node_modules/.cache/test-workerd/` that imports the tests matching `tests/**/*.spec.ts` after exclusions.
+2. Bundle the entry with `wrangler deploy --dry-run --outdir`.
+3. Run the bundle with `workerd test` without compatibility flags. The compatibility date is the latest date the installed version of `workerd` supports, capped at today’s date.
 
-The exit code is 0 when each test passes. A failing test, or an API that `workerd` does not give, makes it exit with another code.
+The command exits with code 0 if all tests pass. It exits with a nonzero code if a test fails, including when a test calls an API that workerd does not support.
 
-A package uses it as a dev dependency (`workspace:*`), with the script `"test:workerd": "test-workerd"`.
+Add `@usebacklit/test-workerd` as a dev dependency with version `workspace:*` and define the script `"test:workerd": "test-workerd"`.
 
-`--exclude <glob>` leaves out the test files that match the glob, relative to the package folder. Give it once for each glob. A package uses it for the tests of a framework that does not run in `workerd`, such as `"test:workerd": "test-workerd --exclude 'tests/adonisjs/**'"`.
+Use `--exclude <glob>` to skip tests that depend on unsupported frameworks. Patterns are relative to the package directory. Repeat the flag for each pattern. For example, `test-workerd --exclude 'tests/adonisjs/**'` skips AdonisJS tests.

@@ -29,49 +29,34 @@ import type {
 } from '../types.ts'
 
 /**
- * The code that each HTTP adapter shares. An adapter maps its framework to
- * `HttpData`, calls `handle` with the address of its route, and writes the
- * reply that `handle` gives.
+ * HTTP adapters convert framework requests to `HttpData`, call `handle` and
+ * write the reply. Each adapter documents which routes it registers.
  *
- * The kernel serves four routes. An HTTP adapter adds to its framework each
- * route that it supports. Each adapter says in its own docs which routes it
- * adds.
- *
- * - `GET <prefix>/manifest` gives the manifest, through `manifest`.
+ * - `GET <prefix>/manifest` returns the manifest through `manifest()`.
  * - `GET <prefix>/views/:resource/:view/*` renders a view.
  * - `GET <prefix>/zones/:resource/:zone/*` renders a zone.
  * - `POST <prefix>/actions/:resource/:action/*` invokes an action.
  *
- * The prefix is `/backlit`. An adapter can let the app change it, as the
- * AdonisJS adapter does with its `prefix` option. Each route of a view, a
- * zone or an action gives `handle` an `HttpAddress`: `kind` is `view`, `zone`
- * or `action`, `resource` is `:resource`, `name` is `:view`, `:zone` or
- * `:action`, and `args` holds the rest of the path, one segment for each arg.
+ * The default prefix is `/backlit`. Some adapters, including AdonisJS, let
+ * you change it. Pass `handle` an `HttpAddress` with the route kind, resource
+ * and handler name. Each remaining path segment becomes one argument.
  *
- * `handle` runs in this order. `App.resolve` finds the address, and an
- * unknown address, or an address whose count of args differs from the count
- * of the params of its handler, gives an `error` response with status `404`.
- * For an action, it reads the body with `ctx.http.body()`, and the body is
- * the input of the action. A view and a zone read no body. A body that is not
- * valid gives an `error` response with status `400`. Then it runs the
- * middleware chain, which ends in `renderView`, `renderZone` or
- * `invokeAction`.
+ * The kernel resolves the address first. An unknown address or incorrect
+ * argument count returns 404. For actions, the kernel reads `ctx.http.body()`
+ * before running middleware. Invalid JSON or form data returns 400 without
+ * calling `onError`. The middleware chain ends in `renderView`, `renderZone`
+ * or `invokeAction`.
  *
- * `handle` never rejects, so an adapter writes a reply for each call. An error
- * from the resolver, the body, the chain, a view or an action gives an
- * `error` response with status `500`, and goes to `onError` with the context.
- * A body that is not valid JSON or form data gives the `400`, and does not go
- * to `onError`. For an error of the resolver, the kernel makes the context
- * from the route, with `isPublic: false`. In a stream, the `error` response is
- * the last event. `onError` must not throw: the kernel does not catch an error
- * of `onError`.
+ * The kernel reports unexpected errors to `onError` and returns 500. If the
+ * resolver fails, the kernel builds a private context from the route. If a
+ * stream fails, the last event carries the error. The adapter must ensure
+ * `onError` never throws because the kernel lets that exception propagate.
  *
- * When the tracing channel `backlit.foundation.http.handle` has subscribers,
- * `handle` traces each call on it. The span of a call that gives one response
- * ends when `handle` gives its reply. The span of a stream ends when the
- * stream ends, is broken or is cancelled. Each error that goes to `onError`
- * is an `error` event of the span. A `404`, a `400` and a `401` show only as
- * `status`.
+ * Subscribers to `backlit.foundation.http.handle` receive one span for each
+ * view, zone or action request. Manifest requests skip tracing.
+ * The span ends when the reply is ready or the stream finishes, fails or is
+ * cancelled. Each call to `onError` produces an error event. Responses with
+ * status 400, 401 or 404 set only the status.
  *
  * @example
  * ```ts
@@ -86,31 +71,29 @@ import type {
  */
 export class HttpKernel {
   /**
-   * The app that resolves and runs the views and the actions
+   * Resolves and runs views, zones and actions
    */
   #app: App
 
   /**
-   * The runner of the middleware list of the adapter
+   * Runs the middleware registered by the adapter
    */
   #runner: MiddlewareRunner
 
   /**
-   * Gets each error that becomes the `error` response with status `500`
+   * Receives the error and the request’s `Context`.
    */
   #onError: HttpErrorReporter
 
   /**
-   * The data of the trace of each call that a subscriber watches, by the HTTP
-   * data of the call. Each step that publishes on the trace gets the HTTP
-   * data, or the context that holds it in `ctx.http`.
+   * Key each trace by its request so later steps can retrieve it through
+   * `ctx.http`.
    */
   #tracingData = new WeakMap<HttpData, HttpHandleTracingData>()
 
   /**
-   * @param app - The app that resolves and runs the views and the actions
-   * @param options - The middleware list of the adapter, and the reporter of
-   *   each error that becomes the `error` response with status `500`
+   * @param app - Resolves and runs views, zones and actions
+   * @param options - Middleware and error reporter supplied by the adapter
    *
    * @example
    * ```ts
@@ -123,14 +106,13 @@ export class HttpKernel {
     this.#onError = options.onError
     this.#runner = new MiddlewareRunner(options.middleware ?? [], async (error, ctx) => {
       await this.#reportError('the middleware chain', error, ctx)
-      return this.#error(500, 'Server error')
+      return this.#createErrorResponse(500, 'Server error')
     })
   }
 
   /**
-   * Checks the options at run time, because an adapter can pass the options
-   * of an app that does not use TypeScript. It throws
-   * `InvalidArgumentsException` for a wrong option.
+   * Validate adapter options at runtime. Invalid options throw
+   * `InvalidArgumentsException`.
    */
   #assertOptions(options: HttpKernelOptions): void {
     /**
@@ -143,7 +125,7 @@ export class HttpKernel {
     }
 
     /**
-     * With no `middleware`, the kernel runs no middleware
+     * The middleware list is optional.
      */
     if (options.middleware === undefined) {
       return
@@ -159,7 +141,7 @@ export class HttpKernel {
     }
 
     /**
-     * The runner calls each item of the list
+     * Check that every middleware entry is callable.
      */
     const hasNonFunction = options.middleware.some((middleware) => typeof middleware !== 'function')
     if (hasNonFunction) {
@@ -170,10 +152,8 @@ export class HttpKernel {
   }
 
   /**
-   * Gives the reply of the manifest route: the manifest of the app with
-   * status `200`, or an `error` response with status `404` when the app has
-   * no manifest. The manifest is public. It runs no middleware and no
-   * handler, and it is not traced.
+   * Return the public manifest with status 200, or 404 if none is configured.
+   * This route bypasses middleware, handlers and tracing.
    *
    * @example
    * ```ts
@@ -187,11 +167,11 @@ export class HttpKernel {
      * The app has no manifest
      */
     if (manifest === null) {
-      debug('manifest is not set, status 404')
-      return this.#json(this.#error(404, 'No manifest'))
+      debug('no manifest configured (404)')
+      return this.#createJsonReply(this.#createErrorResponse(404, 'No manifest'))
     }
 
-    debug('manifest replies with status 200')
+    debug('serving manifest (200)')
     return {
       status: 200,
       contentType: 'application/vnd.backlit+json',
@@ -200,11 +180,11 @@ export class HttpKernel {
   }
 
   /**
-   * Runs one HTTP call, and gives what the adapter writes. When the tracing
-   * channel has subscribers, the call runs through it.
+   * Handle a request and return the reply for the adapter to write. Trace
+   * the request only when the channel has subscribers.
    *
-   * @param http - The HTTP data of the call, as the adapter maps it
-   * @param address - The address of the route of the adapter
+   * @param http - Request data from the adapter
+   * @param address - Handler address parsed from the route
    *
    * @example
    * ```ts
@@ -217,51 +197,50 @@ export class HttpKernel {
    * ```
    */
   async handle(http: HttpData, address: HttpAddress): Promise<HttpReply> {
-    return this.#trace(http, address, async () => {
-      const resolved = await this.#resolve(http, address)
+    return this.#traceHttpRequest(http, address, async () => {
+      const addressResult = await this.#resolveAddressOrReply(http, address)
 
       /**
-       * An unknown address, or an error of the resolver, ends the call
+       * Stop before reading the body if address resolution failed.
        */
-      if ('reply' in resolved) {
-        return resolved.reply
+      if ('reply' in addressResult) {
+        return addressResult.reply
       }
 
-      const ctx = this.#context(http, address, resolved.resolution.isPublic)
-      const read = await this.#readInput(http, ctx, address)
+      const ctx = this.#createContext(http, address, addressResult.resolution.isPublic)
+      const inputResult = await this.#readInput(http, ctx, address)
 
       /**
-       * A body that is not valid, or an error of the body, ends the call
+       * Skip middleware if the body parser failed.
        */
-      if ('reply' in read) {
-        return read.reply
+      if ('reply' in inputResult) {
+        return inputResult.reply
       }
 
-      const result = await this.#run(ctx, address, read.input)
+      const result = await this.#runMiddleware(ctx, address, inputResult.input)
       return this.#toReply(result, ctx)
     })
   }
 
   /**
-   * Runs the steps of one HTTP call. With no subscriber on the tracing
-   * channel, it runs them with no trace.
+   * Trace the request only when the channel has subscribers.
    *
-   * With a subscriber, it publishes the events in the order of
-   * `tracePromise`: `start` through `runStores`, so that the spans of a view
-   * nest under it, then `end`, an `error` for each error that goes to
-   * `onError`, and `asyncStart` and `asyncEnd` when the reply is final. The
-   * span of a stream ends in `#events`.
+   * Follow the event order of `tracePromise`. Publish `start` through
+   * `runStores` so view spans nest under the request span, then publish
+   * `end`. Publish `error` for each error passed to `onError`. Publish
+   * `asyncStart` and `asyncEnd` when the reply is ready. For streams,
+   * `#encodeEvents` closes the span when the stream ends.
    */
-  async #trace(
+  async #traceHttpRequest(
     http: HttpData,
     address: HttpAddress,
-    steps: () => Promise<HttpReply>
+    handleRequest: () => Promise<HttpReply>
   ): Promise<HttpReply> {
     /**
-     * With no subscriber, the call runs with no trace
+     * Skip tracing when no one is listening.
      */
     if (!httpHandle.hasSubscribers) {
-      return steps()
+      return handleRequest()
     }
 
     const tracingData: HttpHandleTracingData = {
@@ -275,15 +254,15 @@ export class HttpKernel {
     try {
       reply = await httpHandle.start.runStores(tracingData, () => {
         try {
-          return steps()
+          return handleRequest()
         } finally {
           httpHandle.end.publish(tracingData)
         }
       })
     } catch (error) {
       /**
-       * Only an error of `onError` rejects. The span ends with that error,
-       * as `tracePromise` ends it, and `handle` rejects with it.
+       * If `onError` throws, close the span with that error before
+       * propagating it to the adapter.
        */
       tracingData.error = error
       httpHandle.error.publish(tracingData)
@@ -293,7 +272,7 @@ export class HttpKernel {
     }
 
     /**
-     * The span of a stream ends when the stream ends
+     * Keep the span open until the adapter finishes reading the stream.
      */
     if (reply.contentType === 'text/event-stream') {
       return reply
@@ -306,25 +285,24 @@ export class HttpKernel {
   }
 
   /**
-   * Finds the address of the call. It gives the resolution of a known
-   * address, or the reply of the `404` for an unknown address, or the reply
-   * of the `500` for an error of the resolver.
+   * Resolve the address or return an HTTP reply immediately. Unknown
+   * addresses produce a 404. If the resolver throws, return a 500.
    */
-  async #resolve(
+  async #resolveAddressOrReply(
     http: HttpData,
     address: HttpAddress
   ): Promise<{ resolution: Resolution } | { reply: HttpReply }> {
     let resolution: Resolution
     try {
       resolution = await this.#resolveAddress(address)
-      /* oxlint-disable-next-line backlit/catch-rethrows -- decision 0061 turns each error of the resolver into the `error` response with status `500`, so that `handle` never rejects. */
+      /* oxlint-disable-next-line backlit/catch-rethrows -- Decision 0061 maps resolver errors to a 500 response. */
     } catch (error) {
       /**
-       * The resolver did not say that the address is public, so the context
-       * is private.
+       * Use a private context when resolution fails because the handler’s
+       * visibility is unknown.
        */
       debug(
-        'resolver failed for %s "%s.%s", the context has isPublic: false',
+        'resolver failed for %s "%s.%s", using a private context',
         address.kind,
         address.resource,
         address.name
@@ -332,7 +310,7 @@ export class HttpKernel {
       const reply = await this.#serverError(
         'the resolver',
         error,
-        this.#context(http, address, false)
+        this.#createContext(http, address, false)
       )
       return { reply }
     }
@@ -341,19 +319,19 @@ export class HttpKernel {
      * The resolver does not know the address
      */
     if (!resolution.isFound) {
-      debug('%s "%s.%s" is not known, status 404', address.kind, address.resource, address.name)
-      const response = this.#error(
+      debug('unknown %s "%s.%s" (404)', address.kind, address.resource, address.name)
+      const response = this.#createErrorResponse(
         404,
         `Unknown ${address.kind} "${address.resource}.${address.name}"`
       )
-      return { reply: this.#json(response) }
+      return { reply: this.#createJsonReply(response) }
     }
 
     return { resolution }
   }
 
   /**
-   * Asks the app whether the address of the route exists, by its kind.
+   * Look up the route using the address type for its handler.
    */
   async #resolveAddress(address: HttpAddress): Promise<Resolution> {
     const { kind, resource, name, args } = address
@@ -367,9 +345,8 @@ export class HttpKernel {
   }
 
   /**
-   * Reads the input of the call. A view and a zone have no input. For an action, it
-   * gives the body, or the reply of the `400` for a body that is not valid,
-   * or the reply of the `500` for another error of the body.
+   * Only actions read a request body. Return 400 for malformed JSON or form
+   * data and 500 for unexpected parser errors.
    */
   async #readInput(
     http: HttpData,
@@ -377,37 +354,36 @@ export class HttpKernel {
     address: HttpAddress
   ): Promise<{ input: unknown } | { reply: HttpReply }> {
     /**
-     * A view and a zone read no body. Each other kind reads it, as
-     * `#resolveAddress` and `#callEntryPoint` run each other kind as an action
+     * Skip the body for views and zones. Like `#resolveAddress` and
+     * `#dispatchRequest`, treat every other kind as an action.
      */
-    const hasNoBody = address.kind === 'view' || address.kind === 'zone'
-    if (hasNoBody) {
+    const isViewOrZone = address.kind === 'view' || address.kind === 'zone'
+    if (isViewOrZone) {
       return { input: undefined }
     }
 
     try {
       return { input: await http.body() }
-      /* oxlint-disable-next-line backlit/catch-rethrows -- decision 0061 turns each other error of the body into the `error` response with status `500`, so that `handle` never rejects. */
+      /* oxlint-disable-next-line backlit/catch-rethrows -- Decision 0061 maps unexpected body parser errors to a 500 response. */
     } catch (error) {
       /**
-       * The bodyparser adapter rejects as the Fetch API does: with a
-       * `SyntaxError` for JSON that is not valid, and with a `TypeError` for
-       * form data that is not valid.
+       * The adapter follows Fetch conventions. Invalid JSON raises a
+       * `SyntaxError`, and invalid form data raises a `TypeError`.
        */
       const isBodyNotValid = error instanceof SyntaxError || error instanceof TypeError
       if (isBodyNotValid) {
         /**
-         * The line gives only the class of the error. The message of a
-         * `SyntaxError` from `JSON.parse` quotes the body.
+         * Log only the error class. A JSON parser’s message can expose part
+         * of the request body.
          */
         debug(
-          'body of %s "%s.%s" is not valid, status 400: %s',
+          'invalid request body for %s "%s.%s" (400): %s',
           address.kind,
           address.resource,
           address.name,
           error.constructor.name
         )
-        return { reply: this.#json(this.#error(400, 'Bad request')) }
+        return { reply: this.#createJsonReply(this.#createErrorResponse(400, 'Bad request')) }
       }
 
       return { reply: await this.#serverError('the body', error, ctx) }
@@ -418,14 +394,14 @@ export class HttpKernel {
    * Runs the middleware chain, which ends in `renderView`, `renderZone` or
    * `invokeAction`, and gives its result.
    */
-  async #run(ctx: Context, address: HttpAddress, input: unknown): Promise<CallResult> {
-    return this.#runner.run(ctx, () => this.#callEntryPoint(ctx, address, input))
+  async #runMiddleware(ctx: Context, address: HttpAddress, input: unknown): Promise<CallResult> {
+    return this.#runner.run(ctx, () => this.#dispatchRequest(ctx, address, input))
   }
 
   /**
-   * Calls the entry point of the app for the kind of the address.
+   * Dispatch to the app method for this handler kind.
    */
-  async #callEntryPoint(ctx: Context, address: HttpAddress, input: unknown): Promise<CallResult> {
+  async #dispatchRequest(ctx: Context, address: HttpAddress, input: unknown): Promise<CallResult> {
     const { kind, resource, name, args } = address
     if (kind === 'view') {
       return this.#app.renderView(ctx, { resource, view: name, args })
@@ -437,26 +413,29 @@ export class HttpKernel {
   }
 
   /**
-   * Gives the reply of the result of the chain: the JSON reply of one
-   * response, or the stream of SSE events with status `200`.
+   * Serialize a single response as JSON or send a stream as server-sent
+   * events with status 200.
    */
   #toReply(result: CallResult, ctx: Context): HttpReply {
     /**
-     * A stream gives one SSE event for each response
+     * Send each response as a separate event.
      */
     if (isStream(result)) {
-      debug('%s "%s.%s" replies with a stream, status 200', ctx.kind, ctx.resource, ctx.name)
-      return { status: 200, contentType: 'text/event-stream', body: this.#events(result, ctx) }
+      debug('streaming %s "%s.%s" (200)', ctx.kind, ctx.resource, ctx.name)
+      return {
+        status: 200,
+        contentType: 'text/event-stream',
+        body: this.#encodeEvents(result, ctx),
+      }
     }
 
-    return this.#json(result)
+    return this.#createJsonReply(result)
   }
 
   /**
-   * Builds the reply of one Backlit response: its status, the Backlit media
-   * type, and the response as JSON.
+   * Serialize the response as JSON and keep its status code.
    */
-  #json(response: BacklitResponse): HttpReply {
+  #createJsonReply(response: BacklitResponse): HttpReply {
     return {
       status: response.status,
       contentType: 'application/vnd.backlit+json',
@@ -465,16 +444,16 @@ export class HttpKernel {
   }
 
   /**
-   * An `error` response with the release version of the packages.
+   * Include the package version in the error response.
    */
-  #error(status: number, message: string): ErrorResponse {
+  #createErrorResponse(status: number, message: string): ErrorResponse {
     return { backlit: packageJson.version, type: 'error', status, message }
   }
 
   /**
-   * The context of one HTTP call, from the route of the adapter.
+   * Build the context from the route and HTTP request.
    */
-  #context(http: HttpData, address: HttpAddress, isPublic: boolean): Context {
+  #createContext(http: HttpData, address: HttpAddress, isPublic: boolean): Context {
     return new Context({
       protocol: 'backlit',
       kind: address.kind,
@@ -487,8 +466,7 @@ export class HttpKernel {
   }
 
   /**
-   * Gives the error to `onError`, and gives the reply of the `error`
-   * response with status `500`.
+   * Report the error to `onError` and return a 500 response.
    */
   async #serverError(
     step: 'the resolver' | 'the body',
@@ -496,12 +474,11 @@ export class HttpKernel {
     ctx: Context
   ): Promise<HttpReply> {
     await this.#reportError(step, error, ctx)
-    return this.#json(this.#error(500, 'Server error'))
+    return this.#createJsonReply(this.#createErrorResponse(500, 'Server error'))
   }
 
   /**
-   * Writes the debug line of an error that becomes the `error` response with
-   * status `500`, publishes it on the trace, and gives it to `onError`.
+   * Log the error, publish it to the active trace and pass it to `onError`.
    */
   async #reportError(
     step: 'the resolver' | 'the body' | 'the middleware chain' | 'the stream',
@@ -509,13 +486,13 @@ export class HttpKernel {
     ctx: Context
   ): Promise<void> {
     /**
-     * A line gives the class and the message of the error, and never the
-     * error itself, because its other properties can hold the data of the
-     * call. A value that is not an `Error` gives only its type.
+     * Log only the error class and message because other properties can
+     * contain request data. For thrown values that are not errors, log only
+     * the type.
      */
     if (debug.enabled) {
       debug(
-        'error of %s for %s "%s.%s" becomes status 500: %s "%s"',
+        'error in %s for %s "%s.%s" (500): %s "%s"',
         step,
         ctx.kind,
         ctx.resource,
@@ -526,7 +503,7 @@ export class HttpKernel {
     }
 
     /**
-     * The error shows on the span of the call
+     * Record the error on the active span.
      */
     const tracingData = this.#tracingDataOf(ctx)
     if (tracingData !== undefined) {
@@ -537,12 +514,12 @@ export class HttpKernel {
   }
 
   /**
-   * The data of the trace of a call, or `undefined` when no subscriber
-   * watches it.
+   * Return the active trace or `undefined` if the request started without
+   * subscribers.
    */
   #tracingDataOf(ctx: Context): HttpHandleTracingData | undefined {
     /**
-     * The kernel makes each context with `http`
+     * Only HTTP contexts can have a request trace.
      */
     if (ctx.http === undefined) {
       return undefined
@@ -552,33 +529,35 @@ export class HttpKernel {
   }
 
   /**
-   * One SSE event for each Backlit response of a stream. When the stream
-   * throws, the error goes to `onError`, and the last event is an `error`
-   * response with status `500`. The span of the call ends when the stream
-   * ends, is broken or is cancelled.
+   * Emit one event per response. If the stream fails, report the error and
+   * send a final event with status 500. End the span when the stream
+   * finishes, fails or is cancelled.
    */
-  async *#events(stream: AsyncIterable<BacklitResponse>, ctx: Context): AsyncIterable<string> {
+  async *#encodeEvents(
+    stream: AsyncIterable<BacklitResponse>,
+    ctx: Context
+  ): AsyncIterable<string> {
     try {
       for await (const response of stream) {
         yield `data: ${JSON.stringify(response)}\n\n`
       }
-      /* oxlint-disable-next-line backlit/catch-rethrows -- the decision on an error in an HTTP call turns each error of a stream into the last `error` event. The headers are sent, so no other code can answer. */
+      /* oxlint-disable-next-line backlit/catch-rethrows -- The headers have already been sent. Report the stream failure in the last event. */
     } catch (error) {
       await this.#reportError('the stream', error, ctx)
-      yield `data: ${JSON.stringify(this.#error(500, 'Server error'))}\n\n`
+      yield `data: ${JSON.stringify(this.#createErrorResponse(500, 'Server error'))}\n\n`
     } finally {
       this.#endStreamTrace(ctx)
     }
   }
 
   /**
-   * Ends the span of a call that gives a stream, with the status `200`.
+   * Close the stream’s span with the HTTP status sent in its headers.
    */
   #endStreamTrace(ctx: Context): void {
     const tracingData = this.#tracingDataOf(ctx)
 
     /**
-     * No subscriber watched the call
+     * No trace was recorded for this request.
      */
     if (tracingData === undefined) {
       return

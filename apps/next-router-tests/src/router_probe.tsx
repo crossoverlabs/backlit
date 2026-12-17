@@ -16,9 +16,9 @@ export function RouterProbe(): React.ReactElement {
   const { Link, useLocation, useNavigate, usePending } = useRouter()
   const location = useLocation()
   const navigate = useNavigate()
-  const pending = usePending()
-  const [unsaved, setUnsaved] = useState(false)
-  const warning = useLeaveWarning(unsaved)
+  const isNavigationPending = usePending()
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+  const navigationBlocker = useLeaveWarning(hasUnsavedChanges)
 
   return (
     <nav aria-label="Probe">
@@ -33,8 +33,8 @@ export function RouterProbe(): React.ReactElement {
       <label>
         <input
           type="checkbox"
-          checked={unsaved}
-          onChange={(event) => setUnsaved(event.target.checked)}
+          checked={hasUnsavedChanges}
+          onChange={(event) => setHasUnsavedChanges(event.target.checked)}
         />
         Unsaved changes
       </label>
@@ -43,13 +43,13 @@ export function RouterProbe(): React.ReactElement {
           ? `${location.pathname}?${location.search.toString()}`
           : location.pathname}
       </output>
-      {pending && <p>Loading the next page</p>}
-      {warning.blocked && (
+      {isNavigationPending && <p>Loading the next page</p>}
+      {navigationBlocker.blocked && (
         <div role="alertdialog" aria-label="Leave this page?">
-          <button type="button" onClick={warning.proceed}>
+          <button type="button" onClick={navigationBlocker.proceed}>
             Leave
           </button>
-          <button type="button" onClick={warning.reset}>
+          <button type="button" onClick={navigationBlocker.reset}>
             Stay
           </button>
         </div>

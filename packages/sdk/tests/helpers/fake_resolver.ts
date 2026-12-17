@@ -10,13 +10,12 @@
 import type { Handler, Resolver } from '../../src/main.ts'
 
 /**
- * A handler as a test adds it. With no `params`, it takes no args.
+ * Test handlers can omit `params` when they take no arguments.
  */
 export type FakeHandler = Omit<Handler, 'params'> & { params?: readonly string[] }
 
 /**
- * A resolver that keeps its views, zones and actions in memory, as the views,
- * zones and actions of an app. A test adds the handlers that it needs.
+ * Keep the views, zones and actions registered by each test in memory.
  */
 export class FakeResolver implements Resolver {
   #views = new Map<string, Handler>()
@@ -39,7 +38,7 @@ export class FakeResolver implements Resolver {
   }
 
   /**
-   * Adds a view, a zone or an action by its kind, with its name in `name`
+   * Register a handler by kind, resource and name.
    */
   add(
     kind: 'view' | 'zone' | 'action',

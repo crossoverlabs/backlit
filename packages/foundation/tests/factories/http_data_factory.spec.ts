@@ -15,7 +15,7 @@ import { FakeBodyparserAdapter } from '../helpers/fake_bodyparser_adapter.ts'
 import { FakeCookiesAdapter } from '../helpers/fake_cookies_adapter.ts'
 
 test.group('HttpDataFactory | defaults', () => {
-  test('make a GET request to https://example.com/', ({ assert }) => {
+  test('default to GET and https://example.com/', ({ assert }) => {
     const http = new HttpDataFactory().create()
 
     assert.instanceOf(http, HttpData)
@@ -23,7 +23,9 @@ test.group('HttpDataFactory | defaults', () => {
     assert.equal(http.url.href, 'https://example.com/')
   })
 
-  test('make a request with no headers, no IP and no raw object', ({ assert }) => {
+  test('default to empty headers and leave the client IP address and raw request undefined', ({
+    assert,
+  }) => {
     const http = new HttpDataFactory().create()
 
     assert.deepEqual([...http.headers.entries()], [])
@@ -31,13 +33,13 @@ test.group('HttpDataFactory | defaults', () => {
     assert.isUndefined(http.raw)
   })
 
-  test('give undefined as the body', async ({ assert }) => {
+  test('return undefined when reading the default request body', async ({ assert }) => {
     const http = new HttpDataFactory().create()
 
     assert.isUndefined(await http.body())
   })
 
-  test('make new objects on each create', ({ assert }) => {
+  test('create independent instances on each call', ({ assert }) => {
     const factory = new HttpDataFactory()
 
     const first = factory.create()
@@ -50,13 +52,13 @@ test.group('HttpDataFactory | defaults', () => {
 })
 
 test.group('HttpDataFactory | cookies in memory', () => {
-  test('give null for a cookie that is not set', ({ assert }) => {
+  test('return null for an unset cookie', ({ assert }) => {
     const http = new HttpDataFactory().create()
 
     assert.isNull(http.cookies.get('session'))
   })
 
-  test('read back the value of a cookie that set wrote', ({ assert }) => {
+  test('return the stored cookie value', ({ assert }) => {
     const http = new HttpDataFactory().create()
 
     http.cookies.set('theme', 'dark', { maxAge: 3600 })
@@ -64,7 +66,7 @@ test.group('HttpDataFactory | cookies in memory', () => {
     assert.equal(http.cookies.get('theme'), 'dark')
   })
 
-  test('give null for a cookie that delete removed', ({ assert }) => {
+  test('return null after deleting a cookie', ({ assert }) => {
     const http = new HttpDataFactory().create()
     http.cookies.set('theme', 'dark')
 
@@ -73,7 +75,7 @@ test.group('HttpDataFactory | cookies in memory', () => {
     assert.isNull(http.cookies.get('theme'))
   })
 
-  test('keep the cookies of each request apart', ({ assert }) => {
+  test('isolate cookies between requests', ({ assert }) => {
     const factory = new HttpDataFactory()
     const first = factory.create()
     const second = factory.create()
@@ -85,7 +87,7 @@ test.group('HttpDataFactory | cookies in memory', () => {
 })
 
 test.group('HttpDataFactory | merge', () => {
-  test('give the merged values in place of the defaults', ({ assert }) => {
+  test('override the defaults with the supplied values', ({ assert }) => {
     const raw = { framework: 'fake' }
 
     const http = new HttpDataFactory()
@@ -105,7 +107,7 @@ test.group('HttpDataFactory | merge', () => {
     assert.strictEqual(http.raw, raw)
   })
 
-  test('read the cookies of the merged adapter', ({ assert }) => {
+  test('read cookies through the supplied adapter', ({ assert }) => {
     const cookies = new FakeCookiesAdapter({ session: 'abc' })
 
     const http = new HttpDataFactory().merge({ cookies }).create()
@@ -113,7 +115,7 @@ test.group('HttpDataFactory | merge', () => {
     assert.equal(http.cookies.get('session'), 'abc')
   })
 
-  test('read the body of the merged bodyparser', async ({ assert }) => {
+  test('read the request body through the supplied parser', async ({ assert }) => {
     const bodyparser = new FakeBodyparserAdapter('{"amount":10}', 'application/json')
 
     const http = new HttpDataFactory().merge({ bodyparser }).create()
@@ -121,7 +123,7 @@ test.group('HttpDataFactory | merge', () => {
     assert.deepEqual(await http.body(), { amount: 10 })
   })
 
-  test('keep the keys of an earlier merge, and replace the same keys', ({ assert }) => {
+  test('replace only the keys supplied in the latest merge', ({ assert }) => {
     const http = new HttpDataFactory()
       .merge({ method: 'POST', ip: '203.0.113.7' })
       .merge({ method: 'PUT' })

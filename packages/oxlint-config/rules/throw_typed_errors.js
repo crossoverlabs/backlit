@@ -17,7 +17,7 @@ export default {
   meta: {
     type: 'problem',
     messages: {
-      typed: 'Throw a typed error. Do not throw a string or a plain `Error`.',
+      typed: 'Throw a typed error. Do not throw a string, a number or a plain `Error`.',
     },
   },
   create(context) {

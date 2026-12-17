@@ -3,13 +3,13 @@ import type { BooleanField, Field, NumberField, TextField } from '@usebacklit/pr
 
 import { RecordValue } from '../../src/main.ts'
 
-test('keeps the type of the field given and exposes an unknown value', () => {
+test('preserves the field type and exposes the value as unknown', () => {
   const node = {} as NumberField
-  const record = new RecordValue(node, { value: 3, max: 5 })
+  const resolvedFieldValue = new RecordValue(node, { value: 3, max: 5 })
 
-  expectTypeOf(record).toEqualTypeOf<RecordValue<NumberField>>()
-  expectTypeOf(record.field).toEqualTypeOf<NumberField>()
-  expectTypeOf(record.value).toEqualTypeOf<unknown>()
+  expectTypeOf(resolvedFieldValue).toEqualTypeOf<RecordValue<NumberField>>()
+  expectTypeOf(resolvedFieldValue.field).toEqualTypeOf<NumberField>()
+  expectTypeOf(resolvedFieldValue.value).toEqualTypeOf<unknown>()
 })
 
 test('keeps the narrowed role of the field', () => {
@@ -31,7 +31,7 @@ test('defaults its field type parameter to Field', () => {
   expectTypeOf<RecordValue<BooleanField>['field']>().toEqualTypeOf<BooleanField>()
 })
 
-test('refuses a value that is not a field node', () => {
+test('RecordValue requires a field node as its first argument', () => {
   // @ts-expect-error a field node has a kind, a name, a label and a role
   expectTypeOf(() => new RecordValue({ name: 'stock' }, 3)).toBeFunction()
   const rating = { kind: 'rating', name: 'stars', label: 'Stars', role: 'summary' } as const
@@ -39,20 +39,20 @@ test('refuses a value that is not a field node', () => {
   expectTypeOf(() => new RecordValue(rating, 3)).toBeFunction()
 })
 
-test('refuses a type parameter that is not a field node', () => {
+test('rejects a type parameter that is not a field node', () => {
   // @ts-expect-error a record value holds a field node
   expectTypeOf<RecordValue<{ kind: 'rating' }>>().toBeObject()
 })
 
-test('refuses assigning to field or value', () => {
-  const record = new RecordValue({} as BooleanField, true)
+test('makes field and value read-only', () => {
+  const resolvedFieldValue = new RecordValue({} as BooleanField, true)
 
   expectTypeOf(() => {
     // @ts-expect-error field is read-only
-    record.field = {} as BooleanField
+    resolvedFieldValue.field = {} as BooleanField
   }).toBeFunction()
   expectTypeOf(() => {
     // @ts-expect-error value is read-only
-    record.value = false
+    resolvedFieldValue.value = false
   }).toBeFunction()
 })

@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-react'
 
 import { StockInput, stepperModes } from './helpers/number_input.tsx'
 
-test('a number input gives a theme its slot and its class', async () => {
+test('a number input exposes its slot and class for theming', async () => {
   await render(<StockInput initial={3} />)
   const input = page.getByLabelText('Stock')
 
@@ -13,9 +13,9 @@ test('a number input gives a theme its slot and its class', async () => {
 })
 
 test.each(stepperModes)(
-  'a number input with steppers $name gives the typed value to onValueChange',
-  async ({ steppers }) => {
-    await render(<StockInput initial={null} steppers={steppers} />)
+  'a number input with steppers $name passes the typed value to onValueChange',
+  async ({ steppers: hasSteppers }) => {
+    await render(<StockInput initial={null} steppers={hasSteppers} />)
 
     await userEvent.type(page.getByLabelText('Stock'), '12.5')
 
@@ -23,7 +23,7 @@ test.each(stepperModes)(
   }
 )
 
-test('a cleared number input gives null to onValueChange', async () => {
+test('clearing a number input calls onValueChange with null', async () => {
   await render(<StockInput initial={42} />)
 
   await userEvent.clear(page.getByLabelText('Stock'))
@@ -65,7 +65,7 @@ test('the down button turns off at min', async () => {
   await expect.element(decrease).toBeDisabled()
 })
 
-test('the arrow keys step the value by step', async () => {
+test('ArrowUp increases the value by the configured step', async () => {
   await render(<StockInput initial={10} step={5} />)
 
   await userEvent.click(page.getByLabelText('Stock'))
@@ -74,7 +74,7 @@ test('the arrow keys step the value by step', async () => {
   await expect.element(page.getByTestId('value')).toHaveTextContent('15')
 })
 
-test('a typed value of 250 above max 100 gives 100 to onValueChange', async () => {
+test('entering 250 with max 100 calls onValueChange with 100', async () => {
   await render(<StockInput initial={null} max={100} />)
 
   await userEvent.type(page.getByLabelText('Stock'), '250')
@@ -93,7 +93,7 @@ test('a typed value of 250 above max 100 shows 100 in the input', async () => {
   await expect.element(input).toHaveValue('100')
 })
 
-test('a typed value of 250 above max 100 with allowOutOfRange gives 250 to onValueChange', async () => {
+test('allowOutOfRange passes 250 to onValueChange even when max is 100', async () => {
   await render(<StockInput initial={null} max={100} allowOutOfRange />)
 
   await userEvent.type(page.getByLabelText('Stock'), '250')
@@ -102,7 +102,7 @@ test('a typed value of 250 above max 100 with allowOutOfRange gives 250 to onVal
   await expect.element(page.getByTestId('value')).toHaveTextContent('250')
 })
 
-test('a typed value of 250 above max 100 with allowOutOfRange stays in the input', async () => {
+test('allowOutOfRange keeps 250 visible even when max is 100', async () => {
   await render(<StockInput initial={null} max={100} allowOutOfRange />)
   const input = page.getByLabelText('Stock')
 
@@ -128,13 +128,13 @@ test.each(
   ])
 )(
   'a whole number input with steppers $name refuses the decimal mark of $locale',
-  async ({ steppers, locale, typed }) => {
+  async ({ steppers: hasSteppers, locale, typed }) => {
     await render(
       <StockInput
         initial={null}
         locale={locale}
         format={{ maximumFractionDigits: 0 }}
-        steppers={steppers}
+        steppers={hasSteppers}
       />
     )
     const input = page.getByLabelText('Stock')
@@ -183,9 +183,9 @@ test.each(['ArrowUp', 'ArrowDown'])(
 )
 
 test.each(stepperModes)(
-  'a number input with steppers $name shows its suffix outside the text that the person edits',
-  async ({ steppers }) => {
-    await render(<StockInput initial={42} suffix="%" steppers={steppers} />)
+  'a number input with steppers $name keeps the suffix outside the editable text',
+  async ({ steppers: hasSteppers }) => {
+    await render(<StockInput initial={42} suffix="%" steppers={hasSteppers} />)
 
     await expect.element(page.getByText('%')).toBeVisible()
     await expect.element(page.getByLabelText('Stock')).toHaveValue('42')
@@ -193,9 +193,9 @@ test.each(stepperModes)(
 )
 
 test.each(stepperModes)(
-  'a number input with steppers $name and a suffix gives the typed number to onValueChange',
-  async ({ steppers }) => {
-    await render(<StockInput initial={null} suffix="%" steppers={steppers} />)
+  'a number input with steppers $name passes the number without its suffix to onValueChange',
+  async ({ steppers: hasSteppers }) => {
+    await render(<StockInput initial={null} suffix="%" steppers={hasSteppers} />)
 
     await userEvent.type(page.getByLabelText('Stock'), '15')
     await userEvent.tab()
@@ -205,9 +205,9 @@ test.each(stepperModes)(
 )
 
 test.each(stepperModes)(
-  'a number input with steppers $name and a suffix shows the typed number with no suffix in the input',
-  async ({ steppers }) => {
-    await render(<StockInput initial={null} suffix="%" steppers={steppers} />)
+  'a number input with steppers $name excludes the suffix from the editable value',
+  async ({ steppers: hasSteppers }) => {
+    await render(<StockInput initial={null} suffix="%" steppers={hasSteppers} />)
     const input = page.getByLabelText('Stock')
 
     await userEvent.type(input, '15')
@@ -219,17 +219,17 @@ test.each(stepperModes)(
 
 test.each(stepperModes)(
   'a number input with steppers $name names its suffix as its description',
-  async ({ steppers }) => {
-    await render(<StockInput initial={42} suffix="%" steppers={steppers} />)
+  async ({ steppers: hasSteppers }) => {
+    await render(<StockInput initial={42} suffix="%" steppers={hasSteppers} />)
 
     await expect.element(page.getByLabelText('Stock')).toHaveAccessibleDescription('%')
   }
 )
 
 test.each(stepperModes)(
-  'a press on the suffix of a number input with steppers $name puts the focus in the input',
-  async ({ steppers }) => {
-    await render(<StockInput initial={42} suffix="%" steppers={steppers} />)
+  'clicking the suffix focuses the number input with steppers $name',
+  async ({ steppers: hasSteppers }) => {
+    await render(<StockInput initial={42} suffix="%" steppers={hasSteppers} />)
 
     await page.getByText('%').click()
 
@@ -238,9 +238,9 @@ test.each(stepperModes)(
 )
 
 test.each(stepperModes)(
-  'a number input with steppers $name shows its prefix outside the text that the person edits',
-  async ({ steppers }) => {
-    await render(<StockInput initial={1200} prefix="$" steppers={steppers} />)
+  'a number input with steppers $name keeps the prefix outside the editable text',
+  async ({ steppers: hasSteppers }) => {
+    await render(<StockInput initial={1200} prefix="$" steppers={hasSteppers} />)
 
     await expect.element(page.getByText('$')).toBeVisible()
     await expect.element(page.getByLabelText('Stock')).toHaveValue('1,200')
@@ -248,9 +248,9 @@ test.each(stepperModes)(
 )
 
 test.each(stepperModes)(
-  'a number input with steppers $name and a prefix gives the typed number to onValueChange',
-  async ({ steppers }) => {
-    await render(<StockInput initial={null} prefix="$" steppers={steppers} />)
+  'a number input with steppers $name passes the number without its prefix to onValueChange',
+  async ({ steppers: hasSteppers }) => {
+    await render(<StockInput initial={null} prefix="$" steppers={hasSteppers} />)
 
     await userEvent.type(page.getByLabelText('Stock'), '49')
     await userEvent.tab()
@@ -260,9 +260,9 @@ test.each(stepperModes)(
 )
 
 test.each(stepperModes)(
-  'a number input with steppers $name and a prefix shows the typed number with no prefix in the input',
-  async ({ steppers }) => {
-    await render(<StockInput initial={null} prefix="$" steppers={steppers} />)
+  'a number input with steppers $name excludes the prefix from the editable value',
+  async ({ steppers: hasSteppers }) => {
+    await render(<StockInput initial={null} prefix="$" steppers={hasSteppers} />)
     const input = page.getByLabelText('Stock')
 
     await userEvent.type(input, '49')
@@ -274,17 +274,17 @@ test.each(stepperModes)(
 
 test.each(stepperModes)(
   'a number input with steppers $name names its prefix as its description',
-  async ({ steppers }) => {
-    await render(<StockInput initial={42} prefix="$" steppers={steppers} />)
+  async ({ steppers: hasSteppers }) => {
+    await render(<StockInput initial={42} prefix="$" steppers={hasSteppers} />)
 
     await expect.element(page.getByLabelText('Stock')).toHaveAccessibleDescription('$')
   }
 )
 
 test.each(stepperModes)(
-  'a press on the prefix of a number input with steppers $name puts the focus in the input',
-  async ({ steppers }) => {
-    await render(<StockInput initial={42} prefix="$" steppers={steppers} />)
+  'clicking the prefix focuses the number input with steppers $name',
+  async ({ steppers: hasSteppers }) => {
+    await render(<StockInput initial={42} prefix="$" steppers={hasSteppers} />)
 
     await page.getByText('$').click()
 

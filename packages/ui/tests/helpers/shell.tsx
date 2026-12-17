@@ -10,7 +10,7 @@ import {
   type RouterAdapterContract,
 } from '../../src/main.ts'
 import { createMemoryRouter } from '../../src/routers/memory_router.ts'
-import { fakeServer, success } from './backlit_server.tsx'
+import { createTestServer, success } from './backlit_server.tsx'
 import { NoteBlock, noteBlock } from './blocks.tsx'
 import { MANIFEST } from './manifest.ts'
 
@@ -24,8 +24,8 @@ export const SHELL_MANIFEST = {
 }
 
 /** A fake server preloaded with `SHELL_MANIFEST` and the two list views. */
-export function shellServer() {
-  return fakeServer({
+export function createShellTestServer() {
+  return createTestServer({
     '/backlit/manifest': SHELL_MANIFEST,
     '/backlit/views/invoices/index': success([noteBlock('All invoices')]),
     '/backlit/views/customers/index': success([noteBlock('All customers')]),
@@ -48,7 +48,7 @@ export function enableDarkMode(): void {
  * test can observe how `DefaultShell` reacts while a router navigation is in
  * flight.
  */
-export function routerWithPending(initialPath: string) {
+export function createRouterWithControllablePendingState(initialPath: string) {
   const base = createMemoryRouter(initialPath)
   let pending = false
   const listeners = new Set<() => void>()
@@ -70,7 +70,7 @@ export function routerWithPending(initialPath: string) {
 
   return {
     router,
-    setPending(next: boolean) {
+    setNavigationPending(next: boolean) {
       pending = next
       for (const listener of listeners) {
         listener()
@@ -81,17 +81,17 @@ export function routerWithPending(initialPath: string) {
 
 /**
  * Wraps children in a `BacklitProvider` configured with `router` (or a new
- * memory router at `path`) and `fetch`.
+ * memory router at `initialPath`) and `fetch`.
  */
-export function shellProvider(
-  path: string,
+export function createShellTestProvider(
+  initialPath: string,
   options: {
     fetch: typeof globalThis.fetch
     router?: RouterAdapterContract
     basePath?: string
   }
 ) {
-  const router = options.router ?? createMemoryRouter(path)
+  const router = options.router ?? createMemoryRouter(initialPath)
 
   function Provider({ children }: { children: React.ReactNode }) {
     return (
@@ -113,11 +113,11 @@ export function shellProvider(
 /** Stateful parent controlling `DefaultShell`'s `sidebarOpen` prop. */
 export function ControlledShell({
   initialOpen,
-  navigation,
+  transformNavigation,
   children,
 }: {
   initialOpen: boolean
-  navigation?: (entries: NavigationEntry[]) => NavigationEntry[]
+  transformNavigation?: (entries: NavigationEntry[]) => NavigationEntry[]
   children: React.ReactNode
 }): React.ReactElement {
   const [open, setOpen] = useState(initialOpen)
@@ -126,7 +126,7 @@ export function ControlledShell({
     <DefaultShell
       sidebarOpen={open}
       onSidebarOpenChange={setOpen}
-      {...(navigation !== undefined ? { navigation } : {})}
+      {...(transformNavigation !== undefined ? { transformNavigation } : {})}
     >
       {children}
     </DefaultShell>
@@ -134,7 +134,7 @@ export function ControlledShell({
 }
 
 /** A custom navigation transform that appends a "Reports" custom page entry. */
-export function withReportsEntry(entries: NavigationEntry[]): NavigationEntry[] {
+export function addReportsEntry(entries: NavigationEntry[]): NavigationEntry[] {
   return [...entries, { label: 'Reports', to: '/reports' }]
 }
 

@@ -3,7 +3,7 @@ title: Introduction
 description: Build admin panels and internal apps by declaring your UI once on the server.
 ---
 
-Backlit is an admin SDK. You declare your resources, views, zones, actions, and fields once on the server with `@usebacklit/sdk`, and `@usebacklit/ui` renders that protocol JSON in React without writing a custom API or frontend from scratch.
+Backlit is an admin SDK. Use `@usebacklit/sdk` to declare resources, views, zones, actions and fields on the server. The SDK sends JSON that `@usebacklit/ui` renders in React, so you can build an admin panel without writing a custom API and frontend from scratch.
 
 ## Getting started
 
@@ -14,7 +14,7 @@ Backlit is an admin SDK. You declare your resources, views, zones, actions, and 
 - [Resources, views, zones, and actions](/server/resources): Define resources with typed route parameters, validated actions, refreshable zones, and `ctx` response helpers.
 - [Defining your app](/server/app): Declare your app's title, lazy-loaded resources, home view, and navigation manifest with `defineApp`.
 - [Context, middleware, and macros](/server/context-and-middleware): Read `ctx.http`, write middleware, type `User` and `Context`, and add methods or getters with macros.
-- [Debugging and tracing](/server/debugging-and-tracing): Inspect runtime decisions with `DEBUG` logs and trace HTTP calls with `node:diagnostics_channel`.
+- [Debugging and tracing](/server/debugging-and-tracing): Inspect runtime decisions with `DEBUG` logs and trace HTTP requests with `node:diagnostics_channel`.
 
 ## Adapters
 
@@ -34,7 +34,7 @@ Backlit is an admin SDK. You declare your resources, views, zones, actions, and 
 
 - [Boolean field](/fields/boolean): Display and edit true-or-false values as check marks, badges, checkboxes, or toggles.
 - [Text field](/fields/text): Display and edit strings as plain text, badges, indicators, single-line inputs, or text areas.
-- [Number field](/fields/number): Display and edit numbers across formats (integers, identifiers, percentages, currencies, units, file sizes, and durations) and variants (plain text, progress bars, compact notation, inputs, and sliders), with tones and affixes.
+- [Number field](/fields/number): Format numbers, currencies, percentages, file sizes and durations. The Summary role supports plain numbers, bars and compact notation. The Detail role supports plain numbers and bars. The Input role supports number inputs and sliders.
 
 ## Forms
 

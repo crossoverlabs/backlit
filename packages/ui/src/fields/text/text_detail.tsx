@@ -16,10 +16,9 @@ import { TextParagraph } from './text_paragraph.tsx'
 import type { FieldValueProps } from '../../types.ts'
 
 /**
- * A text value on the page of one record. `plain` is the default, and a
- * variant that this component does not know draws as `plain`. The tone of a
- * record reaches it on `field.tone`, because `FieldValue` resolves the field
- * first. A value that is not set draws nothing.
+ * Show text on a record’s detail page. Use the plain variant by default and for
+ * unknown variants. `FieldValue` has already applied any record-specific tone to
+ * `field.tone`. Render nothing for missing values.
  */
 export function TextDetail({
   field,

@@ -45,11 +45,10 @@ export interface InputRoleVariants {
 }
 
 /**
- * The open registry of field roles. Each role maps the field kinds it supports
- * to the variants that each kind accepts. A missing field kind does not support
- * the role. `never` marks a supported field kind that has no variants.
+ * Map each field role to the kinds it supports and their available variants.
+ * Omit unsupported kinds. Use `never` for a supported kind without variants.
  *
- * An extension adds a role by merging it into this interface:
+ * Extend this interface through declaration merging to add a role.
  *
  * ```ts
  * export interface BooleanPrintVariants {
@@ -72,7 +71,7 @@ export interface InputRoleVariants {
  *
  * The role variant maps are open too. An extension that adds a field kind can
  * add that kind to the built-in roles it supports. Declare the variants of a
- * role as an exported interface, and derive the union from its keys, so that
+ * role as an exported interface, and derive the union from its values, so that
  * other packages can add to them.
  */
 export interface FieldRoleRegistry {
@@ -98,7 +97,7 @@ export type FieldRole = Extract<keyof FieldRoleRegistry, string>
  * @example
  * ```ts
  * type SummaryFieldKinds = GetFieldKindsForRole<'summary'>
- * // 'boolean'
+ * // 'boolean' | 'text' | 'number'
  * ```
  */
 export type GetFieldKindsForRole<Role extends FieldRole> = Extract<
@@ -126,7 +125,7 @@ export type GetFieldRolesForKind<Kind extends PropertyKey> = {
  *
  * @example
  * ```ts
- * type BooleanSummaryVariants = GetFieldVariantsFor<'summary', 'boolean'>
+ * type SummaryVariantForBoolean = GetFieldVariantsFor<'summary', 'boolean'>
  * // 'check' | 'badge'
  * ```
  */
@@ -136,13 +135,10 @@ export type GetFieldVariantsFor<
 > = Kind extends keyof FieldRoleRegistry[Role] ? FieldRoleRegistry[Role][Kind] : never
 
 /**
- * Creates the role and the variant that a field node of one kind carries. It
- * is a union with one member for each role that supports the kind, so a node
- * with `role: 'summary'` accepts only the Summary role variants of the kind.
- * A role whose variants are `never` creates a member with no `variant`.
- *
- * The server picks the role and the variant. The UI renders the node with the
- * component of its kind and role, and does not pick anything.
+ * Pair each supported role with its valid variants for a field kind. If the
+ * variant type is `never`, the node has no `variant` property. The server
+ * selects the role and variant. The UI looks up the component by field kind and
+ * role.
  *
  * @example
  * ```ts

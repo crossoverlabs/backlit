@@ -12,7 +12,7 @@ import type React from 'react'
 import { PlainText } from './plain_text.ts'
 import type { FieldValueProps } from '../../types.ts'
 
-/** Shows a value that no component of its kind and role draws, as plain text. */
+/** Show plain text when no component handles this field kind and role. */
 export function FallbackValue({ value }: FieldValueProps): React.ReactNode {
   return new PlainText(value).toString()
 }

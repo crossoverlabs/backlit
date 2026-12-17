@@ -19,30 +19,26 @@ import { E_COMMAND_NOT_STARTED, E_NO_TEST_FILES } from './errors.ts'
 const WRANGLER = fileURLToPath(new URL('../node_modules/.bin/wrangler', import.meta.url))
 
 /**
- * The `workerd` binary. `workerd` is CommonJS, and its `default` export gives
- * the path. An ESM default import gives the whole `module.exports`. The
- * wrapper in `node_modules/.bin` prints a Node stack trace when a test fails.
+ * Read the binary path from the CommonJS module’s `default` property.
+ * Running the binary directly avoids the extra Node stack trace that
+ * the wrapper in `node_modules/.bin` prints when a test fails.
  */
 const WORKERD = (createRequire(import.meta.url)('workerd') as typeof import('workerd')).default
 
 /** The errors module, which the test entry imports to fail the run inside `workerd`. */
-const ERRORS = fileURLToPath(new URL('./errors.ts', import.meta.url))
+const ERRORS_MODULE_PATH = fileURLToPath(new URL('./errors.ts', import.meta.url))
 
-/** The test files of a package, as its `bin/test.ts` gives them. */
-const TEST_FILES = 'tests/**/*.spec.ts'
+/** Use the same test file pattern as the package’s `bin/test.ts`. */
+const TEST_FILE_GLOB = 'tests/**/*.spec.ts'
 
 /**
- * The Japa suite of one package folder, run inside `workerd`, the runtime of
- * Cloudflare Workers. It writes a test entry that loads each test file, bundles
- * it with `wrangler deploy --dry-run`, and runs the bundle with `workerd test`.
- * The Worker has the compatibility date of `compatibilityDate()` and no
- * compatibility flags, as a new Worker.
+ * Run a package’s Japa tests in `workerd`, the Cloudflare Workers runtime.
+ * Generate a test entry, bundle it with `wrangler deploy --dry-run`, then
+ * run the bundle with `workerd test` without compatibility flags.
  */
 export class WorkerdSuite {
   /**
-   * The newest compatibility date that the installed `workerd` supports,
-   * capped at `today`. An update of `workerd` then tests the defaults that a
-   * new Worker gets.
+   * Use the latest date supported by this version of `workerd`, up to `today`.
    */
   static compatibilityDate(today: Date) {
     const current = today.toISOString().slice(0, 10)
@@ -60,9 +56,7 @@ export class WorkerdSuite {
   #outDir: string
 
   /**
-   * The globs of the test files that do not run inside `workerd`, relative to
-   * the package folder, such as the tests of a framework that does not run
-   * there.
+   * Skip tests that match these patterns relative to the package folder.
    */
   #exclude: string[]
 
@@ -73,26 +67,23 @@ export class WorkerdSuite {
   }
 
   /**
-   * The test files of the package, relative to the package folder, in a
-   * stable order. It leaves out each file that an `exclude` glob matches.
+   * Return the sorted paths of the tests that remain after exclusions.
    */
   async testFiles() {
     const files: string[] = []
-    for await (const file of glob(TEST_FILES, { cwd: this.#folder, exclude: this.#exclude })) {
+    for await (const file of glob(TEST_FILE_GLOB, { cwd: this.#folder, exclude: this.#exclude })) {
       files.push(file)
     }
     return files.sort()
   }
 
   /**
-   * The test entry. Japa takes the files as a callback that gives a URL for
-   * each file, and `importer` loads the module of a URL, which Wrangler
-   * bundles. The URL of a file is its path in the package, such as
-   * `file:///tests/main.spec.ts`, so the report gives short names. The plugins
-   * are the plugins of `bin/test.ts` in `foundation` and `sdk`.
+   * Generate the test entry. The `files` callback lists the test URLs.
+   * Japa passes each URL to `importer`, which loads the matching module.
+   * Package-relative URLs keep the file names short in test reports.
    */
   entrySource(files: string[]) {
-    const specs = files
+    const importerEntriesSource = files
       .map((file) => {
         const url = JSON.stringify(new URL(file, 'file:///').href)
         return `  ${url}: () => import(${JSON.stringify(join(this.#folder, file))}),`
@@ -102,17 +93,17 @@ export class WorkerdSuite {
     return `import { assert } from '@japa/assert'
 import { expectTypeOf } from '@japa/expect-type'
 import { configure, run } from '@japa/runner'
-import { E_TESTS_FAILED } from ${JSON.stringify(ERRORS)}
+import { E_TESTS_FAILED } from ${JSON.stringify(ERRORS_MODULE_PATH)}
 
-const specs = {
-${specs}
+const importersByUrl = {
+${importerEntriesSource}
 }
 
 export default {
   async test() {
     configure({
-      files: () => Object.keys(specs).map((href) => new URL(href)),
-      importer: (url) => specs[url.href](),
+      files: () => Object.keys(importersByUrl).map((href) => new URL(href)),
+      importer: (url) => importersByUrl[url.href](),
       plugins: [assert(), expectTypeOf()],
     })
     await run()
@@ -142,8 +133,8 @@ const testWorker :Workerd.Worker = (
   }
 
   /**
-   * Runs the suite, and returns the exit code: 0 when each test passes, and
-   * another code when a test fails or a step cannot run.
+   * Return Wrangler’s exit code if bundling fails. Otherwise return the
+   * exit code from `workerd`. Throw if no tests match or a command cannot start.
    */
   async run() {
     const files = await this.testFiles()
@@ -161,7 +152,7 @@ const testWorker :Workerd.Worker = (
       `test-workerd: workerd ${workerdVersion}, compatibility date ${date}, no compatibility flags`
     )
 
-    const bundled = this.#exec(WRANGLER, [
+    const bundleExitCode = this.#exec(WRANGLER, [
       'deploy',
       '--dry-run',
       '--outdir',
@@ -172,8 +163,8 @@ const testWorker :Workerd.Worker = (
       date,
       'entry.js',
     ])
-    if (bundled !== 0) {
-      return bundled
+    if (bundleExitCode !== 0) {
+      return bundleExitCode
     }
 
     return this.#exec(WORKERD, ['test', 'config.capnp'])

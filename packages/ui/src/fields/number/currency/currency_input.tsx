@@ -12,14 +12,12 @@ import type { NumberField } from '@usebacklit/protocol'
 
 import { Currency } from './currency.ts'
 import { KnownCurrencyInput } from './known_currency_input.tsx'
-import { MissingCurrencyInput } from './missing_currency_input.tsx'
+import { CurrencyInputFallback } from './currency_input_fallback.tsx'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Edits an amount of money. It chooses by the currency of the field. Money
- * with no currency code of three letters edits as a plain number, and
- * reports a defect once. Each other amount edits with the symbol of its
- * currency as a fixed marker.
+ * Choose a currency input when the field has a three-letter currency code.
+ * Otherwise, report a defect and fall back to the plain number format.
  */
 export function CurrencyInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'currency' }>>
@@ -27,7 +25,7 @@ export function CurrencyInput(
   const currency = Currency.fromField(props.field)
 
   if (currency === undefined) {
-    return <MissingCurrencyInput {...props} />
+    return <CurrencyInputFallback {...props} />
   }
   return <KnownCurrencyInput {...props} currency={currency} />
 }

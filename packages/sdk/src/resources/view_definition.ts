@@ -12,16 +12,14 @@ import type { Handler } from '@usebacklit/foundation/types'
 import type { BacklitResponse } from '@usebacklit/protocol'
 
 import debug from '../debug.ts'
-import type { ContentHandler, HandlerContext, ViewResult } from '../types/resources.ts'
+import type { ContentHandler, HandlerContext, ContentHandlerResult } from '../types/resources.ts'
 
 /**
- * A named screen of a resource, such as `index` or `show`. It reads data, and
- * gives the blocks that the client draws for that screen. `Resource.view`
- * makes it, and `.use()` gives it its handler.
+ * Define a screen such as `index` or `show` with `Resource.view`. Register the
+ * handler with `.use()`.
  *
- * The handler returns the content of the view, one node or a list of nodes,
- * and the view wraps it in a `success` response. The handler can also return
- * a Backlit response of `ctx`, such as `ctx.notFound()`.
+ * The SDK wraps a node or list of nodes in a success response. A handler can
+ * also return a Backlit response directly, such as `ctx.notFound()`.
  *
  * @example
  * ```ts
@@ -40,7 +38,7 @@ export class ViewDefinition<
   Params extends readonly string[] = readonly string[],
 > implements Handler<Params> {
   /**
-   * The name of the resource of the view.
+   * Resource name.
    *
    * @example
    * ```ts
@@ -60,8 +58,7 @@ export class ViewDefinition<
   readonly name: string
 
   /**
-   * The names of the params of the view, in their order. Each param is
-   * required.
+   * Required path parameters in declaration order.
    *
    * @example
    * ```ts
@@ -71,24 +68,24 @@ export class ViewDefinition<
   readonly params: Params
 
   /**
-   * Whether the view runs with no user. A view is private until `.public()`.
+   * Whether guests can access the view. Call `.public()` to allow guests.
    *
    * @example
    * ```ts
-   * const needsUser = !show.isPublic
+   * const isPrivate = !show.isPublic
    * ```
    */
   isPublic = false
 
   /**
-   * The handler of the view, which `.use()` gives
+   * Handler registered with `.use()`.
    */
   #handler: ContentHandler<Params> | undefined
 
   /**
-   * @param resource - The name of the resource of the view
+   * @param resource - Resource name
    * @param name - The name of the view in its resource
-   * @param params - The names of the params of the view, in their order
+   * @param params - Required path parameters in declaration order
    *
    * @example
    * ```ts
@@ -102,9 +99,9 @@ export class ViewDefinition<
   }
 
   /**
-   * Gives the view its handler. A second call replaces the handler.
+   * Register the view handler, replacing any previous handler.
    *
-   * @param handler - Reads data, and gives the content of the view
+   * @param handler - Returns view content or a Backlit response
    *
    * @example
    * ```ts
@@ -120,7 +117,7 @@ export class ViewDefinition<
   }
 
   /**
-   * Marks the view public, so that it runs with no user.
+   * Allow guests to open the view.
    *
    * @example
    * ```ts
@@ -134,11 +131,11 @@ export class ViewDefinition<
   }
 
   /**
-   * Runs the handler, and gives its content in a `success` response, or the
-   * Backlit response that it returns. The core calls it. It throws
-   * `RuntimeException` when the view has no handler.
+   * Run the view handler. Wrap content in a success response or pass through an
+   * explicit Backlit response. Throw `RuntimeException` if no handler is
+   * registered.
    *
-   * @param ctx - The context of the call
+   * @param ctx - The `Context` for this view, including its arguments and named parameters
    *
    * @example
    * ```ts
@@ -149,26 +146,26 @@ export class ViewDefinition<
     const handler = this.#handler
 
     /**
-     * A view with no handler is a mistake of the developer
+     * A view needs a handler before it can run.
      */
     if (handler === undefined) {
       throw new RuntimeException(
-        `The view "${this.resource}.${this.name}" has no handler. Give it one with ".use()"`
+        `The view "${this.resource}.${this.name}" has no handler. Register a handler with .use()`
       )
     }
 
-    const result: ViewResult = await handler(ctx)
+    const result: ContentHandlerResult = await handler(ctx)
 
     /**
-     * The handler returned a Backlit response of `ctx`
+     * Forward explicit Backlit responses unchanged.
      */
     const isResponse = typeof result === 'object' && !Array.isArray(result) && 'backlit' in result
     if (isResponse) {
-      debug('view "%s.%s" gives the Backlit response of its handler', this.resource, this.name)
+      debug('view "%s.%s" returned the handler’s response unchanged', this.resource, this.name)
       return result
     }
 
-    debug('view "%s.%s" gives its content in a success response', this.resource, this.name)
+    debug('view "%s.%s" wrapped the view content in a success response', this.resource, this.name)
     return ctx.success(result)
   }
 }

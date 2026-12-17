@@ -10,9 +10,8 @@
 import type { BodyparserContract } from '../../src/types.ts'
 
 /**
- * The bodyparser of a framework that fails to read the body for a reason that
- * is not about the body, such as a lost connection. It rejects with the error
- * that the test gives.
+ * Simulate a read failure such as a lost connection. Reject with the error
+ * supplied by the test, even if the request body is valid.
  */
 export class FailingBodyparserAdapter implements BodyparserContract {
   #failure: unknown

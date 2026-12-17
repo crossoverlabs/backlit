@@ -3,7 +3,7 @@ import { expect, screen, waitFor } from 'storybook/test'
 
 import { FieldStory } from '../src/field_story.tsx'
 import { numberField } from '../src/fields.ts'
-import { joinedText } from '../src/joined_text.ts'
+import { createJoinedTextMatcher } from '../src/create_joined_text_matcher.ts'
 
 const meta = {
   title: 'Fields/Number',
@@ -15,12 +15,13 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /*
- * Each format in each role and variant that `ui` renders. `identifier` has no
- * bar and no slider, and `identifier`, `fileSize` and `duration` have no
- * compact form (decisions 0029 and 0031).
+ * Cover the supported role, variant and format combinations. Identifiers
+ * cannot use bars or sliders. Identifiers, file sizes and durations have
+ * no compact variant (decisions 0029 and 0031).
  */
 
 export const SummaryPlainPlain: Story = {
+  name: 'Summary with a plain number',
   args: { field: numberField({ role: 'summary', variant: 'plain' }), value: 1234.5 },
 }
 
@@ -169,6 +170,7 @@ export const SummaryCompactUnit: Story = {
 }
 
 export const DetailPlainPlain: Story = {
+  name: 'Detail with a plain number',
   args: { field: numberField({ role: 'detail', variant: 'plain' }), value: 1234.5 },
 }
 
@@ -280,14 +282,17 @@ export const DetailBarDuration: Story = {
 }
 
 export const InputInputPlain: Story = {
+  name: 'Plain number input',
   args: { field: numberField({ role: 'input', variant: 'input' }), value: 1234.5 },
 }
 
 export const InputInputInteger: Story = {
+  name: 'Integer input',
   args: { field: numberField({ role: 'input', variant: 'input', format: 'integer' }), value: 1234 },
 }
 
 export const InputInputIdentifier: Story = {
+  name: 'Identifier input',
   args: {
     field: numberField({ role: 'input', variant: 'input', format: 'identifier', prefix: '#' }),
     value: 104213,
@@ -295,10 +300,12 @@ export const InputInputIdentifier: Story = {
 }
 
 export const InputInputPercent: Story = {
+  name: 'Percentage input',
   args: { field: numberField({ role: 'input', variant: 'input', format: 'percent' }), value: 0.42 },
 }
 
 export const InputInputCurrency: Story = {
+  name: 'Currency input',
   args: {
     field: numberField({ role: 'input', variant: 'input', format: 'currency', currency: 'USD' }),
     value: 1200.5,
@@ -306,6 +313,7 @@ export const InputInputCurrency: Story = {
 }
 
 export const InputInputUnit: Story = {
+  name: 'Measurement input',
   args: {
     field: numberField({ role: 'input', variant: 'input', format: 'unit', unit: 'kilogram' }),
     value: 2.4,
@@ -313,6 +321,7 @@ export const InputInputUnit: Story = {
 }
 
 export const InputInputFileSize: Story = {
+  name: 'File size input',
   args: {
     field: numberField({ role: 'input', variant: 'input', format: 'fileSize' }),
     value: 2450000,
@@ -320,6 +329,7 @@ export const InputInputFileSize: Story = {
 }
 
 export const InputInputDuration: Story = {
+  name: 'Duration input',
   args: {
     field: numberField({ role: 'input', variant: 'input', format: 'duration' }),
     value: 187450,
@@ -570,7 +580,7 @@ export const DetailDurationToneDanger: Story = {
   },
 }
 
-/* A number with no value, and the free text around a value. */
+/* Empty values, prefixes and suffixes. */
 
 /** "—" in the muted colour. */
 export const SummaryPlainEmpty: Story = {
@@ -584,9 +594,9 @@ export const SummaryPlainAffixes: Story = {
   },
 }
 
-/* The open states. Each `play` function opens the state as a person does, and waits until it is visible. */
+/* Open each tooltip and wait for it to appear before checking accessibility. */
 
-/** The tooltip of the `compact` variant gives the full value. */
+/** Hover over a compact number to see its full value. */
 export const SummaryCompactTooltip: Story = {
   args: { field: numberField({ role: 'summary', variant: 'compact' }), value: 12480 },
   play: async ({ canvas, userEvent }) => {
@@ -595,7 +605,7 @@ export const SummaryCompactTooltip: Story = {
   },
 }
 
-/** The tooltip of a bar in the summary role gives the percentage and the count. */
+/** A summary bar tooltip shows the percentage and the count. */
 export const SummaryBarTooltip: Story = {
   args: {
     field: numberField({
@@ -610,12 +620,14 @@ export const SummaryBarTooltip: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.hover(canvas.getByRole('meter', { name: 'Stock' }))
     await waitFor(() =>
-      expect(screen.getByText(joinedText('42% · $4,200.00 / $10,000.00'))).toBeVisible()
+      expect(
+        screen.getByText(createJoinedTextMatcher('42% · $4,200.00 / $10,000.00'))
+      ).toBeVisible()
     )
   },
 }
 
-/** The tooltip of a percentage bar in the summary role gives the percentage alone. */
+/** A percentage bar needs only the percentage in its tooltip. */
 export const SummaryBarPercentTooltip: Story = {
   args: {
     field: numberField({ role: 'summary', variant: 'bar', format: 'percent', max: 1 }),
@@ -639,17 +651,20 @@ export const SummaryIdentifierCopyTooltip: Story = {
   },
 }
 
-/* The states of an input that `ui` can give. */
+/* Input states and fallbacks for incomplete field definitions. */
 
 export const InputInputEmpty: Story = {
+  name: 'Empty input',
   args: { field: numberField({ role: 'input', variant: 'input' }), value: null },
 }
 
 export const InputInputDisabled: Story = {
+  name: 'Disabled input',
   args: { field: numberField({ role: 'input', variant: 'input' }), value: 1234.5, disabled: true },
 }
 
 export const InputInputAffixes: Story = {
+  name: 'Input with a prefix and suffix',
   args: {
     field: numberField({ role: 'input', variant: 'input', prefix: 'approx.', suffix: 'sets' }),
     value: 1234,
@@ -658,6 +673,7 @@ export const InputInputAffixes: Story = {
 
 /** A typed value above `max` stays in the input with `allowOutOfRange`. */
 export const InputInputOutOfRange: Story = {
+  name: 'Input with an out-of-range value',
   args: {
     field: numberField({ role: 'input', variant: 'input', max: 100, allowOutOfRange: true }),
     value: 50,
@@ -679,12 +695,12 @@ export const InputSliderDisabled: Story = {
   },
 }
 
-/** A slider with no `max` edits with the number input. */
+/** A slider without `max` falls back to a number input. */
 export const InputSliderNoRange: Story = {
   args: { field: numberField({ role: 'input', variant: 'slider', min: 0 }), value: 1234 },
 }
 
-/** Money with no currency code edits as a plain number. */
+/** A missing currency code triggers the plain number input. */
 export const InputCurrencyNoCode: Story = {
   args: {
     field: numberField({ role: 'input', variant: 'input', format: 'currency' }),
@@ -692,7 +708,7 @@ export const InputCurrencyNoCode: Story = {
   },
 }
 
-/** A measurement with no unit edits as a plain number. */
+/** A missing unit triggers the plain number input. */
 export const InputUnitNoUnit: Story = {
   args: { field: numberField({ role: 'input', variant: 'input', format: 'unit' }), value: 2.4 },
 }

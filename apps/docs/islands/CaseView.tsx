@@ -1,7 +1,10 @@
 /**
- * Shows the result that the UI renders from the protocol JSON of a case. The
- * page shows the SDK code and the JSON in tabs below it.
+ * Show a placeholder for a block that has no UI renderer yet.
  */
 export default function CaseView({ json }: { json: { kind?: unknown } }) {
-  return <p>No `ui` block renders the kind `{String(json.kind)}` yet.</p>
+  return (
+    <p>
+      No preview is available for the block kind <code>{String(json.kind)}</code>.
+    </p>
+  )
 }

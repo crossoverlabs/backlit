@@ -15,7 +15,7 @@ import {
 } from '../../src/main.ts'
 import { createMemoryRouter } from '../../src/routers/memory_router.ts'
 import { NoteBlock } from './blocks.tsx'
-import { BACKLIT, MANIFEST } from './manifest.ts'
+import { BACKLIT_MEDIA_TYPE, MANIFEST } from './manifest.ts'
 
 /** A `success` response with `content`. */
 export function success(content: SlotNodes): unknown {
@@ -29,42 +29,41 @@ export function errorResponse(status: number, message?: string): unknown {
     : { backlit: '0.4.0', type: 'error', status, message }
 }
 
-/** One recorded request to the fake server with its timestamp. */
-export type ServerCall = {
+/** The URL and start time of a request to the test server. */
+export type RecordedRequest = {
   url: string
-  at: number
+  startedAtMilliseconds: number
 }
 
-type ServerAnswer = { kind: 'body'; status: number; body: unknown } | { kind: 'offline' }
+type TestResponse = { kind: 'body'; status: number; body: unknown } | { kind: 'offline' }
 
 /**
- * A fake Backlit server behind a function with the shape of `fetch`, at
- * `endpoint`. It answers `<endpoint>/manifest` with the manifest of the fake
- * app, and each other path from `answers` with a Backlit response. A path with
- * no answer gets `404`. It holds each request of a path that the test gives to
- * `hold`, until `release` is called or the request is aborted. Each URL that
- * it gets goes into `calls` (and with its timestamp into `recorded`).
+ * Record requests and return the response configured for each URL.
+ * Tests can delay responses and then send them in request order.
  */
-export function fakeServer(answers: Record<string, unknown> = {}, endpoint = '/backlit') {
-  const table = new Map<string, ServerAnswer>([
+export function createTestServer(
+  responseBodies: Record<string, unknown> = {},
+  endpoint = '/backlit'
+) {
+  const responsesByUrl = new Map<string, TestResponse>([
     [`${endpoint}/manifest`, { kind: 'body', status: 200, body: MANIFEST }],
-    ...Object.entries(answers).map(([url, body]): [string, ServerAnswer] => [
+    ...Object.entries(responseBodies).map(([url, body]): [string, TestResponse] => [
       url,
       { kind: 'body', status: 200, body },
     ]),
   ])
-  const calls: string[] = []
-  const recorded: ServerCall[] = []
-  const held = new Map<string, (() => void)[]>()
+  const requestedUrls: string[] = []
+  const recordedRequests: RecordedRequest[] = []
+  const pendingResponsesByUrl = new Map<string, (() => void)[]>()
 
   const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-    calls.push(url)
-    recorded.push({ url, at: Date.now() })
+    requestedUrls.push(url)
+    recordedRequests.push({ url, startedAtMilliseconds: Date.now() })
 
     return new Promise<Response>((resolve, reject) => {
       const respond = () => {
-        const entry = table.get(url)
+        const entry = responsesByUrl.get(url)
         if (entry === undefined) {
           resolve(new Response(null, { status: 404 }))
           return
@@ -76,23 +75,23 @@ export function fakeServer(answers: Record<string, unknown> = {}, endpoint = '/b
         resolve(
           new Response(JSON.stringify(entry.body), {
             status: entry.status,
-            headers: { 'content-type': BACKLIT },
+            headers: { 'content-type': BACKLIT_MEDIA_TYPE },
           })
         )
       }
 
-      const queue = held.get(url)
+      const queue = pendingResponsesByUrl.get(url)
       if (queue === undefined) {
         respond()
         return
       }
       queue.push(respond)
       init?.signal?.addEventListener('abort', () => {
-        const at = queue.indexOf(respond)
-        if (at === -1) {
+        const responseIndex = queue.indexOf(respond)
+        if (responseIndex === -1) {
           return
         }
-        queue.splice(at, 1)
+        queue.splice(responseIndex, 1)
         reject(new DOMException('The request was aborted', 'AbortError'))
       })
     })
@@ -100,39 +99,39 @@ export function fakeServer(answers: Record<string, unknown> = {}, endpoint = '/b
 
   return {
     fetch,
-    calls,
-    recorded,
-    /** Sets the next Backlit response of `url`. */
-    set(url: string, body: unknown, status = 200) {
-      table.set(url, { kind: 'body', status, body })
+    requestedUrls,
+    recordedRequests,
+    /** Set the response for subsequent requests to this URL. */
+    setResponse(url: string, body: unknown, status = 200) {
+      responsesByUrl.set(url, { kind: 'body', status, body })
     },
     /** Sets `url` to fail with a Backlit `error` response of `status` and optional `message`. */
-    fail(url: string, status: number, message?: string) {
-      table.set(url, { kind: 'body', status, body: errorResponse(status, message) })
+    setErrorResponse(url: string, status: number, message?: string) {
+      responsesByUrl.set(url, { kind: 'body', status, body: errorResponse(status, message) })
     },
     /** Sets `url` to reject with a network error (no HTTP response). */
-    offline(url: string) {
-      table.set(url, { kind: 'offline' })
+    simulateNetworkError(url: string) {
+      responsesByUrl.set(url, { kind: 'offline' })
     },
-    /** Holds each next request of `url` until `release` or abort. */
-    hold(url: string) {
-      held.set(url, held.get(url) ?? [])
+    /** Delay responses for this URL. */
+    delayResponses(url: string) {
+      pendingResponsesByUrl.set(url, pendingResponsesByUrl.get(url) ?? [])
     },
-    /** Releases the oldest held request of `url` and stops holding if `drain` is false. */
-    release(url: string) {
-      held.get(url)?.shift()?.()
+    /** Respond to the oldest pending request and keep delaying later responses. */
+    sendNextResponse(url: string) {
+      pendingResponsesByUrl.get(url)?.shift()?.()
     },
-    /** Stops holding future requests of `url` and releases any waiting ones. */
-    unhold(url: string) {
-      const queue = held.get(url)
-      held.delete(url)
+    /** Send all pending responses and stop delaying new ones. */
+    resumeResponses(url: string) {
+      const queue = pendingResponsesByUrl.get(url)
+      pendingResponsesByUrl.delete(url)
       while (queue !== undefined && queue.length > 0) {
         queue.shift()?.()
       }
     },
-    /** Returns the recorded calls matching `url`. */
-    callsOf(url: string) {
-      return recorded.filter((call) => call.url === url)
+    /** Return requests for this URL. */
+    requestsForUrl(url: string) {
+      return recordedRequests.filter((request) => request.url === url)
     },
   }
 }
@@ -156,22 +155,20 @@ export async function moveClock(ms: number): Promise<void> {
 }
 
 /**
- * A `BacklitProvider` with the memory router at `path`, the endpoint
- * `/backlit` unless `props` gives another, and the `note` block. It gives
- * the provider only the props of `props`, so a prop that the test leaves out
- * takes its default.
+ * Start the test router at `initialPath`. Register the note block and use
+ * `/backlit` unless the test overrides these defaults.
  */
-export function backlitAt(
-  path: string,
+export function createBacklitTestProvider(
+  initialPath: string,
   props: {
     endpoint?: string
     fetch?: typeof globalThis.fetch
-    slowAfter?: number
+    slowAfterMilliseconds?: number
     basePath?: string
     components?: ComponentRegistry
   } = {}
 ) {
-  const router = createMemoryRouter(path)
+  const router = createMemoryRouter(initialPath)
   const { components = { note: NoteBlock }, ...rest } = props
 
   function Provider({ children }: { children: React.ReactNode }) {

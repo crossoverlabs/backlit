@@ -6,19 +6,19 @@ import { playwright } from '@vitest/browser-playwright'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 import { appPageCommands } from './tests/helpers/app_page_commands.ts'
-import { backlitServer } from './tests/helpers/backlit_server_plugin.ts'
+import { createTestManifestPlugin } from './tests/helpers/test_manifest_plugin.ts'
 
-/** The tests of a person in Germany, such as `field_input.de_de.test.tsx`. */
+/** Tests that run with the `de-DE` browser locale, such as `field_input.de_de.test.tsx`. */
 const germanTests = ['tests/**/*.de_de.test.tsx']
 
-/** The tests of a person who reads French, such as `field_value.fr.test.tsx`. */
+/** Tests that run with the `fr` browser locale, such as `field_value.fr.test.tsx`. */
 const frenchTests = ['tests/**/*.fr.test.tsx']
 
-/** The tests of a person who reads Swahili, such as `field_input.sw.test.tsx`. */
+/** Tests that run with the `sw` browser locale, such as `field_input.sw.test.tsx`. */
 const swahiliTests = ['tests/**/*.sw.test.tsx']
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), backlitServer()],
+  plugins: [react(), tailwindcss(), createTestManifestPlugin()],
   resolve: {
     alias: [
       {

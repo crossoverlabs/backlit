@@ -14,22 +14,18 @@ import type { ContentResult } from '../types.ts'
 import { useData } from './data_provider.tsx'
 import { RequestStatus } from './request_status.ts'
 import { ResponseReader } from './response_reader.ts'
-import { useSlow } from './use_slow.ts'
+import { useIsRequestSlow } from './use_is_request_slow.ts'
 
 /** The header that names the zone node that the client refreshes. */
 const ZONE_ID_HEADER = 'x-backlit-zone-id'
 
 /**
- * Gives the content of the zone `node`, with the state of its request. Its
- * first content comes inline in the node, from the response of its parent,
- * with no request. The zone loads alone from
- * `<endpoint>/zones/<resource>/<zone>/<args...>` when it is refreshed, and
- * takes new content when its parent loads again.
+ * Return the zone content and request state. Start with the content supplied
+ * by the parent. Refresh the zone independently by requesting
+ * `<endpoint>/zones/<resource>/<zone>/<args...>`.
  *
- * When its request starts, it cancels the running requests of the zones in
- * its old content. When its response comes, each nested zone takes the new
- * content, unless the zone is loading or got its content after the request
- * started.
+ * The response updates nested zones unless they are still loading or
+ * received newer data after this request started.
  */
 export function useZone(node: ZoneNode): ContentResult {
   const { endpoint, fetch, client, zones } = useData()
@@ -40,9 +36,11 @@ export function useZone(node: ZoneNode): ContentResult {
       initialData: node.slots.content,
       staleTime: Infinity,
       queryFn: async ({ signal }) => {
-        const finish = zones.startFetch(node.id)
+        const finishZoneFetch = zones.startFetch(node.id)
         try {
-          const startedAt = await zones.cancelNested(client.getQueryData(key))
+          const startedAtMilliseconds = await zones.cancelChildZoneRequests(
+            client.getQueryData(key)
+          )
           const { resource, zone, args = [] } = node.address
           const url = [
             endpoint,
@@ -51,10 +49,10 @@ export function useZone(node: ZoneNode): ContentResult {
           ].join('/')
           const response = await fetch(url, { signal, headers: { [ZONE_ID_HEADER]: node.id } })
           const content = await new ResponseReader(response).zoneContent()
-          zones.seedNested(content, startedAt)
+          zones.cacheNestedZones(content, startedAtMilliseconds)
           return content
         } finally {
-          finish()
+          finishZoneFetch()
         }
       },
     },
@@ -65,7 +63,7 @@ export function useZone(node: ZoneNode): ContentResult {
   return {
     content: query.data,
     state: status.state(),
-    slow: useSlow(query.isFetching ? node.id : null),
+    slow: useIsRequestSlow(query.isFetching ? node.id : null),
     error: status.error(),
   }
 }

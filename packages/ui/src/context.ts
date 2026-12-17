@@ -17,7 +17,7 @@ export const BacklitContext = createContext<BacklitContextValue | null>(null)
 /** The `basePath` passed to `BacklitProvider`, used internally to build links to views. */
 export const BasePathContext = createContext('')
 
-/** The Backlit context of the nearest provider. Outside a provider, it throws. */
+/** Return the nearest Backlit context. Throw if no provider wraps the component. */
 export function useBacklit(): BacklitContextValue {
   const value = use(BacklitContext)
   if (!value) {

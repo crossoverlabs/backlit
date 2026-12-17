@@ -15,16 +15,14 @@ import { tanstackRouter } from '../../src/routers/tanstack_router.tsx'
 import { RouterProbe } from './router_probe.tsx'
 
 /**
- * An app on TanStack Router with the pages `/`, `/invoices`, `/customers`
- * and `/slow`. `BacklitProvider` gets the TanStack adapter, and each page
- * shows `RouterProbe`. The loader of `/slow` waits until the server answers
- * with `answerSlowPage`.
+ * Render the router probe with TanStack Router. The loader for `/slow`
+ * waits until the test calls `finishSlowRouteLoad()`.
  */
-function tanstackApp(history: RouterHistory): {
+function createTanStackTestApp(history: RouterHistory): {
   App: () => React.ReactElement
-  answerSlowPage: () => void
+  finishSlowRouteLoad: () => void
 } {
-  const slowPage = Promise.withResolvers<undefined>()
+  const { promise: slowRouteReady, resolve: resolveSlowRoute } = Promise.withResolvers<undefined>()
   const rootRoute = createRootRoute({
     component: () => (
       <BacklitProvider router={tanstackRouter} endpoint="/backlit">
@@ -36,34 +34,33 @@ function tanstackApp(history: RouterHistory): {
   const pages = ['/', '/invoices', '/customers'].map((path) =>
     createRoute({ getParentRoute: () => rootRoute, path })
   )
-  const slow = createRoute({
+  const slowRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/slow',
-    loader: () => slowPage.promise,
+    loader: () => slowRouteReady,
   })
-  const router = createRouter({ routeTree: rootRoute.addChildren([...pages, slow]), history })
+  const router = createRouter({ routeTree: rootRoute.addChildren([...pages, slowRoute]), history })
 
   return {
     App: () => <RouterProvider router={router} />,
-    answerSlowPage: () => {
-      slowPage.resolve(undefined)
+    finishSlowRouteLoad: () => {
+      resolveSlowRoute(undefined)
     },
   }
 }
 
-/** The app on TanStack Router, with its location in memory at `path`. */
-export function tanstackAppAt(path: string) {
-  return tanstackApp(createMemoryHistory({ initialEntries: [path] }))
+/** Start the test app at `initialPath` without changing the browser URL. */
+export function createTanStackAppWithMemoryHistory(initialPath: string) {
+  return createTanStackTestApp(createMemoryHistory({ initialEntries: [initialPath] }))
 }
 
 /**
- * The app on TanStack Router, with its location in the hash of the address
- * bar, so that the Back and the Forward buttons of the browser and the
- * warning of the browser work. `tests/fixtures/tanstack_app.html` renders it.
+ * Use the URL hash so tests can exercise the browser’s Back and Forward
+ * buttons and its warning before leaving the page.
  */
-export function tanstackAppInBrowser() {
-  return tanstackApp(createHashHistory())
+export function createTanStackAppWithHashHistory() {
+  return createTanStackTestApp(createHashHistory())
 }
 
-/** The path of the page that renders `tanstackAppInBrowser`, at the location `/`. */
+/** Open the browser fixture at the test app’s home route. */
 export const TANSTACK_APP_PAGE = '/tests/fixtures/tanstack_app.html#/'

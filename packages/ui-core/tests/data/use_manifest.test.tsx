@@ -5,12 +5,17 @@ import { render } from 'vitest-browser-react'
 
 import { E_MISSING_DATA_PROVIDER } from '../../src/main.ts'
 import { moveClock } from '../helpers/clock.ts'
-import { dataAt, fakeServer, MANIFEST, ManifestProbe } from '../helpers/data.tsx'
+import {
+  createDataTestProvider,
+  createTestServer,
+  MANIFEST_RESPONSE,
+  ManifestProbe,
+} from '../helpers/data.tsx'
 
 test('useManifest gives the state "loading" and no manifest while its request runs', async () => {
-  const server = fakeServer({ '/backlit/manifest': MANIFEST })
-  server.hold('/backlit/manifest')
-  const { Provider } = dataAt('/', server)
+  const server = createTestServer({ '/backlit/manifest': MANIFEST_RESPONSE })
+  server.delayResponses('/backlit/manifest')
+  const { Provider } = createDataTestProvider('/', server)
 
   await render(<ManifestProbe />, { wrapper: Provider })
 
@@ -19,8 +24,8 @@ test('useManifest gives the state "loading" and no manifest while its request ru
 })
 
 test('useManifest gives the manifest "Acme admin" from "/backlit/manifest" with the state "ready"', async () => {
-  const server = fakeServer({ '/backlit/manifest': MANIFEST })
-  const { Provider } = dataAt('/', server)
+  const server = createTestServer({ '/backlit/manifest': MANIFEST_RESPONSE })
+  const { Provider } = createDataTestProvider('/', server)
 
   await render(<ManifestProbe />, { wrapper: Provider })
 
@@ -30,24 +35,24 @@ test('useManifest gives the manifest "Acme admin" from "/backlit/manifest" with 
 })
 
 test('useManifest passes an AbortSignal to fetch', async () => {
-  const server = fakeServer({ '/backlit/manifest': MANIFEST })
-  const { Provider } = dataAt('/', server)
+  const server = createTestServer({ '/backlit/manifest': MANIFEST_RESPONSE })
+  const { Provider } = createDataTestProvider('/', server)
 
   await render(<ManifestProbe />, { wrapper: Provider })
 
   await expect
-    .poll(() => server.calls.map((call) => call.signal instanceof AbortSignal))
+    .poll(() => server.recordedRequests.map((request) => request.signal instanceof AbortSignal))
     .toEqual([true])
 })
 
 test('an error response with the status 404 and "No manifest" gives the state "error" with that status and message', async () => {
-  const server = fakeServer({
+  const server = createTestServer({
     '/backlit/manifest': {
       status: 404,
       body: { backlit: '0.4.0', type: 'error', status: 404, message: 'No manifest' },
     },
   })
-  const { Provider } = dataAt('/', server)
+  const { Provider } = createDataTestProvider('/', server)
 
   await render(<ManifestProbe />, { wrapper: Provider })
 
@@ -60,10 +65,10 @@ test('an error response with the status 404 and "No manifest" gives the state "e
 })
 
 test('a manifest response of the type "text/html" with the status 502 gives the state "error" with the status 502 and no message', async () => {
-  const server = fakeServer({
+  const server = createTestServer({
     '/backlit/manifest': { status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' },
   })
-  const { Provider } = dataAt('/', server)
+  const { Provider } = createDataTestProvider('/', server)
 
   await render(<ManifestProbe />, { wrapper: Provider })
 
@@ -74,20 +79,20 @@ test('a manifest response of the type "text/html" with the status 502 gives the 
 })
 
 test('a failed manifest request is not tried again', async () => {
-  const server = fakeServer({
+  const server = createTestServer({
     '/backlit/manifest': { status: 502, contentType: 'text/html', body: 'Bad gateway' },
   })
-  const { Provider } = dataAt('/', server)
+  const { Provider } = createDataTestProvider('/', server)
 
   await render(<ManifestProbe />, { wrapper: Provider })
   await expect.element(page.getByText('manifest state: error', { exact: true })).toBeVisible()
 
-  expect(server.calls.map((call) => call.url)).toEqual(['/backlit/manifest'])
+  expect(server.recordedRequests.map((request) => request.url)).toEqual(['/backlit/manifest'])
 })
 
 test('the manifest does not load again when the window gets focus', async () => {
-  const server = fakeServer({ '/backlit/manifest': MANIFEST })
-  const { Provider } = dataAt('/', server)
+  const server = createTestServer({ '/backlit/manifest': MANIFEST_RESPONSE })
+  const { Provider } = createDataTestProvider('/', server)
   await render(<ManifestProbe />, { wrapper: Provider })
   await expect.element(page.getByText('manifest state: ready', { exact: true })).toBeVisible()
   onTestFinished(() => {
@@ -99,7 +104,7 @@ test('the manifest does not load again when the window gets focus', async () => 
   focusManager.setFocused(true)
 
   await expect.element(page.getByText('manifest state: ready', { exact: true })).toBeVisible()
-  expect(server.calls.map((call) => call.url)).toEqual(['/backlit/manifest'])
+  expect(server.recordedRequests.map((request) => request.url)).toEqual(['/backlit/manifest'])
 })
 
 test('useManifest gives slow "yes" when its request runs for 3000ms, and "no" at 2999ms', async () => {
@@ -107,9 +112,9 @@ test('useManifest gives slow "yes" when its request runs for 3000ms, and "no" at
   onTestFinished(() => {
     vi.useRealTimers()
   })
-  const server = fakeServer({ '/backlit/manifest': MANIFEST })
-  server.hold('/backlit/manifest')
-  const { Provider } = dataAt('/', server)
+  const server = createTestServer({ '/backlit/manifest': MANIFEST_RESPONSE })
+  server.delayResponses('/backlit/manifest')
+  const { Provider } = createDataTestProvider('/', server)
   await render(<ManifestProbe />, { wrapper: Provider })
 
   await moveClock(2999)

@@ -11,10 +11,8 @@ import type { App, Context } from '../../src/main.ts'
 import type { AdapterContract, CallResult } from '../../src/types.ts'
 
 /**
- * An adapter that keeps its routes in memory, as a framework adapter keeps
- * the routes that it adds to its router. It keeps the `App` that `attach`
- * gets, and runs each call of a known route through that `App`, as an
- * integration does: `resolve` first, then `renderView` or `invokeAction`.
+ * Keep routes in memory and dispatch them through the mounted app.
+ * Resolve the address before calling `renderView` or `invokeAction`.
  */
 export class FakeAdapter implements AdapterContract {
   #app: App | undefined
@@ -25,7 +23,7 @@ export class FakeAdapter implements AdapterContract {
   }
 
   /**
-   * Adds the route of a view or of an action.
+   * Register a view or action route.
    */
   route(kind: 'view' | 'action', resource: string, name: string) {
     this.#routes.add(`${kind} ${resource}.${name}`)
@@ -33,9 +31,8 @@ export class FakeAdapter implements AdapterContract {
   }
 
   /**
-   * Runs the call of a route through the `App`, and gives its result. A
-   * route that the adapter does not have rejects, as a router gives its own
-   * `404` before Backlit runs.
+   * Run a registered route through the mounted app. Reject unknown routes
+   * before they reach Backlit, as a framework router would.
    */
   async call(
     kind: 'view' | 'action',

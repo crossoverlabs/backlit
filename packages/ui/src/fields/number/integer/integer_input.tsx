@@ -16,8 +16,8 @@ import { SameUnitScale } from '../same_unit_scale.ts'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Edits a whole number. The input takes only whole numbers, and ignores
- * `decimals`. The free text of the field shows as fixed markers.
+ * Accept whole numbers and ignore `decimals`. The prefix and suffix stay
+ * visible while the user edits the value.
  */
 export function IntegerInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input' }>>
@@ -27,7 +27,7 @@ export function IntegerInput(
       {...props}
       format={{ maximumFractionDigits: 0 }}
       scale={new SameUnitScale()}
-      {...Affixes.fromField(props.field).around({})}
+      {...Affixes.fromField(props.field).wrapMarkers({})}
     />
   )
 }

@@ -10,9 +10,8 @@ const BIN = fileURLToPath(new URL('../../bin/test_workerd.ts', import.meta.url))
 export const FIXTURES = fileURLToPath(new URL('../../fixtures/', import.meta.url))
 
 /**
- * Runs `test-workerd` in a fixture package with the arguments that the test
- * gives, as a package script does. Returns its exit code, its output, and the
- * `workerd` config that it ran.
+ * Run `test-workerd` in the fixture directory with the supplied arguments.
+ * Return the exit code, combined output and generated `workerd` configuration.
  */
 export async function runInFixture(name: string, args: string[] = []) {
   const cwd = `${FIXTURES}${name}`

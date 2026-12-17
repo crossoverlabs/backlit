@@ -8,33 +8,28 @@
  */
 
 /**
- * Builds the node of a field in the role that a block asks for. The block
- * calls it once, then calls `VALUE_FOR` with the node for each record.
+ * Build the field node once per block. Pass it to `VALUE_FOR` for each record.
  */
 export const NODE_FOR = Symbol.for('nodeFor')
 
 /**
- * Builds the value of a field for one record, in the role of the node that
- * `NODE_FOR` returned. The block calls it once for each record.
+ * Build the value for one record using the role selected by `NODE_FOR`.
  */
 export const VALUE_FOR = Symbol.for('valueFor')
 
-/** Carries a field's own name, so a resource can look the field up by it. */
+/** Identifies the record key for this field’s value. */
 export const FIELD_NAME = Symbol.for('fieldName')
 
 /**
- * Carries the value a field's kind puts on the wire, at the type level only.
- * Nothing is ever assigned under it — it exists so the kind declares its
- * remapped shape once and everything downstream reads it: a lookup's pick, a
- * form's binding, a renderer's component.
+ * Associate the field with its normalized value type so consumers such as form
+ * bindings and lookup fields can infer it. The builder never assigns a runtime
+ * value to this symbol.
  */
 export const FIELD_VALUE = Symbol.for('fieldValue')
 
 /**
- * Carries the row a field reads, at the type level only — the same record
- * `VALUE_FOR` is called with at emit. Nothing is ever assigned under it —
- * it exists so the place that knows the row can state it (a block holding
- * the data, a relation naming its target) and the field's own callbacks
- * are typed by it, with a wrong match refused where field meets data.
+ * Specify the record type that `VALUE_FOR` and field callbacks expect.
+ * TypeScript checks that a block or relation supplies compatible rows. The
+ * builder never assigns a runtime value to this symbol.
  */
 export const FIELD_ROW = Symbol.for('fieldRow')

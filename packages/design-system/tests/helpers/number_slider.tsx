@@ -5,9 +5,8 @@ import { Field } from '@base-ui/react/field'
 import { NumberSlider } from '../../src/main.ts'
 
 /**
- * A number slider labelled "Hours" that keeps its value in state, as an app
- * does. It shows each value that `onValueChange` gives as JSON in the element
- * with the test id `value`, and the value in the value row.
+ * Render a controlled "Hours" slider. Show its current value above the
+ * track and as JSON in the element with test ID `value`.
  */
 export function HoursSlider({
   initial,
