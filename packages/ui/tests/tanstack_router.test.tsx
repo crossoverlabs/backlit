@@ -51,7 +51,7 @@ test('TanStack Router is not pending when the server answers for "/slow"', async
   await expect.element(page.getByText('Loading the next page')).not.toBeInTheDocument()
 })
 
-test('with unsaved changes, TanStack Router holds a click on a link, and the location stays "/"', async () => {
+test('with unsaved changes, TanStack Router blocks link navigation, and the location stays "/"', async () => {
   const { App } = tanstackAppAt('/')
   await render(<App />)
   await userEvent.click(page.getByRole('checkbox', { name: 'Unsaved changes' }))
@@ -62,7 +62,7 @@ test('with unsaved changes, TanStack Router holds a click on a link, and the loc
   await expect.element(locationIs('/')).toBeVisible()
 })
 
-test('with unsaved changes, TanStack Router holds navigate to "/customers"', async () => {
+test('with unsaved changes, TanStack Router blocks programmatic navigation to "/customers"', async () => {
   const { App } = tanstackAppAt('/')
   await render(<App />)
   await userEvent.click(page.getByRole('checkbox', { name: 'Unsaved changes' }))
@@ -73,7 +73,7 @@ test('with unsaved changes, TanStack Router holds navigate to "/customers"', asy
   await expect.element(locationIs('/')).toBeVisible()
 })
 
-test('proceed of TanStack Router lets the held navigation go to "/invoices"', async () => {
+test('proceed resumes navigation to "/invoices"', async () => {
   const { App } = tanstackAppAt('/')
   await render(<App />)
   await userEvent.click(page.getByRole('checkbox', { name: 'Unsaved changes' }))
@@ -85,7 +85,7 @@ test('proceed of TanStack Router lets the held navigation go to "/invoices"', as
   await expect.element(leaveWarning()).not.toBeInTheDocument()
 })
 
-test('reset of TanStack Router stays on "/", and the warning closes', async () => {
+test('reset cancels navigation, closes the warning and keeps the location at "/"', async () => {
   const { App } = tanstackAppAt('/')
   await render(<App />)
   await userEvent.click(page.getByRole('checkbox', { name: 'Unsaved changes' }))
@@ -97,7 +97,7 @@ test('reset of TanStack Router stays on "/", and the warning closes', async () =
   await expect.element(locationIs('/')).toBeVisible()
 })
 
-test('when the changes are saved, TanStack Router lets a link go to "/invoices"', async () => {
+test('when the changes are saved, TanStack Router allows link navigation to "/invoices"', async () => {
   const { App } = tanstackAppAt('/')
   await render(<App />)
   const unsaved = page.getByRole('checkbox', { name: 'Unsaved changes' })
@@ -110,7 +110,7 @@ test('when the changes are saved, TanStack Router lets a link go to "/invoices"'
   await expect.element(leaveWarning()).not.toBeInTheDocument()
 })
 
-test('when the changes are saved while TanStack Router holds a link, the warning closes, and the location stays "/"', async () => {
+test('saving while navigation is blocked closes the warning and keeps the location at "/"', async () => {
   const { App } = tanstackAppAt('/')
   await render(<App />)
   const unsaved = page.getByRole('checkbox', { name: 'Unsaved changes' })

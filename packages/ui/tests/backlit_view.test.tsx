@@ -844,13 +844,13 @@ test('BacklitView does not remount blocks when the view content refreshes', asyn
   await expect.element(customer).toHaveValue('Unsaved draft')
 })
 
-test('first-load slow status shows "This page is taking longer than usual" with role="status" at slowAfter', async () => {
+test('the initial load shows "This page is taking longer than usual" with role="status" at the configured threshold', async () => {
   startFakeClock()
   const server = invoiceViewServer()
   server.hold(INVOICE_VIEW_URL)
   const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfter: 1000,
+    slowAfterMilliseconds: 1000,
     components: viewTestComponents,
   })
   await render(<BacklitView />, { wrapper: Provider })
@@ -871,7 +871,7 @@ test('a slow view refresh shows "This page is taking longer than usual" over the
   const server = invoiceViewServer()
   const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfter: 1000,
+    slowAfterMilliseconds: 1000,
     components: viewTestComponents,
   })
   await render(
@@ -904,7 +904,7 @@ test('a slow nested zone refresh shows "Part of this page is taking longer than 
   const server = invoiceViewServer()
   const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfter: 1000,
+    slowAfterMilliseconds: 1000,
     components: viewTestComponents,
   })
   await render(
@@ -936,7 +936,7 @@ test('a slow view status takes precedence over a slow zone status', async () => 
   const server = invoiceViewServer()
   const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfter: 1000,
+    slowAfterMilliseconds: 1000,
     components: viewTestComponents,
   })
   await render(
@@ -968,7 +968,7 @@ test('a zone refresh alert wins over a slow zone status', async () => {
   const server = invoiceViewServer()
   const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfter: 1000,
+    slowAfterMilliseconds: 1000,
     components: viewTestComponents,
   })
   await render(
@@ -1007,7 +1007,7 @@ test('a zone refresh alert wins over a slow view refresh status', async () => {
   const server = invoiceViewServer()
   const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfter: 1000,
+    slowAfterMilliseconds: 1000,
     components: viewTestComponents,
   })
   await render(
@@ -1278,7 +1278,7 @@ test('first-load slow status has no axe-core violations', async () => {
   server.hold(INVOICE_VIEW_URL)
   const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfter: 1000,
+    slowAfterMilliseconds: 1000,
     components: viewTestComponents,
   })
   await render(<BacklitView />, { wrapper: Provider })
@@ -1294,7 +1294,7 @@ test('floating slow status over server content has no axe-core violations', asyn
   const server = invoiceViewServer()
   const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfter: 1000,
+    slowAfterMilliseconds: 1000,
     components: viewTestComponents,
   })
   await render(

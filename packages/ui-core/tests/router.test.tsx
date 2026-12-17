@@ -20,7 +20,7 @@ test('a click on the Link of useRouter goes to "/invoices"', async () => {
   await expect.element(page.getByText('/invoices', { exact: true })).toBeVisible()
 })
 
-test('with no unsaved changes, the leave warning lets navigate go to "/customers"', async () => {
+test('with no unsaved changes, the leave warning allows programmatic navigation to "/customers"', async () => {
   const { Provider } = routerAt('/')
   await render(<PageProbe unsaved={false} />, { wrapper: Provider })
 
@@ -30,7 +30,7 @@ test('with no unsaved changes, the leave warning lets navigate go to "/customers
   await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
 })
 
-test('with unsaved changes, the leave warning holds a click on a link, and the location stays "/"', async () => {
+test('with unsaved changes, the leave warning blocks link navigation, and the location stays "/"', async () => {
   const { Provider } = routerAt('/')
   await render(<PageProbe unsaved />, { wrapper: Provider })
 
@@ -40,7 +40,7 @@ test('with unsaved changes, the leave warning holds a click on a link, and the l
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
 })
 
-test('with unsaved changes, the leave warning holds navigate to "/customers"', async () => {
+test('with unsaved changes, the leave warning blocks programmatic navigation to "/customers"', async () => {
   const { Provider } = routerAt('/')
   await render(<PageProbe unsaved />, { wrapper: Provider })
 
@@ -50,7 +50,7 @@ test('with unsaved changes, the leave warning holds navigate to "/customers"', a
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
 })
 
-test('proceed of the leave warning lets the held navigation go to "/invoices"', async () => {
+test('proceed resumes navigation to "/invoices"', async () => {
   const { Provider } = routerAt('/')
   await render(<PageProbe unsaved />, { wrapper: Provider })
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
@@ -61,7 +61,7 @@ test('proceed of the leave warning lets the held navigation go to "/invoices"', 
   await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
 })
 
-test('when the changes are saved, the leave warning lets a click on a link go to "/invoices"', async () => {
+test('when the changes are saved, the leave warning allows link navigation to "/invoices"', async () => {
   const { Provider } = routerAt('/')
   const { rerender } = await render(<PageProbe unsaved />, { wrapper: Provider })
   await rerender(<PageProbe unsaved={false} />)
@@ -72,7 +72,7 @@ test('when the changes are saved, the leave warning lets a click on a link go to
   await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
 })
 
-test('reset of the leave warning stays on "/", and the warning closes', async () => {
+test('reset cancels navigation, closes the warning and keeps the location at "/"', async () => {
   const { Provider } = routerAt('/')
   await render(<PageProbe unsaved />, { wrapper: Provider })
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
@@ -83,7 +83,7 @@ test('reset of the leave warning stays on "/", and the warning closes', async ()
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
 })
 
-test('when the changes are saved while the leave warning holds a link, the warning closes, and the location stays "/"', async () => {
+test('saving while navigation is blocked closes the warning and keeps the location at "/"', async () => {
   const { Provider } = routerAt('/')
   const { rerender } = await render(<PageProbe unsaved />, { wrapper: Provider })
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
@@ -95,7 +95,7 @@ test('when the changes are saved while the leave warning holds a link, the warni
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
 })
 
-test('when one of two forms saves its changes, the leave warning of the other still holds a click on a link', async () => {
+test('when one of two forms saves its changes, the leave warning of the other still blocks link navigation', async () => {
   const { Provider } = routerAt('/')
   const { rerender } = await render(
     <>

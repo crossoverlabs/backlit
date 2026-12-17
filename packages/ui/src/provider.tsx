@@ -36,14 +36,14 @@ import type { BacklitContextValue, ComponentRegistry } from './types.ts'
  *
  * Set `endpoint` to the server route prefix and `basePath` to the path where
  * the app displays Backlit (default `''`). The provider uses the platform’s
- * `fetch` unless you supply one. Requests count as slow after `slowAfter`
- * milliseconds (3000 by default). Each provider owns a query client.
+ * `fetch` unless you supply one. Set `slowAfterMilliseconds` to change the
+ * default threshold of 3000 ms. Each provider owns a query client.
  */
 export function BacklitProvider({
   router,
   endpoint,
   fetch = globalThis.fetch,
-  slowAfter,
+  slowAfterMilliseconds,
   basePath,
   components,
   icons,
@@ -53,7 +53,7 @@ export function BacklitProvider({
   router: RouterAdapterContract
   endpoint: string
   fetch?: typeof globalThis.fetch
-  slowAfter?: number
+  slowAfterMilliseconds?: number
   basePath?: string
   components?: ComponentRegistry
   icons?: IconRegistry
@@ -77,7 +77,7 @@ export function BacklitProvider({
           <DataProvider
             endpoint={endpoint}
             fetch={fetch}
-            {...(slowAfter !== undefined && { slowAfter })}
+            {...(slowAfterMilliseconds !== undefined && { slowAfterMilliseconds })}
             {...(basePath !== undefined && { basePath })}
           >
             <DefectsProvider reporter={reporter}>

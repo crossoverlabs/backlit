@@ -24,7 +24,7 @@ const NO_FAILED_ZONES: string[] = []
  * Returns a new object only when the list of failed zone IDs or `slow` changes.
  */
 export function useZoneProblems(content: Slot): ZoneProblems {
-  const { zones, slowAfter } = useData()
+  const { zones, slowAfterMilliseconds } = useData()
 
   const subscribe = useCallback((listener: () => void) => zones.subscribe(listener), [zones])
   const failedSnapshot = useCallback(
@@ -38,7 +38,7 @@ export function useZoneProblems(content: Slot): ZoneProblems {
     [failedJson]
   )
 
-  const [slow, setSlow] = useState(false)
+  const [hasSlowZone, setHasSlowZone] = useState(false)
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -49,23 +49,24 @@ export function useZoneProblems(content: Slot): ZoneProblems {
         timer = undefined
       }
 
-      const earliest = zones.earliestFetchStartIn(content)
-      if (earliest === null) {
-        setSlow(false)
+      const earliestFetchStartMilliseconds = zones.earliestFetchStartIn(content)
+      if (earliestFetchStartMilliseconds === null) {
+        setHasSlowZone(false)
         return
       }
 
-      const remaining = earliest + slowAfter - Date.now()
-      if (remaining <= 0) {
-        setSlow(true)
+      const remainingMilliseconds =
+        earliestFetchStartMilliseconds + slowAfterMilliseconds - Date.now()
+      if (remainingMilliseconds <= 0) {
+        setHasSlowZone(true)
         return
       }
 
-      setSlow(false)
+      setHasSlowZone(false)
       timer = setTimeout(() => {
         timer = undefined
         update()
-      }, remaining)
+      }, remainingMilliseconds)
     }
 
     update()
@@ -76,7 +77,7 @@ export function useZoneProblems(content: Slot): ZoneProblems {
         clearTimeout(timer)
       }
     }
-  }, [zones, content, slowAfter])
+  }, [zones, content, slowAfterMilliseconds])
 
-  return useMemo(() => ({ failed, slow }), [failed, slow])
+  return useMemo(() => ({ failed, slow: hasSlowZone }), [failed, hasSlowZone])
 }

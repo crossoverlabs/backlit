@@ -166,7 +166,7 @@ export function backlitAt(
   props: {
     endpoint?: string
     fetch?: typeof globalThis.fetch
-    slowAfter?: number
+    slowAfterMilliseconds?: number
     basePath?: string
     components?: ComponentRegistry
   } = {}

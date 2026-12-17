@@ -171,7 +171,11 @@ export function fakeServer(answers: Record<string, Answer>) {
 export function dataAt(
   path: string,
   server: ReturnType<typeof fakeServer>,
-  options: { slowAfter?: number; basePath?: string; router?: RouterAdapterContract } = {}
+  options: {
+    slowAfterMilliseconds?: number
+    basePath?: string
+    router?: RouterAdapterContract
+  } = {}
 ) {
   const { router = createMemoryRouter(path), ...dataOptions } = options
 
@@ -469,7 +473,7 @@ export function invoiceServer() {
 /** Renders the invoice view at "/invoices/show/42", and waits for its content. */
 export async function openInvoice(
   server: ReturnType<typeof fakeServer>,
-  options: { slowAfter?: number } = {}
+  options: { slowAfterMilliseconds?: number } = {}
 ): Promise<void> {
   const { Provider } = dataAt('/invoices/show/42', server, options)
   await render(<ViewProbe />, { wrapper: Provider })

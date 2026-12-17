@@ -248,14 +248,14 @@ test.each([
   await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
 })
 
-test('with slowAfter 500, useView gives slow "yes" when its request runs for 500ms', async () => {
+test('useView marks a request as slow at the configured threshold of 500 ms', async () => {
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
   })
   const server = invoiceServer()
   server.hold(INVOICE)
-  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 500 })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfterMilliseconds: 500 })
   await render(<ViewProbe />, { wrapper: Provider })
 
   await moveClock(499)

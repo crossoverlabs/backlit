@@ -71,7 +71,7 @@ test('the Next.js adapter is not pending when Next.js renders "/slow"', async ({
   await expect(page.getByText('Loading the next page')).toBeHidden()
 })
 
-test('with unsaved changes, the Next.js adapter holds a click on a link, and the location stays "/"', async ({
+test('with unsaved changes, the Next.js adapter blocks link navigation, and the location stays "/"', async ({
   page,
 }) => {
   await page.goto('/')
@@ -84,7 +84,7 @@ test('with unsaved changes, the Next.js adapter holds a click on a link, and the
   await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible()
 })
 
-test('with unsaved changes, the Next.js adapter holds navigate to "/customers"', async ({
+test('with unsaved changes, the Next.js adapter blocks programmatic navigation to "/customers"', async ({
   page,
 }) => {
   await page.goto('/')
@@ -96,9 +96,7 @@ test('with unsaved changes, the Next.js adapter holds navigate to "/customers"',
   await expect(locationIs(page, '/')).toBeVisible()
 })
 
-test('proceed of the Next.js adapter lets the held navigation go to "/invoices"', async ({
-  page,
-}) => {
+test('proceed resumes navigation to "/invoices"', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('checkbox', { name: 'Unsaved changes' }).check()
   await page.getByRole('link', { name: 'Invoices' }).click()
@@ -109,7 +107,9 @@ test('proceed of the Next.js adapter lets the held navigation go to "/invoices"'
   await expect(leaveWarning(page)).toBeHidden()
 })
 
-test('reset of the Next.js adapter stays on "/", and the warning closes', async ({ page }) => {
+test('reset cancels navigation, closes the warning and keeps the location at "/"', async ({
+  page,
+}) => {
   await page.goto('/')
   await page.getByRole('checkbox', { name: 'Unsaved changes' }).check()
   await page.getByRole('link', { name: 'Invoices' }).click()
@@ -120,7 +120,7 @@ test('reset of the Next.js adapter stays on "/", and the warning closes', async 
   await expect(locationIs(page, '/')).toBeVisible()
 })
 
-test('when the changes are saved, the Next.js adapter lets a link go to "/invoices"', async ({
+test('when the changes are saved, the Next.js adapter allows link navigation to "/invoices"', async ({
   page,
 }) => {
   await page.goto('/')
@@ -134,7 +134,7 @@ test('when the changes are saved, the Next.js adapter lets a link go to "/invoic
   await expect(leaveWarning(page)).toBeHidden()
 })
 
-test('when the changes are saved while the Next.js adapter holds a link, the warning closes, and the location stays "/"', async ({
+test('saving while navigation is blocked closes the warning and keeps the location at "/"', async ({
   page,
 }) => {
   await page.goto('/')

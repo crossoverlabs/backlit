@@ -51,8 +51,8 @@ export type LinkProps = {
 }
 
 /**
- * A navigation that waits while a blocker is on. `blocked` is true while a
- * navigation waits. `proceed` lets it go, and `reset` stays on the page.
+ * When `blocked` is true, call `proceed` to resume navigation or `reset`
+ * to cancel it and stay on the current page.
  */
 export type Blocker = {
   blocked: boolean
@@ -75,9 +75,8 @@ export interface RouterAdapterContract {
   /** True while the router loads the next page. */
   usePending(): boolean
   /**
-   * While `when` is true, holds each navigation of a link and of `navigate`,
-   * and asks the browser to warn before a reload, a close, or a page outside
-   * the app.
+   * While `when` is true, block links and programmatic navigation. Browser
+   * adapters also request a warning before the user leaves the page.
    */
   useBlocker(when: boolean): Blocker
 }
@@ -109,7 +108,7 @@ export type ManifestResult = {
   /** The manifest, or `null` until it comes. */
   manifest: Manifest | null
   state: RequestState
-  /** True when the running request takes longer than `slowAfter`. */
+  /** True once the request reaches the configured slow request threshold. */
   slow: boolean
   error: RequestError | null
 }
@@ -119,7 +118,7 @@ export type ContentResult = {
   /** The content of the view or the zone. It is empty until the first content comes. */
   content: Slot
   state: RequestState
-  /** True when the running request takes longer than `slowAfter`. */
+  /** True once the request reaches the configured slow request threshold. */
   slow: boolean
   error: RequestError | null
 }
@@ -131,7 +130,7 @@ export type DataProviderProps = {
   /** Sends each request. It has the shape of `fetch`. */
   fetch: typeof globalThis.fetch
   /** After this many milliseconds, a request is slow. 3000 by default. */
-  slowAfter?: number
+  slowAfterMilliseconds?: number
   /** The path under which the app shows Backlit, such as `'/admin'`. `''` by default. */
   basePath?: string
   children: React.ReactNode

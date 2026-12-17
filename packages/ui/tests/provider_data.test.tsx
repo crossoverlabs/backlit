@@ -37,11 +37,11 @@ test('with no fetch, useManifest requests "/backlit/manifest" of the server thro
   await expect.element(page.getByText('manifest state: ready', { exact: true })).toBeVisible()
 })
 
-test('with slowAfter 500, the manifest request is not slow at 499 ms, and is slow at 500 ms', async () => {
+test('a custom threshold marks the manifest request as slow at 500 ms and not at 499 ms', async () => {
   startFakeClock()
   const server = fakeServer()
   server.hold('/backlit/manifest')
-  const { Provider } = backlitAt('/', { fetch: server.fetch, slowAfter: 500 })
+  const { Provider } = backlitAt('/', { fetch: server.fetch, slowAfterMilliseconds: 500 })
   await render(<ManifestProbe />, { wrapper: Provider })
 
   await moveClock(499)
@@ -52,7 +52,7 @@ test('with slowAfter 500, the manifest request is not slow at 499 ms, and is slo
   await expect.element(page.getByText('manifest slow: yes', { exact: true })).toBeVisible()
 })
 
-test('with no slowAfter, the manifest request is not slow at 2999 ms, and is slow at 3000 ms', async () => {
+test('the default threshold marks the manifest request as slow at 3000 ms and not at 2999 ms', async () => {
   startFakeClock()
   const server = fakeServer()
   server.hold('/backlit/manifest')

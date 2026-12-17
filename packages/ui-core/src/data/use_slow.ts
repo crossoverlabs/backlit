@@ -12,30 +12,26 @@ import { useEffect, useMemo, useState } from 'react'
 import { useData } from './data_provider.tsx'
 
 /**
- * True when the running request takes longer than `slowAfter` of the
- * provider. `request` names the running request, such as the hash of its
- * query key, and is `null` while no request runs.
- *
- * The value changes once for each request, so the hook renders once, not
- * each second. Each request is a new object, so a slow mark of an old
- * request does not stay on a new one, and a new request starts not slow.
+ * Return true once the current request exceeds the provider’s time limit.
+ * Pass `null` when idle. Each new request gets a distinct object so it
+ * starts with a fresh timer even if it reuses the previous request’s key.
  */
-export function useSlow(request: string | null): boolean {
-  const { slowAfter } = useData()
-  const running = useMemo(() => (request === null ? null : { request }), [request])
+export function useSlow(requestKey: string | null): boolean {
+  const { slowAfterMilliseconds } = useData()
+  const currentRequest = useMemo(() => (requestKey === null ? null : { requestKey }), [requestKey])
   const [slowRequest, setSlowRequest] = useState<object | null>(null)
 
   useEffect(() => {
-    if (running === null) {
+    if (currentRequest === null) {
       return
     }
     const timer = setTimeout(() => {
-      setSlowRequest(running)
-    }, slowAfter)
+      setSlowRequest(currentRequest)
+    }, slowAfterMilliseconds)
     return () => {
       clearTimeout(timer)
     }
-  }, [running, slowAfter])
+  }, [currentRequest, slowAfterMilliseconds])
 
-  return running !== null && slowRequest === running
+  return currentRequest !== null && slowRequest === currentRequest
 }

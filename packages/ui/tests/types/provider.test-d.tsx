@@ -35,7 +35,7 @@ test('accepts a router, an endpoint, components, icons, a defect reporter and ch
     router: RouterAdapterContract
     endpoint: string
     fetch?: typeof globalThis.fetch
-    slowAfter?: number
+    slowAfterMilliseconds?: number
     basePath?: string
     components?: ComponentRegistry
     icons?: IconRegistry
@@ -68,7 +68,7 @@ test('accepts each provider prop', () => {
       router={router}
       endpoint="/backlit"
       fetch={async (input, init) => globalThis.fetch(input, init)}
-      slowAfter={500}
+      slowAfterMilliseconds={500}
       basePath="/admin"
       components={{ booleanSummary: PaidBadge }}
       icons={icons}
@@ -106,10 +106,10 @@ test('refuses a fetch that takes a number', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('refuses slowAfter as a string', () => {
+test('rejects a string for slowAfterMilliseconds', () => {
   const element = (
-    // @ts-expect-error slowAfter is a number of milliseconds
-    <BacklitProvider router={router} endpoint="/backlit" slowAfter="3s">
+    // @ts-expect-error slowAfterMilliseconds is a number of milliseconds
+    <BacklitProvider router={router} endpoint="/backlit" slowAfterMilliseconds="3s">
       {null}
     </BacklitProvider>
   )

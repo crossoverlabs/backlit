@@ -32,11 +32,11 @@ test('a request error has a status and an optional message', () => {
   expectTypeOf<RequestError>().toEqualTypeOf<{ status: number; message?: string }>()
 })
 
-test('DataProvider takes endpoint and fetch, and an optional slowAfter and basePath', () => {
+test('DataProvider requires endpoint and fetch and accepts optional slowAfterMilliseconds and basePath props', () => {
   expectTypeOf<DataProviderProps>().toEqualTypeOf<{
     endpoint: string
     fetch: typeof globalThis.fetch
-    slowAfter?: number
+    slowAfterMilliseconds?: number
     basePath?: string
     children: React.ReactNode
   }>()
@@ -53,9 +53,9 @@ test('DataProvider refuses no fetch', () => {
   ;<DataProvider endpoint="/backlit">{null}</DataProvider>
 })
 
-test('DataProvider refuses slowAfter as a string', () => {
-  // @ts-expect-error slowAfter is a number of milliseconds
-  ;<DataProvider endpoint="/backlit" fetch={globalThis.fetch} slowAfter="3s">
+test('DataProvider rejects a string for slowAfterMilliseconds', () => {
+  // @ts-expect-error slowAfterMilliseconds is a number of milliseconds
+  ;<DataProvider endpoint="/backlit" fetch={globalThis.fetch} slowAfterMilliseconds="3s">
     {null}
   </DataProvider>
 })

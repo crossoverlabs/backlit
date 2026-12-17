@@ -21,7 +21,7 @@ export function routerAt(path: string): {
 /**
  * A page of the app. It renders a link and a button from the adapter of
  * `useRouter`, shows the location, and shows a dialog while
- * `useLeaveWarning(unsaved)` holds a navigation.
+ * `useLeaveWarning(unsaved)` blocks navigation.
  */
 export function PageProbe({ unsaved }: { unsaved: boolean }): React.ReactElement {
   const { Link, useLocation, useNavigate } = useRouter()

@@ -223,7 +223,7 @@ test('useZoneProblems ignores a slow zone outside its content tree', async () =>
     [CUSTOMERS]: success([zone('activity', [note('Customer activity')])]),
     [ACTIVITY]: success([zone('activity', [note('Customer activity v2')])]),
   })
-  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfterMilliseconds: 1000 })
   await render(
     <>
       <ZoneProblemsViewProbe />
@@ -272,7 +272,7 @@ test('useZoneProblems gives slow "no" at 2999ms and "yes" at 3000ms', async () =
 
 test('useZoneProblems resets slow to "no" when a slow zone succeeds', async () => {
   const server = invoiceServer()
-  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfterMilliseconds: 1000 })
   await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
   server.hold(ACTIVITY)
@@ -294,7 +294,7 @@ test('useZoneProblems resets slow to "no" when a slow zone succeeds', async () =
 
 test('useZoneProblems resets slow to "no" when a slow zone fails', async () => {
   const server = invoiceServer()
-  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfterMilliseconds: 1000 })
   await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
   server.answer(ACTIVITY, { status: 500, body: { backlit: '0.4.0', type: 'error', status: 500 } })
@@ -327,7 +327,7 @@ test('useZoneProblems measures slow from the earliest started zone even when it 
     [PAYMENTS]: success([zone('payments', [note('Paid $100')])]),
     [ACTIVITY]: success([zone('activity', [note('Activity v2')])]),
   })
-  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 2000 })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfterMilliseconds: 2000 })
   await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
   server.hold(PAYMENTS)
@@ -353,7 +353,7 @@ test('useZoneProblems measures slow from the earliest started zone even when it 
   await expect.element(page.getByText('problems slow: yes', { exact: true })).toBeVisible()
 })
 
-test('when an earlier slow zone finishes before a later zone reaches slowAfter, slow resets until the later zone reaches slowAfter', async () => {
+test('the slow flag clears until the remaining zone reaches the threshold', async () => {
   const server = fakeServer({
     '/backlit/manifest': MANIFEST,
     [INVOICE]: success([
@@ -363,7 +363,7 @@ test('when an earlier slow zone finishes before a later zone reaches slowAfter, 
     [PAYMENTS]: success([zone('payments', [note('Paid $100')])]),
     [ACTIVITY]: success([zone('activity', [note('Activity v2')])]),
   })
-  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 2000 })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfterMilliseconds: 2000 })
   await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
   server.hold(PAYMENTS)
@@ -396,7 +396,7 @@ test('when an earlier slow zone finishes before a later zone reaches slowAfter, 
   await expect.element(page.getByText('problems slow: yes', { exact: true })).toBeVisible()
 })
 
-test('when an earlier slow zone finishes while a later zone is already past slowAfter, slow stays "yes"', async () => {
+test('the slow flag stays set when another zone is already slow', async () => {
   const server = fakeServer({
     '/backlit/manifest': MANIFEST,
     [INVOICE]: success([
@@ -406,7 +406,7 @@ test('when an earlier slow zone finishes while a later zone is already past slow
     [PAYMENTS]: success([zone('payments', [note('Paid $100')])]),
     [ACTIVITY]: success([zone('activity', [note('Activity v2')])]),
   })
-  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfterMilliseconds: 1000 })
   await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
   server.hold(PAYMENTS)
@@ -434,7 +434,7 @@ test('when an earlier slow zone finishes while a later zone is already past slow
 
 test('a second refresh of the same zone measures slow from the second request after aborting the first', async () => {
   const server = invoiceServer()
-  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 2000 })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfterMilliseconds: 2000 })
   await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
   server.hold(ACTIVITY)
@@ -467,7 +467,7 @@ test('useZoneProblems resets slow to "no" when a parent zone refresh removes a s
     [PAYMENTS]: success([zone('payments', [note('Paid $100')])]),
     [ACTIVITY]: success([zone('activity', [note('Activity v2')])]),
   })
-  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfterMilliseconds: 1000 })
   await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
   server.hold(PAYMENTS)
@@ -493,7 +493,7 @@ test('useZoneProblems resets slow to "no" when a parent zone refresh removes a s
 
 test('useZoneProblems resets slow to "no" when navigating away from a view whose zone is already slow', async () => {
   const server = invoiceServer()
-  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfterMilliseconds: 1000 })
   await render(<ZoneProblemsViewProbe links={['/customers/index']} />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
   server.hold(PAYMENTS)
@@ -513,9 +513,9 @@ test('useZoneProblems resets slow to "no" when navigating away from a view whose
   await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
 })
 
-test('useZoneProblems reports slow "yes" when content switches to include a zone already fetching past slowAfter', async () => {
+test('useZoneProblems reports a slow request when the new content includes an already slow zone', async () => {
   const server = invoiceServer()
-  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfterMilliseconds: 1000 })
   await render(<SwitchableZoneProblemsProbe />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
   server.hold(PAYMENTS)
@@ -538,7 +538,7 @@ test('useZoneProblems reports slow "yes" when content switches to include a zone
 
 test('useZoneProblems cancels a pending slow timer when navigating to another view', async () => {
   const server = invoiceServer()
-  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfterMilliseconds: 1000 })
   await render(<ZoneProblemsViewProbe links={['/customers/index']} />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
   server.hold(PAYMENTS)
@@ -560,7 +560,7 @@ test('useZoneProblems cancels a pending slow timer when navigating to another vi
 
 test('useZoneProblems unsubscribes from zones of an earlier view after navigating away', async () => {
   const server = invoiceServer()
-  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfterMilliseconds: 1000 })
   await render(
     <>
       <ZoneProblemsViewProbe links={['/customers/index']} />

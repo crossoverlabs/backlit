@@ -38,10 +38,9 @@ export function useRouter(): RouterAdapterContract {
 }
 
 /**
- * Holds each navigation away from the page while `when` is true, such as
- * while a form has unsaved changes. The caller shows its dialog while
- * `blocked` is true: `proceed` leaves the page, and `reset` stays. The
- * browser warns before a reload, a close, or a page outside the app.
+ * Block navigation through the adapter while `when` is true, for example
+ * while a form has unsaved changes. Show a confirmation dialog when
+ * `blocked` is true. Call `proceed` to leave or `reset` to stay.
  */
 export function useLeaveWarning(when: boolean): Blocker {
   return useRouter().useBlocker(when)
