@@ -3,11 +3,7 @@ import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
 import { CopyChip } from '../src/main.ts'
-import {
-  captureClipboardWrites,
-  refuseClipboardWrites,
-  removeClipboard,
-} from './helpers/clipboard.ts'
+import { captureClipboardWrites, removeClipboard } from './helpers/clipboard.ts'
 import { moveClock } from './helpers/clock.ts'
 
 test('a copy chip shows its value', async () => {
@@ -121,9 +117,16 @@ test('a copy chip says "Copy failed" when the browser has no clipboard', async (
 })
 
 test('a copy chip says "Copy failed" when the browser blocks clipboard access', async () => {
-  refuseClipboardWrites()
-  await render(<CopyChip value="104213" />)
+  const refusingClipboard = {
+    writeText: () =>
+      Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError')),
+  }
+  Object.defineProperty(navigator, 'clipboard', { value: refusingClipboard, configurable: true })
+  onTestFinished(() => {
+    Reflect.deleteProperty(navigator, 'clipboard')
+  })
 
+  await render(<CopyChip value="104213" />)
   await userEvent.click(page.getByRole('button', { name: '104213' }))
 
   await expect.element(page.getByText('Copy failed', { exact: true })).toBeVisible()

@@ -37,21 +37,3 @@ export function removeClipboard(): void {
     Object.defineProperty(Navigator.prototype, 'clipboard', descriptor)
   })
 }
-
-/**
- * Replace the browser clipboard with one that rejects writes with a
- * `NotAllowedError` `DOMException`, then restore the browser's getter after
- * the test.
- */
-export function refuseClipboardWrites(): void {
-  Object.defineProperty(navigator, 'clipboard', {
-    configurable: true,
-    value: {
-      writeText: () =>
-        Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError')),
-    },
-  })
-  onTestFinished(() => {
-    Reflect.deleteProperty(navigator, 'clipboard')
-  })
-}
