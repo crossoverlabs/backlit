@@ -13,12 +13,10 @@ import { InvalidArgumentsException } from '@poppinss/exception'
 import { appManifest } from './fixtures/manifest.ts'
 import { refreshResponse, successResponse } from './fixtures/responses.ts'
 import { collectStream } from './helpers/collect_stream.ts'
-import { FailingBodyparserAdapter } from './helpers/failing_bodyparser_adapter.ts'
-import { FailingResolver } from './helpers/failing_resolver.ts'
 import { FakeBodyparserAdapter } from './helpers/fake_bodyparser_adapter.ts'
 import { FakeCookiesAdapter } from './helpers/fake_cookies_adapter.ts'
 import { recordTraces } from './helpers/tracing.ts'
-import { FakeResolver, HttpDataFactory } from '../src/factories/main.ts'
+import { InMemoryResolver, HttpDataFactory } from '../src/factories/main.ts'
 import { App, Context, HttpKernel, tracingChannels } from '../src/main.ts'
 import type { HttpAddress, Middleware } from '../src/types.ts'
 import packageJson from '../package.json' with { type: 'json' }
@@ -26,7 +24,7 @@ import packageJson from '../package.json' with { type: 'json' }
 test.group('HttpKernel | entry points', () => {
   test('call the view with the protocol, the address and ctx.http', async ({ assert }) => {
     const viewContexts: Context[] = []
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
@@ -61,7 +59,7 @@ test.group('HttpKernel | entry points', () => {
 
   test('call the action with ctx.http and the JSON body as its input', async ({ assert }) => {
     const calls: { ctx: Context; input: unknown }[] = []
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'update' },
       {
         isPublic: true,
@@ -106,7 +104,7 @@ test.group('HttpKernel | entry points', () => {
     ])
     .run(async ({ assert }, { contentType, body }) => {
       const inputs: unknown[] = []
-      const resolver = new FakeResolver().addAction(
+      const resolver = new InMemoryResolver().addAction(
         { resource: 'invoices', action: 'update' },
         {
           isPublic: true,
@@ -136,7 +134,7 @@ test.group('HttpKernel | entry points', () => {
 
   test('pass the body parser result to the action for other content types', async ({ assert }) => {
     const inputs: unknown[] = []
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'update' },
       {
         isPublic: true,
@@ -168,7 +166,7 @@ test.group('HttpKernel | entry points', () => {
     assert,
   }) => {
     const handlerReads: { input: unknown; body: unknown }[] = []
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'update' },
       {
         isPublic: true,
@@ -198,7 +196,7 @@ test.group('HttpKernel | entry points', () => {
   })
 
   test('read no body for a view', async ({ assert }) => {
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: async () => ({ ...successResponse }) }
     )
@@ -230,7 +228,7 @@ test.group('HttpKernel | entry points', () => {
       steps.push('second')
       return next()
     }
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
@@ -263,7 +261,7 @@ test.group('HttpKernel | entry points', () => {
       }
       return next()
     }
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: false, call: async () => ({ ...successResponse }) }
     )
@@ -291,7 +289,7 @@ test.group('HttpKernel | zones and args', () => {
     assert,
   }) => {
     const zoneContexts: Context[] = []
-    const resolver = new FakeResolver().addZone(
+    const resolver = new InMemoryResolver().addZone(
       { resource: 'invoices', zone: 'payments' },
       {
         isPublic: true,
@@ -328,7 +326,7 @@ test.group('HttpKernel | zones and args', () => {
 
   test('call the action with its params and the body as its input', async ({ assert }) => {
     const calls: { params: Record<string, string>; input: unknown }[] = []
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'approve' },
       {
         isPublic: true,
@@ -362,7 +360,7 @@ test.group('HttpKernel | zones and args', () => {
 
   test('pass route arguments to middleware', async ({ assert }) => {
     const middlewareArgs: string[][] = []
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'show' },
       { isPublic: true, params: ['id'], call: async () => ({ ...successResponse }) }
     )
@@ -389,7 +387,7 @@ test.group('HttpKernel | zones and args', () => {
 
 test.group('HttpKernel | manifest', () => {
   test('return the manifest with status 200 and the Backlit media type', ({ assert }) => {
-    const kernel = new HttpKernel(new App(new FakeResolver(), { manifest: appManifest }), {
+    const kernel = new HttpKernel(new App(new InMemoryResolver(), { manifest: appManifest }), {
       onError: (reportedError) => {
         throw reportedError
       },
@@ -403,7 +401,7 @@ test.group('HttpKernel | manifest', () => {
   })
 
   test('return 404 when the app has no manifest', ({ assert }) => {
-    const kernel = new HttpKernel(new App(new FakeResolver()), {
+    const kernel = new HttpKernel(new App(new InMemoryResolver()), {
       onError: (reportedError) => {
         throw reportedError
       },
@@ -427,7 +425,7 @@ test.group('HttpKernel | manifest', () => {
       stack.push('middleware')
       return { backlit: packageJson.version, type: 'error', status: 401, message: 'Sign in' }
     }
-    const resolver = new FakeResolver()
+    const resolver = new InMemoryResolver()
     const app = new App(resolver, { manifest: appManifest })
 
     const reply = new HttpKernel(app, {
@@ -453,7 +451,7 @@ test.group('HttpKernel | unknown address', () => {
         return next()
       }
 
-      const reply = await new HttpKernel(new App(new FakeResolver()), {
+      const reply = await new HttpKernel(new App(new InMemoryResolver()), {
         middleware: [middleware],
         onError: (reportedError) => {
           throw reportedError
@@ -494,7 +492,7 @@ test.group('HttpKernel | unknown address', () => {
           return { ...successResponse }
         },
       }
-      const resolver = new FakeResolver()
+      const resolver = new InMemoryResolver()
         .addView({ resource: 'invoices', view: 'show' }, handler)
         .addZone({ resource: 'invoices', zone: 'show' }, handler)
         .addAction({ resource: 'invoices', action: 'show' }, handler)
@@ -532,7 +530,7 @@ test.group('HttpKernel | unknown address', () => {
     const bodyparser = new FakeBodyparserAdapter('{', 'application/json')
     const http = new HttpDataFactory().merge({ method: 'POST', bodyparser }).create()
 
-    const reply = await new HttpKernel(new App(new FakeResolver()), {
+    const reply = await new HttpKernel(new App(new InMemoryResolver()), {
       onError: (reportedError) => {
         throw reportedError
       },
@@ -545,7 +543,7 @@ test.group('HttpKernel | unknown address', () => {
 
 test.group('HttpKernel | replies', () => {
   test('return the response status, Backlit media type and JSON body', async ({ assert }) => {
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
@@ -582,7 +580,7 @@ test.group('HttpKernel | replies', () => {
   })
 
   test('stream one SSE event per response with status 200', async ({ assert }) => {
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'import' },
       {
         isPublic: true,
@@ -638,7 +636,7 @@ test.group('HttpKernel | errors', () => {
           throw failure
         },
       }
-      const resolver = new FakeResolver()
+      const resolver = new InMemoryResolver()
         .addView({ resource: 'invoices', view: 'index' }, handler)
         .addAction({ resource: 'invoices', action: 'delete' }, handler)
       const http = new HttpDataFactory().merge({ method: 'POST' }).create()
@@ -673,7 +671,7 @@ test.group('HttpKernel | errors', () => {
 
   test('send a final error event when the stream throws', async ({ assert }) => {
     const failure = new TypeError('Lost the connection to the database')
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'import' },
       {
         isPublic: true,
@@ -711,7 +709,7 @@ test.group('HttpKernel | errors', () => {
   test('pass stream errors and the request context to onError', async ({ assert }) => {
     const failure = new TypeError('Lost the connection to the database')
     const reported: { error: unknown; ctx: Context }[] = []
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'import' },
       {
         isPublic: true,
@@ -758,7 +756,7 @@ test.group('HttpKernel | errors', () => {
         hasMiddlewareRun = true
         return next()
       }
-      const resolver = new FakeResolver().addAction(
+      const resolver = new InMemoryResolver().addAction(
         { resource: 'invoices', action: 'update' },
         { isPublic: true, call: async () => ({ ...refreshResponse }) }
       )
@@ -801,7 +799,8 @@ test.group('HttpKernel | errors', () => {
     ])
     .run(async ({ assert }, { kind }) => {
       const failure = new Error('The resource failed to load')
-      const resolver = new FailingResolver(failure)
+      const resolver = new InMemoryResolver()
+      resolver[kind] = () => Promise.reject(failure)
 
       const reply = await new HttpKernel(new App(resolver), {
         onError: (reportedError) => {
@@ -840,7 +839,10 @@ test.group('HttpKernel | errors', () => {
       const reported: { error: unknown; ctx: Context }[] = []
       const http = new HttpDataFactory().merge({ method: 'POST' }).create()
 
-      await new HttpKernel(new App(new FailingResolver(failure)), {
+      const resolver = new InMemoryResolver()
+      resolver[kind] = () => Promise.reject(failure)
+
+      await new HttpKernel(new App(resolver), {
         onError: (reportedError, ctx) => {
           reported.push({ error: reportedError, ctx })
         },
@@ -859,14 +861,14 @@ test.group('HttpKernel | errors', () => {
 
   test('return 500 for an unexpected body parser error', async ({ assert }) => {
     const failure = new Error('socket reset')
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'update' },
       { isPublic: true, call: async () => ({ ...refreshResponse }) }
     )
     const http = new HttpDataFactory()
       .merge({
         method: 'POST',
-        bodyparser: new FailingBodyparserAdapter(failure),
+        bodyparser: { body: () => Promise.reject(failure) },
       })
       .create()
 
@@ -901,12 +903,12 @@ test.group('HttpKernel | errors', () => {
   }) => {
     const failure = new RangeError('The body is larger than the limit of the framework')
     const reported: { error: unknown; ctx: Context }[] = []
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'update' },
       { isPublic: true, call: async () => ({ ...refreshResponse }) }
     )
     const http = new HttpDataFactory()
-      .merge({ method: 'POST', bodyparser: new FailingBodyparserAdapter(failure) })
+      .merge({ method: 'POST', bodyparser: { body: () => Promise.reject(failure) } })
       .create()
 
     await new HttpKernel(new App(resolver), {
@@ -929,7 +931,7 @@ test.group('HttpKernel | cookies', () => {
       ctx.http?.cookies.set('theme', 'dark')
       return next()
     }
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: async () => ({ ...successResponse }) }
     )
@@ -951,7 +953,7 @@ test.group('HttpKernel | options', () => {
   test('throw when onError is not a function', ({ assert }) => {
     assert.plan(2)
     try {
-      new HttpKernel(new App(new FakeResolver()), {
+      new HttpKernel(new App(new InMemoryResolver()), {
         /** @ts-expect-error -- JavaScript callers can pass a string instead of a function */
         onError: 'log',
       })
@@ -967,7 +969,7 @@ test.group('HttpKernel | options', () => {
   test('throw when middleware is not an array', ({ assert }) => {
     assert.plan(2)
     try {
-      new HttpKernel(new App(new FakeResolver()), {
+      new HttpKernel(new App(new InMemoryResolver()), {
         onError: (reportedError: unknown) => {
           throw reportedError
         },
@@ -986,7 +988,7 @@ test.group('HttpKernel | options', () => {
   test('throw when a middleware entry is not a function', ({ assert }) => {
     assert.plan(2)
     try {
-      new HttpKernel(new App(new FakeResolver()), {
+      new HttpKernel(new App(new InMemoryResolver()), {
         onError: (reportedError: unknown) => {
           throw reportedError
         },
@@ -1014,7 +1016,7 @@ test.group('HttpKernel | tracing', (group) => {
 
   test('publish the call kind, resource and name when the trace starts', async ({ assert }) => {
     const events = recordTraces()
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: async () => ({ ...successResponse }) }
     )
@@ -1038,7 +1040,7 @@ test.group('HttpKernel | tracing', (group) => {
     assert,
   }) => {
     const events = recordTraces()
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'update' },
       {
         isPublic: true,
@@ -1101,21 +1103,22 @@ test.group('HttpKernel | tracing', (group) => {
           throw failure
         },
       }
-      const resolver =
-        failIn === 'resolver'
-          ? new FailingResolver(failure)
-          : new FakeResolver()
-              .addView({ resource: 'invoices', view: 'index' }, handler)
-              .addAction(
-                { resource: 'invoices', action: 'update' },
-                failIn === 'body'
-                  ? { isPublic: true, call: async () => ({ ...refreshResponse }) }
-                  : handler
-              )
+      const resolver = new InMemoryResolver()
+      if (failIn === 'resolver') {
+        resolver.view = () => Promise.reject(failure)
+      } else {
+        resolver.addView({ resource: 'invoices', view: 'index' }, handler)
+        resolver.addAction(
+          { resource: 'invoices', action: 'update' },
+          failIn === 'body'
+            ? { isPublic: true, call: async () => ({ ...refreshResponse }) }
+            : handler
+        )
+      }
       const http =
         failIn === 'body'
           ? new HttpDataFactory()
-              .merge({ method: 'POST', bodyparser: new FailingBodyparserAdapter(failure) })
+              .merge({ method: 'POST', bodyparser: { body: () => Promise.reject(failure) } })
               .create()
           : new HttpDataFactory().merge({ method: 'POST' }).create()
       const isAction = failIn === 'body' || failIn === 'action'
@@ -1144,7 +1147,7 @@ test.group('HttpKernel | tracing', (group) => {
   test('publish an error event if reading the stream fails', async ({ assert }) => {
     const events = recordTraces()
     const failure = new RangeError('Lost the connection to the database')
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'import' },
       {
         isPublic: true,
@@ -1189,7 +1192,7 @@ test.group('HttpKernel | tracing', (group) => {
     ])
     .run(async ({ assert }, { status, kind, name, body }) => {
       const events = recordTraces()
-      const resolver = new FakeResolver()
+      const resolver = new InMemoryResolver()
         .addView(
           { resource: 'invoices', view: 'index' },
           { isPublic: false, call: async () => ({ ...successResponse }) }
@@ -1223,7 +1226,7 @@ test.group('HttpKernel | tracing', (group) => {
 
   test('keep the span open until the last stream event is read', async ({ assert }) => {
     const events = recordTraces()
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'import' },
       {
         isPublic: true,
@@ -1260,7 +1263,7 @@ test.group('HttpKernel | tracing', (group) => {
 
   test('end the span of a stream when the adapter cancels it', async ({ assert }) => {
     const events = recordTraces()
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'import' },
       {
         isPublic: true,
@@ -1301,7 +1304,8 @@ test.group('HttpKernel | tracing', (group) => {
     const events = recordTraces()
     const failure = new RangeError('Lost the connection to the database')
     const reporterFailure = new RangeError('The error tracker is down')
-    const resolver = new FailingResolver(failure)
+    const resolver = new InMemoryResolver()
+    resolver.view = () => Promise.reject(failure)
 
     await assert.rejects(
       () =>
@@ -1327,7 +1331,7 @@ test.group('HttpKernel | tracing', (group) => {
 
   test('publish the zone kind without exposing route arguments', async ({ assert }) => {
     const events = recordTraces()
-    const resolver = new FakeResolver().addZone(
+    const resolver = new InMemoryResolver().addZone(
       { resource: 'invoices', zone: 'payments' },
       { isPublic: true, params: ['id'], call: async () => ({ ...successResponse }) }
     )
@@ -1356,7 +1360,7 @@ test.group('HttpKernel | tracing', (group) => {
   test('publish nothing for the manifest', ({ assert }) => {
     const events = recordTraces()
 
-    new HttpKernel(new App(new FakeResolver(), { manifest: appManifest }), {
+    new HttpKernel(new App(new InMemoryResolver(), { manifest: appManifest }), {
       onError: (reportedError) => {
         throw reportedError
       },
@@ -1367,7 +1371,7 @@ test.group('HttpKernel | tracing', (group) => {
 
   test('skip tracing if the call starts without a subscriber', async ({ assert }) => {
     let events: ReturnType<typeof recordTraces> = []
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,

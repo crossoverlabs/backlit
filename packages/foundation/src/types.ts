@@ -391,7 +391,7 @@ export interface Handler<ParamNames extends readonly string[] = readonly string[
  * Look up a handler by address. Asynchronous lookups let the resolver load
  * resources on demand.
  */
-export interface Resolver {
+export interface ResolverContract {
   /**
    * Return the view handler or `null` if the view is unknown.
    *

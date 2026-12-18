@@ -10,12 +10,12 @@
 import { test } from '@japa/runner'
 
 import { startAdonisJsApp, VERSION } from '../helpers/adonisjs.ts'
-import { ResourceMapFactory } from '../factories/resource_map_factory.ts'
+import { ResourceLoadersFactory } from '../factories/resource_loaders_factory.ts'
 import { defineApp, type Context } from '../../src/main.ts'
 
 test.group('AdonisJS adapter | defineApp', () => {
   test('serve the manifest without importing any resources', async ({ assert }) => {
-    const { resources, importAttempts } = new ResourceMapFactory({
+    const { resources, importAttempts } = new ResourceLoadersFactory({
       invoices: () => import('../fixtures/resources/invoices.ts'),
       customers: () => import('../fixtures/resources/customers.ts'),
     }).create()
@@ -71,7 +71,7 @@ test.group('AdonisJS adapter | defineApp', () => {
   })
 
   test('retry a failed import and render the view on the next request', async ({ assert }) => {
-    const { resources, importAttempts } = new ResourceMapFactory({
+    const { resources, importAttempts } = new ResourceLoadersFactory({
       invoices: () => import('../fixtures/resources/invoices.ts'),
     })
       .rejectFirstImport('invoices', new Error('The disk is busy'))

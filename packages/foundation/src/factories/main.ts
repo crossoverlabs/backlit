@@ -8,5 +8,5 @@
  */
 
 export { ContextFactory } from './context_factory.ts'
-export { FakeResolver } from './fake_resolver.ts'
+export { InMemoryResolver } from './in_memory_resolver.ts'
 export { HttpDataFactory } from './http_data_factory.ts'

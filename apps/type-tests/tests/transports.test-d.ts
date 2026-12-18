@@ -8,7 +8,7 @@ import {
   type Handler,
   type Middleware,
   type Next,
-  type Resolver,
+  type ResolverContract,
   type User,
 } from '@usebacklit/sdk'
 import * as sdk from '@usebacklit/sdk'
@@ -50,7 +50,7 @@ test('refuses a user that does not have the merged fields', () => {
 })
 
 test('accepts a resolver whose action handler has one id parameter', () => {
-  const resolver: Resolver = {
+  const resolver: ResolverContract = {
     view: async () => null,
     zone: async () => null,
     action: async () => {

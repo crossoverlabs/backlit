@@ -11,7 +11,7 @@ import type {
   ActionAddress,
   CallAddress,
   Handler,
-  Resolver,
+  ResolverContract,
   ViewAddress,
   ZoneAddress,
 } from '../types.ts'
@@ -29,7 +29,7 @@ type FakeHandler<ParamNames extends readonly string[]> = Omit<Handler<ParamNames
  * handler and let `App` check the argument count. `lookupCount` tracks
  * the total number of view, zone and action lookups.
  */
-export class FakeResolver implements Resolver {
+export class InMemoryResolver implements ResolverContract {
   /** Number of lookups, including those that found no handler. */
   lookupCount = 0
 

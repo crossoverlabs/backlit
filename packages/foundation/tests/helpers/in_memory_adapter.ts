@@ -14,7 +14,7 @@ import type { AdapterContract, HandlerResult } from '../../src/types.ts'
  * Keep routes in memory and dispatch them through the mounted app.
  * Resolve the address before calling `renderView` or `invokeAction`.
  */
-export class FakeAdapter implements AdapterContract {
+export class InMemoryAdapter implements AdapterContract {
   #app: App | undefined
   #routes = new Set<string>()
 

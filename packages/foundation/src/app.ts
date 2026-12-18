@@ -21,7 +21,7 @@ import type {
   HandlerResult,
   Handler,
   Resolution,
-  Resolver,
+  ResolverContract,
   ViewAddress,
   ZoneAddress,
 } from './types.ts'
@@ -52,7 +52,7 @@ export class App {
   /**
    * Finds the handler for each address
    */
-  #resolver: Resolver
+  #resolver: ResolverContract
 
   /**
    * Client configuration returned by `getManifest`
@@ -68,7 +68,7 @@ export class App {
    * const app = new App(resolver, { manifest })
    * ```
    */
-  constructor(resolver: Resolver, options: AppOptions = {}) {
+  constructor(resolver: ResolverContract, options: AppOptions = {}) {
     this.#assertResolver(resolver)
     this.#assertOptions(options)
     this.#resolver = resolver
@@ -84,7 +84,7 @@ export class App {
    * Require `view`, `zone` and `action` methods even when callers bypass
    * TypeScript. An invalid resolver raises `InvalidArgumentsException`.
    */
-  #assertResolver(resolver: Resolver): void {
+  #assertResolver(resolver: ResolverContract): void {
     const isObject = typeof resolver === 'object' && resolver !== null && !Array.isArray(resolver)
     const hasMethods =
       isObject &&

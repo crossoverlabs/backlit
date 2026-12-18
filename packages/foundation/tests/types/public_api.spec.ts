@@ -12,7 +12,7 @@ import type { BacklitResponse, Manifest } from '@usebacklit/protocol'
 import type { TracingChannel } from 'node:diagnostics_channel'
 
 import { appManifest } from '../fixtures/manifest.ts'
-import { ContextFactory, FakeResolver } from '../../src/factories/main.ts'
+import { ContextFactory, InMemoryResolver } from '../../src/factories/main.ts'
 import {
   App,
   Context,
@@ -47,7 +47,7 @@ import type {
   NextFn,
   Protocol,
   Resolution,
-  Resolver,
+  ResolverContract,
   StdioData,
   User,
   ViewAddress,
@@ -335,7 +335,7 @@ test.group('Types | App', () => {
       params: ['id'],
       call: async () => ({ backlit: '0.0.0', type: 'success', status: 200 }),
     }
-    const resolver: Resolver = {
+    const resolver: ResolverContract = {
       view: async () => showInvoice,
       zone: async () => null,
       action: async () => null,
@@ -373,16 +373,16 @@ test.group('Types | App', () => {
   })
 
   test('resolve each address to a handler or null', ({ expectTypeOf }) => {
-    expectTypeOf<Resolver['view']>().toEqualTypeOf<
+    expectTypeOf<ResolverContract['view']>().toEqualTypeOf<
       (address: ViewAddress) => Promise<Handler | null>
     >()
-    expectTypeOf<Resolver['zone']>().toEqualTypeOf<
+    expectTypeOf<ResolverContract['zone']>().toEqualTypeOf<
       (address: ZoneAddress) => Promise<Handler | null>
     >()
-    expectTypeOf<Resolver['action']>().toEqualTypeOf<
+    expectTypeOf<ResolverContract['action']>().toEqualTypeOf<
       (address: ActionAddress) => Promise<Handler | null>
     >()
-    const resolver: Resolver = {
+    const resolver: ResolverContract = {
       view: async () => null,
       zone: async () => null,
       action: async () => null,
@@ -392,12 +392,12 @@ test.group('Types | App', () => {
 
   test('require a zone method on the resolver', () => {
     // @ts-expect-error -- the resolver must implement `zone`
-    const resolver: Resolver = { view: async () => null, action: async () => null }
+    const resolver: ResolverContract = { view: async () => null, action: async () => null }
     void resolver
   })
 
   test('reject resolvers that return undefined for unknown addresses', () => {
-    const resolver: Resolver = {
+    const resolver: ResolverContract = {
       // @ts-expect-error -- unknown addresses must resolve to `null`
       view: async () => undefined,
       // @ts-expect-error -- unknown addresses must resolve to `null`
@@ -413,7 +413,7 @@ test.group('Types | App', () => {
   })
 
   test('resolve addresses to Resolution and handler calls to HandlerResult', ({ expectTypeOf }) => {
-    const app = new App(new FakeResolver())
+    const app = new App(new InMemoryResolver())
     expectTypeOf(
       app.resolve('view', { resource: 'invoices', view: 'index', args: [] })
     ).toEqualTypeOf<Promise<Resolution>>()
@@ -430,10 +430,10 @@ test.group('Types | App', () => {
 
   test('accept a resolver and an optional manifest in the App constructor', ({ expectTypeOf }) => {
     expectTypeOf<ConstructorParameters<typeof App>>().toEqualTypeOf<
-      [Resolver, (AppOptions | undefined)?]
+      [ResolverContract, (AppOptions | undefined)?]
     >()
     expectTypeOf<AppOptions>().toEqualTypeOf<{ manifest?: Manifest }>()
-    expectTypeOf(new App(new FakeResolver(), { manifest: appManifest })).toEqualTypeOf<App>()
+    expectTypeOf(new App(new InMemoryResolver(), { manifest: appManifest })).toEqualTypeOf<App>()
   })
 
   test('return Manifest or null from getManifest', ({ expectTypeOf }) => {
@@ -446,12 +446,12 @@ test.group('Types | App', () => {
      */
     void (() => {
       // @ts-expect-error -- the manifest is missing `home` and `navigation`
-      new App(new FakeResolver(), { manifest: { title: 'Acme' } })
+      new App(new InMemoryResolver(), { manifest: { title: 'Acme' } })
     })
   })
 
   test('require args on every address passed to App', () => {
-    const app = new App(new FakeResolver())
+    const app = new App(new InMemoryResolver())
     const ctx = new ContextFactory().create()
     /**
      * Type-check these calls without running them.
@@ -474,7 +474,7 @@ test.group('Types | App', () => {
   })
 
   test('require adapters to implement attach', () => {
-    const app = new App(new FakeResolver())
+    const app = new App(new InMemoryResolver())
     /**
      * Type-check the call without running it.
      */
@@ -485,7 +485,7 @@ test.group('Types | App', () => {
   })
 
   test('reject addresses that do not match the requested kind', () => {
-    const app = new App(new FakeResolver())
+    const app = new App(new InMemoryResolver())
     // @ts-expect-error -- a view address has `view`, not `action`
     void app.resolve('view', { resource: 'invoices', action: 'delete', args: [] })
     // @ts-expect-error -- an action address has `action`, not `view`
@@ -495,7 +495,7 @@ test.group('Types | App', () => {
   })
 
   test('require an input argument when calling invokeAction', () => {
-    const app = new App(new FakeResolver())
+    const app = new App(new InMemoryResolver())
     // @ts-expect-error -- `invokeAction` takes the input as its third argument
     void app.invokeAction(new ContextFactory().create(), {
       resource: 'invoices',
@@ -637,7 +637,7 @@ test.group('Types | HttpKernel', () => {
      */
     void (() => {
       // @ts-expect-error -- the adapter must supply `onError`
-      new HttpKernel(new App(new FakeResolver()), { middleware: [] })
+      new HttpKernel(new App(new InMemoryResolver()), { middleware: [] })
     })
   })
 

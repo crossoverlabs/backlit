@@ -11,7 +11,7 @@ import { InvalidArgumentsException } from '@poppinss/exception'
 import type { Manifest } from '@usebacklit/protocol'
 
 import packageJson from '../../package.json' with { type: 'json' }
-import type { AppDefinition, ResourceMap } from '../types/resources.ts'
+import type { AppConfig, ResourceLoaders } from '../types/resources.ts'
 
 /**
  * Build the title, home view and navigation for `defineApp`. Validate resource
@@ -29,7 +29,7 @@ import type { AppDefinition, ResourceMap } from '../types/resources.ts'
  * })
  * ```
  */
-export class AppManifest<Resources extends ResourceMap> {
+export class AppManifest<Resources extends ResourceLoaders> {
   /**
    * Application title.
    */
@@ -46,17 +46,17 @@ export class AppManifest<Resources extends ResourceMap> {
   #navigation: Manifest['navigation']
 
   /**
-   * @param definition - Application title, resources, home view and navigation
+   * @param config - Application title, resources, home view and navigation
    *
    * @example
    * ```ts
-   * const manifest = new AppManifest(definition)
+   * const manifest = new AppManifest(config)
    * ```
    */
-  constructor(definition: AppDefinition<Resources>) {
-    this.#title = this.#assertNonEmptyString(definition.title, 'title')
-    this.#home = this.#assertViewEntry(definition.home, 'home', definition.resources)
-    this.#navigation = this.#assertNavigation(definition.navigation, definition.resources)
+  constructor(config: AppConfig<Resources>) {
+    this.#title = this.#assertNonEmptyString(config.title, 'title')
+    this.#home = this.#assertViewEntry(config.home, 'home', config.resources)
+    this.#navigation = this.#assertNavigation(config.navigation, config.resources)
   }
 
   /**
@@ -64,7 +64,7 @@ export class AppManifest<Resources extends ResourceMap> {
    * if navigation is not an array or a link has an invalid label or view
    * address.
    */
-  #assertNavigation(navigation: unknown, resources: ResourceMap): Manifest['navigation'] {
+  #assertNavigation(navigation: unknown, resources: ResourceLoaders): Manifest['navigation'] {
     /**
      * Check the navigation container before validating individual links.
      */
@@ -88,7 +88,7 @@ export class AppManifest<Resources extends ResourceMap> {
    * `InvalidArgumentsException` for an unknown resource or a view name that is
    * not a nonempty string.
    */
-  #assertViewEntry(entry: unknown, path: string, resources: ResourceMap): Manifest['home'] {
+  #assertViewEntry(entry: unknown, path: string, resources: ResourceLoaders): Manifest['home'] {
     const resource = this.#readKey(entry, 'resource')
 
     /**

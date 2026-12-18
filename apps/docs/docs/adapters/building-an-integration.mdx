@@ -9,7 +9,7 @@ This guide is for integration authors building a web framework adapter, an MCP s
 - Build an HTTP framework adapter on `HttpKernel`, `HttpData`, `CookiesContract`, and `BodyparserContract`
 - Write a framework context helper that safely unwraps `ctx.http.raw`
 - Run non-HTTP integrations directly with `App`, `Context`, `MiddlewareRunner`, and custom `Protocols`
-- Implement a custom `Resolver` and typed `Handler<ParamNames>`
+- Implement `ResolverContract` and typed `Handler<ParamNames>`
 - Subscribe to `tracingChannels.httpHandle` and handle `errors.E_MISSING_COOKIE`
 
 ## Overview
@@ -251,19 +251,19 @@ export async function runMcpAction(
 }
 ```
 
-## Implementing a custom `Resolver` and `Handler`
+## Implementing `ResolverContract` and `Handler`
 
-Most apps create an `App` through `defineApp` from `@usebacklit/sdk`. If you build a custom server runtime or test harness on `@usebacklit/foundation`, pass a `Resolver` and optional `{ manifest }` to `new App(resolver, { manifest })`.
+Most apps create an `App` through `defineApp` from `@usebacklit/sdk`. If you build a custom server runtime or test harness on `@usebacklit/foundation`, pass a resolver that implements `ResolverContract` and optional `{ manifest }` to `new App(resolver, { manifest })`.
 
-- `Resolver` implements `view(address: ViewAddress)`, `zone(address: ZoneAddress)`, and `action(address: ActionAddress)`. Each method returns `Promise<Handler | null>`, returning `null` for unknown addresses.
+- `ResolverContract` requires `view(address: ViewAddress)`, `zone(address: ZoneAddress)`, and `action(address: ActionAddress)`. Each method returns `Promise<Handler | null>`, returning `null` for unknown addresses.
 - `Handler<ParamNames>` declares `isPublic: boolean`, `params: ParamNames`, and `call(ctx: HandlerContext<ParamNames>, input: unknown)`. `HandlerContext<ParamNames>` types `ctx.params` as `{ readonly [Name in ParamNames[number]]: string }` and `ctx.args` as a tuple of the same length, while keeping `Context` non-generic so module augmentation works everywhere.
 - `new App` validates that `manifest` (when provided) is a JSON-serializable object (throwing `InvalidArgumentsException` otherwise) and stamps `manifest.backlit` with the Backlit release version. `app.getManifest()` returns `Manifest | null` without calling the resolver.
 
-In the following example, you define an `index` handler with no parameters and a typed `showInvoice` handler with `Handler<['id']>`, wire both into a `Resolver`, and construct an `App` with a manifest:
+In the following example, you define an `index` handler with no parameters and a typed `showInvoice` handler with `Handler<['id']>`, register both with a resolver, and construct an `App` with a manifest:
 
 ```ts title="src/custom_app.ts"
 import { App } from '@usebacklit/foundation'
-import type { Handler, Manifest, Resolver } from '@usebacklit/foundation/types'
+import type { Handler, Manifest, ResolverContract } from '@usebacklit/foundation/types'
 
 const indexInvoices: Handler<[]> = {
   isPublic: false,
@@ -291,7 +291,7 @@ const showInvoice: Handler<['id']> = {
   },
 }
 
-const resolver: Resolver = {
+const resolver: ResolverContract = {
   view: async ({ resource, view }) => {
     if (resource !== 'invoices') {
       return null

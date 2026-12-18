@@ -12,20 +12,20 @@ import { InvalidArgumentsException } from '@poppinss/exception'
 
 import { ContextFactory } from '../../src/factories/main.ts'
 import { VERSION } from '../helpers/resources.ts'
-import { ResourceMapFactory } from '../factories/resource_map_factory.ts'
-import { App, defineApp, type AppDefinition } from '../../src/main.ts'
+import { ResourceLoadersFactory } from '../factories/resource_loaders_factory.ts'
+import { App, defineApp, type AppConfig } from '../../src/main.ts'
 
 test.group('defineApp', () => {
   const appResources = {
     invoices: () => import('../fixtures/resources/invoices.ts'),
     customers: () => import('../fixtures/resources/customers.ts'),
   }
-  const validAppDefinition = {
+  const validAppConfig = {
     title: 'Acme admin',
     resources: appResources,
     home: { resource: 'invoices', view: 'index' },
     navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
-  } satisfies AppDefinition<typeof appResources>
+  } satisfies AppConfig<typeof appResources>
 
   test('return a Foundation App instance', ({ assert }) => {
     const app = defineApp({
@@ -39,7 +39,7 @@ test.group('defineApp', () => {
   })
 
   test('return the manifest without importing any resources', ({ assert }) => {
-    const { resources, importAttempts } = new ResourceMapFactory(appResources).create()
+    const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
 
     const app = defineApp({
       title: 'Acme admin',
@@ -64,7 +64,7 @@ test.group('defineApp', () => {
   })
 
   test('import only the requested resource', async ({ assert }) => {
-    const { resources, importAttempts } = new ResourceMapFactory(appResources).create()
+    const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -82,7 +82,7 @@ test.group('defineApp', () => {
   })
 
   test('share one import across lookups for the same resource', async ({ assert }) => {
-    const { resources, importAttempts } = new ResourceMapFactory(appResources).create()
+    const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -193,7 +193,7 @@ test.group('defineApp', () => {
   test('return 404 for a view on the unregistered resource "{resource}"')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
-      const { resources, importAttempts } = new ResourceMapFactory(appResources).create()
+      const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
       const app = defineApp({
         title: 'Acme admin',
         resources,
@@ -218,7 +218,7 @@ test.group('defineApp', () => {
   test('return 404 for a zone on the unregistered resource "{resource}"')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
-      const { resources, importAttempts } = new ResourceMapFactory(appResources).create()
+      const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
       const app = defineApp({
         title: 'Acme admin',
         resources,
@@ -247,7 +247,7 @@ test.group('defineApp', () => {
   test('return 404 for an action on the unregistered resource "{resource}"')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
-      const { resources, importAttempts } = new ResourceMapFactory(appResources).create()
+      const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
       const app = defineApp({
         title: 'Acme admin',
         resources,
@@ -376,7 +376,7 @@ test.group('defineApp', () => {
   })
 
   test('retry a failed resource import on the next lookup', async ({ assert }) => {
-    const { resources, importAttempts } = new ResourceMapFactory({
+    const { resources, importAttempts } = new ResourceLoadersFactory({
       invoices: appResources.invoices,
     })
       .rejectFirstImport('invoices', new Error('The disk is busy'))
@@ -418,7 +418,7 @@ test.group('defineApp', () => {
 
   test('throw InvalidArgumentsException for a non-function resource entry', ({ assert }) => {
     assert.plan(2)
-    const definition = { ...validAppDefinition, resources: { invoices: '#backlit/invoices' } }
+    const definition = { ...validAppConfig, resources: { invoices: '#backlit/invoices' } }
 
     try {
       /** @ts-expect-error -- JavaScript callers can pass a string instead of a resource loader */
@@ -433,7 +433,7 @@ test.group('defineApp', () => {
   })
 
   test('accept an unknown view name without loading the resource', ({ assert }) => {
-    const { resources, importAttempts } = new ResourceMapFactory(appResources).create()
+    const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
 
     const app = defineApp({
       title: 'Acme admin',
@@ -476,7 +476,7 @@ test.group('defineApp', () => {
     ])
     .run(({ assert }, { resources }) => {
       assert.plan(2)
-      const definition = { ...validAppDefinition, resources }
+      const definition = { ...validAppConfig, resources }
 
       try {
         /** @ts-expect-error -- JavaScript callers can pass an invalid resource map */
@@ -498,7 +498,7 @@ test.group('defineApp', () => {
     ])
     .run(({ assert }, { title }) => {
       assert.plan(2)
-      const definition = { ...validAppDefinition, title }
+      const definition = { ...validAppConfig, title }
 
       try {
         /** @ts-expect-error -- JavaScript callers can pass a missing or numeric title */
@@ -523,7 +523,7 @@ test.group('defineApp', () => {
     ])
     .run(({ assert }, { home }) => {
       assert.plan(2)
-      const definition = { ...validAppDefinition, home }
+      const definition = { ...validAppConfig, home }
 
       try {
         /** @ts-expect-error -- JavaScript callers can pass a missing home or an unknown resource */
@@ -545,7 +545,7 @@ test.group('defineApp', () => {
     ])
     .run(({ assert }, { view }) => {
       assert.plan(2)
-      const definition = { ...validAppDefinition, home: { ...validAppDefinition.home, view } }
+      const definition = { ...validAppConfig, home: { ...validAppConfig.home, view } }
 
       try {
         /** @ts-expect-error -- JavaScript callers can pass a missing or numeric home view */
@@ -567,7 +567,7 @@ test.group('defineApp', () => {
     ])
     .run(({ assert }, { navigation }) => {
       assert.plan(2)
-      const definition = { ...validAppDefinition, navigation }
+      const definition = { ...validAppConfig, navigation }
 
       try {
         /** @ts-expect-error -- JavaScript callers can pass a non-array navigation value */
@@ -591,8 +591,8 @@ test.group('defineApp', () => {
     .run(({ assert }, { entry }) => {
       assert.plan(2)
       const definition = {
-        ...validAppDefinition,
-        navigation: [...validAppDefinition.navigation, entry],
+        ...validAppConfig,
+        navigation: [...validAppConfig.navigation, entry],
       }
 
       try {
@@ -618,8 +618,8 @@ test.group('defineApp', () => {
     .run(({ assert }, { to }) => {
       assert.plan(2)
       const definition = {
-        ...validAppDefinition,
-        navigation: [...validAppDefinition.navigation, { label: 'Customers', to }],
+        ...validAppConfig,
+        navigation: [...validAppConfig.navigation, { label: 'Customers', to }],
       }
 
       try {
@@ -643,9 +643,9 @@ test.group('defineApp', () => {
     .run(({ assert }, { view }) => {
       assert.plan(2)
       const definition = {
-        ...validAppDefinition,
+        ...validAppConfig,
         navigation: [
-          ...validAppDefinition.navigation,
+          ...validAppConfig.navigation,
           { label: 'Customers', to: { resource: 'customers', view } },
         ],
       }

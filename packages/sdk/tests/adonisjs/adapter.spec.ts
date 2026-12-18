@@ -19,13 +19,13 @@ import {
   successResponse,
   VERSION,
 } from '../helpers/adonisjs.ts'
-import { ContextFactory, FakeResolver, HttpDataFactory } from '../../src/factories/main.ts'
+import { ContextFactory, InMemoryResolver, HttpDataFactory } from '../../src/factories/main.ts'
 import { isStream, type Context, type Middleware } from '../../src/main.ts'
 import { adonisContext } from '../../src/adonisjs/main.ts'
 
 test.group('AdonisJS adapter | routes', () => {
   test('render a view at GET /backlit/views/:resource/:view', async ({ assert }) => {
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: async () => ({ ...successResponse }) }
     )
@@ -40,7 +40,7 @@ test.group('AdonisJS adapter | routes', () => {
 
   test('invoke an action at POST /backlit/actions/:resource/:action', async ({ assert }) => {
     const inputs: unknown[] = []
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'archive' },
       {
         isPublic: true,
@@ -64,7 +64,7 @@ test.group('AdonisJS adapter | routes', () => {
   })
 
   test('register routes under the configured prefix', async ({ assert }) => {
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: async () => ({ ...successResponse }) }
     )
@@ -87,7 +87,7 @@ test.group('AdonisJS adapter | routes', () => {
       home,
       navigation: [{ label: 'Invoices', to: home }],
     }
-    const { url } = await startAdonisJsApp({ resolver: new FakeResolver(), manifest })
+    const { url } = await startAdonisJsApp({ resolver: new InMemoryResolver(), manifest })
 
     const response = await fetch(`${url}/backlit/manifest`)
 
@@ -110,7 +110,7 @@ test.group('AdonisJS adapter | routes', () => {
     const home = { resource: 'invoices', view: 'index' }
     const manifest = { backlit: '0.0.0', title: 'Acme admin', home, navigation: [] }
     const { url } = await startAdonisJsApp({
-      resolver: new FakeResolver(),
+      resolver: new InMemoryResolver(),
       manifest,
       adapter: { middleware: [toLogin] },
     })
@@ -123,7 +123,7 @@ test.group('AdonisJS adapter | routes', () => {
   })
 
   test('return 404 when the app has no manifest', async ({ assert }) => {
-    const { url } = await startAdonisJsApp({ resolver: new FakeResolver() })
+    const { url } = await startAdonisJsApp({ resolver: new InMemoryResolver() })
 
     const response = await fetch(`${url}/backlit/manifest`)
 
@@ -138,7 +138,7 @@ test.group('AdonisJS adapter | routes', () => {
   })
 
   test('render a zone at GET /backlit/zones/:resource/:zone', async ({ assert }) => {
-    const resolver = new FakeResolver().addZone(
+    const resolver = new InMemoryResolver().addZone(
       { resource: 'invoices', zone: 'totals' },
       { isPublic: true, call: async () => ({ ...successResponse }) }
     )
@@ -153,7 +153,7 @@ test.group('AdonisJS adapter | routes', () => {
 
   test('pass the x-backlit-zone-id header to the zone', async ({ assert }) => {
     const zoneIds: (string | null | undefined)[] = []
-    const resolver = new FakeResolver().addZone(
+    const resolver = new InMemoryResolver().addZone(
       { resource: 'invoices', zone: 'payments' },
       {
         isPublic: true,
@@ -175,7 +175,7 @@ test.group('AdonisJS adapter | routes', () => {
 
   test('pass route arguments and the request body to the action', async ({ assert }) => {
     const calls: { args: string[]; input: unknown }[] = []
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'approve' },
       {
         isPublic: true,
@@ -210,7 +210,7 @@ test.group('AdonisJS adapter | args', () => {
     .with(routes)
     .run(async ({ assert }, { kind, segment, init }) => {
       const handlerCalls: { args: string[]; params: Record<string, string | undefined> }[] = []
-      const resolver = new FakeResolver().add(
+      const resolver = new InMemoryResolver().add(
         kind,
         { resource: 'invoices', name: 'show' },
         {
@@ -233,7 +233,7 @@ test.group('AdonisJS adapter | args', () => {
     .with(routes)
     .run(async ({ assert }, { kind, segment, init }) => {
       const handlerCalls: { args: string[]; params: Record<string, string | undefined> }[] = []
-      const resolver = new FakeResolver().add(
+      const resolver = new InMemoryResolver().add(
         kind,
         { resource: 'invoices', name: 'show' },
         {
@@ -257,7 +257,7 @@ test.group('AdonisJS adapter | args', () => {
     .with(routes)
     .run(async ({ assert }, { kind, segment, init }) => {
       const handlerArgs: string[][] = []
-      const resolver = new FakeResolver().add(
+      const resolver = new InMemoryResolver().add(
         kind,
         { resource: 'invoices', name: 'show' },
         {
@@ -287,7 +287,7 @@ test.group('AdonisJS adapter | args', () => {
     ])
     .run(async ({ assert }, { kind, segment, init, args }) => {
       let hasHandlerRun = false
-      const resolver = new FakeResolver().add(
+      const resolver = new InMemoryResolver().add(
         kind,
         { resource: 'invoices', name: 'show' },
         {
@@ -316,7 +316,7 @@ test.group('AdonisJS adapter | args', () => {
 
 test.group('AdonisJS adapter | prefix', () => {
   test('add a missing leading slash to the route prefix', async ({ assert }) => {
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: async () => ({ ...successResponse }) }
     )
@@ -329,7 +329,7 @@ test.group('AdonisJS adapter | prefix', () => {
   })
 
   test('remove all trailing slashes from the route prefix', async ({ assert }) => {
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: async () => ({ ...successResponse }) }
     )
@@ -345,7 +345,7 @@ test.group('AdonisJS adapter | prefix', () => {
     .with(['', '/'])
     .run(async ({ assert }, prefix) => {
       await assert.rejects(
-        () => startAdonisJsApp({ resolver: new FakeResolver(), adapter: { prefix } }),
+        () => startAdonisJsApp({ resolver: new InMemoryResolver(), adapter: { prefix } }),
         InvalidArgumentsException,
         'Invalid AdonisJS adapter options. "prefix" must not be empty'
       )
@@ -354,7 +354,7 @@ test.group('AdonisJS adapter | prefix', () => {
 
 test.group('AdonisJS adapter | responses', () => {
   test('stream one SSE event per response', async ({ assert }) => {
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'orders', action: 'import' },
       {
         isPublic: true,
@@ -411,7 +411,7 @@ test.group('AdonisJS adapter | responses', () => {
         stopped.resolve()
       }
     }
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'orders', action: 'import' },
       { isPublic: true, call: () => progress() }
     )
@@ -452,7 +452,7 @@ test.group('AdonisJS adapter | responses', () => {
       }
       return result
     }
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: false, call: async () => ({ ...successResponse }) }
     )
@@ -473,7 +473,7 @@ test.group('AdonisJS adapter | responses', () => {
 test.group('AdonisJS adapter | ctx.http', () => {
   test('copy the request method, URL, headers and IP address from AdonisJS', async ({ assert }) => {
     const handlerContexts: Context[] = []
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
@@ -495,7 +495,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
   })
 
   test('set a signed cookie from an action using AdonisJS defaults', async ({ assert }) => {
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'auth', action: 'login' },
       {
         isPublic: true,
@@ -519,7 +519,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
 
   test('read a cookie that AdonisJS signed', async ({ assert }) => {
     const sessions: (string | null | undefined)[] = []
-    const resolver = new FakeResolver()
+    const resolver = new InMemoryResolver()
       .addAction(
         { resource: 'auth', action: 'login' },
         {
@@ -551,7 +551,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
   })
 
   test('delete a cookie through AdonisJS', async ({ assert }) => {
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'auth', action: 'logout' },
       {
         isPublic: true,
@@ -574,7 +574,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
 test.group('AdonisJS adapter | body', () => {
   test('pass the JSON body parsed by AdonisJS to the action', async ({ assert }) => {
     const inputs: unknown[] = []
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'orders', action: 'create' },
       {
         isPublic: true,
@@ -597,7 +597,7 @@ test.group('AdonisJS adapter | body', () => {
 
   test('pass nested form fields as objects and repeated fields as arrays', async ({ assert }) => {
     const inputs: unknown[] = []
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'orders', action: 'create' },
       {
         isPublic: true,
@@ -633,7 +633,7 @@ test.group('AdonisJS adapter | body', () => {
 
   test('pass multipart fields and a MultipartFile to the action', async ({ assert }) => {
     const inputs: unknown[] = []
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'orders', action: 'create' },
       {
         isPublic: true,
@@ -660,7 +660,7 @@ test.group('AdonisJS adapter | body', () => {
 
   test('return the action input from ctx.http.body()', async ({ assert }) => {
     const handlerReads: { input: unknown; body: unknown }[] = []
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'orders', action: 'create' },
       {
         isPublic: true,
@@ -687,7 +687,7 @@ test.group('AdonisJS adapter | errors', () => {
   test('report the error to onError and return 500', async ({ assert }) => {
     const reported: { error: unknown; ctx: Context }[] = []
     const failure = new Error('The database went away')
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'archive' },
       {
         isPublic: true,
@@ -719,7 +719,7 @@ test.group('AdonisJS adapter | errors', () => {
   })
 
   test('log errors with the request logger when onError is absent', async ({ assert }) => {
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'archive' },
       {
         isPublic: true,
@@ -743,7 +743,7 @@ test.group('AdonisJS adapter | errors', () => {
   test('preserve the 400 response from AdonisJS for invalid JSON', async ({ assert }) => {
     const reported: unknown[] = []
     let hasHandlerRun = false
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'archive' },
       {
         isPublic: true,
@@ -774,7 +774,7 @@ test.group('AdonisJS adapter | errors', () => {
 test.group('AdonisJS adapter | adonisContext', () => {
   test('return the AdonisJS HttpContext for adapter calls', async ({ assert }) => {
     const contexts: (HttpContext | null)[] = []
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,

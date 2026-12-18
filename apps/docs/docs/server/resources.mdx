@@ -295,10 +295,10 @@ When you build a custom resolver or inspect a resource in scripts and tests, a r
 In the following example, a custom resolver delegates each lookup to the `invoices` resource instance:
 
 ```ts title="app/backlit/resolver.ts"
-import type { Resolver } from '@usebacklit/sdk'
+import type { ResolverContract } from '@usebacklit/sdk'
 import invoices from './invoices.ts'
 
-export const resolver: Resolver = {
+export const resolver: ResolverContract = {
   async view(address) {
     return address.resource === 'invoices' ? invoices.findView(address.view) : null // [!code highlight]
   },

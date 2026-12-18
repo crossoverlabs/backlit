@@ -7,11 +7,9 @@
  * file that was distributed with this source code.
  */
 
-import type { ResourceMap } from '../../src/main.ts'
+import type { ResourceLoader } from '../../src/main.ts'
 
-type ResourceLoader = ResourceMap[string]
-
-export class ResourceMapFactory<Name extends string> {
+export class ResourceLoadersFactory<Name extends string> {
   #loaders: Record<Name, ResourceLoader>
   #firstImportErrors = new Map<Name, Error>()
 

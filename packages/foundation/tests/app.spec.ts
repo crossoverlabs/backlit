@@ -14,19 +14,19 @@ import type { Manifest } from '@usebacklit/protocol'
 import { appManifest } from './fixtures/manifest.ts'
 import { refreshResponse, successResponse } from './fixtures/responses.ts'
 import { collectStream } from './helpers/collect_stream.ts'
-import { FakeAdapter } from './helpers/fake_adapter.ts'
-import { ContextFactory, FakeResolver } from '../src/factories/main.ts'
+import { InMemoryAdapter } from './helpers/in_memory_adapter.ts'
+import { ContextFactory, InMemoryResolver } from '../src/factories/main.ts'
 import { App, isStream, type Context } from '../src/main.ts'
-import type { AppOptions, Handler, Resolver, ViewAddress } from '../src/types.ts'
+import type { AppOptions, Handler, ResolverContract, ViewAddress } from '../src/types.ts'
 import packageJson from '../package.json' with { type: 'json' }
 
 test.group('App | mount', () => {
   test('let a mounted adapter call the app', async ({ assert }) => {
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: async () => ({ ...successResponse }) }
     )
-    const adapter = new FakeAdapter().route('view', 'invoices', 'index')
+    const adapter = new InMemoryAdapter().route('view', 'invoices', 'index')
 
     new App(resolver).mount(adapter)
     const result = await adapter.call('view', 'invoices', 'index', new ContextFactory().create())
@@ -37,7 +37,7 @@ test.group('App | mount', () => {
 
 test.group('App | resolve', () => {
   test('mark an unknown address as missing and private', async ({ assert }) => {
-    const app = new App(new FakeResolver())
+    const app = new App(new InMemoryResolver())
 
     assert.deepEqual(await app.resolve('view', { resource: 'invoices', view: 'index', args: [] }), {
       isFound: false,
@@ -54,7 +54,7 @@ test.group('App | resolve', () => {
 
   test('resolve a public view without running it', async ({ assert }) => {
     let hasHandlerRun = false
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
@@ -77,7 +77,7 @@ test.group('App | resolve', () => {
 
   test('resolve a private action without running it', async ({ assert }) => {
     let hasHandlerRun = false
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'delete' },
       {
         isPublic: false,
@@ -101,7 +101,7 @@ test.group('App | resolve', () => {
 
 test.group('App | renderView', () => {
   test('return 404 with a message for an unknown view', async ({ assert }) => {
-    const app = new App(new FakeResolver())
+    const app = new App(new InMemoryResolver())
 
     const result = await app.renderView(new ContextFactory().create(), {
       resource: 'invoices',
@@ -119,7 +119,7 @@ test.group('App | renderView', () => {
 
   test('return 401 with a message for a private view with no user', async ({ assert }) => {
     let hasHandlerRun = false
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
         isPublic: false,
@@ -147,7 +147,7 @@ test.group('App | renderView', () => {
 
   test('run a private view when the context has a user', async ({ assert }) => {
     let received: Context | undefined
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
         isPublic: false,
@@ -170,7 +170,7 @@ test.group('App | renderView', () => {
   })
 
   test('run a public view without a user', async ({ assert }) => {
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: async () => ({ ...successResponse }) }
     )
@@ -185,7 +185,7 @@ test.group('App | renderView', () => {
   })
 
   test('return the stream from a view', async ({ assert }) => {
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
@@ -214,7 +214,7 @@ test.group('App | renderView', () => {
 
 test.group('App | invokeAction', () => {
   test('return 404 with a message for an unknown action', async ({ assert }) => {
-    const app = new App(new FakeResolver())
+    const app = new App(new InMemoryResolver())
 
     const result = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', name: 'delete' }).create(),
@@ -232,7 +232,7 @@ test.group('App | invokeAction', () => {
 
   test('return 401 with a message for a private action with no user', async ({ assert }) => {
     let hasHandlerRun = false
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'delete' },
       {
         isPublic: false,
@@ -260,7 +260,7 @@ test.group('App | invokeAction', () => {
 
   test('pass the input and context to the action', async ({ assert }) => {
     let received: { ctx: Context; input: unknown } | undefined
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'delete' },
       {
         isPublic: false,
@@ -284,7 +284,7 @@ test.group('App | invokeAction', () => {
   })
 
   test('run a private action when the context has a user', async ({ assert }) => {
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'delete' },
       { isPublic: false, call: async () => ({ ...refreshResponse }) }
     )
@@ -299,7 +299,7 @@ test.group('App | invokeAction', () => {
   })
 
   test('return the stream from an action', async ({ assert }) => {
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'import' },
       {
         isPublic: true,
@@ -336,7 +336,7 @@ test.group('App | args', () => {
     .run(async ({ assert }, { kind, args }) => {
       const handler = { isPublic: true, params: ['id'], call: async () => ({ ...successResponse }) }
       const app = new App(
-        new FakeResolver()
+        new InMemoryResolver()
           .addView({ resource: 'invoices', view: 'show' }, handler)
           .addZone({ resource: 'invoices', zone: 'show' }, handler)
           .addAction({ resource: 'invoices', action: 'show' }, handler)
@@ -359,7 +359,7 @@ test.group('App | args', () => {
     ])
     .run(async ({ assert }, { args }) => {
       let hasHandlerRun = false
-      const resolver = new FakeResolver().addView(
+      const resolver = new InMemoryResolver().addView(
         { resource: 'invoices', view: 'show' },
         {
           isPublic: true,
@@ -388,7 +388,7 @@ test.group('App | args', () => {
 
   test('return 404 without running an action with the wrong argument count', async ({ assert }) => {
     let hasHandlerRun = false
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'approve' },
       {
         isPublic: true,
@@ -419,7 +419,7 @@ test.group('App | args', () => {
     assert,
   }) => {
     const handlerCalls: { args: string[]; params: Record<string, string> }[] = []
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'line' },
       {
         isPublic: true,
@@ -442,7 +442,7 @@ test.group('App | args', () => {
 
   test('pass named parameters and input to the action', async ({ assert }) => {
     const handlerCalls: { params: Record<string, string>; input: unknown }[] = []
-    const resolver = new FakeResolver().addAction(
+    const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'approve' },
       {
         isPublic: true,
@@ -466,7 +466,7 @@ test.group('App | args', () => {
 
 test.group('App | renderZone', () => {
   test('preserve isPublic when resolving a known zone', async ({ assert }) => {
-    const resolver = new FakeResolver().addZone(
+    const resolver = new InMemoryResolver().addZone(
       { resource: 'invoices', zone: 'payments' },
       { isPublic: true, params: ['id'], call: async () => ({ ...successResponse }) }
     )
@@ -481,7 +481,7 @@ test.group('App | renderZone', () => {
   })
 
   test('return 404 with a message for an unknown zone', async ({ assert }) => {
-    const app = new App(new FakeResolver())
+    const app = new App(new InMemoryResolver())
 
     const result = await app.renderZone(
       new ContextFactory().merge({ kind: 'zone', name: 'payments' }).create(),
@@ -501,7 +501,7 @@ test.group('App | renderZone', () => {
   })
 
   test('return 404 for a zone with the wrong argument count', async ({ assert }) => {
-    const resolver = new FakeResolver().addZone(
+    const resolver = new InMemoryResolver().addZone(
       { resource: 'invoices', zone: 'payments' },
       { isPublic: true, params: ['id'], call: async () => ({ ...successResponse }) }
     )
@@ -521,7 +521,7 @@ test.group('App | renderZone', () => {
 
   test('return 401 with a message for a private zone with no user', async ({ assert }) => {
     let hasHandlerRun = false
-    const resolver = new FakeResolver().addZone(
+    const resolver = new InMemoryResolver().addZone(
       { resource: 'invoices', zone: 'payments' },
       {
         isPublic: false,
@@ -549,7 +549,7 @@ test.group('App | renderZone', () => {
 
   test('pass named parameters to the zone and leave its input undefined', async ({ assert }) => {
     const handlerCalls: { ctx: Context; input: unknown }[] = []
-    const resolver = new FakeResolver().addZone(
+    const resolver = new InMemoryResolver().addZone(
       { resource: 'invoices', zone: 'payments' },
       {
         isPublic: false,
@@ -579,7 +579,7 @@ test.group('App | renderZone', () => {
 
 test.group('App | getManifest', () => {
   test('return the configured manifest without calling the resolver', ({ assert }) => {
-    const resolver = new FakeResolver()
+    const resolver = new InMemoryResolver()
     const app = new App(resolver, { manifest: appManifest })
 
     assert.deepEqual(app.getManifest(), appManifest)
@@ -587,13 +587,13 @@ test.group('App | getManifest', () => {
   })
 
   test('expose the package version in backlit', ({ assert }) => {
-    const app = new App(new FakeResolver(), { manifest: { ...appManifest, backlit: '0.0.1' } })
+    const app = new App(new InMemoryResolver(), { manifest: { ...appManifest, backlit: '0.0.1' } })
 
     assert.deepEqual(app.getManifest(), appManifest)
   })
 
   test('return null when the app has no manifest', ({ assert }) => {
-    assert.isNull(new App(new FakeResolver()).getManifest())
+    assert.isNull(new App(new InMemoryResolver()).getManifest())
   })
 
   test('throw when the manifest is {label}')
@@ -604,7 +604,7 @@ test.group('App | getManifest', () => {
     ])
     .run(({ assert }, { manifest }) => {
       assert.throws(
-        () => new App(new FakeResolver(), { manifest: manifest as unknown as Manifest }),
+        () => new App(new InMemoryResolver(), { manifest: manifest as unknown as Manifest }),
         'Invalid App options. The "manifest" option must be an object'
       )
     })
@@ -626,7 +626,7 @@ test.group('App | getManifest', () => {
     ])
     .run(({ assert }, row) => {
       assert.throws(
-        () => new App(new FakeResolver(), { manifest: row.makeManifest() }),
+        () => new App(new InMemoryResolver(), { manifest: row.makeManifest() }),
         'Invalid App options. The "manifest" option must be JSON-serializable'
       )
     })
@@ -642,7 +642,7 @@ test.group('App | getManifest', () => {
 
     let thrown: unknown
     try {
-      new App(new FakeResolver(), { manifest })
+      new App(new InMemoryResolver(), { manifest })
     } catch (caught) {
       thrown = caught
     }
@@ -652,7 +652,7 @@ test.group('App | getManifest', () => {
 
   test('throw when the options are not an object', ({ assert }) => {
     assert.throws(
-      () => new App(new FakeResolver(), null as unknown as AppOptions),
+      () => new App(new InMemoryResolver(), null as unknown as AppOptions),
       'Invalid App options. The options must be an object'
     )
   })
@@ -661,7 +661,7 @@ test.group('App | getManifest', () => {
 test.group('App | handlers and addresses from untyped callers', () => {
   test('treat a handler as private unless isPublic is exactly true', async ({ assert }) => {
     let hasHandlerRun = false
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
         isPublic: 'false' as unknown as boolean,
@@ -694,7 +694,7 @@ test.group('App | handlers and addresses from untyped callers', () => {
   })
 
   test('treat omitted address args as an empty list', async ({ assert }) => {
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: async () => ({ ...successResponse }) }
     )
@@ -712,7 +712,7 @@ test.group('App | handlers and addresses from untyped callers', () => {
       isPublic: true,
       call: async () => ({ ...successResponse }),
     } as unknown as Handler
-    const resolver: Resolver = {
+    const resolver: ResolverContract = {
       view: async () => handler,
       zone: async () => null,
       action: async () => null,
@@ -732,7 +732,7 @@ test.group('App | handlers and addresses from untyped callers', () => {
 test.group('App | params', () => {
   test('return undefined for undeclared parameters', async ({ assert }) => {
     const inheritedValues: unknown[] = []
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'show' },
       {
         isPublic: true,
@@ -755,7 +755,7 @@ test.group('App | params', () => {
 
   test('preserve the value of a parameter named __proto__', async ({ assert }) => {
     const paramEntries: unknown[] = []
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'show' },
       {
         isPublic: true,
@@ -781,7 +781,7 @@ test.group('App | arguments', () => {
   test('throw when resolver is null', ({ assert }) => {
     assert.plan(2)
     try {
-      new App(null as unknown as Resolver)
+      new App(null as unknown as ResolverContract)
     } catch (failure) {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
@@ -794,7 +794,7 @@ test.group('App | arguments', () => {
   test('throw when resolver is not an object', ({ assert }) => {
     assert.plan(2)
     try {
-      new App('resolver' as unknown as Resolver)
+      new App('resolver' as unknown as ResolverContract)
     } catch (failure) {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
@@ -807,7 +807,7 @@ test.group('App | arguments', () => {
   test('throw when resolver is an array', ({ assert }) => {
     assert.plan(2)
     try {
-      new App([] as unknown as Resolver)
+      new App([] as unknown as ResolverContract)
     } catch (failure) {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
@@ -824,7 +824,7 @@ test.group('App | arguments', () => {
         view: 'index',
         zone: async () => null,
         action: async () => null,
-      } as unknown as Resolver)
+      } as unknown as ResolverContract)
     } catch (failure) {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
@@ -841,7 +841,7 @@ test.group('App | arguments', () => {
         view: async () => null,
         zone: undefined,
         action: async () => null,
-      } as unknown as Resolver)
+      } as unknown as ResolverContract)
     } catch (failure) {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
@@ -857,7 +857,7 @@ test.group('App | arguments', () => {
       new App({
         view: async () => null,
         zone: async () => null,
-      } as unknown as Resolver)
+      } as unknown as ResolverContract)
     } catch (failure) {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
@@ -870,7 +870,7 @@ test.group('App | arguments', () => {
   test('validate the resolver before the app options', ({ assert }) => {
     assert.plan(2)
     try {
-      new App(null as unknown as Resolver, null as unknown as AppOptions)
+      new App(null as unknown as ResolverContract, null as unknown as AppOptions)
     } catch (failure) {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(

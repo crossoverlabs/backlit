@@ -13,7 +13,7 @@ import type { BacklitResponse } from '@usebacklit/protocol'
 
 import { refreshResponse, successResponse } from './fixtures/responses.ts'
 import { collectStream } from './helpers/collect_stream.ts'
-import { ContextFactory, FakeResolver } from '../src/factories/main.ts'
+import { ContextFactory, InMemoryResolver } from '../src/factories/main.ts'
 import { App, isStream, MiddlewareRunner } from '../src/main.ts'
 import type { ErrorHandler, Middleware } from '../src/types.ts'
 import packageJson from '../package.json' with { type: 'json' }
@@ -73,7 +73,7 @@ test.group('MiddlewareRunner', () => {
   })
 
   test('pass context changes from middleware to the handler', async ({ assert }) => {
-    const resolver = new FakeResolver().addView(
+    const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: false, call: async () => ({ ...successResponse }) }
     )

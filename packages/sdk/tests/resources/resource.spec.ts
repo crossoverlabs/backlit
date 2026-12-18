@@ -12,7 +12,7 @@ import { test } from '@japa/runner'
 
 import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { ResourceMapResolver } from '../../src/resources/resource_map_resolver.ts'
+import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
 import { note, VERSION } from '../helpers/resources.ts'
 
 test.group('Resource | definitions', () => {
@@ -116,7 +116,7 @@ test.group('Resource | access', () => {
   test('deny guests access to a private view', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('index').use(() => note('Invoices'))
-    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
     const app = new App(resolver)
 
     const response = await app.renderView(new ContextFactory().merge({ kind: 'view' }).create(), {
@@ -147,7 +147,7 @@ test.group('Resource | access', () => {
       .action('subscribe')
       .public()
       .use(() => undefined)
-    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
     const app = new App(resolver)
 
     const view = await app.renderView(new ContextFactory().merge({ kind: 'view' }).create(), {
@@ -176,7 +176,7 @@ test.group('Resource | access', () => {
   }) => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => note(ctx.params.id))
-    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
     const app = new App(resolver)
 
     const response = await app.renderView(

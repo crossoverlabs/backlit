@@ -17,7 +17,7 @@ import { getActiveTest } from '@japa/runner'
 import type { Manifest, SuccessResponse } from '@usebacklit/protocol'
 
 import packageJson from '../../package.json' with { type: 'json' }
-import { App, type Resolver } from '../../src/main.ts'
+import { App, type ResolverContract } from '../../src/main.ts'
 import { adonisjs, type AdonisJsOptions } from '../../src/adonisjs/main.ts'
 
 /**
@@ -39,7 +39,7 @@ export const successResponse = {
  * when the test finishes.
  */
 export async function startAdonisJsApp(
-  options: ({ resolver: Resolver; manifest?: Manifest } | { app: App }) & {
+  options: ({ resolver: ResolverContract; manifest?: Manifest } | { app: App }) & {
     adapter?: AdonisJsOptions
   }
 ) {
