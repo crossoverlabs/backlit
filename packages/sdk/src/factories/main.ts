@@ -7,4 +7,10 @@
  * file that was distributed with this source code.
  */
 
-export { ContextFactory, InMemoryResolver, HttpDataFactory } from '@usebacklit/foundation/factories'
+export {
+  ContextFactory,
+  HttpDataFactory,
+  InMemoryBodyParser,
+  InMemoryCookies,
+  InMemoryResolver,
+} from '@usebacklit/foundation/factories'

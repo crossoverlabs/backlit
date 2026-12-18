@@ -24,7 +24,7 @@ test.group('App | mount', () => {
   test('let a mounted adapter call the app', async ({ assert }) => {
     const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => ({ ...successResponse }) }
+      { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
     const adapter = new InMemoryAdapter().route('view', 'invoices', 'index')
 
@@ -58,6 +58,7 @@ test.group('App | resolve', () => {
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
+        params: [],
         call: async () => {
           hasHandlerRun = true
           return { ...successResponse }
@@ -81,6 +82,7 @@ test.group('App | resolve', () => {
       { resource: 'invoices', action: 'delete' },
       {
         isPublic: false,
+        params: [],
         call: async () => {
           hasHandlerRun = true
           return { ...refreshResponse }
@@ -123,6 +125,7 @@ test.group('App | renderView', () => {
       { resource: 'invoices', view: 'index' },
       {
         isPublic: false,
+        params: [],
         call: async () => {
           hasHandlerRun = true
           return { ...successResponse }
@@ -151,6 +154,7 @@ test.group('App | renderView', () => {
       { resource: 'invoices', view: 'index' },
       {
         isPublic: false,
+        params: [],
         call: async (ctx) => {
           received = ctx
           return { ...successResponse }
@@ -172,7 +176,7 @@ test.group('App | renderView', () => {
   test('run a public view without a user', async ({ assert }) => {
     const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => ({ ...successResponse }) }
+      { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
 
     const result = await new App(resolver).renderView(new ContextFactory().create(), {
@@ -189,6 +193,7 @@ test.group('App | renderView', () => {
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
+        params: [],
         async *call() {
           yield { ...successResponse }
           yield { ...successResponse }
@@ -236,6 +241,7 @@ test.group('App | invokeAction', () => {
       { resource: 'invoices', action: 'delete' },
       {
         isPublic: false,
+        params: [],
         call: async () => {
           hasHandlerRun = true
           return { ...refreshResponse }
@@ -264,6 +270,7 @@ test.group('App | invokeAction', () => {
       { resource: 'invoices', action: 'delete' },
       {
         isPublic: false,
+        params: [],
         call: async (ctx, input) => {
           received = { ctx, input }
           return { ...refreshResponse }
@@ -286,7 +293,7 @@ test.group('App | invokeAction', () => {
   test('run a private action when the context has a user', async ({ assert }) => {
     const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'delete' },
-      { isPublic: false, call: async () => ({ ...refreshResponse }) }
+      { isPublic: false, params: [], call: async () => ({ ...refreshResponse }) }
     )
 
     const result = await new App(resolver).invokeAction(
@@ -303,6 +310,7 @@ test.group('App | invokeAction', () => {
       { resource: 'invoices', action: 'import' },
       {
         isPublic: true,
+        params: [],
         async *call() {
           yield { ...successResponse }
           yield { ...refreshResponse }
@@ -665,6 +673,7 @@ test.group('App | handlers and addresses from untyped callers', () => {
       { resource: 'invoices', view: 'index' },
       {
         isPublic: 'false' as unknown as boolean,
+        params: [],
         call: async () => {
           hasHandlerRun = true
           return { ...successResponse }
@@ -696,7 +705,7 @@ test.group('App | handlers and addresses from untyped callers', () => {
   test('treat omitted address args as an empty list', async ({ assert }) => {
     const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => ({ ...successResponse }) }
+      { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
     const address = { resource: 'invoices', view: 'index' } as ViewAddress
 

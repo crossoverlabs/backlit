@@ -11,12 +11,13 @@ import { test } from '@japa/runner'
 
 import { defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { note, VERSION } from '../helpers/resources.ts'
+import { note } from '../helpers/resources.ts'
+import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('Context helpers | success', () => {
   test('return a success response without content', ({ assert }) => {
     assert.deepEqual(new ContextFactory().merge({ kind: 'action' }).create().success(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
     })
@@ -24,7 +25,7 @@ test.group('Context helpers | success', () => {
 
   test('return a single node in a success response', ({ assert }) => {
     assert.deepEqual(new ContextFactory().merge({ kind: 'view' }).create().success(note('Paid')), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [{ kind: 'note', title: 'Paid' }],
@@ -38,7 +39,7 @@ test.group('Context helpers | success', () => {
         .create()
         .success([note('Paid'), note('Due')]),
       {
-        backlit: VERSION,
+        backlit: packageJson.version,
         type: 'success',
         status: 200,
         content: [
@@ -57,7 +58,7 @@ test.group('Context helpers | redirect', () => {
     assert.deepEqual(
       new ContextFactory().merge({ kind: 'action' }).create().redirect(show, ['7']),
       {
-        backlit: VERSION,
+        backlit: packageJson.version,
         type: 'redirect',
         status: 200,
         to: { resource: 'invoices', view: 'show', args: ['7'] },
@@ -69,7 +70,7 @@ test.group('Context helpers | redirect', () => {
     const index = defineResource('invoices').view('index')
 
     assert.deepEqual(new ContextFactory().merge({ kind: 'action' }).create().redirect(index), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'redirect',
       status: 200,
       to: { resource: 'invoices', view: 'index', args: [] },
@@ -83,7 +84,7 @@ test.group('Context helpers | redirect', () => {
         .create()
         .redirect({ url: 'https://example.com/billing' }),
       {
-        backlit: VERSION,
+        backlit: packageJson.version,
         type: 'redirect',
         status: 200,
         to: { url: 'https://example.com/billing' },
@@ -95,7 +96,7 @@ test.group('Context helpers | redirect', () => {
 test.group('Context helpers | errors', () => {
   test('return 404 with the default message "Not found"', ({ assert }) => {
     assert.deepEqual(new ContextFactory().merge({ kind: 'view' }).create().notFound(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 404,
       message: 'Not found',
@@ -106,7 +107,7 @@ test.group('Context helpers | errors', () => {
     assert.deepEqual(
       new ContextFactory().merge({ kind: 'view' }).create().notFound('Invoice not found'),
       {
-        backlit: VERSION,
+        backlit: packageJson.version,
         type: 'error',
         status: 404,
         message: 'Invoice not found',
@@ -118,7 +119,7 @@ test.group('Context helpers | errors', () => {
     assert.deepEqual(
       new ContextFactory().merge({ kind: 'action' }).create().fail('The invoice is locked'),
       {
-        backlit: VERSION,
+        backlit: packageJson.version,
         type: 'error',
         status: 400,
         message: 'The invoice is locked',
@@ -133,7 +134,7 @@ test.group('Context helpers | errors', () => {
         .create()
         .fail('The invoice is already paid', 409),
       {
-        backlit: VERSION,
+        backlit: packageJson.version,
         type: 'error',
         status: 409,
         message: 'The invoice is already paid',
@@ -145,7 +146,7 @@ test.group('Context helpers | errors', () => {
 test.group('Context helpers | refresh', () => {
   test('request a page refresh', ({ assert }) => {
     assert.deepEqual(new ContextFactory().merge({ kind: 'action' }).create().refresh(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'refresh',
       status: 200,
     })
@@ -157,7 +158,7 @@ test.group('Context helpers | refresh', () => {
     assert.deepEqual(
       new ContextFactory().merge({ kind: 'action' }).create().refreshZone(payments, ['7']),
       {
-        backlit: VERSION,
+        backlit: packageJson.version,
         type: 'refresh',
         status: 200,
         zones: ['invoices_payments_7'],
@@ -169,7 +170,7 @@ test.group('Context helpers | refresh', () => {
     const totals = defineResource('invoices').zone('totals')
 
     assert.deepEqual(new ContextFactory().merge({ kind: 'action' }).create().refreshZone(totals), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'refresh',
       status: 200,
       zones: ['invoices_totals'],

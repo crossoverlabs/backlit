@@ -10,14 +10,20 @@
 import type { CookieOptions, CookiesContract, DeleteCookieOptions } from '../types.ts'
 
 /**
- * Stores cookie values in memory for one test request. To test cookie
- * options, pass a custom adapter to `HttpDataFactory.merge({ cookies })`.
+ * Store cookies for one request and keep the options the cookie jar forwards.
  */
 export class InMemoryCookies implements CookiesContract {
-  /**
-   * Cookie values keyed by name.
-   */
-  #values: Map<string, string> = new Map()
+  /** Current cookie values and options, keyed by name. */
+  readonly stored = new Map<string, { value: string; options: CookieOptions }>()
+
+  /** Options passed to the last delete for each cookie name. */
+  readonly deleteOptions = new Map<string, DeleteCookieOptions>()
+
+  constructor(initial: Record<string, string> = {}) {
+    for (const [name, value] of Object.entries(initial)) {
+      this.set(name, value, {})
+    }
+  }
 
   /**
    * Returns the cookie value or `null` if the cookie is absent.
@@ -30,7 +36,7 @@ export class InMemoryCookies implements CookiesContract {
    * ```
    */
   get(name: string): string | null {
-    return this.#values.get(name) ?? null
+    return this.stored.get(name)?.value ?? null
   }
 
   /**
@@ -38,29 +44,30 @@ export class InMemoryCookies implements CookiesContract {
    *
    * @param name - Cookie name
    * @param value - Cookie value
-   * @param _options - Ignored by the in-memory store
+   * @param options - Options supplied when setting the cookie
    *
    * @example
    * ```ts
    * cookies.set('theme', 'dark', {})
    * ```
    */
-  set(name: string, value: string, _options: CookieOptions): void {
-    this.#values.set(name, value)
+  set(name: string, value: string, options: CookieOptions): void {
+    this.stored.set(name, { value, options })
   }
 
   /**
    * Removes a cookie.
    *
    * @param name - Cookie name
-   * @param _options - Ignored by the in-memory store
+   * @param options - Options supplied when deleting the cookie
    *
    * @example
    * ```ts
    * cookies.delete('theme', {})
    * ```
    */
-  delete(name: string, _options: DeleteCookieOptions): void {
-    this.#values.delete(name)
+  delete(name: string, options: DeleteCookieOptions): void {
+    this.stored.delete(name)
+    this.deleteOptions.set(name, options)
   }
 }

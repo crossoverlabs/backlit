@@ -10,8 +10,6 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Block } from '@usebacklit/protocol'
 
-import packageJson from '../../package.json' with { type: 'json' }
-
 /**
  * Declare a `note` block so tests can render content without relying on
  * a built-in block kind.
@@ -21,11 +19,6 @@ declare module '@usebacklit/protocol' {
     note: { kind: 'note'; title: string }
   }
 }
-
-/**
- * Package version included in each Backlit response.
- */
-export const VERSION = packageJson.version
 
 /**
  * A `note` block with a title.

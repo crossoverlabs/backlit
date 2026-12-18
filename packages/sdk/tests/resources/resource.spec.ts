@@ -13,7 +13,8 @@ import { test } from '@japa/runner'
 import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
 import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
-import { note, VERSION } from '../helpers/resources.ts'
+import { note } from '../helpers/resources.ts'
+import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('Resource | definitions', () => {
   test('create a named resource with no views, zones or actions', ({ assert }) => {
@@ -126,7 +127,7 @@ test.group('Resource | access', () => {
     })
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 401,
       message: 'Sign in to see this view',
@@ -189,7 +190,7 @@ test.group('Resource | access', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 404,
       message: 'Unknown view "invoices.show"',

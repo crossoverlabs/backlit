@@ -10,9 +10,10 @@
 import { test } from '@japa/runner'
 
 import { startAdonisJsApp } from '../helpers/adonisjs.ts'
-import { note, VERSION } from '../helpers/resources.ts'
+import { note } from '../helpers/resources.ts'
 import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
 import { defineResource, type Context, type Middleware } from '../../src/main.ts'
+import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('AdonisJS adapter | resources', () => {
   test('render the content returned by a resource view', async ({ assert }) => {
@@ -29,7 +30,7 @@ test.group('AdonisJS adapter | resources', () => {
 
     assert.equal(response.status, 200)
     assert.deepEqual(await response.json(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [{ kind: 'note', title: 'Invoices' }],
@@ -53,7 +54,7 @@ test.group('AdonisJS adapter | resources', () => {
 
     assert.equal(response.status, 500)
     assert.deepEqual(await response.json(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 500,
       message: 'Server error',
@@ -86,7 +87,7 @@ test.group('AdonisJS adapter | resources', () => {
 
     assert.equal(response.status, 503)
     assert.deepEqual(await response.json(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 503,
       message: 'The billing is closed',

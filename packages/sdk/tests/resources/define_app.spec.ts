@@ -11,9 +11,9 @@ import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@poppinss/exception'
 
 import { ContextFactory } from '../../src/factories/main.ts'
-import { VERSION } from '../helpers/resources.ts'
 import { ResourceLoadersFactory } from '../factories/resource_loaders_factory.ts'
 import { App, defineApp, type AppConfig } from '../../src/main.ts'
+import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('defineApp', () => {
   const appResources = {
@@ -52,7 +52,7 @@ test.group('defineApp', () => {
     })
 
     assert.deepEqual(app.getManifest(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       title: 'Acme admin',
       home: { resource: 'invoices', view: 'index' },
       navigation: [
@@ -134,7 +134,7 @@ test.group('defineApp', () => {
     )
 
     assert.deepEqual(result, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [{ kind: 'note', title: 'Invoices' }],
@@ -159,7 +159,7 @@ test.group('defineApp', () => {
     )
 
     assert.deepEqual(result, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [
@@ -187,7 +187,7 @@ test.group('defineApp', () => {
       undefined
     )
 
-    assert.deepEqual(result, { backlit: VERSION, type: 'refresh', status: 200 })
+    assert.deepEqual(result, { backlit: packageJson.version, type: 'refresh', status: 200 })
   })
 
   test('return 404 for a view on the unregistered resource "{resource}"')
@@ -207,7 +207,7 @@ test.group('defineApp', () => {
       )
 
       assert.deepEqual(result, {
-        backlit: VERSION,
+        backlit: packageJson.version,
         type: 'error',
         status: 404,
         message: `Unknown view "${resource}.index"`,
@@ -236,7 +236,7 @@ test.group('defineApp', () => {
       )
 
       assert.deepEqual(result, {
-        backlit: VERSION,
+        backlit: packageJson.version,
         type: 'error',
         status: 404,
         message: `Unknown zone "${resource}.payments"`,
@@ -262,7 +262,7 @@ test.group('defineApp', () => {
       )
 
       assert.deepEqual(result, {
-        backlit: VERSION,
+        backlit: packageJson.version,
         type: 'error',
         status: 404,
         message: `Unknown action "${resource}.approve"`,
@@ -408,7 +408,7 @@ test.group('defineApp', () => {
     )
 
     assert.deepEqual(result, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [{ kind: 'note', title: 'Invoices' }],

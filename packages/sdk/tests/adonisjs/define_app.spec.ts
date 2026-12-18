@@ -9,9 +9,10 @@
 
 import { test } from '@japa/runner'
 
-import { startAdonisJsApp, VERSION } from '../helpers/adonisjs.ts'
+import { startAdonisJsApp } from '../helpers/adonisjs.ts'
 import { ResourceLoadersFactory } from '../factories/resource_loaders_factory.ts'
 import { defineApp, type Context } from '../../src/main.ts'
+import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('AdonisJS adapter | defineApp', () => {
   test('serve the manifest without importing any resources', async ({ assert }) => {
@@ -31,7 +32,7 @@ test.group('AdonisJS adapter | defineApp', () => {
 
     assert.equal(response.status, 200)
     assert.deepEqual(await response.json(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       title: 'Acme admin',
       home: { resource: 'invoices', view: 'index' },
       navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
@@ -61,7 +62,7 @@ test.group('AdonisJS adapter | defineApp', () => {
 
     assert.equal(response.status, 500)
     assert.deepEqual(await response.json(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 500,
       message: 'Server error',
@@ -91,7 +92,7 @@ test.group('AdonisJS adapter | defineApp', () => {
 
     assert.equal(response.status, 200)
     assert.deepEqual(await response.json(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [{ kind: 'note', title: 'Invoices' }],

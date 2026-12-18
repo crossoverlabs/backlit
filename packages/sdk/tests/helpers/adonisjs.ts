@@ -14,22 +14,10 @@ import { BodyParserMiddlewareFactory } from '@adonisjs/core/factories/bodyparser
 import { ServerFactory } from '@adonisjs/core/factories/http'
 import { LoggerFactory } from '@adonisjs/core/factories/logger'
 import { getActiveTest } from '@japa/runner'
-import type { Manifest, SuccessResponse } from '@usebacklit/protocol'
+import type { Manifest } from '@usebacklit/protocol'
 
-import packageJson from '../../package.json' with { type: 'json' }
 import { App, type ResolverContract } from '../../src/main.ts'
 import { adonisjs, type AdonisJsOptions } from '../../src/adonisjs/main.ts'
-
-/**
- * Package version included in each Backlit response.
- */
-export const VERSION = packageJson.version
-
-export const successResponse = {
-  backlit: VERSION,
-  type: 'success',
-  status: 200,
-} satisfies SuccessResponse
 
 /**
  * Start AdonisJS on an available port with its body parser enabled.

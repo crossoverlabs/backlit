@@ -12,7 +12,8 @@ import { test } from '@japa/runner'
 import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
 import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
-import { note, VERSION } from '../helpers/resources.ts'
+import { note } from '../helpers/resources.ts'
+import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ZoneDefinition', () => {
   test('return the zone node with its default ID in a success response', async ({ assert }) => {
@@ -33,7 +34,7 @@ test.group('ZoneDefinition', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [
@@ -67,7 +68,7 @@ test.group('ZoneDefinition', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [
@@ -124,7 +125,7 @@ test.group('ZoneDefinition', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 503,
       message: 'Payments are offline',

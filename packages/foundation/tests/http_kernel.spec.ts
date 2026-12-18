@@ -13,10 +13,13 @@ import { InvalidArgumentsException } from '@poppinss/exception'
 import { appManifest } from './fixtures/manifest.ts'
 import { refreshResponse, successResponse } from './fixtures/responses.ts'
 import { collectStream } from './helpers/collect_stream.ts'
-import { FakeBodyparserAdapter } from './helpers/fake_bodyparser_adapter.ts'
-import { FakeCookiesAdapter } from './helpers/fake_cookies_adapter.ts'
 import { recordTraces } from './helpers/tracing.ts'
-import { InMemoryResolver, HttpDataFactory } from '../src/factories/main.ts'
+import {
+  HttpDataFactory,
+  InMemoryBodyParser,
+  InMemoryCookies,
+  InMemoryResolver,
+} from '../src/factories/main.ts'
 import { App, Context, HttpKernel, tracingChannels } from '../src/main.ts'
 import type { HttpAddress, Middleware } from '../src/types.ts'
 import packageJson from '../package.json' with { type: 'json' }
@@ -28,6 +31,7 @@ test.group('HttpKernel | entry points', () => {
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
+        params: [],
         call: async (ctx) => {
           viewContexts.push(ctx)
           return { ...successResponse }
@@ -63,6 +67,7 @@ test.group('HttpKernel | entry points', () => {
       { resource: 'invoices', action: 'update' },
       {
         isPublic: true,
+        params: [],
         call: async (ctx, input) => {
           calls.push({ ctx, input })
           return { ...refreshResponse }
@@ -72,7 +77,7 @@ test.group('HttpKernel | entry points', () => {
     const http = new HttpDataFactory()
       .merge({
         method: 'POST',
-        bodyparser: new FakeBodyparserAdapter('{"amount":10}', 'application/json; charset=utf-8'),
+        bodyparser: new InMemoryBodyParser('{"amount":10}', 'application/json; charset=utf-8'),
       })
       .create()
 
@@ -108,6 +113,7 @@ test.group('HttpKernel | entry points', () => {
         { resource: 'invoices', action: 'update' },
         {
           isPublic: true,
+          params: [],
           call: async (_ctx, input) => {
             inputs.push(input)
             return { ...refreshResponse }
@@ -115,7 +121,7 @@ test.group('HttpKernel | entry points', () => {
         }
       )
       const http = new HttpDataFactory()
-        .merge({ method: 'POST', bodyparser: new FakeBodyparserAdapter(body, contentType) })
+        .merge({ method: 'POST', bodyparser: new InMemoryBodyParser(body, contentType) })
         .create()
 
       await new HttpKernel(new App(resolver), {
@@ -138,13 +144,14 @@ test.group('HttpKernel | entry points', () => {
       { resource: 'invoices', action: 'update' },
       {
         isPublic: true,
+        params: [],
         call: async (_ctx, input) => {
           inputs.push(input)
           return { ...refreshResponse }
         },
       }
     )
-    const bodyparser = new FakeBodyparserAdapter('amount', 'text/plain')
+    const bodyparser = new InMemoryBodyParser('amount', 'text/plain')
     const http = new HttpDataFactory().merge({ method: 'POST', bodyparser }).create()
 
     await new HttpKernel(new App(resolver), {
@@ -170,13 +177,14 @@ test.group('HttpKernel | entry points', () => {
       { resource: 'invoices', action: 'update' },
       {
         isPublic: true,
+        params: [],
         call: async (ctx, input) => {
           handlerReads.push({ input, body: await ctx.http?.body() })
           return { ...refreshResponse }
         },
       }
     )
-    const bodyparser = new FakeBodyparserAdapter('{"amount":10}', 'application/json')
+    const bodyparser = new InMemoryBodyParser('{"amount":10}', 'application/json')
     const http = new HttpDataFactory().merge({ method: 'POST', bodyparser }).create()
 
     await new HttpKernel(new App(resolver), {
@@ -198,9 +206,9 @@ test.group('HttpKernel | entry points', () => {
   test('read no body for a view', async ({ assert }) => {
     const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => ({ ...successResponse }) }
+      { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
-    const bodyparser = new FakeBodyparserAdapter('{', 'application/json')
+    const bodyparser = new InMemoryBodyParser('{', 'application/json')
     const http = new HttpDataFactory().merge({ bodyparser }).create()
 
     const reply = await new HttpKernel(new App(resolver), {
@@ -232,6 +240,7 @@ test.group('HttpKernel | entry points', () => {
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
+        params: [],
         call: async () => {
           steps.push('view')
           return { ...successResponse }
@@ -263,7 +272,7 @@ test.group('HttpKernel | entry points', () => {
     }
     const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: false, call: async () => ({ ...successResponse }) }
+      { isPublic: false, params: [], call: async () => ({ ...successResponse }) }
     )
     const kernel = new HttpKernel(new App(resolver), {
       middleware: [auth],
@@ -274,7 +283,7 @@ test.group('HttpKernel | entry points', () => {
     const address: HttpAddress = { kind: 'view', resource: 'invoices', name: 'index', args: [] }
 
     const signedInReply = await kernel.handle(
-      new HttpDataFactory().merge({ cookies: new FakeCookiesAdapter({ session: 'abc' }) }).create(),
+      new HttpDataFactory().merge({ cookies: new InMemoryCookies({ session: 'abc' }) }).create(),
       address
     )
     const guestReply = await kernel.handle(new HttpDataFactory().create(), address)
@@ -300,7 +309,7 @@ test.group('HttpKernel | zones and args', () => {
         },
       }
     )
-    const bodyparser = new FakeBodyparserAdapter('{', 'application/json')
+    const bodyparser = new InMemoryBodyParser('{', 'application/json')
     const http = new HttpDataFactory().merge({ bodyparser }).create()
 
     const reply = await new HttpKernel(new App(resolver), {
@@ -340,7 +349,7 @@ test.group('HttpKernel | zones and args', () => {
     const http = new HttpDataFactory()
       .merge({
         method: 'POST',
-        bodyparser: new FakeBodyparserAdapter('{"note":"Paid"}', 'application/json'),
+        bodyparser: new InMemoryBodyParser('{"note":"Paid"}', 'application/json'),
       })
       .create()
 
@@ -527,7 +536,7 @@ test.group('HttpKernel | unknown address', () => {
     })
 
   test('return 404 for an unknown action without reading the body', async ({ assert }) => {
-    const bodyparser = new FakeBodyparserAdapter('{', 'application/json')
+    const bodyparser = new InMemoryBodyParser('{', 'application/json')
     const http = new HttpDataFactory().merge({ method: 'POST', bodyparser }).create()
 
     const reply = await new HttpKernel(new App(new InMemoryResolver()), {
@@ -547,6 +556,7 @@ test.group('HttpKernel | replies', () => {
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
+        params: [],
         call: async () => ({
           backlit: packageJson.version,
           type: 'error',
@@ -584,6 +594,7 @@ test.group('HttpKernel | replies', () => {
       { resource: 'invoices', action: 'import' },
       {
         isPublic: true,
+        params: [],
         async *call() {
           yield { ...successResponse }
           yield { ...refreshResponse }
@@ -632,6 +643,7 @@ test.group('HttpKernel | errors', () => {
       }
       const handler = {
         isPublic: true,
+        params: [],
         call: async () => {
           throw failure
         },
@@ -675,6 +687,7 @@ test.group('HttpKernel | errors', () => {
       { resource: 'invoices', action: 'import' },
       {
         isPublic: true,
+        params: [],
         call: async function* () {
           yield { ...successResponse }
           throw failure
@@ -713,6 +726,7 @@ test.group('HttpKernel | errors', () => {
       { resource: 'invoices', action: 'import' },
       {
         isPublic: true,
+        params: [],
         call: async function* () {
           yield { ...successResponse }
           throw failure
@@ -758,7 +772,7 @@ test.group('HttpKernel | errors', () => {
       }
       const resolver = new InMemoryResolver().addAction(
         { resource: 'invoices', action: 'update' },
-        { isPublic: true, call: async () => ({ ...refreshResponse }) }
+        { isPublic: true, params: [], call: async () => ({ ...refreshResponse }) }
       )
 
       const reply = await new HttpKernel(new App(resolver), {
@@ -768,7 +782,7 @@ test.group('HttpKernel | errors', () => {
         },
       }).handle(
         new HttpDataFactory()
-          .merge({ method: 'POST', bodyparser: new FakeBodyparserAdapter(body, contentType) })
+          .merge({ method: 'POST', bodyparser: new InMemoryBodyParser(body, contentType) })
           .create(),
         {
           kind: 'action',
@@ -863,7 +877,7 @@ test.group('HttpKernel | errors', () => {
     const failure = new Error('socket reset')
     const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'update' },
-      { isPublic: true, call: async () => ({ ...refreshResponse }) }
+      { isPublic: true, params: [], call: async () => ({ ...refreshResponse }) }
     )
     const http = new HttpDataFactory()
       .merge({
@@ -905,7 +919,7 @@ test.group('HttpKernel | errors', () => {
     const reported: { error: unknown; ctx: Context }[] = []
     const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', action: 'update' },
-      { isPublic: true, call: async () => ({ ...refreshResponse }) }
+      { isPublic: true, params: [], call: async () => ({ ...refreshResponse }) }
     )
     const http = new HttpDataFactory()
       .merge({ method: 'POST', bodyparser: { body: () => Promise.reject(failure) } })
@@ -933,9 +947,9 @@ test.group('HttpKernel | cookies', () => {
     }
     const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => ({ ...successResponse }) }
+      { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
-    const cookies = new FakeCookiesAdapter()
+    const cookies = new InMemoryCookies()
     const http = new HttpDataFactory().merge({ cookies }).create()
 
     await new HttpKernel(new App(resolver), {
@@ -1018,7 +1032,7 @@ test.group('HttpKernel | tracing', (group) => {
     const events = recordTraces()
     const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => ({ ...successResponse }) }
+      { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
 
     await new HttpKernel(new App(resolver), {
@@ -1026,7 +1040,7 @@ test.group('HttpKernel | tracing', (group) => {
         throw reportedError
       },
     }).handle(
-      new HttpDataFactory().merge({ cookies: new FakeCookiesAdapter({ session: 'abc' }) }).create(),
+      new HttpDataFactory().merge({ cookies: new InMemoryCookies({ session: 'abc' }) }).create(),
       { kind: 'view', resource: 'invoices', name: 'index', args: [] }
     )
 
@@ -1044,6 +1058,7 @@ test.group('HttpKernel | tracing', (group) => {
       { resource: 'invoices', action: 'update' },
       {
         isPublic: true,
+        params: [],
         call: async () => ({
           backlit: packageJson.version,
           type: 'error',
@@ -1061,7 +1076,7 @@ test.group('HttpKernel | tracing', (group) => {
       new HttpDataFactory()
         .merge({
           method: 'POST',
-          bodyparser: new FakeBodyparserAdapter('{"amount":10}', 'application/json'),
+          bodyparser: new InMemoryBodyParser('{"amount":10}', 'application/json'),
         })
         .create(),
       { kind: 'action', resource: 'invoices', name: 'update', args: [] }
@@ -1099,6 +1114,7 @@ test.group('HttpKernel | tracing', (group) => {
       }
       const handler = {
         isPublic: true,
+        params: [],
         call: async () => {
           throw failure
         },
@@ -1111,7 +1127,7 @@ test.group('HttpKernel | tracing', (group) => {
         resolver.addAction(
           { resource: 'invoices', action: 'update' },
           failIn === 'body'
-            ? { isPublic: true, call: async () => ({ ...refreshResponse }) }
+            ? { isPublic: true, params: [], call: async () => ({ ...refreshResponse }) }
             : handler
         )
       }
@@ -1151,6 +1167,7 @@ test.group('HttpKernel | tracing', (group) => {
       { resource: 'invoices', action: 'import' },
       {
         isPublic: true,
+        params: [],
         call: async function* () {
           yield { ...successResponse }
           throw failure
@@ -1195,11 +1212,11 @@ test.group('HttpKernel | tracing', (group) => {
       const resolver = new InMemoryResolver()
         .addView(
           { resource: 'invoices', view: 'index' },
-          { isPublic: false, call: async () => ({ ...successResponse }) }
+          { isPublic: false, params: [], call: async () => ({ ...successResponse }) }
         )
         .addAction(
           { resource: 'invoices', action: 'update' },
-          { isPublic: true, call: async () => ({ ...refreshResponse }) }
+          { isPublic: true, params: [], call: async () => ({ ...refreshResponse }) }
         )
 
       const reply = await new HttpKernel(new App(resolver), {
@@ -1210,7 +1227,7 @@ test.group('HttpKernel | tracing', (group) => {
         new HttpDataFactory()
           .merge({
             method: 'POST',
-            bodyparser: new FakeBodyparserAdapter(body, 'application/json'),
+            bodyparser: new InMemoryBodyParser(body, 'application/json'),
           })
           .create(),
         { kind, resource: 'invoices', name, args: [] }
@@ -1230,6 +1247,7 @@ test.group('HttpKernel | tracing', (group) => {
       { resource: 'invoices', action: 'import' },
       {
         isPublic: true,
+        params: [],
         async *call() {
           yield { ...successResponse }
           yield { ...refreshResponse }
@@ -1267,6 +1285,7 @@ test.group('HttpKernel | tracing', (group) => {
       { resource: 'invoices', action: 'import' },
       {
         isPublic: true,
+        params: [],
         async *call() {
           yield { ...successResponse }
           yield { ...refreshResponse }
@@ -1375,6 +1394,7 @@ test.group('HttpKernel | tracing', (group) => {
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
+        params: [],
         call: async () => {
           events = recordTraces()
           return { ...successResponse }

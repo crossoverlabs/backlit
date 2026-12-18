@@ -75,7 +75,7 @@ test.group('MiddlewareRunner', () => {
   test('pass context changes from middleware to the handler', async ({ assert }) => {
     const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: false, call: async () => ({ ...successResponse }) }
+      { isPublic: false, params: [], call: async () => ({ ...successResponse }) }
     )
     const app = new App(resolver)
     const auth: Middleware = async (ctx, next) => {

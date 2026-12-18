@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { BodyparserContract } from '../../src/types.ts'
+import type { BodyparserContract } from '../types.ts'
 
 /**
  * Parse an in-memory body with the Fetch API. Invalid JSON throws a
@@ -15,7 +15,7 @@ import type { BodyparserContract } from '../../src/types.ts'
  * fields as an object and other content as text. Count every parse attempt,
  * including failures, in `parseAttemptCount`.
  */
-export class FakeBodyparserAdapter implements BodyparserContract {
+export class InMemoryBodyParser implements BodyparserContract {
   parseAttemptCount = 0
   #body: string
   #contentType: string

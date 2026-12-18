@@ -17,14 +17,6 @@ import type {
 } from '../types.ts'
 
 /**
- * Infer `ctx.params` and `ctx.args` from the declared parameter names.
- * Omit `params` for handlers that take no arguments.
- */
-type FakeHandler<ParamNames extends readonly string[]> = Omit<Handler<ParamNames>, 'params'> & {
-  params?: ParamNames
-}
-
-/**
  * Look up handlers by resource and name. Return `null` for an unknown
  * handler and let `App` check the argument count. `lookupCount` tracks
  * the total number of view, zone and action lookups.
@@ -52,12 +44,12 @@ export class InMemoryResolver implements ResolverContract {
    * resolver.add(kind, { resource: 'invoices', name: 'show' }, handler)
    * ```
    */
-  add<const ParamNames extends readonly string[] = []>(
+  add<const ParamNames extends readonly string[]>(
     kind: CallAddress['kind'],
     address: Pick<CallAddress, 'resource' | 'name'>,
-    handler: FakeHandler<ParamNames>
+    handler: Handler<ParamNames>
   ) {
-    this.#handlers[kind].set(`${address.resource}.${address.name}`, { params: [], ...handler })
+    this.#handlers[kind].set(`${address.resource}.${address.name}`, handler)
     return this
   }
 
@@ -72,9 +64,9 @@ export class InMemoryResolver implements ResolverContract {
    * resolver.addView({ resource: 'invoices', view: 'show' }, handler)
    * ```
    */
-  addView<const ParamNames extends readonly string[] = []>(
+  addView<const ParamNames extends readonly string[]>(
     address: Omit<ViewAddress, 'args'>,
-    handler: FakeHandler<ParamNames>
+    handler: Handler<ParamNames>
   ) {
     return this.add('view', { resource: address.resource, name: address.view }, handler)
   }
@@ -90,9 +82,9 @@ export class InMemoryResolver implements ResolverContract {
    * resolver.addZone({ resource: 'invoices', zone: 'payments' }, handler)
    * ```
    */
-  addZone<const ParamNames extends readonly string[] = []>(
+  addZone<const ParamNames extends readonly string[]>(
     address: Omit<ZoneAddress, 'args'>,
-    handler: FakeHandler<ParamNames>
+    handler: Handler<ParamNames>
   ) {
     return this.add('zone', { resource: address.resource, name: address.zone }, handler)
   }
@@ -108,9 +100,9 @@ export class InMemoryResolver implements ResolverContract {
    * resolver.addAction({ resource: 'invoices', action: 'approve' }, handler)
    * ```
    */
-  addAction<const ParamNames extends readonly string[] = []>(
+  addAction<const ParamNames extends readonly string[]>(
     address: Omit<ActionAddress, 'args'>,
-    handler: FakeHandler<ParamNames>
+    handler: Handler<ParamNames>
   ) {
     return this.add('action', { resource: address.resource, name: address.action }, handler)
   }

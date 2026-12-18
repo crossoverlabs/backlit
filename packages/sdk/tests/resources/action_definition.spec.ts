@@ -13,7 +13,8 @@ import * as z from 'zod'
 import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
 import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
-import { schemaWithIssues, VERSION } from '../helpers/resources.ts'
+import { schemaWithIssues } from '../helpers/resources.ts'
+import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ActionDefinition', () => {
   test('pass the validated input to the handler', async ({ assert }) => {
@@ -61,7 +62,7 @@ test.group('ActionDefinition', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 422,
       fields: {
@@ -93,7 +94,7 @@ test.group('ActionDefinition', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 422,
       fields: { 'lines.1.amount': ['Give a number'] },
@@ -122,7 +123,7 @@ test.group('ActionDefinition', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 422,
       fields: { note: ['Write at least 3 characters', 'Start with a capital letter'] },
@@ -144,7 +145,7 @@ test.group('ActionDefinition', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 422,
       fields: { '': ['Send an object'] },
@@ -182,7 +183,7 @@ test.group('ActionDefinition', () => {
       undefined
     )
 
-    assert.deepEqual(response, { backlit: VERSION, type: 'success', status: 200 })
+    assert.deepEqual(response, { backlit: packageJson.version, type: 'success', status: 200 })
   })
 
   test('preserve the response returned by the handler', async ({ assert }) => {
@@ -199,7 +200,7 @@ test.group('ActionDefinition', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'redirect',
       status: 200,
       to: { resource: 'invoices', view: 'show', args: ['7'] },

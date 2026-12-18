@@ -13,21 +13,18 @@ import { HttpContext } from '@adonisjs/core/http'
 import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@poppinss/exception'
 
-import {
-  findSetCookieHeader,
-  startAdonisJsApp,
-  successResponse,
-  VERSION,
-} from '../helpers/adonisjs.ts'
+import { successResponse } from '../fixtures/responses.ts'
+import { findSetCookieHeader, startAdonisJsApp } from '../helpers/adonisjs.ts'
 import { ContextFactory, InMemoryResolver, HttpDataFactory } from '../../src/factories/main.ts'
 import { isStream, type Context, type Middleware } from '../../src/main.ts'
 import { adonisContext } from '../../src/adonisjs/main.ts'
+import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('AdonisJS adapter | routes', () => {
   test('render a view at GET /backlit/views/:resource/:view', async ({ assert }) => {
     const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => ({ ...successResponse }) }
+      { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
     const { url } = await startAdonisJsApp({ resolver })
 
@@ -35,7 +32,11 @@ test.group('AdonisJS adapter | routes', () => {
 
     assert.equal(response.status, 200)
     assert.equal(response.headers.get('content-type'), 'application/vnd.backlit+json')
-    assert.deepEqual(await response.json(), { backlit: VERSION, type: 'success', status: 200 })
+    assert.deepEqual(await response.json(), {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+    })
   })
 
   test('invoke an action at POST /backlit/actions/:resource/:action', async ({ assert }) => {
@@ -44,6 +45,7 @@ test.group('AdonisJS adapter | routes', () => {
       { resource: 'invoices', action: 'archive' },
       {
         isPublic: true,
+        params: [],
         call: async (_ctx, input) => {
           inputs.push(input)
           return { ...successResponse }
@@ -59,14 +61,18 @@ test.group('AdonisJS adapter | routes', () => {
     })
 
     assert.equal(response.status, 200)
-    assert.deepEqual(await response.json(), { backlit: VERSION, type: 'success', status: 200 })
+    assert.deepEqual(await response.json(), {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+    })
     assert.deepEqual(inputs, [{ ids: [1, 2] }])
   })
 
   test('register routes under the configured prefix', async ({ assert }) => {
     const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => ({ ...successResponse }) }
+      { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
     const { url } = await startAdonisJsApp({ resolver, adapter: { prefix: '/admin' } })
 
@@ -74,7 +80,11 @@ test.group('AdonisJS adapter | routes', () => {
     const unprefixed = await fetch(`${url}/backlit/views/invoices/index`)
 
     assert.equal(prefixed.status, 200)
-    assert.deepEqual(await prefixed.json(), { backlit: VERSION, type: 'success', status: 200 })
+    assert.deepEqual(await prefixed.json(), {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+    })
     assert.equal(unprefixed.status, 404)
     assert.notEqual(unprefixed.headers.get('content-type'), 'application/vnd.backlit+json')
   })
@@ -93,7 +103,7 @@ test.group('AdonisJS adapter | routes', () => {
 
     assert.equal(response.status, 200)
     assert.equal(response.headers.get('content-type'), 'application/vnd.backlit+json')
-    assert.deepEqual(await response.json(), { ...manifest, backlit: VERSION })
+    assert.deepEqual(await response.json(), { ...manifest, backlit: packageJson.version })
   })
 
   test('skip middleware for manifest requests', async ({ assert }) => {
@@ -101,7 +111,7 @@ test.group('AdonisJS adapter | routes', () => {
     const toLogin: Middleware = async () => {
       stack.push('toLogin')
       return {
-        backlit: VERSION,
+        backlit: packageJson.version,
         type: 'redirect',
         status: 200,
         to: { resource: 'auth', view: 'login' },
@@ -118,7 +128,7 @@ test.group('AdonisJS adapter | routes', () => {
     const response = await fetch(`${url}/backlit/manifest`)
 
     assert.equal(response.status, 200)
-    assert.deepEqual(await response.json(), { ...manifest, backlit: VERSION })
+    assert.deepEqual(await response.json(), { ...manifest, backlit: packageJson.version })
     assert.deepEqual(stack, [])
   })
 
@@ -130,7 +140,7 @@ test.group('AdonisJS adapter | routes', () => {
     assert.equal(response.status, 404)
     assert.equal(response.headers.get('content-type'), 'application/vnd.backlit+json')
     assert.deepEqual(await response.json(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 404,
       message: 'No manifest',
@@ -140,7 +150,7 @@ test.group('AdonisJS adapter | routes', () => {
   test('render a zone at GET /backlit/zones/:resource/:zone', async ({ assert }) => {
     const resolver = new InMemoryResolver().addZone(
       { resource: 'invoices', zone: 'totals' },
-      { isPublic: true, call: async () => ({ ...successResponse }) }
+      { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
     const { url } = await startAdonisJsApp({ resolver })
 
@@ -148,7 +158,11 @@ test.group('AdonisJS adapter | routes', () => {
 
     assert.equal(response.status, 200)
     assert.equal(response.headers.get('content-type'), 'application/vnd.backlit+json')
-    assert.deepEqual(await response.json(), { backlit: VERSION, type: 'success', status: 200 })
+    assert.deepEqual(await response.json(), {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+    })
   })
 
   test('pass the x-backlit-zone-id header to the zone', async ({ assert }) => {
@@ -215,6 +229,7 @@ test.group('AdonisJS adapter | args', () => {
         { resource: 'invoices', name: 'show' },
         {
           isPublic: true,
+          params: [],
           call: async (ctx) => {
             handlerCalls.push({ args: ctx.args, params: { ...ctx.params } })
             return { ...successResponse }
@@ -305,7 +320,7 @@ test.group('AdonisJS adapter | args', () => {
 
       assert.equal(response.status, 404)
       assert.deepEqual(await response.json(), {
-        backlit: VERSION,
+        backlit: packageJson.version,
         type: 'error',
         status: 404,
         message: `Unknown ${kind} "invoices.show"`,
@@ -318,27 +333,35 @@ test.group('AdonisJS adapter | prefix', () => {
   test('add a missing leading slash to the route prefix', async ({ assert }) => {
     const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => ({ ...successResponse }) }
+      { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
     const { url } = await startAdonisJsApp({ resolver, adapter: { prefix: 'backlit/' } })
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
     assert.equal(response.status, 200)
-    assert.deepEqual(await response.json(), { backlit: VERSION, type: 'success', status: 200 })
+    assert.deepEqual(await response.json(), {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+    })
   })
 
   test('remove all trailing slashes from the route prefix', async ({ assert }) => {
     const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => ({ ...successResponse }) }
+      { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
     const { url } = await startAdonisJsApp({ resolver, adapter: { prefix: '/backlit//' } })
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
     assert.equal(response.status, 200)
-    assert.deepEqual(await response.json(), { backlit: VERSION, type: 'success', status: 200 })
+    assert.deepEqual(await response.json(), {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+    })
   })
 
   test('reject a prefix that normalizes to an empty string')
@@ -358,11 +381,12 @@ test.group('AdonisJS adapter | responses', () => {
       { resource: 'orders', action: 'import' },
       {
         isPublic: true,
+        params: [],
         async *call() {
           yield { ...successResponse }
           yield { ...successResponse }
           yield {
-            backlit: VERSION,
+            backlit: packageJson.version,
             type: 'redirect',
             status: 200,
             to: { resource: 'orders', view: 'index' },
@@ -380,10 +404,10 @@ test.group('AdonisJS adapter | responses', () => {
     assert.equal(
       await response.text(),
       [
-        { backlit: VERSION, type: 'success', status: 200 },
-        { backlit: VERSION, type: 'success', status: 200 },
+        { backlit: packageJson.version, type: 'success', status: 200 },
+        { backlit: packageJson.version, type: 'success', status: 200 },
         {
-          backlit: VERSION,
+          backlit: packageJson.version,
           type: 'redirect',
           status: 200,
           to: { resource: 'orders', view: 'index' },
@@ -413,7 +437,7 @@ test.group('AdonisJS adapter | responses', () => {
     }
     const resolver = new InMemoryResolver().addAction(
       { resource: 'orders', action: 'import' },
-      { isPublic: true, call: () => progress() }
+      { isPublic: true, params: [], call: () => progress() }
     )
     const { url } = await startAdonisJsApp({ resolver })
     const controller = new AbortController()
@@ -431,7 +455,7 @@ test.group('AdonisJS adapter | responses', () => {
 
     assert.equal(
       new TextDecoder().decode(first.value).split('\n\n')[0],
-      `data: ${JSON.stringify({ backlit: VERSION, type: 'success', status: 200 })}`
+      `data: ${JSON.stringify({ backlit: packageJson.version, type: 'success', status: 200 })}`
     )
   })
 
@@ -444,7 +468,7 @@ test.group('AdonisJS adapter | responses', () => {
       /** Redirect unauthorized Backlit requests to login. */
       if (shouldRedirectToLogin) {
         return {
-          backlit: VERSION,
+          backlit: packageJson.version,
           type: 'redirect',
           status: 200,
           to: { resource: 'auth', view: 'login' },
@@ -454,7 +478,7 @@ test.group('AdonisJS adapter | responses', () => {
     }
     const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: false, call: async () => ({ ...successResponse }) }
+      { isPublic: false, params: [], call: async () => ({ ...successResponse }) }
     )
     const { url } = await startAdonisJsApp({ resolver, adapter: { middleware: [guestsToLogin] } })
 
@@ -462,7 +486,7 @@ test.group('AdonisJS adapter | responses', () => {
 
     assert.equal(response.status, 200)
     assert.deepEqual(await response.json(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'redirect',
       status: 200,
       to: { resource: 'auth', view: 'login' },
@@ -477,6 +501,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
+        params: [],
         call: async (ctx) => {
           handlerContexts.push(ctx)
           return { ...successResponse }
@@ -499,6 +524,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
       { resource: 'auth', action: 'login' },
       {
         isPublic: true,
+        params: [],
         call: async (ctx) => {
           ctx.http?.cookies.set('session', 'user-1', { path: '/' })
           return { ...successResponse }
@@ -524,6 +550,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
         { resource: 'auth', action: 'login' },
         {
           isPublic: true,
+          params: [],
           call: async (ctx) => {
             ctx.http?.cookies.set('session', 'user-1')
             return { ...successResponse }
@@ -534,6 +561,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
         { resource: 'invoices', view: 'index' },
         {
           isPublic: true,
+          params: [],
           call: async (ctx) => {
             sessions.push(ctx.http?.cookies.get('session'))
             return { ...successResponse }
@@ -555,6 +583,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
       { resource: 'auth', action: 'logout' },
       {
         isPublic: true,
+        params: [],
         call: async (ctx) => {
           ctx.http?.cookies.delete('session', { path: '/' })
           return { ...successResponse }
@@ -578,6 +607,7 @@ test.group('AdonisJS adapter | body', () => {
       { resource: 'orders', action: 'create' },
       {
         isPublic: true,
+        params: [],
         call: async (_ctx, input) => {
           inputs.push(input)
           return { ...successResponse }
@@ -601,6 +631,7 @@ test.group('AdonisJS adapter | body', () => {
       { resource: 'orders', action: 'create' },
       {
         isPublic: true,
+        params: [],
         call: async (_ctx, input) => {
           inputs.push(input)
           return { ...successResponse }
@@ -637,6 +668,7 @@ test.group('AdonisJS adapter | body', () => {
       { resource: 'orders', action: 'create' },
       {
         isPublic: true,
+        params: [],
         call: async (_ctx, input) => {
           inputs.push(input)
           return { ...successResponse }
@@ -664,6 +696,7 @@ test.group('AdonisJS adapter | body', () => {
       { resource: 'orders', action: 'create' },
       {
         isPublic: true,
+        params: [],
         call: async (ctx, input) => {
           handlerReads.push({ input, body: await ctx.http?.body() })
           return { ...successResponse }
@@ -691,6 +724,7 @@ test.group('AdonisJS adapter | errors', () => {
       { resource: 'invoices', action: 'archive' },
       {
         isPublic: true,
+        params: [],
         call: async () => {
           throw failure
         },
@@ -708,7 +742,7 @@ test.group('AdonisJS adapter | errors', () => {
     assert.equal(response.status, 500)
     assert.equal(response.headers.get('content-type'), 'application/vnd.backlit+json')
     assert.deepEqual(await response.json(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 500,
       message: 'Server error',
@@ -723,6 +757,7 @@ test.group('AdonisJS adapter | errors', () => {
       { resource: 'invoices', action: 'archive' },
       {
         isPublic: true,
+        params: [],
         call: async () => {
           throw new Error('The database went away')
         },
@@ -747,6 +782,7 @@ test.group('AdonisJS adapter | errors', () => {
       { resource: 'invoices', action: 'archive' },
       {
         isPublic: true,
+        params: [],
         call: async () => {
           hasHandlerRun = true
           return { ...successResponse }
@@ -778,6 +814,7 @@ test.group('AdonisJS adapter | adonisContext', () => {
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
+        params: [],
         call: async (ctx) => {
           contexts.push(adonisContext(ctx))
           return { ...successResponse }

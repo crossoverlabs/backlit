@@ -12,7 +12,8 @@ import { test } from '@japa/runner'
 import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
 import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
-import { note, VERSION } from '../helpers/resources.ts'
+import { note } from '../helpers/resources.ts'
+import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ViewDefinition', () => {
   test('wrap a single node from the handler in a success response', async ({ assert }) => {
@@ -31,7 +32,7 @@ test.group('ViewDefinition', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [{ kind: 'note', title: 'Invoice 7' }],
@@ -54,7 +55,7 @@ test.group('ViewDefinition', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [
@@ -80,7 +81,7 @@ test.group('ViewDefinition', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 404,
       message: 'No invoice 9',
@@ -106,7 +107,7 @@ test.group('ViewDefinition', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [{ kind: 'note', title: 'Second' }],
