@@ -42,10 +42,3 @@ export function recordTraces(): TraceEvent[] {
   })
   return events
 }
-
-/**
- * Return event names in the order they arrived.
- */
-export function eventNames(events: TraceEvent[]): TraceEvent['event'][] {
-  return events.map((event) => event.event)
-}

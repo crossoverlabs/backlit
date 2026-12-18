@@ -12,8 +12,7 @@ import type { BacklitResponse, Manifest } from '@usebacklit/protocol'
 import type { TracingChannel } from 'node:diagnostics_channel'
 
 import { makeManifest, toServerError } from '../helpers/calls.ts'
-import { FakeResolver } from '../helpers/fake_resolver.ts'
-import { ContextFactory } from '../../src/factories/main.ts'
+import { ContextFactory, FakeResolver } from '../../src/factories/main.ts'
 import {
   App,
   Context,
@@ -31,7 +30,7 @@ import type {
   AppOptions,
   BodyparserContract,
   CallAddress,
-  CallResult,
+  HandlerResult,
   CookieOptions,
   CookiesContract,
   DeleteCookieOptions,
@@ -148,16 +147,18 @@ test.group('Types | middleware', () => {
   test('accept ctx and next in middleware and resolve to a response or stream', ({
     expectTypeOf,
   }) => {
-    expectTypeOf<CallResult>().toEqualTypeOf<BacklitResponse | AsyncIterable<BacklitResponse>>()
-    expectTypeOf<NextFn>().toEqualTypeOf<() => Promise<CallResult>>()
-    expectTypeOf<Middleware>().toEqualTypeOf<(ctx: Context, next: NextFn) => Promise<CallResult>>()
+    expectTypeOf<HandlerResult>().toEqualTypeOf<BacklitResponse | AsyncIterable<BacklitResponse>>()
+    expectTypeOf<NextFn>().toEqualTypeOf<() => Promise<HandlerResult>>()
+    expectTypeOf<Middleware>().toEqualTypeOf<
+      (ctx: Context, next: NextFn) => Promise<HandlerResult>
+    >()
   })
 
-  test('require an error handler that receives the error and context and returns Promise<CallResult>', ({
+  test('require an error handler that receives the error and context and returns Promise<HandlerResult>', ({
     expectTypeOf,
   }) => {
     expectTypeOf<ErrorHandler>().toEqualTypeOf<
-      (error: unknown, ctx: Context) => Promise<CallResult>
+      (error: unknown, ctx: Context) => Promise<HandlerResult>
     >()
     expectTypeOf<ConstructorParameters<typeof MiddlewareRunner>>().toEqualTypeOf<
       [Middleware[], ErrorHandler]
@@ -179,8 +180,8 @@ test.group('Types | middleware', () => {
     })
   })
 
-  test('return Promise<CallResult> from MiddlewareRunner.run', ({ expectTypeOf }) => {
-    expectTypeOf<MiddlewareRunner['run']>().returns.toEqualTypeOf<Promise<CallResult>>()
+  test('return Promise<HandlerResult> from MiddlewareRunner.run', ({ expectTypeOf }) => {
+    expectTypeOf<MiddlewareRunner['run']>().returns.toEqualTypeOf<Promise<HandlerResult>>()
   })
 
   test('re-export BacklitResponse from the types subpath', ({ expectTypeOf }) => {
@@ -196,7 +197,7 @@ test.group('Types | middleware', () => {
   })
 
   test('narrow a call result with isStream', ({ expectTypeOf }) => {
-    const result = {} as CallResult
+    const result = {} as HandlerResult
     if (isStream(result)) {
       expectTypeOf(result).toEqualTypeOf<AsyncIterable<BacklitResponse>>()
     } else {
@@ -409,7 +410,7 @@ test.group('Types | App', () => {
     expectTypeOf<Resolution>().toEqualTypeOf<{ isFound: boolean; isPublic: boolean }>()
   })
 
-  test('resolve addresses to Resolution and handler calls to CallResult', ({ expectTypeOf }) => {
+  test('resolve addresses to Resolution and handler calls to HandlerResult', ({ expectTypeOf }) => {
     const app = new App(new FakeResolver())
     expectTypeOf(
       app.resolve('view', { resource: 'invoices', view: 'index', args: [] })
@@ -418,11 +419,11 @@ test.group('Types | App', () => {
       app.resolve('zone', { resource: 'invoices', zone: 'payments', args: ['7'] })
     ).toEqualTypeOf<Promise<Resolution>>()
     expectTypeOf(app.renderView).parameters.toEqualTypeOf<[Context, ViewAddress]>()
-    expectTypeOf(app.renderView).returns.toEqualTypeOf<Promise<CallResult>>()
+    expectTypeOf(app.renderView).returns.toEqualTypeOf<Promise<HandlerResult>>()
     expectTypeOf(app.renderZone).parameters.toEqualTypeOf<[Context, ZoneAddress]>()
-    expectTypeOf(app.renderZone).returns.toEqualTypeOf<Promise<CallResult>>()
+    expectTypeOf(app.renderZone).returns.toEqualTypeOf<Promise<HandlerResult>>()
     expectTypeOf(app.invokeAction).parameters.toEqualTypeOf<[Context, ActionAddress, unknown]>()
-    expectTypeOf(app.invokeAction).returns.toEqualTypeOf<Promise<CallResult>>()
+    expectTypeOf(app.invokeAction).returns.toEqualTypeOf<Promise<HandlerResult>>()
   })
 
   test('accept a resolver and an optional manifest in the App constructor', ({ expectTypeOf }) => {

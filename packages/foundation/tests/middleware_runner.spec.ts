@@ -11,9 +11,9 @@ import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@poppinss/exception'
 import type { BacklitResponse } from '@usebacklit/protocol'
 
-import { error, readAll, refresh, streamOf, success, toServerError } from './helpers/calls.ts'
-import { FakeResolver } from './helpers/fake_resolver.ts'
-import { ContextFactory } from '../src/factories/main.ts'
+import { error, refresh, streamOf, success, toServerError } from './helpers/calls.ts'
+import { collectStream } from './helpers/collect_stream.ts'
+import { ContextFactory, FakeResolver } from '../src/factories/main.ts'
 import { App, isStream, MiddlewareRunner } from '../src/main.ts'
 import type { ErrorHandler, Middleware } from '../src/types.ts'
 
@@ -153,8 +153,10 @@ test.group('MiddlewareRunner', () => {
       async () => streamOf(success(), refresh())
     )
 
-    assert.isTrue(isStream(result))
-    assert.deepEqual(await readAll(result), [success(), refresh()])
+    if (!isStream(result)) {
+      return assert.fail('Expected a response stream')
+    }
+    assert.deepEqual(await collectStream(result), [success(), refresh()])
     assert.equal(responseCount, 2)
   })
 

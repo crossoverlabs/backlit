@@ -196,7 +196,7 @@ export {}
 
 1. Call `app.resolve(kind, address)` (`{ isFound, isPublic }`) to verify the address and parameter count before running middleware.
 2. Construct `new Context({ protocol, kind, resource, name, args, isPublic, http?, stdio?, user? })`.
-3. Create `new MiddlewareRunner(middleware, errorHandler)`, where `errorHandler(error, ctx)` converts thrown errors into a `CallResult` so upstream middleware still receive a typed result from `await next()`.
+3. Create `new MiddlewareRunner(middleware, errorHandler)`, where `errorHandler(error, ctx)` converts thrown errors into a `HandlerResult` so upstream middleware still receive a typed result from `await next()`.
 4. Call `runner.run(ctx, () => ...)` with `app.renderView(ctx, address)`, `app.renderZone(ctx, address)`, or `app.invokeAction(ctx, address, input)`.
 
 Set `backlit` to the installed version of `@usebacklit/foundation` in each response you construct yourself. The examples below use `0.4.0`.

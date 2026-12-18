@@ -11,10 +11,10 @@ import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@poppinss/exception'
 import type { Manifest } from '@usebacklit/protocol'
 
-import { error, makeManifest, readAll, refresh, streamOf, success } from './helpers/calls.ts'
+import { error, makeManifest, refresh, streamOf, success } from './helpers/calls.ts'
+import { collectStream } from './helpers/collect_stream.ts'
 import { FakeAdapter } from './helpers/fake_adapter.ts'
-import { FakeResolver } from './helpers/fake_resolver.ts'
-import { ContextFactory } from '../src/factories/main.ts'
+import { ContextFactory, FakeResolver } from '../src/factories/main.ts'
 import { App, isStream, type Context } from '../src/main.ts'
 import type { AppOptions, Handler, Resolver, ViewAddress } from '../src/types.ts'
 
@@ -184,8 +184,10 @@ test.group('App | renderView', () => {
       args: [],
     })
 
-    assert.isTrue(isStream(result))
-    assert.deepEqual(await readAll(result), [success(), success()])
+    if (!isStream(result)) {
+      return assert.fail('Expected a response stream')
+    }
+    assert.deepEqual(await collectStream(result), [success(), success()])
   })
 })
 
@@ -277,8 +279,10 @@ test.group('App | invokeAction', () => {
       undefined
     )
 
-    assert.isTrue(isStream(result))
-    assert.deepEqual(await readAll(result), [success(), refresh()])
+    if (!isStream(result)) {
+      return assert.fail('Expected a response stream')
+    }
+    assert.deepEqual(await collectStream(result), [success(), refresh()])
   })
 })
 

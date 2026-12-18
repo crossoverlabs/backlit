@@ -14,17 +14,12 @@ import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@poppinss/exception'
 
 import {
-  CALL_ROUTES,
-  error,
-  redirect,
   findSetCookieHeader,
   startAdonisJsApp,
-  streamOf,
-  success,
+  successResponse,
   VERSION,
 } from '../helpers/adonisjs.ts'
-import { FakeResolver } from '../helpers/fake_resolver.ts'
-import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
+import { ContextFactory, FakeResolver, HttpDataFactory } from '../../src/factories/main.ts'
 import { isStream, type Context, type Middleware } from '../../src/main.ts'
 import { adonisContext } from '../../src/adonisjs/main.ts'
 
@@ -32,7 +27,7 @@ test.group('AdonisJS adapter | routes', () => {
   test('render a view at GET /backlit/views/:resource/:view', async ({ assert }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => success() }
+      { isPublic: true, call: async () => ({ ...successResponse }) }
     )
     const { url } = await startAdonisJsApp({ resolver })
 
@@ -40,7 +35,7 @@ test.group('AdonisJS adapter | routes', () => {
 
     assert.equal(response.status, 200)
     assert.equal(response.headers.get('content-type'), 'application/vnd.backlit+json')
-    assert.deepEqual(await response.json(), success())
+    assert.deepEqual(await response.json(), { backlit: VERSION, type: 'success', status: 200 })
   })
 
   test('invoke an action at POST /backlit/actions/:resource/:action', async ({ assert }) => {
@@ -51,7 +46,7 @@ test.group('AdonisJS adapter | routes', () => {
         isPublic: true,
         call: async (_ctx, input) => {
           inputs.push(input)
-          return success()
+          return { ...successResponse }
         },
       }
     )
@@ -64,14 +59,14 @@ test.group('AdonisJS adapter | routes', () => {
     })
 
     assert.equal(response.status, 200)
-    assert.deepEqual(await response.json(), success())
+    assert.deepEqual(await response.json(), { backlit: VERSION, type: 'success', status: 200 })
     assert.deepEqual(inputs, [{ ids: [1, 2] }])
   })
 
   test('register routes under the configured prefix', async ({ assert }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => success() }
+      { isPublic: true, call: async () => ({ ...successResponse }) }
     )
     const { url } = await startAdonisJsApp({ resolver, adapter: { prefix: '/admin' } })
 
@@ -79,7 +74,7 @@ test.group('AdonisJS adapter | routes', () => {
     const unprefixed = await fetch(`${url}/backlit/views/invoices/index`)
 
     assert.equal(prefixed.status, 200)
-    assert.deepEqual(await prefixed.json(), success())
+    assert.deepEqual(await prefixed.json(), { backlit: VERSION, type: 'success', status: 200 })
     assert.equal(unprefixed.status, 404)
     assert.notEqual(unprefixed.headers.get('content-type'), 'application/vnd.backlit+json')
   })
@@ -105,7 +100,12 @@ test.group('AdonisJS adapter | routes', () => {
     const stack: string[] = []
     const toLogin: Middleware = async () => {
       stack.push('toLogin')
-      return redirect('auth', 'login')
+      return {
+        backlit: VERSION,
+        type: 'redirect',
+        status: 200,
+        to: { resource: 'auth', view: 'login' },
+      }
     }
     const home = { resource: 'invoices', view: 'index' }
     const manifest = { backlit: '0.0.0', title: 'Acme admin', home, navigation: [] }
@@ -129,13 +129,18 @@ test.group('AdonisJS adapter | routes', () => {
 
     assert.equal(response.status, 404)
     assert.equal(response.headers.get('content-type'), 'application/vnd.backlit+json')
-    assert.deepEqual(await response.json(), error(404, 'No manifest'))
+    assert.deepEqual(await response.json(), {
+      backlit: VERSION,
+      type: 'error',
+      status: 404,
+      message: 'No manifest',
+    })
   })
 
   test('render a zone at GET /backlit/zones/:resource/:zone', async ({ assert }) => {
     const resolver = new FakeResolver().addZone(
       { resource: 'invoices', zone: 'totals' },
-      { isPublic: true, call: async () => success() }
+      { isPublic: true, call: async () => ({ ...successResponse }) }
     )
     const { url } = await startAdonisJsApp({ resolver })
 
@@ -143,7 +148,7 @@ test.group('AdonisJS adapter | routes', () => {
 
     assert.equal(response.status, 200)
     assert.equal(response.headers.get('content-type'), 'application/vnd.backlit+json')
-    assert.deepEqual(await response.json(), success())
+    assert.deepEqual(await response.json(), { backlit: VERSION, type: 'success', status: 200 })
   })
 
   test('pass the x-backlit-zone-id header to the zone', async ({ assert }) => {
@@ -155,7 +160,7 @@ test.group('AdonisJS adapter | routes', () => {
         params: ['id'],
         call: async (ctx) => {
           zoneIds.push(ctx.http?.headers.get('x-backlit-zone-id'))
-          return success()
+          return { ...successResponse }
         },
       }
     )
@@ -177,7 +182,7 @@ test.group('AdonisJS adapter | routes', () => {
         params: ['id'],
         call: async (ctx, input) => {
           calls.push({ args: ctx.args, input })
-          return success()
+          return { ...successResponse }
         },
       }
     )
@@ -195,8 +200,14 @@ test.group('AdonisJS adapter | routes', () => {
 })
 
 test.group('AdonisJS adapter | args', () => {
+  const routes = [
+    { kind: 'view' as const, segment: 'views', init: {} },
+    { kind: 'zone' as const, segment: 'zones', init: {} },
+    { kind: 'action' as const, segment: 'actions', init: { method: 'POST' } },
+  ]
+
   test('match a parameterless {kind} when the path has no arguments')
-    .with(CALL_ROUTES)
+    .with(routes)
     .run(async ({ assert }, { kind, segment, init }) => {
       const handlerCalls: { args: string[]; params: Record<string, string | undefined> }[] = []
       const resolver = new FakeResolver().add(
@@ -206,7 +217,7 @@ test.group('AdonisJS adapter | args', () => {
           isPublic: true,
           call: async (ctx) => {
             handlerCalls.push({ args: ctx.args, params: { ...ctx.params } })
-            return success()
+            return { ...successResponse }
           },
         }
       )
@@ -219,7 +230,7 @@ test.group('AdonisJS adapter | args', () => {
     })
 
   test('pass path segments to the {kind} in order')
-    .with(CALL_ROUTES)
+    .with(routes)
     .run(async ({ assert }, { kind, segment, init }) => {
       const handlerCalls: { args: string[]; params: Record<string, string | undefined> }[] = []
       const resolver = new FakeResolver().add(
@@ -230,7 +241,7 @@ test.group('AdonisJS adapter | args', () => {
           params: ['id', 'line'],
           call: async (ctx) => {
             handlerCalls.push({ args: ctx.args, params: { ...ctx.params } })
-            return success()
+            return { ...successResponse }
           },
         }
       )
@@ -243,7 +254,7 @@ test.group('AdonisJS adapter | args', () => {
     })
 
   test('preserve an encoded slash within a single {kind} argument')
-    .with(CALL_ROUTES)
+    .with(routes)
     .run(async ({ assert }, { kind, segment, init }) => {
       const handlerArgs: string[][] = []
       const resolver = new FakeResolver().add(
@@ -254,7 +265,7 @@ test.group('AdonisJS adapter | args', () => {
           params: ['path'],
           call: async (ctx) => {
             handlerArgs.push(ctx.args)
-            return success()
+            return { ...successResponse }
           },
         }
       )
@@ -271,8 +282,8 @@ test.group('AdonisJS adapter | args', () => {
 
   test('return 404 for {count} arguments when the {kind} expects one')
     .with([
-      ...CALL_ROUTES.map((route) => ({ ...route, count: 'no', args: '' })),
-      ...CALL_ROUTES.map((route) => ({ ...route, count: 'two', args: '/42/7' })),
+      ...routes.map((route) => ({ ...route, count: 'no', args: '' })),
+      ...routes.map((route) => ({ ...route, count: 'two', args: '/42/7' })),
     ])
     .run(async ({ assert }, { kind, segment, init, args }) => {
       let hasHandlerRun = false
@@ -284,7 +295,7 @@ test.group('AdonisJS adapter | args', () => {
           params: ['id'],
           call: async () => {
             hasHandlerRun = true
-            return success()
+            return { ...successResponse }
           },
         }
       )
@@ -293,7 +304,12 @@ test.group('AdonisJS adapter | args', () => {
       const response = await fetch(`${url}/backlit/${segment}/invoices/show${args}`, init)
 
       assert.equal(response.status, 404)
-      assert.deepEqual(await response.json(), error(404, `Unknown ${kind} "invoices.show"`))
+      assert.deepEqual(await response.json(), {
+        backlit: VERSION,
+        type: 'error',
+        status: 404,
+        message: `Unknown ${kind} "invoices.show"`,
+      })
       assert.isFalse(hasHandlerRun)
     })
 })
@@ -302,27 +318,27 @@ test.group('AdonisJS adapter | prefix', () => {
   test('add a missing leading slash to the route prefix', async ({ assert }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => success() }
+      { isPublic: true, call: async () => ({ ...successResponse }) }
     )
     const { url } = await startAdonisJsApp({ resolver, adapter: { prefix: 'backlit/' } })
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
     assert.equal(response.status, 200)
-    assert.deepEqual(await response.json(), success())
+    assert.deepEqual(await response.json(), { backlit: VERSION, type: 'success', status: 200 })
   })
 
   test('remove all trailing slashes from the route prefix', async ({ assert }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => success() }
+      { isPublic: true, call: async () => ({ ...successResponse }) }
     )
     const { url } = await startAdonisJsApp({ resolver, adapter: { prefix: '/backlit//' } })
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
     assert.equal(response.status, 200)
-    assert.deepEqual(await response.json(), success())
+    assert.deepEqual(await response.json(), { backlit: VERSION, type: 'success', status: 200 })
   })
 
   test('reject a prefix that normalizes to an empty string')
@@ -340,7 +356,19 @@ test.group('AdonisJS adapter | responses', () => {
   test('stream one SSE event per response', async ({ assert }) => {
     const resolver = new FakeResolver().addAction(
       { resource: 'orders', action: 'import' },
-      { isPublic: true, call: () => streamOf(success(), success(), redirect('orders', 'index')) }
+      {
+        isPublic: true,
+        async *call() {
+          yield { ...successResponse }
+          yield { ...successResponse }
+          yield {
+            backlit: VERSION,
+            type: 'redirect',
+            status: 200,
+            to: { resource: 'orders', view: 'index' },
+          }
+        },
+      }
     )
     const { url } = await startAdonisJsApp({ resolver })
 
@@ -351,7 +379,16 @@ test.group('AdonisJS adapter | responses', () => {
     assert.equal(response.headers.get('cache-control'), 'no-cache')
     assert.equal(
       await response.text(),
-      [success(), success(), redirect('orders', 'index')]
+      [
+        { backlit: VERSION, type: 'success', status: 200 },
+        { backlit: VERSION, type: 'success', status: 200 },
+        {
+          backlit: VERSION,
+          type: 'redirect',
+          status: 200,
+          to: { resource: 'orders', view: 'index' },
+        },
+      ]
         .map((item) => `data: ${JSON.stringify(item)}\n\n`)
         .join('')
     )
@@ -368,7 +405,7 @@ test.group('AdonisJS adapter | responses', () => {
            * Yield between events so Node.js can detect a disconnected client.
            */
           await setImmediate()
-          yield success()
+          yield { ...successResponse }
         }
       } finally {
         stopped.resolve()
@@ -394,7 +431,7 @@ test.group('AdonisJS adapter | responses', () => {
 
     assert.equal(
       new TextDecoder().decode(first.value).split('\n\n')[0],
-      `data: ${JSON.stringify(success())}`
+      `data: ${JSON.stringify({ backlit: VERSION, type: 'success', status: 200 })}`
     )
   })
 
@@ -402,21 +439,34 @@ test.group('AdonisJS adapter | responses', () => {
     const guestsToLogin: Middleware = async (ctx, next) => {
       const result = await next()
       const isUnauthorized = !isStream(result) && result.type === 'error' && result.status === 401
-      if (isUnauthorized) {
-        return ctx.protocol === 'backlit' ? redirect('auth', 'login') : result
+      const shouldRedirectToLogin = isUnauthorized && ctx.protocol === 'backlit'
+
+      /** Redirect unauthorized Backlit requests to login. */
+      if (shouldRedirectToLogin) {
+        return {
+          backlit: VERSION,
+          type: 'redirect',
+          status: 200,
+          to: { resource: 'auth', view: 'login' },
+        }
       }
       return result
     }
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: false, call: async () => success() }
+      { isPublic: false, call: async () => ({ ...successResponse }) }
     )
     const { url } = await startAdonisJsApp({ resolver, adapter: { middleware: [guestsToLogin] } })
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
     assert.equal(response.status, 200)
-    assert.deepEqual(await response.json(), redirect('auth', 'login'))
+    assert.deepEqual(await response.json(), {
+      backlit: VERSION,
+      type: 'redirect',
+      status: 200,
+      to: { resource: 'auth', view: 'login' },
+    })
   })
 })
 
@@ -429,7 +479,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
         isPublic: true,
         call: async (ctx) => {
           handlerContexts.push(ctx)
-          return success()
+          return { ...successResponse }
         },
       }
     )
@@ -451,7 +501,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
         isPublic: true,
         call: async (ctx) => {
           ctx.http?.cookies.set('session', 'user-1', { path: '/' })
-          return success()
+          return { ...successResponse }
         },
       }
     )
@@ -476,7 +526,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
           isPublic: true,
           call: async (ctx) => {
             ctx.http?.cookies.set('session', 'user-1')
-            return success()
+            return { ...successResponse }
           },
         }
       )
@@ -486,7 +536,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
           isPublic: true,
           call: async (ctx) => {
             sessions.push(ctx.http?.cookies.get('session'))
-            return success()
+            return { ...successResponse }
           },
         }
       )
@@ -507,7 +557,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
         isPublic: true,
         call: async (ctx) => {
           ctx.http?.cookies.delete('session', { path: '/' })
-          return success()
+          return { ...successResponse }
         },
       }
     )
@@ -530,7 +580,7 @@ test.group('AdonisJS adapter | body', () => {
         isPublic: true,
         call: async (_ctx, input) => {
           inputs.push(input)
-          return success()
+          return { ...successResponse }
         },
       }
     )
@@ -553,7 +603,7 @@ test.group('AdonisJS adapter | body', () => {
         isPublic: true,
         call: async (_ctx, input) => {
           inputs.push(input)
-          return success()
+          return { ...successResponse }
         },
       }
     )
@@ -589,7 +639,7 @@ test.group('AdonisJS adapter | body', () => {
         isPublic: true,
         call: async (_ctx, input) => {
           inputs.push(input)
-          return success()
+          return { ...successResponse }
         },
       }
     )
@@ -616,7 +666,7 @@ test.group('AdonisJS adapter | body', () => {
         isPublic: true,
         call: async (ctx, input) => {
           handlerReads.push({ input, body: await ctx.http?.body() })
-          return success()
+          return { ...successResponse }
         },
       }
     )
@@ -657,7 +707,12 @@ test.group('AdonisJS adapter | errors', () => {
 
     assert.equal(response.status, 500)
     assert.equal(response.headers.get('content-type'), 'application/vnd.backlit+json')
-    assert.deepEqual(await response.json(), error(500, 'Server error'))
+    assert.deepEqual(await response.json(), {
+      backlit: VERSION,
+      type: 'error',
+      status: 500,
+      message: 'Server error',
+    })
     assert.lengthOf(reported, 1)
     assert.strictEqual(reported[0]?.error, failure)
     assert.equal(reported[0]?.ctx.name, 'archive')
@@ -694,7 +749,7 @@ test.group('AdonisJS adapter | errors', () => {
         isPublic: true,
         call: async () => {
           hasHandlerRun = true
-          return success()
+          return { ...successResponse }
         },
       }
     )
@@ -725,7 +780,7 @@ test.group('AdonisJS adapter | adonisContext', () => {
         isPublic: true,
         call: async (ctx) => {
           contexts.push(adonisContext(ctx))
-          return success()
+          return { ...successResponse }
         },
       }
     )

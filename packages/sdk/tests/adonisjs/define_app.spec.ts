@@ -9,13 +9,16 @@
 
 import { test } from '@japa/runner'
 
-import { error, startAdonisJsApp, VERSION } from '../helpers/adonisjs.ts'
-import { createResourceMapsWithImportLog } from '../helpers/resource_map.ts'
+import { startAdonisJsApp, VERSION } from '../helpers/adonisjs.ts'
+import { ResourceMapFactory } from '../factories/resource_map_factory.ts'
 import { defineApp, type Context } from '../../src/main.ts'
 
 test.group('AdonisJS adapter | defineApp', () => {
   test('serve the manifest without importing any resources', async ({ assert }) => {
-    const { resources, importAttempts } = createResourceMapsWithImportLog()
+    const { resources, importAttempts } = new ResourceMapFactory({
+      invoices: () => import('../fixtures/resources/invoices.ts'),
+      customers: () => import('../fixtures/resources/customers.ts'),
+    }).create()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -38,10 +41,12 @@ test.group('AdonisJS adapter | defineApp', () => {
 
   test('return 500 and pass the original import error to onError', async ({ assert }) => {
     const reported: unknown[] = []
-    const { resourcesThatFailFirstImport, firstImportError } = createResourceMapsWithImportLog()
+    const importError = new Error('The disk is busy')
     const app = defineApp({
       title: 'Acme admin',
-      resources: resourcesThatFailFirstImport,
+      resources: {
+        invoices: () => Promise.reject(importError),
+      },
       home: { resource: 'invoices', view: 'index' },
       navigation: [],
     })
@@ -55,20 +60,32 @@ test.group('AdonisJS adapter | defineApp', () => {
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
     assert.equal(response.status, 500)
-    assert.deepEqual(await response.json(), error(500, 'Server error'))
-    assert.deepEqual(reported, [firstImportError])
+    assert.deepEqual(await response.json(), {
+      backlit: VERSION,
+      type: 'error',
+      status: 500,
+      message: 'Server error',
+    })
+    assert.lengthOf(reported, 1)
+    assert.strictEqual(reported[0], importError)
   })
 
   test('retry a failed import and render the view on the next request', async ({ assert }) => {
-    const { resourcesThatFailFirstImport, importAttempts } = createResourceMapsWithImportLog()
+    const { resources, importAttempts } = new ResourceMapFactory({
+      invoices: () => import('../fixtures/resources/invoices.ts'),
+    })
+      .rejectFirstImport('invoices', new Error('The disk is busy'))
+      .create()
+
     const app = defineApp({
       title: 'Acme admin',
-      resources: resourcesThatFailFirstImport,
+      resources,
       home: { resource: 'invoices', view: 'index' },
       navigation: [],
     })
     const { url } = await startAdonisJsApp({ app, adapter: { onError: () => undefined } })
-    await fetch(`${url}/backlit/views/invoices/index`)
+    const firstResponse = await fetch(`${url}/backlit/views/invoices/index`)
+    assert.equal(firstResponse.status, 500)
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 

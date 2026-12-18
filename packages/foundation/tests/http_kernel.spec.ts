@@ -10,17 +10,16 @@
 import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@poppinss/exception'
 
-import { error, makeManifest, refresh, streamOf, success } from './helpers/calls.ts'
+import { error, makeManifest, refresh, streamOf, success, VERSION } from './helpers/calls.ts'
+import { collectStream } from './helpers/collect_stream.ts'
 import { FailingBodyparserAdapter } from './helpers/failing_bodyparser_adapter.ts'
 import { FailingResolver } from './helpers/failing_resolver.ts'
 import { FakeBodyparserAdapter } from './helpers/fake_bodyparser_adapter.ts'
 import { FakeCookiesAdapter } from './helpers/fake_cookies_adapter.ts'
-import { FakeResolver } from './helpers/fake_resolver.ts'
-import { readEvents, sseEvent } from './helpers/http_requests.ts'
-import { eventNames, recordTraces } from './helpers/tracing.ts'
-import { HttpDataFactory } from '../src/factories/main.ts'
+import { recordTraces } from './helpers/tracing.ts'
+import { FakeResolver, HttpDataFactory } from '../src/factories/main.ts'
 import { App, Context, HttpKernel, tracingChannels } from '../src/main.ts'
-import type { HttpAddress, HttpKernelOptions, Middleware } from '../src/types.ts'
+import type { HttpAddress, Middleware } from '../src/types.ts'
 
 test.group('HttpKernel | entry points', () => {
   test('call the view with the protocol, the address and ctx.http', async ({ assert }) => {
@@ -37,7 +36,11 @@ test.group('HttpKernel | entry points', () => {
     )
     const http = new HttpDataFactory().create()
 
-    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
       kind: 'view',
       resource: 'invoices',
       name: 'index',
@@ -73,7 +76,11 @@ test.group('HttpKernel | entry points', () => {
       })
       .create()
 
-    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
       kind: 'action',
       resource: 'invoices',
       name: 'update',
@@ -111,7 +118,11 @@ test.group('HttpKernel | entry points', () => {
         .merge({ method: 'POST', bodyparser: new FakeBodyparserAdapter(body, contentType) })
         .create()
 
-      await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
+      await new HttpKernel(new App(resolver), {
+        onError: (reportedError) => {
+          throw reportedError
+        },
+      }).handle(http, {
         kind: 'action',
         resource: 'invoices',
         name: 'update',
@@ -136,7 +147,11 @@ test.group('HttpKernel | entry points', () => {
     const bodyparser = new FakeBodyparserAdapter('amount', 'text/plain')
     const http = new HttpDataFactory().merge({ method: 'POST', bodyparser }).create()
 
-    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
       kind: 'action',
       resource: 'invoices',
       name: 'update',
@@ -164,7 +179,11 @@ test.group('HttpKernel | entry points', () => {
     const bodyparser = new FakeBodyparserAdapter('{"amount":10}', 'application/json')
     const http = new HttpDataFactory().merge({ method: 'POST', bodyparser }).create()
 
-    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
       kind: 'action',
       resource: 'invoices',
       name: 'update',
@@ -184,7 +203,11 @@ test.group('HttpKernel | entry points', () => {
     const bodyparser = new FakeBodyparserAdapter('{', 'application/json')
     const http = new HttpDataFactory().merge({ bodyparser }).create()
 
-    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
       kind: 'view',
       resource: 'invoices',
       name: 'index',
@@ -218,7 +241,9 @@ test.group('HttpKernel | entry points', () => {
 
     await new HttpKernel(new App(resolver), {
       middleware: [first, second],
-      onError: () => {},
+      onError: (reportedError) => {
+        throw reportedError
+      },
     }).handle(new HttpDataFactory().create(), {
       kind: 'view',
       resource: 'invoices',
@@ -240,7 +265,12 @@ test.group('HttpKernel | entry points', () => {
       { resource: 'invoices', view: 'index' },
       { isPublic: false, call: async () => success() }
     )
-    const kernel = new HttpKernel(new App(resolver), { middleware: [auth], onError: () => {} })
+    const kernel = new HttpKernel(new App(resolver), {
+      middleware: [auth],
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    })
     const address: HttpAddress = { kind: 'view', resource: 'invoices', name: 'index', args: [] }
 
     const signedInReply = await kernel.handle(
@@ -273,7 +303,11 @@ test.group('HttpKernel | zones and args', () => {
     const bodyparser = new FakeBodyparserAdapter('{', 'application/json')
     const http = new HttpDataFactory().merge({ bodyparser }).create()
 
-    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
       kind: 'zone',
       resource: 'invoices',
       name: 'payments',
@@ -310,7 +344,11 @@ test.group('HttpKernel | zones and args', () => {
       })
       .create()
 
-    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
       kind: 'action',
       resource: 'invoices',
       name: 'approve',
@@ -331,10 +369,17 @@ test.group('HttpKernel | zones and args', () => {
       return next()
     }
 
-    await new HttpKernel(new App(resolver), { middleware: [middleware], onError: () => {} }).handle(
-      new HttpDataFactory().create(),
-      { kind: 'view', resource: 'invoices', name: 'show', args: ['7'] }
-    )
+    await new HttpKernel(new App(resolver), {
+      middleware: [middleware],
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'show',
+      args: ['7'],
+    })
 
     assert.deepEqual(middlewareArgs, [['7']])
   })
@@ -344,7 +389,9 @@ test.group('HttpKernel | manifest', () => {
   test('return the manifest with status 200 and the Backlit media type', ({ assert }) => {
     const manifest = makeManifest()
     const kernel = new HttpKernel(new App(new FakeResolver(), { manifest }), {
-      onError: () => {},
+      onError: (reportedError) => {
+        throw reportedError
+      },
     })
 
     assert.deepEqual(kernel.manifest(), {
@@ -355,7 +402,11 @@ test.group('HttpKernel | manifest', () => {
   })
 
   test('return 404 when the app has no manifest', ({ assert }) => {
-    const kernel = new HttpKernel(new App(new FakeResolver()), { onError: () => {} })
+    const kernel = new HttpKernel(new App(new FakeResolver()), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    })
 
     assert.deepEqual(kernel.manifest(), {
       status: 404,
@@ -373,7 +424,12 @@ test.group('HttpKernel | manifest', () => {
     const resolver = new FakeResolver()
     const app = new App(resolver, { manifest: makeManifest() })
 
-    const reply = new HttpKernel(app, { middleware: [refuse], onError: () => {} }).manifest()
+    const reply = new HttpKernel(app, {
+      middleware: [refuse],
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).manifest()
 
     assert.equal(reply.status, 200)
     assert.deepEqual(stack, [])
@@ -393,7 +449,9 @@ test.group('HttpKernel | unknown address', () => {
 
       const reply = await new HttpKernel(new App(new FakeResolver()), {
         middleware: [middleware],
-        onError: () => {},
+        onError: (reportedError) => {
+          throw reportedError
+        },
       }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
         kind,
         resource: 'invoices',
@@ -436,7 +494,9 @@ test.group('HttpKernel | unknown address', () => {
 
       const reply = await new HttpKernel(new App(resolver), {
         middleware: [middleware],
-        onError: () => {},
+        onError: (reportedError) => {
+          throw reportedError
+        },
       }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
         kind,
         resource: 'invoices',
@@ -456,10 +516,11 @@ test.group('HttpKernel | unknown address', () => {
     const bodyparser = new FakeBodyparserAdapter('{', 'application/json')
     const http = new HttpDataFactory().merge({ method: 'POST', bodyparser }).create()
 
-    const reply = await new HttpKernel(new App(new FakeResolver()), { onError: () => {} }).handle(
-      http,
-      { kind: 'action', resource: 'invoices', name: 'missing', args: [] }
-    )
+    const reply = await new HttpKernel(new App(new FakeResolver()), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, { kind: 'action', resource: 'invoices', name: 'missing', args: [] })
 
     assert.equal(reply.status, 404)
     assert.equal(bodyparser.parseAttemptCount, 0)
@@ -474,10 +535,16 @@ test.group('HttpKernel | replies', () => {
       { isPublic: true, call: async () => response }
     )
 
-    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      new HttpDataFactory().create(),
-      { kind: 'view', resource: 'invoices', name: 'index', args: [] }
-    )
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
 
     assert.deepEqual(reply, {
       status: 422,
@@ -492,14 +559,26 @@ test.group('HttpKernel | replies', () => {
       { isPublic: true, call: () => streamOf(success(), refresh()) }
     )
 
-    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      new HttpDataFactory().merge({ method: 'POST' }).create(),
-      { kind: 'action', resource: 'invoices', name: 'import', args: [] }
-    )
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'import',
+      args: [],
+    })
 
     assert.equal(reply.status, 200)
     assert.equal(reply.contentType, 'text/event-stream')
-    assert.deepEqual(await readEvents(reply.body), [sseEvent(success()), sseEvent(refresh())])
+    if (typeof reply.body === 'string') {
+      return assert.fail('Expected an event stream')
+    }
+    assert.deepEqual(await collectStream(reply.body), [
+      `data: {"backlit":"${VERSION}","type":"success","status":200}\n\n`,
+      `data: {"backlit":"${VERSION}","type":"refresh","status":200}\n\n`,
+    ])
   })
 })
 
@@ -554,26 +633,39 @@ test.group('HttpKernel | errors', () => {
     })
 
   test('send a final error event when the stream throws', async ({ assert }) => {
+    const failure = new TypeError('Lost the connection to the database')
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'import' },
       {
         isPublic: true,
         call: async function* () {
           yield success()
-          throw new TypeError('Lost the connection to the database')
+          throw failure
         },
       }
     )
 
-    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      new HttpDataFactory().merge({ method: 'POST' }).create(),
-      { kind: 'action', resource: 'invoices', name: 'import', args: [] }
-    )
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        /** Let the stream send its final error event. */
+        if (reportedError !== failure) {
+          throw reportedError
+        }
+      },
+    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'import',
+      args: [],
+    })
 
     assert.equal(reply.status, 200)
-    assert.deepEqual(await readEvents(reply.body), [
-      sseEvent(success()),
-      sseEvent(error(500, 'Server error')),
+    if (typeof reply.body === 'string') {
+      return assert.fail('Expected an event stream')
+    }
+    assert.deepEqual(await collectStream(reply.body), [
+      `data: {"backlit":"${VERSION}","type":"success","status":200}\n\n`,
+      `data: {"backlit":"${VERSION}","type":"error","status":500,"message":"Server error"}\n\n`,
     ])
   })
 
@@ -601,7 +693,10 @@ test.group('HttpKernel | errors', () => {
       name: 'import',
       args: [],
     })
-    await readEvents(reply.body)
+    if (typeof reply.body === 'string') {
+      return assert.fail('Expected an event stream')
+    }
+    await collectStream(reply.body)
 
     assert.lengthOf(reported, 1)
     assert.strictEqual(reported[0]?.error, failure)
@@ -661,12 +756,22 @@ test.group('HttpKernel | errors', () => {
       { target: 'an action', kind: 'action' as const },
     ])
     .run(async ({ assert }, { kind }) => {
-      const resolver = new FailingResolver(new Error('The resource failed to load'))
+      const failure = new Error('The resource failed to load')
+      const resolver = new FailingResolver(failure)
 
-      const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-        new HttpDataFactory().merge({ method: 'POST' }).create(),
-        { kind, resource: 'invoices', name: 'index', args: [] }
-      )
+      const reply = await new HttpKernel(new App(resolver), {
+        onError: (reportedError) => {
+          /** Let the kernel return 500 for the resolver failure. */
+          if (reportedError !== failure) {
+            throw reportedError
+          }
+        },
+      }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
+        kind,
+        resource: 'invoices',
+        name: 'index',
+        args: [],
+      })
 
       assert.deepEqual(reply, {
         status: 500,
@@ -704,6 +809,7 @@ test.group('HttpKernel | errors', () => {
     })
 
   test('return 500 for an unexpected body parser error', async ({ assert }) => {
+    const failure = new Error('socket reset')
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'update' },
       { isPublic: true, call: async () => refresh() }
@@ -711,11 +817,18 @@ test.group('HttpKernel | errors', () => {
     const http = new HttpDataFactory()
       .merge({
         method: 'POST',
-        bodyparser: new FailingBodyparserAdapter(new Error('socket reset')),
+        bodyparser: new FailingBodyparserAdapter(failure),
       })
       .create()
 
-    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        /** Let the kernel return 500 for the body parser failure. */
+        if (reportedError !== failure) {
+          throw reportedError
+        }
+      },
+    }).handle(http, {
       kind: 'action',
       resource: 'invoices',
       name: 'update',
@@ -771,7 +884,9 @@ test.group('HttpKernel | cookies', () => {
 
     await new HttpKernel(new App(resolver), {
       middleware: [setThemeCookie],
-      onError: () => {},
+      onError: (reportedError) => {
+        throw reportedError
+      },
     }).handle(http, { kind: 'view', resource: 'invoices', name: 'index', args: [] })
 
     assert.equal(cookies.get('theme'), 'dark')
@@ -779,16 +894,13 @@ test.group('HttpKernel | cookies', () => {
 })
 
 test.group('HttpKernel | options', () => {
-  /**
-   * Cast invalid options to test runtime validation for JavaScript callers.
-   */
-  const makeKernel = (options: unknown) =>
-    new HttpKernel(new App(new FakeResolver()), options as HttpKernelOptions)
-
   test('throw when onError is not a function', ({ assert }) => {
     assert.plan(2)
     try {
-      makeKernel({ onError: 'log' })
+      new HttpKernel(new App(new FakeResolver()), {
+        /** @ts-expect-error -- JavaScript callers can pass a string instead of a function */
+        onError: 'log',
+      })
     } catch (failure) {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
@@ -801,7 +913,13 @@ test.group('HttpKernel | options', () => {
   test('throw when middleware is not an array', ({ assert }) => {
     assert.plan(2)
     try {
-      makeKernel({ onError: () => {}, middleware: async () => success() })
+      new HttpKernel(new App(new FakeResolver()), {
+        onError: (reportedError: unknown) => {
+          throw reportedError
+        },
+        /** @ts-expect-error -- pass a single function instead of an array */
+        middleware: async () => success(),
+      })
     } catch (failure) {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
@@ -814,7 +932,13 @@ test.group('HttpKernel | options', () => {
   test('throw when a middleware entry is not a function', ({ assert }) => {
     assert.plan(2)
     try {
-      makeKernel({ onError: () => {}, middleware: [async () => success(), 'auth'] })
+      new HttpKernel(new App(new FakeResolver()), {
+        onError: (reportedError: unknown) => {
+          throw reportedError
+        },
+        /** @ts-expect-error -- the second entry is a string instead of a function */
+        middleware: [async () => success(), 'auth'],
+      })
     } catch (failure) {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
@@ -841,7 +965,11 @@ test.group('HttpKernel | tracing', (group) => {
       { isPublic: true, call: async () => success() }
     )
 
-    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(
       new HttpDataFactory().merge({ cookies: new FakeCookiesAdapter({ session: 'abc' }) }).create(),
       { kind: 'view', resource: 'invoices', name: 'index', args: [] }
     )
@@ -861,7 +989,11 @@ test.group('HttpKernel | tracing', (group) => {
       { isPublic: true, call: async () => error(422, 'The amount is too high') }
     )
 
-    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(
       new HttpDataFactory()
         .merge({
           method: 'POST',
@@ -871,7 +1003,10 @@ test.group('HttpKernel | tracing', (group) => {
       { kind: 'action', resource: 'invoices', name: 'update', args: [] }
     )
 
-    assert.deepEqual(eventNames(events), ['start', 'end', 'asyncStart', 'asyncEnd'])
+    assert.deepEqual(
+      events.map(({ event }) => event),
+      ['start', 'end', 'asyncStart', 'asyncEnd']
+    )
     assert.deepEqual(events[3]?.data, {
       kind: 'action',
       resource: 'invoices',
@@ -933,7 +1068,10 @@ test.group('HttpKernel | tracing', (group) => {
           : { kind: 'view', resource: 'invoices', name: 'index', args: [] }
       )
 
-      assert.deepEqual(eventNames(events), ['start', 'end', 'error', 'asyncStart', 'asyncEnd'])
+      assert.deepEqual(
+        events.map(({ event }) => event),
+        ['start', 'end', 'error', 'asyncStart', 'asyncEnd']
+      )
       assert.strictEqual(events[2]?.data.error, failure)
       assert.equal(events[4]?.data.status, 500)
       assert.deepEqual(reported, [failure])
@@ -953,13 +1091,28 @@ test.group('HttpKernel | tracing', (group) => {
       }
     )
 
-    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      new HttpDataFactory().merge({ method: 'POST' }).create(),
-      { kind: 'action', resource: 'invoices', name: 'import', args: [] }
-    )
-    await readEvents(reply.body)
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        /** Let the trace finish after the stream fails. */
+        if (reportedError !== failure) {
+          throw reportedError
+        }
+      },
+    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'import',
+      args: [],
+    })
+    if (typeof reply.body === 'string') {
+      return assert.fail('Expected an event stream')
+    }
+    await collectStream(reply.body)
 
-    assert.deepEqual(eventNames(events), ['start', 'end', 'error', 'asyncStart', 'asyncEnd'])
+    assert.deepEqual(
+      events.map(({ event }) => event),
+      ['start', 'end', 'error', 'asyncStart', 'asyncEnd']
+    )
     assert.strictEqual(events[2]?.data.error, failure)
     assert.equal(events[4]?.data.status, 200)
   })
@@ -982,7 +1135,11 @@ test.group('HttpKernel | tracing', (group) => {
           { isPublic: true, call: async () => refresh() }
         )
 
-      const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
+      const reply = await new HttpKernel(new App(resolver), {
+        onError: (reportedError) => {
+          throw reportedError
+        },
+      }).handle(
         new HttpDataFactory()
           .merge({
             method: 'POST',
@@ -993,7 +1150,10 @@ test.group('HttpKernel | tracing', (group) => {
       )
 
       assert.equal(reply.status, status)
-      assert.deepEqual(eventNames(events), ['start', 'end', 'asyncStart', 'asyncEnd'])
+      assert.deepEqual(
+        events.map(({ event }) => event),
+        ['start', 'end', 'asyncStart', 'asyncEnd']
+      )
       assert.equal(events[3]?.data.status, status)
     })
 
@@ -1004,15 +1164,27 @@ test.group('HttpKernel | tracing', (group) => {
       { isPublic: true, call: () => streamOf(success(), refresh()) }
     )
 
-    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      new HttpDataFactory().merge({ method: 'POST' }).create(),
-      { kind: 'action', resource: 'invoices', name: 'import', args: [] }
-    )
-    const namesAtReply = eventNames(events)
-    await readEvents(reply.body)
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'import',
+      args: [],
+    })
+    const namesAtReply = events.map(({ event }) => event)
+    if (typeof reply.body === 'string') {
+      return assert.fail('Expected an event stream')
+    }
+    await collectStream(reply.body)
 
     assert.deepEqual(namesAtReply, ['start', 'end'])
-    assert.deepEqual(eventNames(events), ['start', 'end', 'asyncStart', 'asyncEnd'])
+    assert.deepEqual(
+      events.map(({ event }) => event),
+      ['start', 'end', 'asyncStart', 'asyncEnd']
+    )
     assert.equal(events[3]?.data.status, 200)
   })
 
@@ -1023,20 +1195,29 @@ test.group('HttpKernel | tracing', (group) => {
       { isPublic: true, call: () => streamOf(success(), refresh()) }
     )
 
-    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      new HttpDataFactory().merge({ method: 'POST' }).create(),
-      { kind: 'action', resource: 'invoices', name: 'import', args: [] }
-    )
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'import',
+      args: [],
+    })
     if (typeof reply.body === 'string') {
       throw new TypeError('The reply is one response, not a stream')
     }
     const iterator = reply.body[Symbol.asyncIterator]()
     await iterator.next()
-    const namesAfterFirstEvent = eventNames(events)
+    const namesAfterFirstEvent = events.map(({ event }) => event)
     await iterator.return?.()
 
     assert.deepEqual(namesAfterFirstEvent, ['start', 'end'])
-    assert.deepEqual(eventNames(events), ['start', 'end', 'asyncStart', 'asyncEnd'])
+    assert.deepEqual(
+      events.map(({ event }) => event),
+      ['start', 'end', 'asyncStart', 'asyncEnd']
+    )
     assert.equal(events[3]?.data.status, 200)
   })
 
@@ -1061,14 +1242,10 @@ test.group('HttpKernel | tracing', (group) => {
       'The error tracker is down'
     )
 
-    assert.deepEqual(eventNames(events), [
-      'start',
-      'end',
-      'error',
-      'error',
-      'asyncStart',
-      'asyncEnd',
-    ])
+    assert.deepEqual(
+      events.map(({ event }) => event),
+      ['start', 'end', 'error', 'error', 'asyncStart', 'asyncEnd']
+    )
     assert.strictEqual(events[3]?.data.error, reporterFailure)
   })
 
@@ -1079,15 +1256,16 @@ test.group('HttpKernel | tracing', (group) => {
       { isPublic: true, params: ['id'], call: async () => success() }
     )
 
-    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      new HttpDataFactory().create(),
-      {
-        kind: 'zone',
-        resource: 'invoices',
-        name: 'payments',
-        args: ['7'],
-      }
-    )
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'payments',
+      args: ['7'],
+    })
 
     assert.deepEqual(events[0], {
       event: 'start',
@@ -1103,7 +1281,9 @@ test.group('HttpKernel | tracing', (group) => {
     const events = recordTraces()
 
     new HttpKernel(new App(new FakeResolver(), { manifest: makeManifest() }), {
-      onError: () => {},
+      onError: (reportedError) => {
+        throw reportedError
+      },
     }).manifest()
 
     assert.deepEqual(events, [])
@@ -1122,10 +1302,16 @@ test.group('HttpKernel | tracing', (group) => {
       }
     )
 
-    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      new HttpDataFactory().create(),
-      { kind: 'view', resource: 'invoices', name: 'index', args: [] }
-    )
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
 
     assert.equal(reply.status, 200)
     assert.deepEqual(events, [])

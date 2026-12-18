@@ -10,9 +10,10 @@
 import { InvalidArgumentsException } from '@poppinss/exception'
 import { test } from '@japa/runner'
 
-import { defineResource } from '../../src/main.ts'
+import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { createAppWithResources, note, VERSION } from '../helpers/resources.ts'
+import { ResourceMapResolver } from '../../src/resources/resource_map_resolver.ts'
+import { note, VERSION } from '../helpers/resources.ts'
 
 test.group('Resource | definitions', () => {
   test('create a named resource with no views, zones or actions', ({ assert }) => {
@@ -115,15 +116,14 @@ test.group('Resource | access', () => {
   test('deny guests access to a private view', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('index').use(() => note('Invoices'))
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).renderView(
-      new ContextFactory().merge({ kind: 'view' }).create(),
-      {
-        resource: 'invoices',
-        view: 'index',
-        args: [],
-      }
-    )
+    const response = await app.renderView(new ContextFactory().merge({ kind: 'view' }).create(), {
+      resource: 'invoices',
+      view: 'index',
+      args: [],
+    })
 
     assert.deepEqual(response, {
       backlit: VERSION,
@@ -147,7 +147,8 @@ test.group('Resource | access', () => {
       .action('subscribe')
       .public()
       .use(() => undefined)
-    const app = createAppWithResources(invoices)
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
     const view = await app.renderView(new ContextFactory().merge({ kind: 'view' }).create(), {
       resource: 'invoices',
@@ -175,8 +176,10 @@ test.group('Resource | access', () => {
   }) => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => note(ctx.params.id))
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).renderView(
+    const response = await app.renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',

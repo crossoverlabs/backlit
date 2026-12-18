@@ -9,16 +9,19 @@
 
 import { test } from '@japa/runner'
 
-import { defineResource } from '../../src/main.ts'
+import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { createAppWithResources, note, VERSION } from '../helpers/resources.ts'
+import { ResourceMapResolver } from '../../src/resources/resource_map_resolver.ts'
+import { note, VERSION } from '../helpers/resources.ts'
 
 test.group('ViewDefinition', () => {
   test('wrap a single node from the handler in a success response', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => note(`Invoice ${ctx.params.id}`))
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).renderView(
+    const response = await app.renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',
@@ -38,8 +41,10 @@ test.group('ViewDefinition', () => {
   test('wrap a list of nodes from the handler in a success response', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('index').use(async () => [note('Paid'), note('Due')])
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).renderView(
+    const response = await app.renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',
@@ -62,8 +67,10 @@ test.group('ViewDefinition', () => {
   test('preserve the response returned by the handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => ctx.notFound(`No invoice ${ctx.params.id}`))
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).renderView(
+    const response = await app.renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',
@@ -86,8 +93,10 @@ test.group('ViewDefinition', () => {
       .view('index')
       .use(() => note('First'))
       .use(() => note('Second'))
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).renderView(
+    const response = await app.renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',
@@ -107,17 +116,16 @@ test.group('ViewDefinition', () => {
   test('throw RuntimeException for a view with no handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('index')
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
     await assert.rejects(
       () =>
-        createAppWithResources(invoices).renderView(
-          new ContextFactory().merge({ kind: 'view', user: {} }).create(),
-          {
-            resource: 'invoices',
-            view: 'index',
-            args: [],
-          }
-        ),
+        app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
+          resource: 'invoices',
+          view: 'index',
+          args: [],
+        }),
       'The view "invoices.index" has no handler. Register a handler with .use()'
     )
   })

@@ -18,7 +18,7 @@ import type {
   AdapterContract,
   AppOptions,
   CallAddress,
-  CallResult,
+  HandlerResult,
   Handler,
   Resolution,
   Resolver,
@@ -279,7 +279,7 @@ export class App {
    * const result = await app.renderView(ctx, { resource: 'invoices', view: 'show', args: ['7'] })
    * ```
    */
-  async renderView(ctx: Context, address: ViewAddress): Promise<CallResult> {
+  async renderView(ctx: Context, address: ViewAddress): Promise<HandlerResult> {
     return this.#invokeHandler(ctx, this.#normalizeAddress('view', address), undefined)
   }
 
@@ -298,7 +298,7 @@ export class App {
    * const result = await app.renderZone(ctx, { resource: 'invoices', zone: 'payments', args: ['7'] })
    * ```
    */
-  async renderZone(ctx: Context, address: ZoneAddress): Promise<CallResult> {
+  async renderZone(ctx: Context, address: ZoneAddress): Promise<HandlerResult> {
     return this.#invokeHandler(ctx, this.#normalizeAddress('zone', address), undefined)
   }
 
@@ -323,7 +323,7 @@ export class App {
    * )
    * ```
    */
-  async invokeAction(ctx: Context, address: ActionAddress, input: unknown): Promise<CallResult> {
+  async invokeAction(ctx: Context, address: ActionAddress, input: unknown): Promise<HandlerResult> {
     return this.#invokeHandler(ctx, this.#normalizeAddress('action', address), input)
   }
 
@@ -419,7 +419,7 @@ export class App {
     ctx: Context,
     callAddress: CallAddress,
     input: unknown
-  ): Promise<CallResult> {
+  ): Promise<HandlerResult> {
     const handler = await this.#findMatchingHandler(callAddress)
 
     /**

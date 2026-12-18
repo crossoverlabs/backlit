@@ -10,9 +10,10 @@
 import { test } from '@japa/runner'
 import * as z from 'zod'
 
-import { defineResource } from '../../src/main.ts'
+import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { createAppWithResources, schemaWithIssues, VERSION } from '../helpers/resources.ts'
+import { ResourceMapResolver } from '../../src/resources/resource_map_resolver.ts'
+import { schemaWithIssues, VERSION } from '../helpers/resources.ts'
 
 test.group('ActionDefinition', () => {
   test('pass the validated input to the handler', async ({ assert }) => {
@@ -22,8 +23,10 @@ test.group('ActionDefinition', () => {
       inputs.push(input)
       return undefined
     })
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    await createAppWithResources(invoices).invokeAction(
+    await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       { note: '  Paid  ', ignored: true }
@@ -48,8 +51,10 @@ test.group('ActionDefinition', () => {
         handlerCalls.push('handler')
         return undefined
       })
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       { note: 'ok', lines: [{ amount: 10 }, { amount: 'ten' }] }
@@ -78,8 +83,10 @@ test.group('ActionDefinition', () => {
         ])
       )
       .use(() => undefined)
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       { lines: [] }
@@ -105,8 +112,10 @@ test.group('ActionDefinition', () => {
         ])
       )
       .use(() => undefined)
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       { note: 'ok' }
@@ -125,8 +134,10 @@ test.group('ActionDefinition', () => {
     invoices
       .action('approve', [], z.object({ note: z.string() }, 'Send an object'))
       .use(() => undefined)
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       'not an object'
@@ -147,8 +158,10 @@ test.group('ActionDefinition', () => {
       inputs.push(input)
       return undefined
     })
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    await createAppWithResources(invoices).invokeAction(
+    await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'archive', args: ['7'] },
       { reason: 'duplicate' }
@@ -160,8 +173,10 @@ test.group('ActionDefinition', () => {
   test('return success when the handler returns nothing', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.action('archive', ['id']).use(async () => undefined)
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'archive', args: ['7'] },
       undefined
@@ -174,8 +189,10 @@ test.group('ActionDefinition', () => {
     const invoices = defineResource('invoices')
     const show = invoices.view('show', ['id'])
     invoices.action('approve', ['id']).use((ctx) => ctx.redirect(show, [ctx.params.id]))
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       undefined
@@ -192,10 +209,12 @@ test.group('ActionDefinition', () => {
   test('throw RuntimeException for an action with no handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.action('approve')
+    const resolver = new ResourceMapResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
     await assert.rejects(
       () =>
-        createAppWithResources(invoices).invokeAction(
+        app.invokeAction(
           new ContextFactory().merge({ kind: 'action', user: {} }).create(),
           { resource: 'invoices', action: 'approve', args: [] },
           undefined

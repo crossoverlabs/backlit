@@ -11,8 +11,6 @@ import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Block } from '@usebacklit/protocol'
 
 import packageJson from '../../package.json' with { type: 'json' }
-import { App, type Resource } from '../../src/main.ts'
-import { ResourcesResolver } from './resources_resolver.ts'
 
 /**
  * Declare a `note` block so tests can render content without relying on
@@ -47,11 +45,4 @@ export function schemaWithIssues(issues: StandardSchemaV1.Issue[]): StandardSche
       validate: () => ({ issues }),
     },
   }
-}
-
-/**
- * Create an app that resolves the resources supplied by the test.
- */
-export function createAppWithResources(...resources: Resource[]): App {
-  return new App(new ResourcesResolver(resources))
 }

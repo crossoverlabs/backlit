@@ -16,8 +16,7 @@ import type {
 } from '@usebacklit/protocol'
 
 import packageJson from '../../package.json' with { type: 'json' }
-import { isStream } from '../../src/main.ts'
-import type { CallResult, ErrorHandler } from '../../src/types.ts'
+import type { ErrorHandler } from '../../src/types.ts'
 
 /**
  * Package version included in every Backlit response.
@@ -63,18 +62,4 @@ export async function* streamOf(...responses: BacklitResponse[]): AsyncIterable<
   for (const response of responses) {
     yield response
   }
-}
-
-/**
- * Collect all responses in an array, even for a single response.
- */
-export async function readAll(result: CallResult): Promise<BacklitResponse[]> {
-  if (!isStream(result)) {
-    return [result]
-  }
-  const responses: BacklitResponse[] = []
-  for await (const response of result) {
-    responses.push(response)
-  }
-  return responses
 }

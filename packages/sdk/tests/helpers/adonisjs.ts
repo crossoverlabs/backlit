@@ -14,13 +14,7 @@ import { BodyParserMiddlewareFactory } from '@adonisjs/core/factories/bodyparser
 import { ServerFactory } from '@adonisjs/core/factories/http'
 import { LoggerFactory } from '@adonisjs/core/factories/logger'
 import { getActiveTest } from '@japa/runner'
-import type {
-  BacklitResponse,
-  ErrorResponse,
-  Manifest,
-  RedirectResponse,
-  SuccessResponse,
-} from '@usebacklit/protocol'
+import type { Manifest, SuccessResponse } from '@usebacklit/protocol'
 
 import packageJson from '../../package.json' with { type: 'json' }
 import { App, type Resolver } from '../../src/main.ts'
@@ -31,38 +25,11 @@ import { adonisjs, type AdonisJsOptions } from '../../src/adonisjs/main.ts'
  */
 export const VERSION = packageJson.version
 
-/** A `success` response with status `200`. */
-export function success(): SuccessResponse {
-  return { backlit: VERSION, type: 'success', status: 200 }
-}
-
-/** A `redirect` response to a view. */
-export function redirect(resource: string, view: string): RedirectResponse {
-  return { backlit: VERSION, type: 'redirect', status: 200, to: { resource, view } }
-}
-
-/** An `error` response. */
-export function error(status: number, message: string): ErrorResponse {
-  return { backlit: VERSION, type: 'error', status, message }
-}
-
-/**
- * Route segments and request options for views, zones and actions.
- */
-export const CALL_ROUTES = [
-  { kind: 'view' as const, segment: 'views', init: {} },
-  { kind: 'zone' as const, segment: 'zones', init: {} },
-  { kind: 'action' as const, segment: 'actions', init: { method: 'POST' } },
-]
-
-/**
- * Stream the supplied responses in order.
- */
-export async function* streamOf(...responses: BacklitResponse[]): AsyncIterable<BacklitResponse> {
-  for (const response of responses) {
-    yield response
-  }
-}
+export const successResponse = {
+  backlit: VERSION,
+  type: 'success',
+  status: 200,
+} satisfies SuccessResponse
 
 /**
  * Start AdonisJS on an available port with its body parser enabled.

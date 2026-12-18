@@ -9,9 +9,9 @@
 
 import { test } from '@japa/runner'
 
-import { error, startAdonisJsApp } from '../helpers/adonisjs.ts'
+import { startAdonisJsApp } from '../helpers/adonisjs.ts'
 import { note, VERSION } from '../helpers/resources.ts'
-import { ResourcesResolver } from '../helpers/resources_resolver.ts'
+import { ResourceMapResolver } from '../../src/resources/resource_map_resolver.ts'
 import { defineResource, type Context, type Middleware } from '../../src/main.ts'
 
 test.group('AdonisJS adapter | resources', () => {
@@ -21,7 +21,9 @@ test.group('AdonisJS adapter | resources', () => {
       .view('index')
       .public()
       .use(() => note('Invoices'))
-    const { url } = await startAdonisJsApp({ resolver: new ResourcesResolver([invoices]) })
+    const { url } = await startAdonisJsApp({
+      resolver: new ResourceMapResolver({ invoices: async () => ({ default: invoices }) }),
+    })
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
@@ -41,7 +43,7 @@ test.group('AdonisJS adapter | resources', () => {
     const invoices = defineResource('invoices')
     invoices.view('index').public()
     const { url } = await startAdonisJsApp({
-      resolver: new ResourcesResolver([invoices]),
+      resolver: new ResourceMapResolver({ invoices: async () => ({ default: invoices }) }),
       adapter: {
         onError: (reportedError, ctx) => void reported.push({ error: reportedError, ctx }),
       },
@@ -50,7 +52,12 @@ test.group('AdonisJS adapter | resources', () => {
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
     assert.equal(response.status, 500)
-    assert.deepEqual(await response.json(), error(500, 'Server error'))
+    assert.deepEqual(await response.json(), {
+      backlit: VERSION,
+      type: 'error',
+      status: 500,
+      message: 'Server error',
+    })
     assert.lengthOf(reported, 1)
     assert.equal((reported[0]?.error as Error).name, 'RuntimeException')
     assert.equal(
@@ -71,7 +78,7 @@ test.group('AdonisJS adapter | resources', () => {
         return undefined
       })
     const { url } = await startAdonisJsApp({
-      resolver: new ResourcesResolver([invoices]),
+      resolver: new ResourceMapResolver({ invoices: async () => ({ default: invoices }) }),
       adapter: { middleware: [rejectBillingRequest] },
     })
 

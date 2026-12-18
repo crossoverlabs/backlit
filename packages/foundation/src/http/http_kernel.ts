@@ -19,7 +19,7 @@ import { isStream } from '../is_stream.ts'
 import { MiddlewareRunner } from '../middleware_runner.ts'
 import { httpHandle } from '../tracing_channels.ts'
 import type {
-  CallResult,
+  HandlerResult,
   HttpAddress,
   HttpErrorReporter,
   HttpHandleTracingData,
@@ -394,14 +394,18 @@ export class HttpKernel {
    * Runs the middleware chain, which ends in `renderView`, `renderZone` or
    * `invokeAction`, and gives its result.
    */
-  async #runMiddleware(ctx: Context, address: HttpAddress, input: unknown): Promise<CallResult> {
+  async #runMiddleware(ctx: Context, address: HttpAddress, input: unknown): Promise<HandlerResult> {
     return this.#runner.run(ctx, () => this.#dispatchRequest(ctx, address, input))
   }
 
   /**
    * Dispatch to the app method for this handler kind.
    */
-  async #dispatchRequest(ctx: Context, address: HttpAddress, input: unknown): Promise<CallResult> {
+  async #dispatchRequest(
+    ctx: Context,
+    address: HttpAddress,
+    input: unknown
+  ): Promise<HandlerResult> {
     const { kind, resource, name, args } = address
     if (kind === 'view') {
       return this.#app.renderView(ctx, { resource, view: name, args })
@@ -416,7 +420,7 @@ export class HttpKernel {
    * Serialize a single response as JSON or send a stream as server-sent
    * events with status 200.
    */
-  #toReply(result: CallResult, ctx: Context): HttpReply {
+  #toReply(result: HandlerResult, ctx: Context): HttpReply {
     /**
      * Send each response as a separate event.
      */
