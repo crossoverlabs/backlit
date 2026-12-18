@@ -1,9 +1,13 @@
 import { expect, test } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
-import { render, renderHook } from 'vitest-browser-react'
+import { renderHook } from 'vitest-browser-react'
 
-import { E_MISSING_DATA_PROVIDER, useManifest, useRefresh } from '../../src/main.ts'
-import { FixedViewProbe, RefreshButton } from '../helpers/data_probes.tsx'
+import {
+  E_MISSING_DATA_PROVIDER,
+  useManifest,
+  useRefresh,
+  useView,
+  useZone,
+} from '../../src/main.ts'
 import { createDataTestProvider } from '../helpers/data_provider.tsx'
 import {
   createManifestResponse,
@@ -14,11 +18,6 @@ import {
 } from '../helpers/test_server.ts'
 
 test('refresh with no target reloads every view on the page and leaves the manifest alone', async () => {
-  function ManifestTitle() {
-    const { manifest } = useManifest()
-    return <p>manifest: {manifest === null ? 'none' : manifest.title}</p>
-  }
-
   const server = createTestServer({
     '/backlit/manifest': createManifestResponse({ title: 'Acme admin' }),
     '/backlit/views/invoices/show/42': successResponse([noteBlock('Invoice 42')]),
@@ -28,57 +27,57 @@ test('refresh with no target reloads every view on the page and leaves the manif
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(
-    <>
-      <ManifestTitle />
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <FixedViewProbe name="customers" address={{ resource: 'customers', view: 'index' }} />
-      <RefreshButton label="Refresh all" />
-    </>,
+  const { result } = await renderHook(
+    () => ({
+      manifest: useManifest(),
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      customers: useView({ resource: 'customers', view: 'index' }),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('manifest: Acme admin', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.invoice.content).toEqual([noteBlock('Invoice 42')])
+  await expect.poll(() => result.current.customers.content).toEqual([noteBlock('Northwind')])
+  await expect.poll(() => result.current.manifest.manifest?.title).toBe('Acme admin')
   server.setResponse(
     '/backlit/views/invoices/show/42',
     successResponse([noteBlock('Invoice 42 v2')])
   )
   server.setResponse('/backlit/views/customers/index', successResponse([noteBlock('Northwind v2')]))
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh all' }))
+  await result.current.refresh()
 
-  await expect.element(page.getByText('Invoice 42 v2', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Northwind v2', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.invoice.content).toEqual([noteBlock('Invoice 42 v2')])
+  await expect.poll(() => result.current.customers.content).toEqual([noteBlock('Northwind v2')])
   expect(server.requestsForUrl('/backlit/manifest')).toHaveLength(1)
 })
 
 test('refresh with zones reloads only the zones with those IDs', async () => {
+  const paymentsZone = zoneNode({
+    id: 'payments',
+    resource: 'invoices',
+    args: ['42'],
+    content: [noteBlock('Paid $0')],
+  })
+  const totalsZone = zoneNode({
+    id: 'totals',
+    resource: 'invoices',
+    args: ['42'],
+    content: [noteBlock('Total $50')],
+  })
+  const notesZone = zoneNode({
+    id: 'notes',
+    resource: 'invoices',
+    args: ['42'],
+    content: [noteBlock('Note v1')],
+  })
   const server = createTestServer({
     '/backlit/manifest': createManifestResponse(),
     '/backlit/views/invoices/show/42': successResponse([
       noteBlock('Invoice 42'),
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $0')],
-      }),
-      zoneNode({
-        id: 'totals',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Total $50')],
-      }),
-      zoneNode({
-        id: 'notes',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Note v1')],
-      }),
+      paymentsZone,
+      totalsZone,
+      notesZone,
     ]),
     '/backlit/zones/invoices/payments/42': successResponse([
       zoneNode({
@@ -109,64 +108,64 @@ test('refresh with zones reloads only the zones with those IDs', async () => {
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <RefreshButton label="Refresh selected" target={{ zones: ['payments', 'totals'] }} />
-    </>,
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      payments: useZone(paymentsZone),
+      totals: useZone(totalsZone),
+      notes: useZone(notesZone),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Note v1', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.invoice.state).toBe('ready')
   server.setResponse(
     '/backlit/views/invoices/show/42',
     successResponse([noteBlock('Invoice 42 v2')])
   )
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh selected' }))
+  await result.current.refresh({ zones: ['payments', 'totals'] })
 
-  await expect.element(page.getByText('Paid $100', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Total $150', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Note v1', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.payments.content).toEqual([noteBlock('Paid $100')])
+  await expect.poll(() => result.current.totals.content).toEqual([noteBlock('Total $150')])
+  expect(result.current.notes.content).toEqual([noteBlock('Note v1')])
+  expect(result.current.invoice.content).toEqual([
+    noteBlock('Invoice 42'),
+    paymentsZone,
+    totalsZone,
+    notesZone,
+  ])
   expect(server.requestsForUrl('/backlit/views/invoices/show/42')).toHaveLength(1)
   expect(server.requestsForUrl('/backlit/zones/invoices/notes/42')).toEqual([])
 })
 
 test('refresh with an empty zones list sends no requests and resolves', async () => {
+  const paymentsZone = zoneNode({
+    id: 'payments',
+    resource: 'invoices',
+    args: ['42'],
+    content: [noteBlock('Paid $0')],
+  })
   const server = createTestServer({
     '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([
-      noteBlock('Invoice 42'),
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $0')],
-      }),
-    ]),
+    '/backlit/views/invoices/show/42': successResponse([noteBlock('Invoice 42'), paymentsZone]),
   })
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <RefreshButton label="Refresh none" target={{ zones: [] }} />
-    </>,
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      payments: useZone(paymentsZone),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.invoice.state).toBe('ready')
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh none' }))
+  await result.current.refresh({ zones: [] })
 
-  await expect.element(page.getByText('Refresh none status: done', { exact: true })).toBeVisible()
   expect(server.requestsForUrl('/backlit/views/invoices/show/42')).toHaveLength(1)
   expect(server.requestsForUrl('/backlit/zones/invoices/payments/42')).toEqual([])
 })
@@ -181,29 +180,26 @@ test('refresh with a view address reloads only that view', async () => {
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <FixedViewProbe name="customers" address={{ resource: 'customers', view: 'index' }} />
-      <RefreshButton label="Refresh customers" target={{ resource: 'customers', view: 'index' }} />
-    </>,
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      customers: useView({ resource: 'customers', view: 'index' }),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.invoice.content).toEqual([noteBlock('Invoice 42')])
+  await expect.poll(() => result.current.customers.content).toEqual([noteBlock('Northwind')])
   server.setResponse(
     '/backlit/views/invoices/show/42',
     successResponse([noteBlock('Invoice 42 v2')])
   )
   server.setResponse('/backlit/views/customers/index', successResponse([noteBlock('Northwind v2')]))
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh customers' }))
+  await result.current.refresh({ resource: 'customers', view: 'index' })
 
-  await expect.element(page.getByText('Northwind v2', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.customers.content).toEqual([noteBlock('Northwind v2')])
+  expect(result.current.invoice.content).toEqual([noteBlock('Invoice 42')])
   expect(server.requestsForUrl('/backlit/views/invoices/show/42')).toHaveLength(1)
 })
 
@@ -217,25 +213,16 @@ test('refresh with a view address matches its args exactly', async () => {
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice-42"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <FixedViewProbe
-        name="invoice-99"
-        address={{ resource: 'invoices', view: 'show', args: ['99'] }}
-      />
-      <RefreshButton
-        label="Refresh 42"
-        target={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-    </>,
+  const { result } = await renderHook(
+    () => ({
+      invoice42: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      invoice99: useView({ resource: 'invoices', view: 'show', args: ['99'] }),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 99', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.invoice42.content).toEqual([noteBlock('Invoice 42')])
+  await expect.poll(() => result.current.invoice99.content).toEqual([noteBlock('Invoice 99')])
   server.setResponse(
     '/backlit/views/invoices/show/42',
     successResponse([noteBlock('Invoice 42 v2')])
@@ -245,10 +232,10 @@ test('refresh with a view address matches its args exactly', async () => {
     successResponse([noteBlock('Invoice 99 v2')])
   )
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh 42' }))
+  await result.current.refresh({ resource: 'invoices', view: 'show', args: ['42'] })
 
-  await expect.element(page.getByText('Invoice 42 v2', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 99', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.invoice42.content).toEqual([noteBlock('Invoice 42 v2')])
+  expect(result.current.invoice99.content).toEqual([noteBlock('Invoice 99')])
   expect(server.requestsForUrl('/backlit/views/invoices/show/99')).toHaveLength(1)
 })
 
@@ -262,25 +249,18 @@ test('refresh with a view address matches its args exactly and skips views with 
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice-42"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <FixedViewProbe
-        name="invoice-42-notes"
-        address={{ resource: 'invoices', view: 'show', args: ['42', 'notes'] }}
-      />
-      <RefreshButton
-        label="Refresh 42"
-        target={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-    </>,
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      invoiceNotes: useView({ resource: 'invoices', view: 'show', args: ['42', 'notes'] }),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 42 notes', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.invoice.content).toEqual([noteBlock('Invoice 42')])
+  await expect
+    .poll(() => result.current.invoiceNotes.content)
+    .toEqual([noteBlock('Invoice 42 notes')])
   server.setResponse(
     '/backlit/views/invoices/show/42',
     successResponse([noteBlock('Invoice 42 v2')])
@@ -290,10 +270,10 @@ test('refresh with a view address matches its args exactly and skips views with 
     successResponse([noteBlock('Invoice 42 notes v2')])
   )
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh 42' }))
+  await result.current.refresh({ resource: 'invoices', view: 'show', args: ['42'] })
 
-  await expect.element(page.getByText('Invoice 42 v2', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 42 notes', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.invoice.content).toEqual([noteBlock('Invoice 42 v2')])
+  expect(result.current.invoiceNotes.content).toEqual([noteBlock('Invoice 42 notes')])
   expect(server.requestsForUrl('/backlit/views/invoices/show/42/notes')).toHaveLength(1)
 })
 
@@ -306,22 +286,19 @@ test('refresh with args [] reloads a view mounted without args', async () => {
     initialPath: '/customers/index',
     fetch: server.fetch,
   })
-  await render(
-    <>
-      <FixedViewProbe name="customers" address={{ resource: 'customers', view: 'index' }} />
-      <RefreshButton
-        label="Refresh customers"
-        target={{ resource: 'customers', view: 'index', args: [] }}
-      />
-    </>,
+  const { result } = await renderHook(
+    () => ({
+      customers: useView({ resource: 'customers', view: 'index' }),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.customers.content).toEqual([noteBlock('Northwind')])
   server.setResponse('/backlit/views/customers/index', successResponse([noteBlock('Northwind v2')]))
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh customers' }))
+  await result.current.refresh({ resource: 'customers', view: 'index', args: [] })
 
-  await expect.element(page.getByText('Northwind v2', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.customers.content).toEqual([noteBlock('Northwind v2')])
 })
 
 test('the promise of refresh with no target resolves only after every view on the page has come', async () => {
@@ -334,19 +311,16 @@ test('the promise of refresh with no target resolves only after every view on th
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <FixedViewProbe name="customers" address={{ resource: 'customers', view: 'index' }} />
-      <RefreshButton label="Refresh all" />
-    </>,
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      customers: useView({ resource: 'customers', view: 'index' }),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.invoice.content).toEqual([noteBlock('Invoice 42')])
+  await expect.poll(() => result.current.customers.content).toEqual([noteBlock('Northwind')])
   server.delayResponses('/backlit/views/invoices/show/42')
   server.delayResponses('/backlit/views/customers/index')
   server.setResponse(
@@ -355,17 +329,21 @@ test('the promise of refresh with no target resolves only after every view on th
   )
   server.setResponse('/backlit/views/customers/index', successResponse([noteBlock('Northwind v2')]))
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh all' }))
+  let isRefreshDone = false
+  const refreshPromise = result.current.refresh().then(() => {
+    isRefreshDone = true
+  })
   await expect.poll(() => server.requestsForUrl('/backlit/views/invoices/show/42').length).toBe(2)
   await expect.poll(() => server.requestsForUrl('/backlit/views/customers/index').length).toBe(2)
 
   server.sendNextResponse('/backlit/views/invoices/show/42')
-  await expect.element(page.getByText('Invoice 42 v2', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Refresh all status: pending', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.invoice.content).toEqual([noteBlock('Invoice 42 v2')])
+  expect(isRefreshDone).toBe(false)
 
   server.sendNextResponse('/backlit/views/customers/index')
-  await expect.element(page.getByText('Refresh all status: done', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Northwind v2', { exact: true })).toBeVisible()
+  await refreshPromise
+  expect(isRefreshDone).toBe(true)
+  await expect.poll(() => result.current.customers.content).toEqual([noteBlock('Northwind v2')])
 })
 
 test('the promise of refresh resolves only after the reloaded view content has come', async () => {
@@ -377,60 +355,52 @@ test('the promise of refresh resolves only after the reloaded view content has c
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <RefreshButton
-        label="Refresh invoice"
-        target={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-    </>,
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.invoice.content).toEqual([noteBlock('Invoice 42')])
   server.delayResponses('/backlit/views/invoices/show/42')
   server.setResponse(
     '/backlit/views/invoices/show/42',
     successResponse([noteBlock('Invoice 42 v2')])
   )
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh invoice' }))
+  let isRefreshDone = false
+  const refreshPromise = result.current
+    .refresh({ resource: 'invoices', view: 'show', args: ['42'] })
+    .then(() => {
+      isRefreshDone = true
+    })
 
-  await expect.element(page.getByText('invoice state: refreshing', { exact: true })).toBeVisible()
-  await expect
-    .element(page.getByText('Refresh invoice status: pending', { exact: true }))
-    .toBeVisible()
-  await expect.element(page.getByText('Invoice 42 v2', { exact: true })).not.toBeInTheDocument()
+  await expect.poll(() => result.current.invoice.state).toBe('refreshing')
+  expect(isRefreshDone).toBe(false)
+  expect(result.current.invoice.content).toEqual([noteBlock('Invoice 42')])
 
   server.sendNextResponse('/backlit/views/invoices/show/42')
 
-  await expect
-    .element(page.getByText('Refresh invoice status: done', { exact: true }))
-    .toBeVisible()
-  await expect.element(page.getByText('Invoice 42 v2', { exact: true })).toBeVisible()
+  await refreshPromise
+  expect(isRefreshDone).toBe(true)
+  await expect.poll(() => result.current.invoice.content).toEqual([noteBlock('Invoice 42 v2')])
 })
 
 test('the promise of refresh resolves only after every requested zone has come', async () => {
+  const paymentsZone = zoneNode({
+    id: 'payments',
+    resource: 'invoices',
+    args: ['42'],
+    content: [noteBlock('Paid $0')],
+  })
+  const totalsZone = zoneNode({
+    id: 'totals',
+    resource: 'invoices',
+    args: ['42'],
+    content: [noteBlock('Total $50')],
+  })
   const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([
-      noteBlock('Invoice 42'),
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $0')],
-      }),
-      zoneNode({
-        id: 'totals',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Total $50')],
-      }),
-    ]),
     '/backlit/zones/invoices/payments/42': successResponse([
       zoneNode({
         id: 'payments',
@@ -452,35 +422,34 @@ test('the promise of refresh resolves only after every requested zone has come',
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <RefreshButton label="Refresh zones" target={{ zones: ['payments', 'totals'] }} />
-    </>,
+  const { result } = await renderHook(
+    () => ({
+      payments: useZone(paymentsZone),
+      totals: useZone(totalsZone),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Total $50', { exact: true })).toBeVisible()
   server.delayResponses('/backlit/zones/invoices/payments/42')
   server.delayResponses('/backlit/zones/invoices/totals/42')
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh zones' }))
+  let isRefreshDone = false
+  const refreshPromise = result.current.refresh({ zones: ['payments', 'totals'] }).then(() => {
+    isRefreshDone = true
+  })
   await expect
     .poll(() => server.requestsForUrl('/backlit/zones/invoices/payments/42').length)
     .toBe(1)
   await expect.poll(() => server.requestsForUrl('/backlit/zones/invoices/totals/42').length).toBe(1)
 
   server.sendNextResponse('/backlit/zones/invoices/payments/42')
-  await expect.element(page.getByText('Paid $100', { exact: true })).toBeVisible()
-  await expect
-    .element(page.getByText('Refresh zones status: pending', { exact: true }))
-    .toBeVisible()
+  await expect.poll(() => result.current.payments.content).toEqual([noteBlock('Paid $100')])
+  expect(isRefreshDone).toBe(false)
 
   server.sendNextResponse('/backlit/zones/invoices/totals/42')
-  await expect.element(page.getByText('Refresh zones status: done', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Total $150', { exact: true })).toBeVisible()
+  await refreshPromise
+  expect(isRefreshDone).toBe(true)
+  await expect.poll(() => result.current.totals.content).toEqual([noteBlock('Total $150')])
 })
 
 test('a second refresh of a view aborts the first request', async () => {
@@ -492,25 +461,19 @@ test('a second refresh of a view aborts the first request', async () => {
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <RefreshButton
-        label="Refresh invoice"
-        target={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-    </>,
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.invoice.content).toEqual([noteBlock('Invoice 42')])
   server.delayResponses('/backlit/views/invoices/show/42')
-  await userEvent.click(page.getByRole('button', { name: 'Refresh invoice' }))
+  void result.current.refresh({ resource: 'invoices', view: 'show', args: ['42'] })
   await expect.poll(() => server.requestsForUrl('/backlit/views/invoices/show/42').length).toBe(2)
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh invoice' }))
+  void result.current.refresh({ resource: 'invoices', view: 'show', args: ['42'] })
   await expect.poll(() => server.requestsForUrl('/backlit/views/invoices/show/42').length).toBe(3)
 
   expect(
@@ -529,48 +492,42 @@ test('a second refresh of a view shows the second response', async () => {
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <RefreshButton
-        label="Refresh invoice"
-        target={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-    </>,
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.invoice.content).toEqual([noteBlock('Invoice 42')])
   server.delayResponses('/backlit/views/invoices/show/42')
   server.setResponse('/backlit/views/invoices/show/42', successResponse([noteBlock('Invoice v2')]))
-  await userEvent.click(page.getByRole('button', { name: 'Refresh invoice' }))
+  void result.current.refresh({ resource: 'invoices', view: 'show', args: ['42'] })
   await expect.poll(() => server.requestsForUrl('/backlit/views/invoices/show/42').length).toBe(2)
   server.setResponse('/backlit/views/invoices/show/42', successResponse([noteBlock('Invoice v3')]))
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh invoice' }))
+  const secondRefresh = result.current.refresh({
+    resource: 'invoices',
+    view: 'show',
+    args: ['42'],
+  })
   await expect.poll(() => server.requestsForUrl('/backlit/views/invoices/show/42').length).toBe(3)
   server.sendNextResponse('/backlit/views/invoices/show/42')
 
-  await expect.element(page.getByText('Invoice v3', { exact: true })).toBeVisible()
-  await expect
-    .element(page.getByText('Refresh invoice status: done', { exact: true }))
-    .toBeVisible()
+  await secondRefresh
+  await expect.poll(() => result.current.invoice.content).toEqual([noteBlock('Invoice v3')])
 })
 
 test('a refresh of a view by address aborts the running request of a zone inside it', async () => {
+  const paymentsZone = zoneNode({
+    id: 'payments',
+    resource: 'invoices',
+    args: ['42'],
+    content: [noteBlock('Paid $0')],
+  })
   const server = createTestServer({
     '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([
-      noteBlock('Invoice 42'),
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $0')],
-      }),
-    ]),
+    '/backlit/views/invoices/show/42': successResponse([noteBlock('Invoice 42'), paymentsZone]),
     '/backlit/zones/invoices/payments/42': successResponse([
       zoneNode({
         id: 'payments',
@@ -584,27 +541,22 @@ test('a refresh of a view by address aborts the running request of a zone inside
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <RefreshButton
-        label="Refresh invoice"
-        target={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-    </>,
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      payments: useZone(paymentsZone),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Paid $0', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.invoice.state).toBe('ready')
   server.delayResponses('/backlit/zones/invoices/payments/42')
-  await userEvent.click(page.getByRole('button', { name: 'Refresh payments' }))
+  void result.current.refresh({ zones: ['payments'] })
   await expect
     .poll(() => server.requestsForUrl('/backlit/zones/invoices/payments/42').length)
     .toBe(1)
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh invoice' }))
+  void result.current.refresh({ resource: 'invoices', view: 'show', args: ['42'] })
 
   await expect
     .poll(() =>

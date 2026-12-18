@@ -175,6 +175,7 @@ test('a custom entry is active only on its own path, not on another path with th
 test('when a custom entry links to the root path, only that custom entry is active at "/"', async () => {
   const server = createTestServer({
     '/backlit/manifest': createManifestResponse({
+      home: { resource: 'invoices', view: 'index' },
       navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
     }),
   })

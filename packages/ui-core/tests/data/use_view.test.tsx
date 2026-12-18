@@ -1,9 +1,8 @@
 import { expect, onTestFinished, test, vi } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
-import { render } from 'vitest-browser-react'
+import { renderHook } from 'vitest-browser-react'
 
+import { useRouter, useView, useViewAddress } from '../../src/main.ts'
 import { moveClock } from '../helpers/clock.ts'
-import { ViewProbe } from '../helpers/data_probes.tsx'
 import { createDataTestProvider } from '../helpers/data_provider.tsx'
 import {
   createManifestResponse,
@@ -24,10 +23,10 @@ test('useView gives the state "loading" and no content while the first request r
     fetch: server.fetch,
   })
 
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
-  await expect.element(page.getByText('view state: loading', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 42', { exact: true })).not.toBeInTheDocument()
+  await expect.poll(() => result.current.state).toBe('loading')
+  expect(result.current.content).toEqual([])
 })
 
 test('useView gives the content of "/backlit/views/invoices/show/42" with the state "ready"', async () => {
@@ -40,11 +39,11 @@ test('useView gives the content of "/backlit/views/invoices/show/42" with the st
     fetch: server.fetch,
   })
 
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('view error: null', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.state).toBe('ready')
+  expect(result.current.content).toEqual([noteBlock('Invoice 42')])
+  expect(result.current.error).toBeNull()
 })
 
 test('useView at the base path "/admin" loads the home view of the manifest', async () => {
@@ -60,9 +59,9 @@ test('useView at the base path "/admin" loads the home view of the manifest', as
     basePath: '/admin',
   })
 
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
-  await expect.element(page.getByText('All invoices', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.content).toEqual([noteBlock('All invoices')])
 })
 
 test('useView percent-encodes each arg in the path of its request', async () => {
@@ -75,9 +74,9 @@ test('useView percent-encodes each arg in the path of its request', async () => 
     fetch: server.fetch,
   })
 
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
-  await expect.element(page.getByText('Invoice a/b', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.content).toEqual([noteBlock('Invoice a/b')])
 })
 
 test('a navigation gives the state "refreshing" with the old content while the new view loads', async () => {
@@ -90,14 +89,20 @@ test('a navigation gives the state "refreshing" with the old content while the n
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(<ViewProbe links={['/customers/index']} />, { wrapper: Provider })
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
+  const { result } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      navigate: useRouter().useNavigate(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect.poll(() => result.current.view.content).toEqual([noteBlock('Invoice 42')])
   server.delayResponses('/backlit/views/customers/index')
 
-  await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
+  result.current.navigate('/customers/index')
 
-  await expect.element(page.getByText('view state: refreshing', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.view.state).toBe('refreshing')
+  expect(result.current.view.content).toEqual([noteBlock('Invoice 42')])
 })
 
 test('after a navigation, useView gives the content of the new view with the state "ready"', async () => {
@@ -110,14 +115,19 @@ test('after a navigation, useView gives the content of the new view with the sta
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(<ViewProbe links={['/customers/index']} />, { wrapper: Provider })
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
+  const { result } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      navigate: useRouter().useNavigate(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect.poll(() => result.current.view.content).toEqual([noteBlock('Invoice 42')])
 
-  await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
+  result.current.navigate('/customers/index')
 
-  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 42', { exact: true })).not.toBeInTheDocument()
+  await expect.poll(() => result.current.view.content).toEqual([noteBlock('Northwind')])
+  expect(result.current.view.state).toBe('ready')
 })
 
 test('a navigation before the view loads aborts the request of the left view', async () => {
@@ -131,12 +141,18 @@ test('a navigation before the view loads aborts the request of the left view', a
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(<ViewProbe links={['/customers/index']} />, { wrapper: Provider })
+  const { result } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      navigate: useRouter().useNavigate(),
+    }),
+    { wrapper: Provider }
+  )
   await expect.poll(() => server.requestsForUrl('/backlit/views/invoices/show/42').length).toBe(1)
 
-  await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
+  result.current.navigate('/customers/index')
 
-  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.view.content).toEqual([noteBlock('Northwind')])
   expect(
     server
       .requestsForUrl('/backlit/views/invoices/show/42')
@@ -154,14 +170,10 @@ test('an error response with the status 404 and "Invoice not found" gives the st
     fetch: server.fetch,
   })
 
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
-  await expect.element(page.getByText('view state: error', { exact: true })).toBeVisible()
-  await expect
-    .element(
-      page.getByText('view error: {"status":404,"message":"Invoice not found"}', { exact: true })
-    )
-    .toBeVisible()
+  await expect.poll(() => result.current.state).toBe('error')
+  expect(result.current.error).toEqual({ status: 404, message: 'Invoice not found' })
 })
 
 test('a view response of the type "text/html" with the status 502 gives the state "error" with the status 502 and no message', async () => {
@@ -178,10 +190,10 @@ test('a view response of the type "text/html" with the status 502 gives the stat
     fetch: server.fetch,
   })
 
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
-  await expect.element(page.getByText('view state: error', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('view error: {"status":502}', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.state).toBe('error')
+  expect(result.current.error).toEqual({ status: 502 })
 })
 
 test('a request that gets no response gives the state "error" with the status 0', async () => {
@@ -190,9 +202,10 @@ test('a request that gets no response gives the state "error" with the status 0'
     fetch: () => Promise.reject(new TypeError('Failed to fetch')),
   })
 
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
-  await expect.element(page.getByText('view error: {"status":0}', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.state).toBe('error')
+  expect(result.current.error).toEqual({ status: 0 })
 })
 
 test('a failed view request is not tried again', async () => {
@@ -209,13 +222,13 @@ test('a failed view request is not tried again', async () => {
     fetch: server.fetch,
   })
 
-  await render(<ViewProbe />, { wrapper: Provider })
-  await expect.element(page.getByText('view state: error', { exact: true })).toBeVisible()
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
+  await expect.poll(() => result.current.state).toBe('error')
 
   expect(server.requestsForUrl('/backlit/views/invoices/show/42')).toHaveLength(1)
 })
 
-test('useView gives slow "yes" when its request runs for 3000ms, and "no" at 2999ms', async () => {
+test('useView gives slow true when its request runs for 3000ms, and false at 2999ms', async () => {
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
@@ -229,17 +242,17 @@ test('useView gives slow "yes" when its request runs for 3000ms, and "no" at 299
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
   await moveClock(2999)
-  expect(page.getByText('view slow: no', { exact: true }).query()).not.toBeNull()
+  expect(result.current.slow).toBe(false)
   vi.advanceTimersByTime(1)
   vi.useRealTimers()
 
-  await expect.element(page.getByText('view slow: yes', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.slow).toBe(true)
 })
 
-test('useView gives slow "no" again when its slow request ends', async () => {
+test('useView gives slow false again when its slow request ends', async () => {
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
@@ -253,15 +266,15 @@ test('useView gives slow "no" again when its slow request ends', async () => {
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
   vi.advanceTimersByTime(3000)
   vi.useRealTimers()
-  await expect.element(page.getByText('view slow: yes', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.slow).toBe(true)
 
   server.sendNextResponse('/backlit/views/invoices/show/42')
 
-  await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('view slow: no', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.state).toBe('ready')
+  expect(result.current.slow).toBe(false)
 })
 
 test('useView with the address null, outside the base path, sends no request and gives the state "loading"', async () => {
@@ -274,10 +287,12 @@ test('useView with the address null, outside the base path, sends no request and
     basePath: '/admin',
   })
 
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
-  await expect.element(page.getByText('view state: loading', { exact: true })).toBeVisible()
-  expect(server.recordedRequests.map((request) => request.url)).toEqual(['/backlit/manifest'])
+  await expect
+    .poll(() => server.recordedRequests.map((request) => request.url))
+    .toEqual(['/backlit/manifest'])
+  expect(result.current.state).toBe('loading')
 })
 
 test.each([
@@ -296,10 +311,10 @@ test.each([
     fetch: server.fetch,
   })
 
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.state).toBe('ready')
+  expect(result.current.content).toEqual([noteBlock('Invoice 42')])
 })
 
 test.each([
@@ -326,13 +341,19 @@ test.each([
     initialPath: '/customers/index',
     fetch: server.fetch,
   })
-  await render(<ViewProbe links={['/invoices/show/42']} />, { wrapper: Provider })
-  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
+  const { result } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      navigate: useRouter().useNavigate(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect.poll(() => result.current.view.content).toEqual([noteBlock('Northwind')])
 
-  await userEvent.click(page.getByRole('link', { name: 'Go to /invoices/show/42' }))
+  result.current.navigate('/invoices/show/42')
 
-  await expect.element(page.getByText('Northwind', { exact: true })).not.toBeInTheDocument()
-  await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.view.content).toEqual([])
+  expect(result.current.view.state).toBe('ready')
 })
 
 test('useView marks a request as slow at the configured threshold of 500 ms', async () => {
@@ -350,14 +371,14 @@ test('useView marks a request as slow at the configured threshold of 500 ms', as
     fetch: server.fetch,
     slowAfterMilliseconds: 500,
   })
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
   await moveClock(499)
-  expect(page.getByText('view slow: no', { exact: true }).query()).not.toBeNull()
+  expect(result.current.slow).toBe(false)
   vi.advanceTimersByTime(1)
   vi.useRealTimers()
 
-  await expect.element(page.getByText('view slow: yes', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.slow).toBe(true)
 })
 
 test('a navigation while the request is slow starts the new request not slow', async () => {
@@ -376,13 +397,19 @@ test('a navigation while the request is slow starts the new request not slow', a
     initialPath: '/invoices/show/42',
     fetch: server.fetch,
   })
-  await render(<ViewProbe links={['/customers/index']} />, { wrapper: Provider })
+  const { result } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      navigate: useRouter().useNavigate(),
+    }),
+    { wrapper: Provider }
+  )
   vi.advanceTimersByTime(3000)
   vi.useRealTimers()
-  await expect.element(page.getByText('view slow: yes', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.view.slow).toBe(true)
 
-  await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
+  result.current.navigate('/customers/index')
 
   await expect.poll(() => server.requestsForUrl('/backlit/views/customers/index').length).toBe(1)
-  await expect.element(page.getByText('view slow: no', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.view.slow).toBe(false)
 })

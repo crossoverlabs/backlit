@@ -12,11 +12,11 @@ type RecordedRequest = {
   zoneId: string | null
 }
 
-/** A note block rendered by the test content probes. */
-export type NoteNode = { kind: 'note'; text: string }
+/** A note block used in test slots. */
+type NoteNode = { kind: 'note'; text: string }
 
 /** A card block with a `content` slot, so tests can nest zones inside a block. */
-export type CardNode = { kind: 'card'; title: string; slots: { content: Slot } }
+type CardNode = { kind: 'card'; title: string; slots: { content: Slot } }
 
 const BACKLIT_MEDIA_TYPE = 'application/vnd.backlit+json'
 

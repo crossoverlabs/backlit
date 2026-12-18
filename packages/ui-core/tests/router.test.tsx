@@ -1,26 +1,17 @@
 import { expect, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { render } from 'vitest-browser-react'
+import { render, renderHook } from 'vitest-browser-react'
 
 import { useLeaveWarning, useRouter } from '../src/main.ts'
 import { createMemoryRouterProvider } from './helpers/router.tsx'
 
 test('useRouter gives the location "/invoices?page=2" of a memory router at that path', async () => {
-  function LocationProbe() {
-    const location = useRouter().useLocation()
-    return (
-      <output>
-        {location.search.size > 0
-          ? `${location.pathname}?${location.search.toString()}`
-          : location.pathname}
-      </output>
-    )
-  }
-
   const { Provider } = createMemoryRouterProvider('/invoices?page=2')
-  await render(<LocationProbe />, { wrapper: Provider })
 
-  await expect.element(page.getByText('/invoices?page=2', { exact: true })).toBeVisible()
+  const { result } = await renderHook(() => useRouter().useLocation(), { wrapper: Provider })
+
+  expect(result.current.pathname).toBe('/invoices')
+  expect(result.current.search.toString()).toBe('page=2')
 })
 
 test('a click on the Link of useRouter goes to "/invoices"', async () => {
@@ -44,33 +35,23 @@ test('a click on the Link of useRouter goes to "/invoices"', async () => {
 })
 
 test('with no unsaved changes, the leave warning allows programmatic navigation to "/customers"', async () => {
-  function Page() {
-    const { useLocation, useNavigate } = useRouter()
-    const { pathname } = useLocation()
-    const navigate = useNavigate()
-    const blocker = useLeaveWarning(false)
-    return (
-      <>
-        <button type="button" onClick={() => navigate('/customers')}>
-          Customers
-        </button>
-        <output>{pathname}</output>
-        {blocker.blocked && (
-          <div role="alertdialog" aria-label="Leave this page?">
-            Leave this page?
-          </div>
-        )}
-      </>
-    )
-  }
-
   const { Provider } = createMemoryRouterProvider('/')
-  await render(<Page />, { wrapper: Provider })
+  const { result } = await renderHook(
+    () => {
+      const { useLocation, useNavigate } = useRouter()
+      return {
+        location: useLocation(),
+        navigate: useNavigate(),
+        blocker: useLeaveWarning(false),
+      }
+    },
+    { wrapper: Provider }
+  )
 
-  await userEvent.click(page.getByRole('button', { name: 'Customers' }))
+  result.current.navigate('/customers')
 
-  await expect.element(page.getByText('/customers', { exact: true })).toBeVisible()
-  await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
+  await expect.poll(() => result.current.location.pathname).toBe('/customers')
+  expect(result.current.blocker.blocked).toBe(false)
 })
 
 test('with unsaved changes, the leave warning blocks link navigation, and the location stays "/"', async () => {
@@ -101,33 +82,23 @@ test('with unsaved changes, the leave warning blocks link navigation, and the lo
 })
 
 test('with unsaved changes, the leave warning blocks programmatic navigation to "/customers"', async () => {
-  function Page() {
-    const { useLocation, useNavigate } = useRouter()
-    const { pathname } = useLocation()
-    const navigate = useNavigate()
-    const blocker = useLeaveWarning(true)
-    return (
-      <>
-        <button type="button" onClick={() => navigate('/customers')}>
-          Customers
-        </button>
-        <output>{pathname}</output>
-        {blocker.blocked && (
-          <div role="alertdialog" aria-label="Leave this page?">
-            Leave this page?
-          </div>
-        )}
-      </>
-    )
-  }
-
   const { Provider } = createMemoryRouterProvider('/')
-  await render(<Page />, { wrapper: Provider })
+  const { result } = await renderHook(
+    () => {
+      const { useLocation, useNavigate } = useRouter()
+      return {
+        location: useLocation(),
+        navigate: useNavigate(),
+        blocker: useLeaveWarning(true),
+      }
+    },
+    { wrapper: Provider }
+  )
 
-  await userEvent.click(page.getByRole('button', { name: 'Customers' }))
+  result.current.navigate('/customers')
 
-  await expect.element(page.getByRole('alertdialog', { name: 'Leave this page?' })).toBeVisible()
-  await expect.element(page.getByText('/', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.blocker.blocked).toBe(true)
+  expect(result.current.location.pathname).toBe('/')
 })
 
 test('proceed resumes navigation to "/invoices"', async () => {

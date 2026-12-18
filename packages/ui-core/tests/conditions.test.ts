@@ -406,18 +406,18 @@ describe('ConditionCheck | quantifiers', () => {
     }
   )
 
-  const emptyArrayRows = (['some', 'every'] as const).flatMap((op) => [
+  const noValueRows = (['some', 'every'] as const).flatMap((op) => [
     { op, state: 'an empty array', lines: [] },
     { op, state: 'null', lines: null },
     { op, state: 'undefined', lines: undefined },
   ])
 
-  test.each(emptyArrayRows)('$op returns false when lines is $state', ({ op, lines }) => {
+  test.each(noValueRows)('$op returns false when lines is $state', ({ op, lines }) => {
     const form = createFormState({ lines })
     expect(new ConditionCheck(quantifier('lines', op, giftPredicate)).evaluate(form)).toBe(false)
   })
 
-  test.each(emptyArrayRows)('$op reports no defect when lines is $state', ({ op, lines }) => {
+  test.each(noValueRows)('$op reports no defect when lines is $state', ({ op, lines }) => {
     const form = createFormState({ lines })
     new ConditionCheck(quantifier('lines', op, giftPredicate)).evaluate(form)
     expect(form.defects).toEqual([])
