@@ -1,0 +1,213 @@
+import { useState } from 'react'
+import { expect, test } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+import { render } from 'vitest-browser-react'
+
+import { useLeaveWarning, useRouter } from '../src/main.ts'
+import { TanStackAppFactory } from './factories/tanstack_app_factory.tsx'
+
+test('unsaved changes block browser Back navigation', async () => {
+  function Editor() {
+    const { Link, useLocation } = useRouter()
+    const { pathname } = useLocation()
+    const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+    const blocker = useLeaveWarning(hasUnsavedChanges)
+    return (
+      <>
+        <Link to="/invoices">Invoices</Link>
+        <button type="button" onClick={() => setHasUnsavedChanges(true)}>
+          Edit
+        </button>
+        {blocker.blocked && (
+          <button type="button" onClick={blocker.reset}>
+            Stay
+          </button>
+        )}
+        <output>{pathname}</output>
+      </>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withHashHistory()
+    .withRoutes(['/', '/invoices'])
+    .create(<Editor />)
+  await render(<App />)
+  await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
+  await expect.element(page.getByText('/invoices', { exact: true })).toBeVisible()
+  await userEvent.click(page.getByRole('button', { name: 'Edit' }))
+  const originalUrl = window.location.href
+
+  window.history.back()
+  await userEvent.click(page.getByRole('button', { name: 'Stay' }))
+
+  await expect.poll(() => window.location.href).toBe(originalUrl)
+  await expect.element(page.getByText('/invoices', { exact: true })).toBeVisible()
+})
+
+test('proceed resumes Back navigation', async () => {
+  function Editor() {
+    const { Link, useLocation } = useRouter()
+    const { pathname } = useLocation()
+    const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+    const blocker = useLeaveWarning(hasUnsavedChanges)
+    return (
+      <>
+        <Link to="/invoices">Invoices</Link>
+        <button type="button" onClick={() => setHasUnsavedChanges(true)}>
+          Edit
+        </button>
+        {blocker.blocked && (
+          <button type="button" onClick={blocker.proceed}>
+            Leave
+          </button>
+        )}
+        <output>{pathname}</output>
+      </>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withHashHistory()
+    .withRoutes(['/', '/invoices'])
+    .create(<Editor />)
+  await render(<App />)
+  await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
+  await expect.element(page.getByText('/invoices', { exact: true })).toBeVisible()
+  await userEvent.click(page.getByRole('button', { name: 'Edit' }))
+  window.history.back()
+
+  await userEvent.click(page.getByRole('button', { name: 'Leave' }))
+
+  await expect.element(page.getByText('/', { exact: true })).toBeVisible()
+})
+
+test('unsaved changes block browser Forward navigation', async () => {
+  function Editor() {
+    const { Link, useLocation } = useRouter()
+    const { pathname } = useLocation()
+    const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+    const blocker = useLeaveWarning(hasUnsavedChanges)
+    return (
+      <>
+        <Link to="/invoices">Invoices</Link>
+        <button type="button" onClick={() => setHasUnsavedChanges(true)}>
+          Edit
+        </button>
+        {blocker.blocked && (
+          <button type="button" onClick={blocker.reset}>
+            Stay
+          </button>
+        )}
+        <output>{pathname}</output>
+      </>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withHashHistory()
+    .withRoutes(['/', '/invoices'])
+    .create(<Editor />)
+  await render(<App />)
+  await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
+  await expect.element(page.getByText('/invoices', { exact: true })).toBeVisible()
+  window.history.back()
+  await expect.element(page.getByText('/', { exact: true })).toBeVisible()
+  await userEvent.click(page.getByRole('button', { name: 'Edit' }))
+  const originalUrl = window.location.href
+
+  window.history.forward()
+  await userEvent.click(page.getByRole('button', { name: 'Stay' }))
+
+  await expect.poll(() => window.location.href).toBe(originalUrl)
+  await expect.element(page.getByText('/', { exact: true })).toBeVisible()
+})
+
+test('Back skips the history entry replaced by navigate', async () => {
+  function Navigation() {
+    const { Link, useNavigate, useLocation } = useRouter()
+    const navigate = useNavigate()
+    const { pathname } = useLocation()
+    return (
+      <>
+        <Link to="/invoices">Invoices</Link>
+        <button type="button" onClick={() => navigate('/customers', { replace: true })}>
+          Customers
+        </button>
+        <output>{pathname}</output>
+      </>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withHashHistory()
+    .withRoutes(['/', '/invoices', '/customers'])
+    .create(<Navigation />)
+  await render(<App />)
+  await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
+  await expect.element(page.getByText('/invoices', { exact: true })).toBeVisible()
+  await userEvent.click(page.getByRole('button', { name: 'Customers' }))
+  await expect.element(page.getByText('/customers', { exact: true })).toBeVisible()
+
+  window.history.back()
+
+  await expect.element(page.getByText('/', { exact: true })).toBeVisible()
+})
+
+test('unsaved changes prevent unloading', async () => {
+  function Editor() {
+    useLeaveWarning(true)
+    return <p>Editing</p>
+  }
+
+  const { App } = TanStackAppFactory.withHashHistory()
+    .withRoutes(['/'])
+    .create(<Editor />)
+  await render(<App />)
+  await expect.element(page.getByText('Editing')).toBeVisible()
+
+  const event = new Event('beforeunload', { cancelable: true })
+  // beacon-allow ui/testing.md: userEvent cannot trigger beforeunload without leaving the test frame.
+  window.dispatchEvent(event)
+
+  expect(event.defaultPrevented).toBe(true)
+})
+
+test('a clean page allows unloading', async () => {
+  function Editor() {
+    useLeaveWarning(false)
+    return <p>Editing</p>
+  }
+
+  const { App } = TanStackAppFactory.withHashHistory()
+    .withRoutes(['/'])
+    .create(<Editor />)
+  await render(<App />)
+  await expect.element(page.getByText('Editing')).toBeVisible()
+
+  const event = new Event('beforeunload', { cancelable: true })
+  // beacon-allow ui/testing.md: userEvent cannot trigger beforeunload without leaving the test frame.
+  window.dispatchEvent(event)
+
+  expect(event.defaultPrevented).toBe(false)
+})
+
+test('saving changes allows unloading', async () => {
+  function Editor() {
+    const [hasUnsavedChanges, setHasUnsavedChanges] = useState(true)
+    useLeaveWarning(hasUnsavedChanges)
+    return (
+      <button type="button" onClick={() => setHasUnsavedChanges(false)}>
+        Save
+      </button>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withHashHistory()
+    .withRoutes(['/'])
+    .create(<Editor />)
+  await render(<App />)
+  await userEvent.click(page.getByRole('button', { name: 'Save' }))
+
+  const event = new Event('beforeunload', { cancelable: true })
+  // beacon-allow ui/testing.md: userEvent cannot trigger beforeunload without leaving the test frame.
+  window.dispatchEvent(event)
+
+  expect(event.defaultPrevented).toBe(false)
+})

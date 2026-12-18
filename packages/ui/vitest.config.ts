@@ -5,7 +5,6 @@ import tailwindcss from '@tailwindcss/vite'
 import { playwright } from '@vitest/browser-playwright'
 import { configDefaults, defineConfig } from 'vitest/config'
 
-import { appPageCommands } from './tests/helpers/app_page_commands.ts'
 import { createTestManifestPlugin } from './tests/helpers/test_manifest_plugin.ts'
 
 /** Tests that run with the `de-DE` browser locale, such as `field_input.de_de.test.tsx`. */
@@ -46,7 +45,6 @@ export default defineConfig({
       enabled: true,
       headless: true,
       provider: playwright(),
-      commands: appPageCommands,
       instances: [
         {
           browser: 'chromium',
