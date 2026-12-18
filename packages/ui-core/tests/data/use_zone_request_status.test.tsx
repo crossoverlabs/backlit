@@ -1469,7 +1469,7 @@ test('useZoneRequestStatus cancels a pending slow timer when navigating to anoth
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
   const pendingPayments = Promise.withResolvers<undefined>()
-  const pendingCustomersFetch = Promise.withResolvers<undefined>()
+  const pendingCustomersView = Promise.withResolvers<undefined>()
   worker.use(
     http.get('/backlit/manifest', () =>
       HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
@@ -1500,17 +1500,14 @@ test('useZoneRequestStatus cancels a pending slow timer when navigating to anoth
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
     slowAfterMilliseconds: 1000,
-    fetch: async (input, init) => {
-      const response = await globalThis.fetch(input, init)
-      if (input === '/backlit/views/customers/index') {
-        pendingCustomersFetch.resolve(undefined)
-      }
-      return response
-    },
   })
   const { result } = await renderHook(
     () => {
       const view = useView(useViewAddress())
+      const firstNode = view.content[0] as { text?: string } | undefined
+      if (firstNode?.text === 'Northwind') {
+        pendingCustomersView.resolve(undefined)
+      }
       useZone(paymentsZone)
       return {
         view,
@@ -1526,13 +1523,13 @@ test('useZoneRequestStatus cancels a pending slow timer when navigating to anoth
   onTestFinished(() => {
     vi.useRealTimers()
     pendingPayments.resolve(undefined)
-    pendingCustomersFetch.resolve(undefined)
+    pendingCustomersView.resolve(undefined)
   })
 
   void result.current.refresh({ zones: ['payments'] })
   await moveClock(0)
   result.current.navigate('/customers/index')
-  await pendingCustomersFetch.promise
+  await pendingCustomersView.promise
   await moveClock(0)
   expect(result.current.view.content).toEqual([{ kind: 'note', text: 'Northwind' }])
 
