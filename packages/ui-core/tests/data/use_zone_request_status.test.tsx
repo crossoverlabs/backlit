@@ -1,5 +1,6 @@
-import type { Slot } from '@usebacklit/protocol'
-import { expect, onTestFinished, test, vi } from 'vitest'
+import type { Slot, ZoneNode } from '@usebacklit/protocol'
+import { http, HttpResponse } from 'msw'
+import { expect, onTestFinished, vi } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
 
 import {
@@ -11,32 +12,37 @@ import {
   useZone,
   useZoneRequestStatus,
 } from '../../src/main.ts'
+import {
+  appManifest,
+  BACKLIT_MEDIA_TYPE,
+  errorResponse,
+  successResponse,
+} from '../fixtures/responses.ts'
 import { moveClock } from '../helpers/clock.ts'
 import { createDataTestProvider } from '../helpers/data_provider.tsx'
-import {
-  createManifestResponse,
-  createTestServer,
-  errorResponse,
-  noteBlock,
-  successResponse,
-  zoneNode,
-} from '../helpers/test_server.ts'
+import { test } from '../helpers/test.ts'
 
-test('useZoneRequestStatus reports no failures or slow requests when every zone is ready', async () => {
-  const paymentsZone = zoneNode({
+test('useZoneRequestStatus reports no failures or slow requests when every zone is ready', async ({
+  worker,
+}) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone]),
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
 
   const { result } = await renderHook(
     () => {
@@ -52,22 +58,31 @@ test('useZoneRequestStatus reports no failures or slow requests when every zone 
   expect(result.current.status.hasSlowZone).toBe(false)
 })
 
-test('useZoneRequestStatus reports a failed direct zone', async () => {
-  const paymentsZone = zoneNode({
+test('useZoneRequestStatus reports a failed direct zone', async ({ worker }) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone]),
-    '/backlit/zones/invoices/payments/42': errorResponse(500),
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', () =>
+      HttpResponse.json(errorResponse, {
+        status: 500,
+        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
+      })
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => {
       const view = useView(useViewAddress())
@@ -83,29 +98,45 @@ test('useZoneRequestStatus reports a failed direct zone', async () => {
   await expect.poll(() => result.current.status.failedZoneIds).toEqual(['payments'])
 })
 
-test('useZoneRequestStatus reports both a failed parent zone and a failed nested zone', async () => {
-  const activityZone = zoneNode({
+test('useZoneRequestStatus reports both a failed parent zone and a failed nested zone', async ({
+  worker,
+}) => {
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const paymentsZone = zoneNode({
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0'), activityZone],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone]),
-    '/backlit/zones/invoices/payments/42': errorResponse(500),
-    '/backlit/zones/invoices/activity/42': errorResponse(500),
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }, activityZone] as unknown as Slot },
+  }
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', () =>
+      HttpResponse.json(errorResponse, {
+        status: 500,
+        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
+      })
+    ),
+    http.get('/backlit/zones/invoices/activity/42', () =>
+      HttpResponse.json(errorResponse, {
+        status: 500,
+        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
+      })
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => {
       const view = useView(useViewAddress())
@@ -124,24 +155,31 @@ test('useZoneRequestStatus reports both a failed parent zone and a failed nested
   await expect.poll(() => result.current.status.failedZoneIds).toEqual(['payments', 'activity'])
 })
 
-test('useZoneRequestStatus finds a failed zone nested inside a block slot', async () => {
-  const paymentsZone = zoneNode({
+test('useZoneRequestStatus finds a failed zone nested inside a block slot', async ({ worker }) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([
-      { kind: 'card', slots: { content: [paymentsZone] } } as unknown as Slot[number],
-    ]),
-    '/backlit/zones/invoices/payments/42': errorResponse(500),
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'card', slots: { content: [paymentsZone] } }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', () =>
+      HttpResponse.json(errorResponse, {
+        status: 500,
+        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
+      })
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => {
       const view = useView(useViewAddress())
@@ -157,25 +195,39 @@ test('useZoneRequestStatus finds a failed zone nested inside a block slot', asyn
   await expect.poll(() => result.current.status.failedZoneIds).toEqual(['payments'])
 })
 
-test('useZoneRequestStatus lists a failed zone once when its ID appears in more than one slot', async () => {
-  const paymentsZone = zoneNode({
+test('useZoneRequestStatus lists a failed zone once when its ID appears in more than one slot', async ({
+  worker,
+}) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([
-      { kind: 'card', slots: { content: [paymentsZone] } } as unknown as Slot[number],
-      { kind: 'card', slots: { content: [paymentsZone] } } as unknown as Slot[number],
-    ]),
-    '/backlit/zones/invoices/payments/42': errorResponse(500),
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { kind: 'card', slots: { content: [paymentsZone] } },
+            { kind: 'card', slots: { content: [paymentsZone] } },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', () =>
+      HttpResponse.json(errorResponse, {
+        status: 500,
+        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
+      })
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => {
       const view = useView(useViewAddress())
@@ -191,22 +243,31 @@ test('useZoneRequestStatus lists a failed zone once when its ID appears in more 
   await expect.poll(() => result.current.status.failedZoneIds).toEqual(['payments'])
 })
 
-test('useZoneRequestStatus omits a failed zone ID during a retry', async () => {
-  const activityZone = zoneNode({
+test('useZoneRequestStatus omits a failed zone ID during a retry', async ({ worker }) => {
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([activityZone]),
-    '/backlit/zones/invoices/activity/42': errorResponse(500),
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/activity/42', () =>
+      HttpResponse.json(errorResponse, {
+        status: 500,
+        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
+      })
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => {
       const view = useView(useViewAddress())
@@ -219,39 +280,54 @@ test('useZoneRequestStatus omits a failed zone ID during a retry', async () => {
   await result.current.refresh({ zones: ['activity'] })
   await expect.poll(() => result.current.status.failedZoneIds).toEqual(['activity'])
 
-  server.setResponse(
-    '/backlit/zones/invoices/activity/42',
-    successResponse([
-      zoneNode({
-        id: 'activity',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Activity v2')],
-      }),
-    ])
+  const pendingRetry = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/zones/invoices/activity/42', async () => {
+      await pendingRetry.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
   )
-  server.delayResponses('/backlit/zones/invoices/activity/42')
+  onTestFinished(() => {
+    pendingRetry.resolve(undefined)
+  })
   void result.current.refresh({ zones: ['activity'] })
 
   await expect.poll(() => result.current.status.failedZoneIds).toEqual([])
 })
 
-test('useZoneRequestStatus omits the zone ID after a successful retry', async () => {
-  const activityZone = zoneNode({
+test('useZoneRequestStatus omits the zone ID after a successful retry', async ({ worker }) => {
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([activityZone]),
-    '/backlit/zones/invoices/activity/42': errorResponse(500),
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/activity/42', () =>
+      HttpResponse.json(errorResponse, {
+        status: 500,
+        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
+      })
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => {
       const view = useView(useViewAddress())
@@ -264,53 +340,74 @@ test('useZoneRequestStatus omits the zone ID after a successful retry', async ()
   await result.current.refresh({ zones: ['activity'] })
   await expect.poll(() => result.current.status.failedZoneIds).toEqual(['activity'])
 
-  server.setResponse(
-    '/backlit/zones/invoices/activity/42',
-    successResponse([
-      zoneNode({
-        id: 'activity',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Activity v2')],
-      }),
-    ])
+  worker.use(
+    http.get('/backlit/zones/invoices/activity/42', () =>
+      HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
   )
   await result.current.refresh({ zones: ['activity'] })
 
-  await expect.poll(() => result.current.activity.content).toEqual([noteBlock('Activity v2')])
+  await expect
+    .poll(() => result.current.activity.content)
+    .toEqual([{ kind: 'note', text: 'Activity v2' }])
   expect(result.current.status.failedZoneIds).toEqual([])
 })
 
-test('useZoneRequestStatus reports a failed nested zone added when its parent zone refreshes', async () => {
-  const paymentsZone = zoneNode({
+test('useZoneRequestStatus reports a failed nested zone added when its parent zone refreshes', async ({
+  worker,
+}) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
-  })
-  const activityZone = zoneNode({
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone]),
-    '/backlit/zones/invoices/payments/42': successResponse([
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $100'), activityZone],
-      }),
-    ]),
-    '/backlit/zones/invoices/activity/42': errorResponse(500),
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', () =>
+      HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              ...paymentsZone,
+              slots: { content: [{ kind: 'note', text: 'Paid $100' }, activityZone] },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/activity/42', () =>
+      HttpResponse.json(errorResponse, {
+        status: 500,
+        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
+      })
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => {
       const view = useView(useViewAddress())
@@ -324,43 +421,55 @@ test('useZoneRequestStatus reports a failed nested zone added when its parent zo
   await result.current.refresh({ zones: ['payments'] })
   await expect
     .poll(() => result.current.payments.content)
-    .toEqual([noteBlock('Paid $100'), activityZone])
+    .toEqual([{ kind: 'note', text: 'Paid $100' }, activityZone])
 
   await result.current.refresh({ zones: ['activity'] })
 
   await expect.poll(() => result.current.status.failedZoneIds).toEqual(['activity'])
 })
 
-test('useZoneRequestStatus stops reporting a failed nested zone removed when its parent zone refreshes', async () => {
-  const activityZone = zoneNode({
+test('useZoneRequestStatus stops reporting a failed nested zone removed when its parent zone refreshes', async ({
+  worker,
+}) => {
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const paymentsZone = zoneNode({
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0'), activityZone],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone]),
-    '/backlit/zones/invoices/payments/42': successResponse([
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $100')],
-      }),
-    ]),
-    '/backlit/zones/invoices/activity/42': errorResponse(500),
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }, activityZone] as unknown as Slot },
+  }
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', () =>
+      HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/activity/42', () =>
+      HttpResponse.json(errorResponse, {
+        status: 500,
+        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
+      })
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => {
       const view = useView(useViewAddress())
@@ -376,33 +485,49 @@ test('useZoneRequestStatus stops reporting a failed nested zone removed when its
 
   await result.current.refresh({ zones: ['payments'] })
 
-  await expect.poll(() => result.current.payments.content).toEqual([noteBlock('Paid $100')])
+  await expect
+    .poll(() => result.current.payments.content)
+    .toEqual([{ kind: 'note', text: 'Paid $100' }])
   await expect.poll(() => result.current.status.failedZoneIds).toEqual([])
 })
 
-test('useZoneRequestStatus ignores a failed zone outside its content tree', async () => {
-  const paymentsZone = zoneNode({
+test('useZoneRequestStatus ignores a failed zone outside its content tree', async ({ worker }) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
-  })
-  const activityZone = zoneNode({
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Customer activity')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone]),
-    '/backlit/views/customers/index': successResponse([activityZone]),
-    '/backlit/zones/invoices/activity/42': errorResponse(500),
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Customer activity' }] as unknown as Slot },
+  }
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/views/customers/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/activity/42', () =>
+      HttpResponse.json(errorResponse, {
+        status: 500,
+        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
+      })
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => {
       const view = useView(useViewAddress())
@@ -428,35 +553,54 @@ test('useZoneRequestStatus ignores a failed zone outside its content tree', asyn
   expect(result.current.status.failedZoneIds).toEqual([])
 })
 
-test('useZoneRequestStatus ignores a slow zone outside its content tree', async () => {
-  const paymentsZone = zoneNode({
+test('useZoneRequestStatus ignores a slow zone outside its content tree', async ({ worker }) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
-  })
-  const activityZone = zoneNode({
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Customer activity')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone]),
-    '/backlit/views/customers/index': successResponse([activityZone]),
-    '/backlit/zones/invoices/activity/42': successResponse([
-      zoneNode({
-        id: 'activity',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Customer activity v2')],
-      }),
-    ]),
-  })
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Customer activity' }] as unknown as Slot },
+  }
+  const pendingActivity = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/views/customers/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/activity/42', async () => {
+      await pendingActivity.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              ...activityZone,
+              slots: { content: [{ kind: 'note', text: 'Customer activity v2' }] },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
-    fetch: server.fetch,
     slowAfterMilliseconds: 1000,
   })
   const { result } = await renderHook(
@@ -477,10 +621,10 @@ test('useZoneRequestStatus ignores a slow zone outside its content tree', async 
   )
   await expect.poll(() => result.current.view.state).toBe('ready')
   await expect.poll(() => result.current.customers.state).toBe('ready')
-  server.delayResponses('/backlit/zones/invoices/activity/42')
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingActivity.resolve(undefined)
   })
 
   void result.current.refresh({ zones: ['activity'] })
@@ -492,29 +636,40 @@ test('useZoneRequestStatus ignores a slow zone outside its content tree', async 
   expect(result.current.status.hasSlowZone).toBe(false)
 })
 
-test('useZoneRequestStatus marks a zone as slow at 3000 ms but not at 2999 ms', async () => {
-  const activityZone = zoneNode({
+test('useZoneRequestStatus marks a zone as slow at 3000 ms but not at 2999 ms', async ({
+  worker,
+}) => {
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([activityZone]),
-    '/backlit/zones/invoices/activity/42': successResponse([
-      zoneNode({
-        id: 'activity',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Activity v2')],
-      }),
-    ]),
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  const pendingActivity = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/activity/42', async () => {
+      await pendingActivity.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => {
       const view = useView(useViewAddress())
@@ -524,10 +679,10 @@ test('useZoneRequestStatus marks a zone as slow at 3000 ms but not at 2999 ms', 
     { wrapper: Provider }
   )
   await expect.poll(() => result.current.view.state).toBe('ready')
-  server.delayResponses('/backlit/zones/invoices/activity/42')
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingActivity.resolve(undefined)
   })
 
   void result.current.refresh({ zones: ['activity'] })
@@ -541,28 +696,39 @@ test('useZoneRequestStatus marks a zone as slow at 3000 ms but not at 2999 ms', 
   await expect.poll(() => result.current.status.hasSlowZone).toBe(true)
 })
 
-test('useZoneRequestStatus clears hasSlowZone when a slow zone succeeds', async () => {
-  const activityZone = zoneNode({
+test('useZoneRequestStatus clears hasSlowZone when a slow zone succeeds', async ({ worker }) => {
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([activityZone]),
-    '/backlit/zones/invoices/activity/42': successResponse([
-      zoneNode({
-        id: 'activity',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Activity v2')],
-      }),
-    ]),
-  })
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  const pendingActivity = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/activity/42', async () => {
+      await pendingActivity.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
-    fetch: server.fetch,
     slowAfterMilliseconds: 1000,
   })
   const { result } = await renderHook(
@@ -574,10 +740,10 @@ test('useZoneRequestStatus clears hasSlowZone when a slow zone succeeds', async 
     { wrapper: Provider }
   )
   await expect.poll(() => result.current.view.state).toBe('ready')
-  server.delayResponses('/backlit/zones/invoices/activity/42')
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingActivity.resolve(undefined)
   })
   void result.current.refresh({ zones: ['activity'] })
   await moveClock(0)
@@ -585,27 +751,42 @@ test('useZoneRequestStatus clears hasSlowZone when a slow zone succeeds', async 
   vi.useRealTimers()
   await expect.poll(() => result.current.status.hasSlowZone).toBe(true)
 
-  server.sendNextResponse('/backlit/zones/invoices/activity/42')
+  pendingActivity.resolve(undefined)
 
-  await expect.poll(() => result.current.activity.content).toEqual([noteBlock('Activity v2')])
+  await expect
+    .poll(() => result.current.activity.content)
+    .toEqual([{ kind: 'note', text: 'Activity v2' }])
   await expect.poll(() => result.current.status.hasSlowZone).toBe(false)
 })
 
-test('useZoneRequestStatus clears hasSlowZone when a slow zone fails', async () => {
-  const activityZone = zoneNode({
+test('useZoneRequestStatus clears hasSlowZone when a slow zone fails', async ({ worker }) => {
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([activityZone]),
-    '/backlit/zones/invoices/activity/42': errorResponse(500),
-  })
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  const pendingActivity = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/activity/42', async () => {
+      await pendingActivity.promise
+      return HttpResponse.json(errorResponse, {
+        status: 500,
+        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
+      })
+    })
+  )
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
-    fetch: server.fetch,
     slowAfterMilliseconds: 1000,
   })
   const { result } = await renderHook(
@@ -617,10 +798,10 @@ test('useZoneRequestStatus clears hasSlowZone when a slow zone fails', async () 
     { wrapper: Provider }
   )
   await expect.poll(() => result.current.view.state).toBe('ready')
-  server.delayResponses('/backlit/zones/invoices/activity/42')
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingActivity.resolve(undefined)
   })
   void result.current.refresh({ zones: ['activity'] })
   await moveClock(0)
@@ -628,48 +809,64 @@ test('useZoneRequestStatus clears hasSlowZone when a slow zone fails', async () 
   vi.useRealTimers()
   await expect.poll(() => result.current.status.hasSlowZone).toBe(true)
 
-  server.sendNextResponse('/backlit/zones/invoices/activity/42')
+  pendingActivity.resolve(undefined)
 
   await expect.poll(() => result.current.status.hasSlowZone).toBe(false)
   await expect.poll(() => result.current.status.failedZoneIds).toEqual(['activity'])
 })
 
-test('useZoneRequestStatus times the oldest active zone request even when it appears later in the tree', async () => {
-  const paymentsZone = zoneNode({
+test('useZoneRequestStatus times the oldest active zone request even when it appears later in the tree', async ({
+  worker,
+}) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
-  })
-  const activityZone = zoneNode({
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone, activityZone]),
-    '/backlit/zones/invoices/payments/42': successResponse([
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $100')],
-      }),
-    ]),
-    '/backlit/zones/invoices/activity/42': successResponse([
-      zoneNode({
-        id: 'activity',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Activity v2')],
-      }),
-    ]),
-  })
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  const pendingPayments = Promise.withResolvers<undefined>()
+  const pendingActivity = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone, activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', async () => {
+      await pendingPayments.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/invoices/activity/42', async () => {
+      await pendingActivity.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
-    fetch: server.fetch,
     slowAfterMilliseconds: 2000,
   })
   const { result } = await renderHook(
@@ -682,11 +879,11 @@ test('useZoneRequestStatus times the oldest active zone request even when it app
     { wrapper: Provider }
   )
   await expect.poll(() => result.current.view.state).toBe('ready')
-  server.delayResponses('/backlit/zones/invoices/payments/42')
-  server.delayResponses('/backlit/zones/invoices/activity/42')
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingPayments.resolve(undefined)
+    pendingActivity.resolve(undefined)
   })
 
   void result.current.refresh({ zones: ['activity'] })
@@ -703,42 +900,58 @@ test('useZoneRequestStatus times the oldest active zone request even when it app
   await expect.poll(() => result.current.status.hasSlowZone).toBe(true)
 })
 
-test('the slow flag clears when the slow zone finishes while a newer zone is still below the threshold', async () => {
-  const paymentsZone = zoneNode({
+test('the slow flag clears when the slow zone finishes while a newer zone is still below the threshold', async ({
+  worker,
+}) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
-  })
-  const activityZone = zoneNode({
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone, activityZone]),
-    '/backlit/zones/invoices/payments/42': successResponse([
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $100')],
-      }),
-    ]),
-    '/backlit/zones/invoices/activity/42': successResponse([
-      zoneNode({
-        id: 'activity',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Activity v2')],
-      }),
-    ]),
-  })
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  const pendingPayments = Promise.withResolvers<undefined>()
+  const pendingActivity = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone, activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', async () => {
+      await pendingPayments.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/invoices/activity/42', async () => {
+      await pendingActivity.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
-    fetch: server.fetch,
     slowAfterMilliseconds: 2000,
   })
   const { result } = await renderHook(
@@ -751,14 +964,14 @@ test('the slow flag clears when the slow zone finishes while a newer zone is sti
     { wrapper: Provider }
   )
   await expect.poll(() => result.current.view.state).toBe('ready')
-  server.delayResponses('/backlit/zones/invoices/payments/42')
-  server.delayResponses('/backlit/zones/invoices/activity/42')
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingPayments.resolve(undefined)
+    pendingActivity.resolve(undefined)
   })
 
-  void result.current.refresh({ zones: ['payments'] })
+  const paymentsRefresh = result.current.refresh({ zones: ['payments'] })
   await moveClock(0)
   await moveClock(600)
   void result.current.refresh({ zones: ['activity'] })
@@ -766,49 +979,66 @@ test('the slow flag clears when the slow zone finishes while a newer zone is sti
   await moveClock(1400)
   expect(result.current.status.hasSlowZone).toBe(true)
 
-  server.sendNextResponse('/backlit/zones/invoices/payments/42')
+  pendingPayments.resolve(undefined)
+  await paymentsRefresh
   await moveClock(0)
   vi.useRealTimers()
 
   await expect.poll(() => result.current.status.hasSlowZone).toBe(false)
 })
 
-test('a newer zone reaches the slow threshold on its own schedule after an earlier slow zone finishes', async () => {
-  const paymentsZone = zoneNode({
+test('a newer zone reaches the slow threshold on its own schedule after an earlier slow zone finishes', async ({
+  worker,
+}) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
-  })
-  const activityZone = zoneNode({
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone, activityZone]),
-    '/backlit/zones/invoices/payments/42': successResponse([
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $100')],
-      }),
-    ]),
-    '/backlit/zones/invoices/activity/42': successResponse([
-      zoneNode({
-        id: 'activity',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Activity v2')],
-      }),
-    ]),
-  })
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  const pendingPayments = Promise.withResolvers<undefined>()
+  const pendingActivity = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone, activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', async () => {
+      await pendingPayments.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/invoices/activity/42', async () => {
+      await pendingActivity.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
-    fetch: server.fetch,
     slowAfterMilliseconds: 2000,
   })
   const { result } = await renderHook(
@@ -821,20 +1051,21 @@ test('a newer zone reaches the slow threshold on its own schedule after an earli
     { wrapper: Provider }
   )
   await expect.poll(() => result.current.view.state).toBe('ready')
-  server.delayResponses('/backlit/zones/invoices/payments/42')
-  server.delayResponses('/backlit/zones/invoices/activity/42')
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingPayments.resolve(undefined)
+    pendingActivity.resolve(undefined)
   })
 
-  void result.current.refresh({ zones: ['payments'] })
+  const paymentsRefresh = result.current.refresh({ zones: ['payments'] })
   await moveClock(0)
   await moveClock(600)
   void result.current.refresh({ zones: ['activity'] })
   await moveClock(0)
   await moveClock(1400)
-  server.sendNextResponse('/backlit/zones/invoices/payments/42')
+  pendingPayments.resolve(undefined)
+  await paymentsRefresh
   await moveClock(0)
 
   await moveClock(599)
@@ -845,42 +1076,56 @@ test('a newer zone reaches the slow threshold on its own schedule after an earli
   await expect.poll(() => result.current.status.hasSlowZone).toBe(true)
 })
 
-test('the slow flag stays set when another zone is already slow', async () => {
-  const paymentsZone = zoneNode({
+test('the slow flag stays set when another zone is already slow', async ({ worker }) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
-  })
-  const activityZone = zoneNode({
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone, activityZone]),
-    '/backlit/zones/invoices/payments/42': successResponse([
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $100')],
-      }),
-    ]),
-    '/backlit/zones/invoices/activity/42': successResponse([
-      zoneNode({
-        id: 'activity',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Activity v2')],
-      }),
-    ]),
-  })
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  const pendingPayments = Promise.withResolvers<undefined>()
+  const pendingActivity = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone, activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', async () => {
+      await pendingPayments.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/invoices/activity/42', async () => {
+      await pendingActivity.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
-    fetch: server.fetch,
     slowAfterMilliseconds: 1000,
   })
   const { result } = await renderHook(
@@ -893,14 +1138,14 @@ test('the slow flag stays set when another zone is already slow', async () => {
     { wrapper: Provider }
   )
   await expect.poll(() => result.current.view.state).toBe('ready')
-  server.delayResponses('/backlit/zones/invoices/payments/42')
-  server.delayResponses('/backlit/zones/invoices/activity/42')
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingPayments.resolve(undefined)
+    pendingActivity.resolve(undefined)
   })
 
-  void result.current.refresh({ zones: ['payments'] })
+  const paymentsRefresh = result.current.refresh({ zones: ['payments'] })
   await moveClock(0)
   await moveClock(200)
   void result.current.refresh({ zones: ['activity'] })
@@ -908,36 +1153,52 @@ test('the slow flag stays set when another zone is already slow', async () => {
   await moveClock(1100)
   expect(result.current.status.hasSlowZone).toBe(true)
 
-  server.sendNextResponse('/backlit/zones/invoices/payments/42')
+  pendingPayments.resolve(undefined)
+  await paymentsRefresh
   await moveClock(0)
   vi.useRealTimers()
 
-  await expect.poll(() => result.current.payments.content).toEqual([noteBlock('Paid $100')])
+  await expect
+    .poll(() => result.current.payments.content)
+    .toEqual([{ kind: 'note', text: 'Paid $100' }])
   expect(result.current.status.hasSlowZone).toBe(true)
 })
 
-test('a second refresh of the same zone restarts the timer after aborting the first', async () => {
-  const activityZone = zoneNode({
+test('a second refresh of the same zone restarts the timer after aborting the first', async ({
+  worker,
+}) => {
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([activityZone]),
-    '/backlit/zones/invoices/activity/42': successResponse([
-      zoneNode({
-        id: 'activity',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Activity v2')],
-      }),
-    ]),
-  })
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  const pendingActivity = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/activity/42', async () => {
+      await pendingActivity.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
-    fetch: server.fetch,
     slowAfterMilliseconds: 2000,
   })
   const { result } = await renderHook(
@@ -949,10 +1210,10 @@ test('a second refresh of the same zone restarts the timer after aborting the fi
     { wrapper: Provider }
   )
   await expect.poll(() => result.current.view.state).toBe('ready')
-  server.delayResponses('/backlit/zones/invoices/activity/42')
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingActivity.resolve(undefined)
   })
 
   void result.current.refresh({ zones: ['activity'] })
@@ -969,42 +1230,58 @@ test('a second refresh of the same zone restarts the timer after aborting the fi
   await expect.poll(() => result.current.status.hasSlowZone).toBe(true)
 })
 
-test('useZoneRequestStatus clears hasSlowZone when a parent zone refresh removes a slow nested zone', async () => {
-  const activityZone = zoneNode({
+test('useZoneRequestStatus clears hasSlowZone when a parent zone refresh removes a slow nested zone', async ({
+  worker,
+}) => {
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const paymentsZone = zoneNode({
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0'), activityZone],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone]),
-    '/backlit/zones/invoices/payments/42': successResponse([
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $100')],
-      }),
-    ]),
-    '/backlit/zones/invoices/activity/42': successResponse([
-      zoneNode({
-        id: 'activity',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Activity v2')],
-      }),
-    ]),
-  })
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }, activityZone] as unknown as Slot },
+  }
+  const pendingPayments = Promise.withResolvers<undefined>()
+  const pendingActivity = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', async () => {
+      await pendingPayments.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/invoices/activity/42', async () => {
+      await pendingActivity.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
-    fetch: server.fetch,
     slowAfterMilliseconds: 1000,
   })
   const { result } = await renderHook(
@@ -1017,11 +1294,11 @@ test('useZoneRequestStatus clears hasSlowZone when a parent zone refresh removes
     { wrapper: Provider }
   )
   await expect.poll(() => result.current.view.state).toBe('ready')
-  server.delayResponses('/backlit/zones/invoices/payments/42')
-  server.delayResponses('/backlit/zones/invoices/activity/42')
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingPayments.resolve(undefined)
+    pendingActivity.resolve(undefined)
   })
 
   void result.current.refresh({ zones: ['payments'] })
@@ -1032,35 +1309,53 @@ test('useZoneRequestStatus clears hasSlowZone when a parent zone refresh removes
   vi.useRealTimers()
   await expect.poll(() => result.current.status.hasSlowZone).toBe(true)
 
-  server.sendNextResponse('/backlit/zones/invoices/payments/42')
+  pendingPayments.resolve(undefined)
 
-  await expect.poll(() => result.current.payments.content).toEqual([noteBlock('Paid $100')])
+  await expect
+    .poll(() => result.current.payments.content)
+    .toEqual([{ kind: 'note', text: 'Paid $100' }])
   await expect.poll(() => result.current.status.hasSlowZone).toBe(false)
 })
 
-test('useZoneRequestStatus clears hasSlowZone when navigating away from a view whose zone is already slow', async () => {
-  const paymentsZone = zoneNode({
+test('useZoneRequestStatus clears hasSlowZone when navigating away from a view whose zone is already slow', async ({
+  worker,
+}) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone]),
-    '/backlit/zones/invoices/payments/42': successResponse([
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $100')],
-      }),
-    ]),
-    '/backlit/views/customers/index': successResponse([noteBlock('Northwind')]),
-  })
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const pendingPayments = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', async () => {
+      await pendingPayments.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/views/customers/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
-    fetch: server.fetch,
     slowAfterMilliseconds: 1000,
   })
   const { result } = await renderHook(
@@ -1077,10 +1372,10 @@ test('useZoneRequestStatus clears hasSlowZone when navigating away from a view w
     { wrapper: Provider }
   )
   await expect.poll(() => result.current.view.state).toBe('ready')
-  server.delayResponses('/backlit/zones/invoices/payments/42')
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingPayments.resolve(undefined)
   })
   void result.current.refresh({ zones: ['payments'] })
   await moveClock(0)
@@ -1089,33 +1384,46 @@ test('useZoneRequestStatus clears hasSlowZone when navigating away from a view w
   await expect.poll(() => result.current.status.hasSlowZone).toBe(true)
 
   result.current.navigate('/customers/index')
-  await expect.poll(() => result.current.view.content).toEqual([noteBlock('Northwind')])
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Northwind' }])
 
   await expect.poll(() => result.current.status.hasSlowZone).toBe(false)
 })
 
-test('useZoneRequestStatus reports a slow request when the new content includes an already slow zone', async () => {
-  const paymentsZone = zoneNode({
+test('useZoneRequestStatus reports a slow request when the new content includes an already slow zone', async ({
+  worker,
+}) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone]),
-    '/backlit/zones/invoices/payments/42': successResponse([
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $100')],
-      }),
-    ]),
-  })
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const pendingPayments = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', async () => {
+      await pendingPayments.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
-    fetch: server.fetch,
     slowAfterMilliseconds: 1000,
   })
   const { result, rerender } = await renderHook(
@@ -1133,10 +1441,10 @@ test('useZoneRequestStatus reports a slow request when the new content includes 
     { initialProps: { shouldIncludeContent: false }, wrapper: Provider }
   )
   await expect.poll(() => result.current.view.state).toBe('ready')
-  server.delayResponses('/backlit/zones/invoices/payments/42')
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingPayments.resolve(undefined)
   })
   void result.current.refresh({ zones: ['payments'] })
   await moveClock(0)
@@ -1151,30 +1459,54 @@ test('useZoneRequestStatus reports a slow request when the new content includes 
   await expect.poll(() => result.current.status.hasSlowZone).toBe(true)
 })
 
-test('useZoneRequestStatus cancels a pending slow timer when navigating to another view', async () => {
-  const paymentsZone = zoneNode({
+test('useZoneRequestStatus cancels a pending slow timer when navigating to another view', async ({
+  worker,
+}) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone]),
-    '/backlit/zones/invoices/payments/42': successResponse([
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $100')],
-      }),
-    ]),
-    '/backlit/views/customers/index': successResponse([noteBlock('Northwind')]),
-  })
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const pendingPayments = Promise.withResolvers<undefined>()
+  const pendingCustomersFetch = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', async () => {
+      await pendingPayments.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/views/customers/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
-    fetch: server.fetch,
     slowAfterMilliseconds: 1000,
+    fetch: async (input, init) => {
+      const response = await globalThis.fetch(input, init)
+      if (input === '/backlit/views/customers/index') {
+        pendingCustomersFetch.resolve(undefined)
+      }
+      return response
+    },
   })
   const { result } = await renderHook(
     () => {
@@ -1190,17 +1522,19 @@ test('useZoneRequestStatus cancels a pending slow timer when navigating to anoth
     { wrapper: Provider }
   )
   await expect.poll(() => result.current.view.state).toBe('ready')
-  server.delayResponses('/backlit/zones/invoices/payments/42')
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingPayments.resolve(undefined)
+    pendingCustomersFetch.resolve(undefined)
   })
 
   void result.current.refresh({ zones: ['payments'] })
   await moveClock(0)
   result.current.navigate('/customers/index')
+  await pendingCustomersFetch.promise
   await moveClock(0)
-  expect(result.current.view.content).toEqual([noteBlock('Northwind')])
+  expect(result.current.view.content).toEqual([{ kind: 'note', text: 'Northwind' }])
 
   await moveClock(1500)
   vi.useRealTimers()
@@ -1208,29 +1542,45 @@ test('useZoneRequestStatus cancels a pending slow timer when navigating to anoth
   await expect.poll(() => result.current.status.hasSlowZone).toBe(false)
 })
 
-test('useZoneRequestStatus unsubscribes from zones of an earlier view after navigating away', async () => {
-  const paymentsZone = zoneNode({
+test('useZoneRequestStatus unsubscribes from zones of an earlier view after navigating away', async ({
+  worker,
+}) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([paymentsZone]),
-    '/backlit/zones/invoices/payments/42': successResponse([
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $100')],
-      }),
-    ]),
-    '/backlit/views/customers/index': successResponse([noteBlock('Northwind')]),
-  })
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const pendingPayments = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [paymentsZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', async () => {
+      await pendingPayments.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/views/customers/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
-    fetch: server.fetch,
     slowAfterMilliseconds: 1000,
   })
   const { result } = await renderHook(
@@ -1251,11 +1601,13 @@ test('useZoneRequestStatus unsubscribes from zones of an earlier view after navi
   await expect.poll(() => result.current.view.state).toBe('ready')
 
   result.current.navigate('/customers/index')
-  await expect.poll(() => result.current.view.content).toEqual([noteBlock('Northwind')])
-  server.delayResponses('/backlit/zones/invoices/payments/42')
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Northwind' }])
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingPayments.resolve(undefined)
   })
 
   void result.current.refresh({ zones: ['payments'] })
@@ -1267,22 +1619,28 @@ test('useZoneRequestStatus unsubscribes from zones of an earlier view after navi
   expect(result.current.status.hasSlowZone).toBe(false)
 })
 
-test('useZoneRequestStatus preserves the result and failedZoneIds references across rerenders when no zone has failed', async () => {
+test('useZoneRequestStatus preserves the result and failedZoneIds references across rerenders when no zone has failed', async ({
+  worker,
+}) => {
   let renderCount = 0
-  const activityZone = zoneNode({
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([activityZone]),
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result, rerender } = await renderHook(
     () => {
       renderCount += 1
@@ -1303,23 +1661,34 @@ test('useZoneRequestStatus preserves the result and failedZoneIds references acr
   expect(result.current.status.failedZoneIds).toBe(before.failedZoneIds)
 })
 
-test('useZoneRequestStatus preserves the result and failedZoneIds references across rerenders while a zone stays failed', async () => {
+test('useZoneRequestStatus preserves the result and failedZoneIds references across rerenders while a zone stays failed', async ({
+  worker,
+}) => {
   let renderCount = 0
-  const activityZone = zoneNode({
+  const activityZone: ZoneNode = {
+    kind: 'zone',
     id: 'activity',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Activity v1')],
-  })
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([activityZone]),
-    '/backlit/zones/invoices/activity/42': errorResponse(500),
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
+  }
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/activity/42', () =>
+      HttpResponse.json(errorResponse, {
+        status: 500,
+        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
+      })
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result, rerender } = await renderHook(
     () => {
       renderCount += 1

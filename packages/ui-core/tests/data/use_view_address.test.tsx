@@ -1,11 +1,13 @@
-import { expect, test } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { expect, onTestFinished } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
 
 import { useViewAddress } from '../../src/main.ts'
+import { appManifest, BACKLIT_MEDIA_TYPE } from '../fixtures/responses.ts'
 import { createDataTestProvider } from '../helpers/data_provider.tsx'
-import { createManifestResponse, createTestServer } from '../helpers/test_server.ts'
+import { test } from '../helpers/test.ts'
 
-test.each([
+test.for([
   {
     basePath: '',
     path: '/invoices/show/42',
@@ -60,34 +62,46 @@ test.each([
   { basePath: '/admin', path: '/reports/sales/2026', address: null, label: 'null' },
 ])(
   'with the base path "$basePath", useViewAddress gives $label for "$path"',
-  async ({ basePath, path, address }) => {
-    const server = createTestServer({
-      '/backlit/manifest': createManifestResponse({
-        home: { resource: 'invoices', view: 'index' },
-      }),
-    })
-    const { Provider } = createDataTestProvider({
-      initialPath: path,
-      fetch: server.fetch,
-      basePath,
-    })
+  async ({ basePath, path, address }, { worker }) => {
+    let manifestRequestCount = 0
+    worker.use(
+      http.get('/backlit/manifest', () => {
+        manifestRequestCount += 1
+        return HttpResponse.json(
+          { ...appManifest, home: { resource: 'invoices', view: 'index' } },
+          { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+        )
+      })
+    )
+    const { Provider } = createDataTestProvider({ initialPath: path, basePath })
 
     const { result } = await renderHook(() => useViewAddress(), { wrapper: Provider })
 
+    await expect.poll(() => manifestRequestCount).toBe(1)
     await expect.poll(() => result.current).toEqual(address)
   }
 )
 
-test('useViewAddress gives null at the base path while the manifest loads', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse({
-      home: { resource: 'invoices', view: 'index' },
-    }),
+test('useViewAddress gives null at the base path while the manifest loads', async ({ worker }) => {
+  const pendingManifest = Promise.withResolvers<undefined>()
+  let manifestRequestCount = 0
+  worker.use(
+    http.get('/backlit/manifest', async () => {
+      manifestRequestCount += 1
+      await pendingManifest.promise
+      return HttpResponse.json(
+        { ...appManifest, home: { resource: 'invoices', view: 'index' } },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  onTestFinished(() => {
+    pendingManifest.resolve(undefined)
   })
-  server.delayResponses('/backlit/manifest')
-  const { Provider } = createDataTestProvider({ initialPath: '/', fetch: server.fetch })
+  const { Provider } = createDataTestProvider({ initialPath: '/' })
 
   const { result } = await renderHook(() => useViewAddress(), { wrapper: Provider })
 
+  await expect.poll(() => manifestRequestCount).toBe(1)
   expect(result.current).toBeNull()
 })

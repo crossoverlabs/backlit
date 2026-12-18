@@ -1,4 +1,6 @@
-import { expect, test } from 'vitest'
+import type { Slot, ZoneNode } from '@usebacklit/protocol'
+import { http, HttpResponse } from 'msw'
+import { expect, onTestFinished } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
 
 import {
@@ -13,35 +15,35 @@ import {
   useZone,
   type RouterAdapterContract,
 } from '../../src/main.ts'
-import { createDataTestProvider } from '../helpers/data_provider.tsx'
 import {
-  createManifestResponse,
-  createTestServer,
+  appManifest,
+  BACKLIT_MEDIA_TYPE,
   errorResponse,
-  noteBlock,
   successResponse,
-  zoneNode,
-} from '../helpers/test_server.ts'
+} from '../fixtures/responses.ts'
+import { createDataTestProvider } from '../helpers/data_provider.tsx'
+import { test } from '../helpers/test.ts'
 
 test('useIsBacklitBusy gives false when no request or navigation is pending', async () => {
-  const server = createTestServer({ '/backlit/manifest': createManifestResponse() })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/index',
-    fetch: server.fetch,
-  })
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/index' })
 
   const { result } = await renderHook(() => useIsBacklitBusy(), { wrapper: Provider })
 
   expect(result.current).toBe(false)
 })
 
-test('useIsBacklitBusy gives true while the manifest loads', async () => {
-  const server = createTestServer({ '/backlit/manifest': createManifestResponse() })
-  server.delayResponses('/backlit/manifest')
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/index',
-    fetch: server.fetch,
+test('useIsBacklitBusy gives true while the manifest loads', async ({ worker }) => {
+  const pendingManifest = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', async () => {
+      await pendingManifest.promise
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    })
+  )
+  onTestFinished(() => {
+    pendingManifest.resolve(undefined)
   })
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/index' })
 
   const { result } = await renderHook(
     () => {
@@ -54,13 +56,18 @@ test('useIsBacklitBusy gives true while the manifest loads', async () => {
   await expect.poll(() => result.current).toBe(true)
 })
 
-test('useIsBacklitBusy gives false after the manifest finishes loading', async () => {
-  const server = createTestServer({ '/backlit/manifest': createManifestResponse() })
-  server.delayResponses('/backlit/manifest')
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/index',
-    fetch: server.fetch,
+test('useIsBacklitBusy gives false after the manifest finishes loading', async ({ worker }) => {
+  const pendingManifest = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', async () => {
+      await pendingManifest.promise
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    })
+  )
+  onTestFinished(() => {
+    pendingManifest.resolve(undefined)
   })
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/index' })
   const { result } = await renderHook(
     () => {
       useManifest()
@@ -70,21 +77,29 @@ test('useIsBacklitBusy gives false after the manifest finishes loading', async (
   )
   await expect.poll(() => result.current).toBe(true)
 
-  server.sendNextResponse('/backlit/manifest')
+  pendingManifest.resolve(undefined)
 
   await expect.poll(() => result.current).toBe(false)
 })
 
-test('useIsBacklitBusy gives true while a view loads', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([noteBlock('Invoice 42')]),
+test('useIsBacklitBusy gives true while a view loads', async ({ worker }) => {
+  const pendingView = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', async () => {
+      await pendingView.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  onTestFinished(() => {
+    pendingView.resolve(undefined)
   })
-  server.delayResponses('/backlit/views/invoices/show/42')
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
 
   const { result } = await renderHook(
     () => {
@@ -97,16 +112,24 @@ test('useIsBacklitBusy gives true while a view loads', async () => {
   await expect.poll(() => result.current).toBe(true)
 })
 
-test('useIsBacklitBusy gives false after a view finishes loading', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([noteBlock('Invoice 42')]),
+test('useIsBacklitBusy gives false after a view finishes loading', async ({ worker }) => {
+  const pendingView = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', async () => {
+      await pendingView.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  onTestFinished(() => {
+    pendingView.resolve(undefined)
   })
-  server.delayResponses('/backlit/views/invoices/show/42')
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
       view: useView(useViewAddress()),
@@ -116,22 +139,32 @@ test('useIsBacklitBusy gives false after a view finishes loading', async () => {
   )
   await expect.poll(() => result.current.isBusy).toBe(true)
 
-  server.sendNextResponse('/backlit/views/invoices/show/42')
+  pendingView.resolve(undefined)
 
-  await expect.poll(() => result.current.view.content).toEqual([noteBlock('Invoice 42')])
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42' }])
   await expect.poll(() => result.current.isBusy).toBe(false)
 })
 
-test('useIsBacklitBusy gives false after a view request fails', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': errorResponse(500, 'Server error'),
+test('useIsBacklitBusy gives false after a view request fails', async ({ worker }) => {
+  const pendingView = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', async () => {
+      await pendingView.promise
+      return HttpResponse.json(
+        { ...errorResponse, status: 500, message: 'Server error' },
+        { status: 500, headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  onTestFinished(() => {
+    pendingView.resolve(undefined)
   })
-  server.delayResponses('/backlit/views/invoices/show/42')
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
       view: useView(useViewAddress()),
@@ -141,33 +174,36 @@ test('useIsBacklitBusy gives false after a view request fails', async () => {
   )
   await expect.poll(() => result.current.isBusy).toBe(true)
 
-  server.sendNextResponse('/backlit/views/invoices/show/42')
+  pendingView.resolve(undefined)
 
   await expect.poll(() => result.current.view.state).toBe('error')
   await expect.poll(() => result.current.isBusy).toBe(false)
 })
 
-test('useIsBacklitBusy gives true while a zone refreshes', async () => {
-  const paymentsZone = zoneNode({
+test('useIsBacklitBusy gives true while a zone refreshes', async ({ worker }) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const pendingZone = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/zones/invoices/payments/42', async () => {
+      await pendingZone.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  onTestFinished(() => {
+    pendingZone.resolve(undefined)
   })
-  const server = createTestServer({
-    '/backlit/zones/invoices/payments/42': successResponse([
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $100')],
-      }),
-    ]),
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
       payments: useZone(paymentsZone),
@@ -178,33 +214,35 @@ test('useIsBacklitBusy gives true while a zone refreshes', async () => {
   )
   expect(result.current.isBusy).toBe(false)
 
-  server.delayResponses('/backlit/zones/invoices/payments/42')
   void result.current.refresh({ zones: ['payments'] })
 
   await expect.poll(() => result.current.isBusy).toBe(true)
 })
 
-test('useIsBacklitBusy gives false after a zone refresh finishes', async () => {
-  const paymentsZone = zoneNode({
+test('useIsBacklitBusy gives false after a zone refresh finishes', async ({ worker }) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     id: 'payments',
-    resource: 'invoices',
-    args: ['42'],
-    content: [noteBlock('Paid $0')],
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const pendingZone = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/zones/invoices/payments/42', async () => {
+      await pendingZone.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  onTestFinished(() => {
+    pendingZone.resolve(undefined)
   })
-  const server = createTestServer({
-    '/backlit/zones/invoices/payments/42': successResponse([
-      zoneNode({
-        id: 'payments',
-        resource: 'invoices',
-        args: ['42'],
-        content: [noteBlock('Paid $100')],
-      }),
-    ]),
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    fetch: server.fetch,
-  })
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
       payments: useZone(paymentsZone),
@@ -213,13 +251,14 @@ test('useIsBacklitBusy gives false after a zone refresh finishes', async () => {
     }),
     { wrapper: Provider }
   )
-  server.delayResponses('/backlit/zones/invoices/payments/42')
   void result.current.refresh({ zones: ['payments'] })
   await expect.poll(() => result.current.isBusy).toBe(true)
 
-  server.sendNextResponse('/backlit/zones/invoices/payments/42')
+  pendingZone.resolve(undefined)
 
-  await expect.poll(() => result.current.payments.content).toEqual([noteBlock('Paid $100')])
+  await expect
+    .poll(() => result.current.payments.content)
+    .toEqual([{ kind: 'note', text: 'Paid $100' }])
   await expect.poll(() => result.current.isBusy).toBe(false)
 })
 
@@ -230,8 +269,7 @@ test('useIsBacklitBusy gives true while a router navigation is pending', async (
     ...createMemoryRouter('/invoices/index'),
     usePending: readNavigationPendingState,
   }
-  const server = createTestServer({})
-  const { Provider } = createDataTestProvider({ fetch: server.fetch, router })
+  const { Provider } = createDataTestProvider({ router })
   const { result, rerender } = await renderHook(() => useIsBacklitBusy(), { wrapper: Provider })
   expect(result.current).toBe(false)
 
@@ -248,8 +286,7 @@ test('useIsBacklitBusy gives false after a router navigation completes', async (
     ...createMemoryRouter('/invoices/index'),
     usePending: readNavigationPendingState,
   }
-  const server = createTestServer({})
-  const { Provider } = createDataTestProvider({ fetch: server.fetch, router })
+  const { Provider } = createDataTestProvider({ router })
   const { result, rerender } = await renderHook(() => useIsBacklitBusy(), { wrapper: Provider })
   expect(result.current).toBe(true)
 
@@ -259,19 +296,40 @@ test('useIsBacklitBusy gives false after a router navigation completes', async (
   expect(result.current).toBe(false)
 })
 
-test('useIsBacklitBusy stays true while a view request is still running after a router navigation completes', async () => {
+test('useIsBacklitBusy stays true while a view request is still running after a router navigation completes', async ({
+  worker,
+}) => {
   let isNavigationPending = false
   const readNavigationPendingState = () => isNavigationPending
   const router: RouterAdapterContract = {
     ...createMemoryRouter('/invoices/show/42'),
     usePending: readNavigationPendingState,
   }
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([noteBlock('Invoice 42')]),
-    '/backlit/views/customers/index': successResponse([noteBlock('Northwind')]),
+  const pendingCustomers = Promise.withResolvers<undefined>()
+  let customersRequestCount = 0
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/views/customers/index', async () => {
+      customersRequestCount += 1
+      await pendingCustomers.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  onTestFinished(() => {
+    pendingCustomers.resolve(undefined)
   })
-  const { Provider } = createDataTestProvider({ fetch: server.fetch, router })
+  const { Provider } = createDataTestProvider({ router })
   const { result, rerender } = await renderHook(
     () => ({
       view: useView(useViewAddress()),
@@ -280,33 +338,55 @@ test('useIsBacklitBusy stays true while a view request is still running after a 
     }),
     { wrapper: Provider }
   )
-  await expect.poll(() => result.current.view.content).toEqual([noteBlock('Invoice 42')])
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42' }])
   isNavigationPending = true
   await rerender()
   expect(result.current.isBusy).toBe(true)
 
-  server.delayResponses('/backlit/views/customers/index')
   result.current.navigate('/customers/index')
   isNavigationPending = false
   await rerender()
-  await expect.poll(() => server.requestsForUrl('/backlit/views/customers/index').length).toBe(1)
+  await expect.poll(() => customersRequestCount).toBe(1)
 
   expect(result.current.isBusy).toBe(true)
 })
 
-test('useIsBacklitBusy gives false after the navigated view finishes loading', async () => {
+test('useIsBacklitBusy gives false after the navigated view finishes loading', async ({
+  worker,
+}) => {
   let isNavigationPending = false
   const readNavigationPendingState = () => isNavigationPending
   const router: RouterAdapterContract = {
     ...createMemoryRouter('/invoices/show/42'),
     usePending: readNavigationPendingState,
   }
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([noteBlock('Invoice 42')]),
-    '/backlit/views/customers/index': successResponse([noteBlock('Northwind')]),
+  const pendingCustomers = Promise.withResolvers<undefined>()
+  let customersRequestCount = 0
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/views/customers/index', async () => {
+      customersRequestCount += 1
+      await pendingCustomers.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  onTestFinished(() => {
+    pendingCustomers.resolve(undefined)
   })
-  const { Provider } = createDataTestProvider({ fetch: server.fetch, router })
+  const { Provider } = createDataTestProvider({ router })
   const { result, rerender } = await renderHook(
     () => ({
       view: useView(useViewAddress()),
@@ -315,18 +395,21 @@ test('useIsBacklitBusy gives false after the navigated view finishes loading', a
     }),
     { wrapper: Provider }
   )
-  await expect.poll(() => result.current.view.content).toEqual([noteBlock('Invoice 42')])
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42' }])
   isNavigationPending = true
   await rerender()
-  server.delayResponses('/backlit/views/customers/index')
   result.current.navigate('/customers/index')
   isNavigationPending = false
   await rerender()
-  await expect.poll(() => server.requestsForUrl('/backlit/views/customers/index').length).toBe(1)
+  await expect.poll(() => customersRequestCount).toBe(1)
 
-  server.sendNextResponse('/backlit/views/customers/index')
+  pendingCustomers.resolve(undefined)
 
-  await expect.poll(() => result.current.view.content).toEqual([noteBlock('Northwind')])
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Northwind' }])
   await expect.poll(() => result.current.isBusy).toBe(false)
 })
 

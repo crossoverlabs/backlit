@@ -8,7 +8,7 @@ import {
 } from '../../src/main.ts'
 
 type DataTestProviderOptions = {
-  fetch: typeof globalThis.fetch
+  fetch?: typeof globalThis.fetch
   slowAfterMilliseconds?: number
   basePath?: string
 } & (
@@ -17,12 +17,11 @@ type DataTestProviderOptions = {
 )
 
 /**
- * Wrap test components in the data and router providers. Requests go to
- * `fetch` under `/backlit`.
+ * Wrap test components in the data and router providers under `/backlit`.
  */
 export function createDataTestProvider(options: DataTestProviderOptions) {
   const router = options.router ?? createMemoryRouter(options.initialPath)
-  const { fetch, slowAfterMilliseconds, basePath } = options
+  const { fetch = globalThis.fetch, slowAfterMilliseconds, basePath } = options
 
   function Provider({ children }: { children: React.ReactNode }) {
     return (
