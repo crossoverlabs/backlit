@@ -11,11 +11,12 @@ import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@poppinss/exception'
 import type { BacklitResponse } from '@usebacklit/protocol'
 
-import { error, refresh, streamOf, success, toServerError } from './helpers/calls.ts'
+import { refreshResponse, successResponse } from './fixtures/responses.ts'
 import { collectStream } from './helpers/collect_stream.ts'
 import { ContextFactory, FakeResolver } from '../src/factories/main.ts'
 import { App, isStream, MiddlewareRunner } from '../src/main.ts'
 import type { ErrorHandler, Middleware } from '../src/types.ts'
+import packageJson from '../package.json' with { type: 'json' }
 
 test.group('MiddlewareRunner', () => {
   test('run middleware in registration order before the handler', async ({ assert }) => {
@@ -29,13 +30,12 @@ test.group('MiddlewareRunner', () => {
       return next()
     }
 
-    await new MiddlewareRunner([first, second], toServerError).run(
-      new ContextFactory().create(),
-      async () => {
-        steps.push('last')
-        return success()
-      }
-    )
+    await new MiddlewareRunner([first, second], async (failure) => {
+      throw failure
+    }).run(new ContextFactory().create(), async () => {
+      steps.push('last')
+      return { ...successResponse }
+    })
 
     assert.deepEqual(steps, ['first', 'second', 'last'])
   })
@@ -53,28 +53,29 @@ test.group('MiddlewareRunner', () => {
 
     await new MiddlewareRunner(
       [repeatedMiddleware, otherMiddleware, repeatedMiddleware],
-      toServerError
+      async (failure) => {
+        throw failure
+      }
     ).run(new ContextFactory().create(), async () => {
       stack.push('last')
-      return success()
+      return { ...successResponse }
     })
 
     assert.deepEqual(stack, ['repeated', 'other', 'last'])
   })
 
   test('return the handler result when no middleware is registered', async ({ assert }) => {
-    const result = await new MiddlewareRunner([], toServerError).run(
-      new ContextFactory().create(),
-      async () => refresh()
-    )
+    const result = await new MiddlewareRunner([], async (failure) => {
+      throw failure
+    }).run(new ContextFactory().create(), async () => ({ ...refreshResponse }))
 
-    assert.deepEqual(result, refresh())
+    assert.deepEqual(result, { backlit: packageJson.version, type: 'refresh', status: 200 })
   })
 
   test('pass context changes from middleware to the handler', async ({ assert }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: false, call: async () => success() }
+      { isPublic: false, call: async () => ({ ...successResponse }) }
     )
     const app = new App(resolver)
     const auth: Middleware = async (ctx, next) => {
@@ -83,26 +84,35 @@ test.group('MiddlewareRunner', () => {
     }
     const ctx = new ContextFactory().create()
 
-    const result = await new MiddlewareRunner([auth], toServerError).run(ctx, () =>
-      app.renderView(ctx, { resource: 'invoices', view: 'index', args: [] })
-    )
+    const result = await new MiddlewareRunner([auth], async (failure) => {
+      throw failure
+    }).run(ctx, () => app.renderView(ctx, { resource: 'invoices', view: 'index', args: [] }))
 
-    assert.deepEqual(result, success())
+    assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
   })
 
   test('skip the handler when middleware returns without calling next', async ({ assert }) => {
     let hasHandlerRun = false
-    const guard: Middleware = async () => error(403, 'Forbidden')
+    const guard: Middleware = async () => ({
+      backlit: packageJson.version,
+      type: 'error',
+      status: 403,
+      message: 'Forbidden',
+    })
 
-    const result = await new MiddlewareRunner([guard], toServerError).run(
-      new ContextFactory().create(),
-      async () => {
-        hasHandlerRun = true
-        return success()
-      }
-    )
+    const result = await new MiddlewareRunner([guard], async (failure) => {
+      throw failure
+    }).run(new ContextFactory().create(), async () => {
+      hasHandlerRun = true
+      return { ...successResponse }
+    })
 
-    assert.deepEqual(result, error(403, 'Forbidden'))
+    assert.deepEqual(result, {
+      backlit: packageJson.version,
+      type: 'error',
+      status: 403,
+      message: 'Forbidden',
+    })
     assert.isFalse(hasHandlerRun)
   })
 
@@ -120,13 +130,17 @@ test.group('MiddlewareRunner', () => {
       return result
     }
 
-    const result = await new MiddlewareRunner([guestsToLogin], toServerError).run(
-      new ContextFactory().create(),
-      async () => error(401, 'Sign in to see this view')
-    )
+    const result = await new MiddlewareRunner([guestsToLogin], async (failure) => {
+      throw failure
+    }).run(new ContextFactory().create(), async () => ({
+      backlit: packageJson.version,
+      type: 'error',
+      status: 401,
+      message: 'Sign in to see this view',
+    }))
 
     assert.deepEqual(result, {
-      backlit: success().backlit,
+      backlit: packageJson.version,
       type: 'redirect',
       status: 200,
       to: { resource: 'auth', view: 'login' },
@@ -148,15 +162,22 @@ test.group('MiddlewareRunner', () => {
       })()
     }
 
-    const result = await new MiddlewareRunner([countResponses], toServerError).run(
-      new ContextFactory().create(),
-      async () => streamOf(success(), refresh())
-    )
+    async function* responses() {
+      yield { ...successResponse }
+      yield { ...refreshResponse }
+    }
+
+    const result = await new MiddlewareRunner([countResponses], async (failure) => {
+      throw failure
+    }).run(new ContextFactory().create(), async () => responses())
 
     if (!isStream(result)) {
       return assert.fail('Expected a response stream')
     }
-    assert.deepEqual(await collectStream(result), [success(), refresh()])
+    assert.deepEqual(await collectStream(result), [
+      { backlit: packageJson.version, type: 'success', status: 200 },
+      { backlit: packageJson.version, type: 'refresh', status: 200 },
+    ])
     assert.equal(responseCount, 2)
   })
 
@@ -171,15 +192,14 @@ test.group('MiddlewareRunner', () => {
       return result
     }
 
-    const result = await new MiddlewareRunner([callNextTwice], toServerError).run(
-      new ContextFactory().create(),
-      async () => {
-        handlerCallCount++
-        return success()
-      }
-    )
+    const result = await new MiddlewareRunner([callNextTwice], async (failure) => {
+      throw failure
+    }).run(new ContextFactory().create(), async () => {
+      handlerCallCount++
+      return { ...successResponse }
+    })
 
-    assert.deepEqual(result, success())
+    assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
     assert.isUndefined(secondResult)
     assert.equal(handlerCallCount, 1)
   })
@@ -188,19 +208,30 @@ test.group('MiddlewareRunner', () => {
     let nextResult: unknown = 'not called'
     const captureNextResult: Middleware = async (_ctx, next) => {
       nextResult = await next()
-      return success()
+      return { ...successResponse }
     }
+    const failure = new Error('Database down')
     const failing: Middleware = async () => {
-      throw new Error('Database down')
+      throw failure
     }
 
-    const result = await new MiddlewareRunner([captureNextResult, failing], toServerError).run(
-      new ContextFactory().create(),
-      async () => refresh()
-    )
+    const result = await new MiddlewareRunner(
+      [captureNextResult, failing],
+      async (reportedError) => {
+        if (reportedError !== failure) {
+          throw reportedError
+        }
+        return { backlit: packageJson.version, type: 'error', status: 500, message: 'Server error' }
+      }
+    ).run(new ContextFactory().create(), async () => ({ ...refreshResponse }))
 
-    assert.deepEqual(nextResult, error(500, 'Server error'))
-    assert.deepEqual(result, success())
+    assert.deepEqual(nextResult, {
+      backlit: packageJson.version,
+      type: 'error',
+      status: 500,
+      message: 'Server error',
+    })
+    assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
   })
 
   test('return the error response to the last middleware when the handler throws', async ({
@@ -209,31 +240,47 @@ test.group('MiddlewareRunner', () => {
     let nextResult: unknown = 'not called'
     const captureNextResult: Middleware = async (_ctx, next) => {
       nextResult = await next()
-      return success()
+      return { ...successResponse }
     }
 
-    const result = await new MiddlewareRunner([captureNextResult], toServerError).run(
-      new ContextFactory().create(),
-      async () => {
-        throw new Error('Database down')
+    const failure = new Error('Database down')
+    const result = await new MiddlewareRunner([captureNextResult], async (reportedError) => {
+      if (reportedError !== failure) {
+        throw reportedError
       }
-    )
+      return { backlit: packageJson.version, type: 'error', status: 500, message: 'Server error' }
+    }).run(new ContextFactory().create(), async () => {
+      throw failure
+    })
 
-    assert.deepEqual(nextResult, error(500, 'Server error'))
-    assert.deepEqual(result, success())
+    assert.deepEqual(nextResult, {
+      backlit: packageJson.version,
+      type: 'error',
+      status: 500,
+      message: 'Server error',
+    })
+    assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
   })
 
   test('return the error response when the first middleware throws', async ({ assert }) => {
+    const failure = new Error('Database down')
     const failing: Middleware = async () => {
-      throw new Error('Database down')
+      throw failure
     }
 
-    const result = await new MiddlewareRunner([failing], toServerError).run(
-      new ContextFactory().create(),
-      async () => success()
-    )
+    const result = await new MiddlewareRunner([failing], async (reportedError) => {
+      if (reportedError !== failure) {
+        throw reportedError
+      }
+      return { backlit: packageJson.version, type: 'error', status: 500, message: 'Server error' }
+    }).run(new ContextFactory().create(), async () => ({ ...successResponse }))
 
-    assert.deepEqual(result, error(500, 'Server error'))
+    assert.deepEqual(result, {
+      backlit: packageJson.version,
+      type: 'error',
+      status: 500,
+      message: 'Server error',
+    })
   })
 
   test('pass the error and context to the error handler', async ({ assert }) => {
@@ -243,7 +290,7 @@ test.group('MiddlewareRunner', () => {
 
     await new MiddlewareRunner([], async (handlerError, handlerCtx) => {
       errorHandlerArgs = { error: handlerError, ctx: handlerCtx }
-      return error(500, 'Server error')
+      return { backlit: packageJson.version, type: 'error', status: 500, message: 'Server error' }
     }).run(ctx, async () => {
       throw failure
     })
@@ -257,7 +304,12 @@ test.group('MiddlewareRunner | arguments', () => {
   test('throw when middleware is not an array', ({ assert }) => {
     assert.plan(2)
     try {
-      new MiddlewareRunner((async () => success()) as unknown as Middleware[], toServerError)
+      new MiddlewareRunner(
+        (async () => ({ ...successResponse })) as unknown as Middleware[],
+        async (failure) => {
+          throw failure
+        }
+      )
     } catch (failure) {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
@@ -270,7 +322,9 @@ test.group('MiddlewareRunner | arguments', () => {
   test('throw when middleware is null', ({ assert }) => {
     assert.plan(2)
     try {
-      new MiddlewareRunner(null as unknown as Middleware[], toServerError)
+      new MiddlewareRunner(null as unknown as Middleware[], async (failure) => {
+        throw failure
+      })
     } catch (failure) {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
@@ -288,7 +342,9 @@ test.group('MiddlewareRunner | arguments', () => {
           async (_ctx: unknown, next: () => Promise<unknown>) => next(),
           'auth',
         ] as unknown as Middleware[],
-        toServerError
+        async (failure) => {
+          throw failure
+        }
       )
     } catch (failure) {
       assert.instanceOf(failure, InvalidArgumentsException)

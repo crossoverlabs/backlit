@@ -11,7 +11,7 @@ import { test } from '@japa/runner'
 import type { BacklitResponse, Manifest } from '@usebacklit/protocol'
 import type { TracingChannel } from 'node:diagnostics_channel'
 
-import { makeManifest, toServerError } from '../helpers/calls.ts'
+import { appManifest } from '../fixtures/manifest.ts'
 import { ContextFactory, FakeResolver } from '../../src/factories/main.ts'
 import {
   App,
@@ -167,7 +167,9 @@ test.group('Types | middleware', () => {
 
   test('reject middleware with an invalid return type', () => {
     // @ts-expect-error -- middleware must return a Backlit response or a stream of responses
-    new MiddlewareRunner([async () => 'done'], toServerError)
+    new MiddlewareRunner([async () => 'done'], async (error) => {
+      throw error
+    })
   })
 
   test('require an error handler when constructing MiddlewareRunner', () => {
@@ -431,7 +433,7 @@ test.group('Types | App', () => {
       [Resolver, (AppOptions | undefined)?]
     >()
     expectTypeOf<AppOptions>().toEqualTypeOf<{ manifest?: Manifest }>()
-    expectTypeOf(new App(new FakeResolver(), { manifest: makeManifest() })).toEqualTypeOf<App>()
+    expectTypeOf(new App(new FakeResolver(), { manifest: appManifest })).toEqualTypeOf<App>()
   })
 
   test('return Manifest or null from getManifest', ({ expectTypeOf }) => {

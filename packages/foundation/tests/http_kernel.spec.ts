@@ -10,7 +10,8 @@
 import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@poppinss/exception'
 
-import { error, makeManifest, refresh, streamOf, success, VERSION } from './helpers/calls.ts'
+import { appManifest } from './fixtures/manifest.ts'
+import { refreshResponse, successResponse } from './fixtures/responses.ts'
 import { collectStream } from './helpers/collect_stream.ts'
 import { FailingBodyparserAdapter } from './helpers/failing_bodyparser_adapter.ts'
 import { FailingResolver } from './helpers/failing_resolver.ts'
@@ -20,6 +21,7 @@ import { recordTraces } from './helpers/tracing.ts'
 import { FakeResolver, HttpDataFactory } from '../src/factories/main.ts'
 import { App, Context, HttpKernel, tracingChannels } from '../src/main.ts'
 import type { HttpAddress, Middleware } from '../src/types.ts'
+import packageJson from '../package.json' with { type: 'json' }
 
 test.group('HttpKernel | entry points', () => {
   test('call the view with the protocol, the address and ctx.http', async ({ assert }) => {
@@ -30,7 +32,7 @@ test.group('HttpKernel | entry points', () => {
         isPublic: true,
         call: async (ctx) => {
           viewContexts.push(ctx)
-          return success()
+          return { ...successResponse }
         },
       }
     )
@@ -65,7 +67,7 @@ test.group('HttpKernel | entry points', () => {
         isPublic: true,
         call: async (ctx, input) => {
           calls.push({ ctx, input })
-          return refresh()
+          return { ...refreshResponse }
         },
       }
     )
@@ -110,7 +112,7 @@ test.group('HttpKernel | entry points', () => {
           isPublic: true,
           call: async (_ctx, input) => {
             inputs.push(input)
-            return refresh()
+            return { ...refreshResponse }
           },
         }
       )
@@ -140,7 +142,7 @@ test.group('HttpKernel | entry points', () => {
         isPublic: true,
         call: async (_ctx, input) => {
           inputs.push(input)
-          return refresh()
+          return { ...refreshResponse }
         },
       }
     )
@@ -172,7 +174,7 @@ test.group('HttpKernel | entry points', () => {
         isPublic: true,
         call: async (ctx, input) => {
           handlerReads.push({ input, body: await ctx.http?.body() })
-          return refresh()
+          return { ...refreshResponse }
         },
       }
     )
@@ -198,7 +200,7 @@ test.group('HttpKernel | entry points', () => {
   test('read no body for a view', async ({ assert }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => success() }
+      { isPublic: true, call: async () => ({ ...successResponse }) }
     )
     const bodyparser = new FakeBodyparserAdapter('{', 'application/json')
     const http = new HttpDataFactory().merge({ bodyparser }).create()
@@ -234,7 +236,7 @@ test.group('HttpKernel | entry points', () => {
         isPublic: true,
         call: async () => {
           steps.push('view')
-          return success()
+          return { ...successResponse }
         },
       }
     )
@@ -263,7 +265,7 @@ test.group('HttpKernel | entry points', () => {
     }
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: false, call: async () => success() }
+      { isPublic: false, call: async () => ({ ...successResponse }) }
     )
     const kernel = new HttpKernel(new App(resolver), {
       middleware: [auth],
@@ -296,7 +298,7 @@ test.group('HttpKernel | zones and args', () => {
         params: ['id'],
         call: async (ctx) => {
           zoneContexts.push(ctx)
-          return success()
+          return { ...successResponse }
         },
       }
     )
@@ -333,7 +335,7 @@ test.group('HttpKernel | zones and args', () => {
         params: ['id'],
         call: async (ctx, input) => {
           calls.push({ params: ctx.params, input })
-          return refresh()
+          return { ...refreshResponse }
         },
       }
     )
@@ -362,7 +364,7 @@ test.group('HttpKernel | zones and args', () => {
     const middlewareArgs: string[][] = []
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'show' },
-      { isPublic: true, params: ['id'], call: async () => success() }
+      { isPublic: true, params: ['id'], call: async () => ({ ...successResponse }) }
     )
     const middleware: Middleware = async (ctx, next) => {
       middlewareArgs.push(ctx.args)
@@ -387,8 +389,7 @@ test.group('HttpKernel | zones and args', () => {
 
 test.group('HttpKernel | manifest', () => {
   test('return the manifest with status 200 and the Backlit media type', ({ assert }) => {
-    const manifest = makeManifest()
-    const kernel = new HttpKernel(new App(new FakeResolver(), { manifest }), {
+    const kernel = new HttpKernel(new App(new FakeResolver(), { manifest: appManifest }), {
       onError: (reportedError) => {
         throw reportedError
       },
@@ -397,7 +398,7 @@ test.group('HttpKernel | manifest', () => {
     assert.deepEqual(kernel.manifest(), {
       status: 200,
       contentType: 'application/vnd.backlit+json',
-      body: JSON.stringify(manifest),
+      body: JSON.stringify(appManifest),
     })
   })
 
@@ -411,7 +412,12 @@ test.group('HttpKernel | manifest', () => {
     assert.deepEqual(kernel.manifest(), {
       status: 404,
       contentType: 'application/vnd.backlit+json',
-      body: JSON.stringify(error(404, 'No manifest')),
+      body: JSON.stringify({
+        backlit: packageJson.version,
+        type: 'error',
+        status: 404,
+        message: 'No manifest',
+      }),
     })
   })
 
@@ -419,10 +425,10 @@ test.group('HttpKernel | manifest', () => {
     const stack: string[] = []
     const refuse: Middleware = async () => {
       stack.push('middleware')
-      return error(401, 'Sign in')
+      return { backlit: packageJson.version, type: 'error', status: 401, message: 'Sign in' }
     }
     const resolver = new FakeResolver()
-    const app = new App(resolver, { manifest: makeManifest() })
+    const app = new App(resolver, { manifest: appManifest })
 
     const reply = new HttpKernel(app, {
       middleware: [refuse],
@@ -462,7 +468,12 @@ test.group('HttpKernel | unknown address', () => {
       assert.deepEqual(reply, {
         status: 404,
         contentType: 'application/vnd.backlit+json',
-        body: JSON.stringify(error(404, `Unknown ${kind} "invoices.missing"`)),
+        body: JSON.stringify({
+          backlit: packageJson.version,
+          type: 'error',
+          status: 404,
+          message: `Unknown ${kind} "invoices.missing"`,
+        }),
       })
       assert.isFalse(hasMiddlewareRun)
     })
@@ -480,7 +491,7 @@ test.group('HttpKernel | unknown address', () => {
         params: ['id'],
         call: async () => {
           stack.push('handler')
-          return success()
+          return { ...successResponse }
         },
       }
       const resolver = new FakeResolver()
@@ -507,7 +518,12 @@ test.group('HttpKernel | unknown address', () => {
       assert.deepEqual(reply, {
         status: 404,
         contentType: 'application/vnd.backlit+json',
-        body: JSON.stringify(error(404, `Unknown ${kind} "invoices.show"`)),
+        body: JSON.stringify({
+          backlit: packageJson.version,
+          type: 'error',
+          status: 404,
+          message: `Unknown ${kind} "invoices.show"`,
+        }),
       })
       assert.deepEqual(stack, [])
     })
@@ -529,10 +545,17 @@ test.group('HttpKernel | unknown address', () => {
 
 test.group('HttpKernel | replies', () => {
   test('return the response status, Backlit media type and JSON body', async ({ assert }) => {
-    const response = error(422, 'The amount is too high')
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => response }
+      {
+        isPublic: true,
+        call: async () => ({
+          backlit: packageJson.version,
+          type: 'error',
+          status: 422,
+          message: 'The amount is too high',
+        }),
+      }
     )
 
     const reply = await new HttpKernel(new App(resolver), {
@@ -549,14 +572,25 @@ test.group('HttpKernel | replies', () => {
     assert.deepEqual(reply, {
       status: 422,
       contentType: 'application/vnd.backlit+json',
-      body: JSON.stringify(response),
+      body: JSON.stringify({
+        backlit: packageJson.version,
+        type: 'error',
+        status: 422,
+        message: 'The amount is too high',
+      }),
     })
   })
 
   test('stream one SSE event per response with status 200', async ({ assert }) => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'import' },
-      { isPublic: true, call: () => streamOf(success(), refresh()) }
+      {
+        isPublic: true,
+        async *call() {
+          yield { ...successResponse }
+          yield { ...refreshResponse }
+        },
+      }
     )
 
     const reply = await new HttpKernel(new App(resolver), {
@@ -576,8 +610,8 @@ test.group('HttpKernel | replies', () => {
       return assert.fail('Expected an event stream')
     }
     assert.deepEqual(await collectStream(reply.body), [
-      `data: {"backlit":"${VERSION}","type":"success","status":200}\n\n`,
-      `data: {"backlit":"${VERSION}","type":"refresh","status":200}\n\n`,
+      `data: {"backlit":"${packageJson.version}","type":"success","status":200}\n\n`,
+      `data: {"backlit":"${packageJson.version}","type":"refresh","status":200}\n\n`,
     ])
   })
 })
@@ -624,7 +658,12 @@ test.group('HttpKernel | errors', () => {
       assert.deepEqual(reply, {
         status: 500,
         contentType: 'application/vnd.backlit+json',
-        body: JSON.stringify(error(500, 'Server error')),
+        body: JSON.stringify({
+          backlit: packageJson.version,
+          type: 'error',
+          status: 500,
+          message: 'Server error',
+        }),
       })
       assert.lengthOf(reported, 1)
       assert.strictEqual(reported[0]?.error, failure)
@@ -639,7 +678,7 @@ test.group('HttpKernel | errors', () => {
       {
         isPublic: true,
         call: async function* () {
-          yield success()
+          yield { ...successResponse }
           throw failure
         },
       }
@@ -664,8 +703,8 @@ test.group('HttpKernel | errors', () => {
       return assert.fail('Expected an event stream')
     }
     assert.deepEqual(await collectStream(reply.body), [
-      `data: {"backlit":"${VERSION}","type":"success","status":200}\n\n`,
-      `data: {"backlit":"${VERSION}","type":"error","status":500,"message":"Server error"}\n\n`,
+      `data: {"backlit":"${packageJson.version}","type":"success","status":200}\n\n`,
+      `data: {"backlit":"${packageJson.version}","type":"error","status":500,"message":"Server error"}\n\n`,
     ])
   })
 
@@ -677,7 +716,7 @@ test.group('HttpKernel | errors', () => {
       {
         isPublic: true,
         call: async function* () {
-          yield success()
+          yield { ...successResponse }
           throw failure
         },
       }
@@ -721,7 +760,7 @@ test.group('HttpKernel | errors', () => {
       }
       const resolver = new FakeResolver().addAction(
         { resource: 'invoices', action: 'update' },
-        { isPublic: true, call: async () => refresh() }
+        { isPublic: true, call: async () => ({ ...refreshResponse }) }
       )
 
       const reply = await new HttpKernel(new App(resolver), {
@@ -744,7 +783,12 @@ test.group('HttpKernel | errors', () => {
       assert.deepEqual(reply, {
         status: 400,
         contentType: 'application/vnd.backlit+json',
-        body: JSON.stringify(error(400, 'Bad request')),
+        body: JSON.stringify({
+          backlit: packageJson.version,
+          type: 'error',
+          status: 400,
+          message: 'Bad request',
+        }),
       })
       assert.isFalse(hasMiddlewareRun)
       assert.deepEqual(reported, [])
@@ -776,7 +820,12 @@ test.group('HttpKernel | errors', () => {
       assert.deepEqual(reply, {
         status: 500,
         contentType: 'application/vnd.backlit+json',
-        body: JSON.stringify(error(500, 'Server error')),
+        body: JSON.stringify({
+          backlit: packageJson.version,
+          type: 'error',
+          status: 500,
+          message: 'Server error',
+        }),
       })
     })
 
@@ -812,7 +861,7 @@ test.group('HttpKernel | errors', () => {
     const failure = new Error('socket reset')
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'update' },
-      { isPublic: true, call: async () => refresh() }
+      { isPublic: true, call: async () => ({ ...refreshResponse }) }
     )
     const http = new HttpDataFactory()
       .merge({
@@ -838,7 +887,12 @@ test.group('HttpKernel | errors', () => {
     assert.deepEqual(reply, {
       status: 500,
       contentType: 'application/vnd.backlit+json',
-      body: JSON.stringify(error(500, 'Server error')),
+      body: JSON.stringify({
+        backlit: packageJson.version,
+        type: 'error',
+        status: 500,
+        message: 'Server error',
+      }),
     })
   })
 
@@ -849,7 +903,7 @@ test.group('HttpKernel | errors', () => {
     const reported: { error: unknown; ctx: Context }[] = []
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'update' },
-      { isPublic: true, call: async () => refresh() }
+      { isPublic: true, call: async () => ({ ...refreshResponse }) }
     )
     const http = new HttpDataFactory()
       .merge({ method: 'POST', bodyparser: new FailingBodyparserAdapter(failure) })
@@ -877,7 +931,7 @@ test.group('HttpKernel | cookies', () => {
     }
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => success() }
+      { isPublic: true, call: async () => ({ ...successResponse }) }
     )
     const cookies = new FakeCookiesAdapter()
     const http = new HttpDataFactory().merge({ cookies }).create()
@@ -918,7 +972,7 @@ test.group('HttpKernel | options', () => {
           throw reportedError
         },
         /** @ts-expect-error -- pass a single function instead of an array */
-        middleware: async () => success(),
+        middleware: async () => ({ ...successResponse }),
       })
     } catch (failure) {
       assert.instanceOf(failure, InvalidArgumentsException)
@@ -937,7 +991,7 @@ test.group('HttpKernel | options', () => {
           throw reportedError
         },
         /** @ts-expect-error -- the second entry is a string instead of a function */
-        middleware: [async () => success(), 'auth'],
+        middleware: [async () => ({ ...successResponse }), 'auth'],
       })
     } catch (failure) {
       assert.instanceOf(failure, InvalidArgumentsException)
@@ -962,7 +1016,7 @@ test.group('HttpKernel | tracing', (group) => {
     const events = recordTraces()
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { isPublic: true, call: async () => success() }
+      { isPublic: true, call: async () => ({ ...successResponse }) }
     )
 
     await new HttpKernel(new App(resolver), {
@@ -986,7 +1040,15 @@ test.group('HttpKernel | tracing', (group) => {
     const events = recordTraces()
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'update' },
-      { isPublic: true, call: async () => error(422, 'The amount is too high') }
+      {
+        isPublic: true,
+        call: async () => ({
+          backlit: packageJson.version,
+          type: 'error',
+          status: 422,
+          message: 'The amount is too high',
+        }),
+      }
     )
 
     await new HttpKernel(new App(resolver), {
@@ -1046,7 +1108,9 @@ test.group('HttpKernel | tracing', (group) => {
               .addView({ resource: 'invoices', view: 'index' }, handler)
               .addAction(
                 { resource: 'invoices', action: 'update' },
-                failIn === 'body' ? { isPublic: true, call: async () => refresh() } : handler
+                failIn === 'body'
+                  ? { isPublic: true, call: async () => ({ ...refreshResponse }) }
+                  : handler
               )
       const http =
         failIn === 'body'
@@ -1085,7 +1149,7 @@ test.group('HttpKernel | tracing', (group) => {
       {
         isPublic: true,
         call: async function* () {
-          yield success()
+          yield { ...successResponse }
           throw failure
         },
       }
@@ -1128,11 +1192,11 @@ test.group('HttpKernel | tracing', (group) => {
       const resolver = new FakeResolver()
         .addView(
           { resource: 'invoices', view: 'index' },
-          { isPublic: false, call: async () => success() }
+          { isPublic: false, call: async () => ({ ...successResponse }) }
         )
         .addAction(
           { resource: 'invoices', action: 'update' },
-          { isPublic: true, call: async () => refresh() }
+          { isPublic: true, call: async () => ({ ...refreshResponse }) }
         )
 
       const reply = await new HttpKernel(new App(resolver), {
@@ -1161,7 +1225,13 @@ test.group('HttpKernel | tracing', (group) => {
     const events = recordTraces()
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'import' },
-      { isPublic: true, call: () => streamOf(success(), refresh()) }
+      {
+        isPublic: true,
+        async *call() {
+          yield { ...successResponse }
+          yield { ...refreshResponse }
+        },
+      }
     )
 
     const reply = await new HttpKernel(new App(resolver), {
@@ -1192,7 +1262,13 @@ test.group('HttpKernel | tracing', (group) => {
     const events = recordTraces()
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'import' },
-      { isPublic: true, call: () => streamOf(success(), refresh()) }
+      {
+        isPublic: true,
+        async *call() {
+          yield { ...successResponse }
+          yield { ...refreshResponse }
+        },
+      }
     )
 
     const reply = await new HttpKernel(new App(resolver), {
@@ -1253,7 +1329,7 @@ test.group('HttpKernel | tracing', (group) => {
     const events = recordTraces()
     const resolver = new FakeResolver().addZone(
       { resource: 'invoices', zone: 'payments' },
-      { isPublic: true, params: ['id'], call: async () => success() }
+      { isPublic: true, params: ['id'], call: async () => ({ ...successResponse }) }
     )
 
     await new HttpKernel(new App(resolver), {
@@ -1280,7 +1356,7 @@ test.group('HttpKernel | tracing', (group) => {
   test('publish nothing for the manifest', ({ assert }) => {
     const events = recordTraces()
 
-    new HttpKernel(new App(new FakeResolver(), { manifest: makeManifest() }), {
+    new HttpKernel(new App(new FakeResolver(), { manifest: appManifest }), {
       onError: (reportedError) => {
         throw reportedError
       },
@@ -1297,7 +1373,7 @@ test.group('HttpKernel | tracing', (group) => {
         isPublic: true,
         call: async () => {
           events = recordTraces()
-          return success()
+          return { ...successResponse }
         },
       }
     )
