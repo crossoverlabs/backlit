@@ -93,18 +93,13 @@ test.group('Field | text | node', () => {
 
   test('omit a fixed tone on the node for {variant} in the {role} role')
     .with([
-      { role: 'summary', variant: 'plain' },
-      { role: 'detail', variant: 'plain' },
-      { role: 'input', variant: 'input' },
-      { role: 'input', variant: 'textarea' },
+      { role: 'summary', variant: 'plain', options: { summaryVariant: 'plain' } },
+      { role: 'detail', variant: 'plain', options: { detailVariant: 'plain' } },
+      { role: 'input', variant: 'input', options: { inputVariant: 'input' } },
+      { role: 'input', variant: 'textarea', options: { inputVariant: 'textarea' } },
     ] as const)
-    .run(({ assert }, { role, variant }) => {
-      const field = fields.text('status', {
-        tone: 'success',
-        summaryVariant: 'plain',
-        detailVariant: 'plain',
-        inputVariant: variant === 'textarea' ? 'textarea' : 'input',
-      })
+    .run(({ assert }, { role, options }) => {
+      const field = fields.text('status', { tone: 'success', ...options })
 
       assert.notProperty(field[NODE_FOR]({ role }), 'tone')
     })
@@ -222,23 +217,17 @@ test.group('Field | text | configure callbacks', () => {
 
   test('omit the tone but still run the callback for {variant} in the {role} role')
     .with([
-      { role: 'summary', variant: 'plain' },
-      { role: 'detail', variant: 'plain' },
-      { role: 'input', variant: 'input' },
-      { role: 'input', variant: 'textarea' },
+      { role: 'summary', variant: 'plain', options: { summaryVariant: 'plain' } },
+      { role: 'detail', variant: 'plain', options: { detailVariant: 'plain' } },
+      { role: 'input', variant: 'input', options: { inputVariant: 'input' } },
+      { role: 'input', variant: 'textarea', options: { inputVariant: 'textarea' } },
     ] as const)
-    .run(({ assert }, { role, variant }) => {
+    .run(({ assert }, { role, options }) => {
       let configuredRow: unknown
-      const field = fields
-        .text('status', {
-          summaryVariant: 'plain',
-          detailVariant: 'plain',
-          inputVariant: variant === 'textarea' ? 'textarea' : 'input',
-        })
-        .configure((row: { status: string }) => {
-          configuredRow = row
-          return { tone: 'success' }
-        })
+      const field = fields.text('status', options).configure((row: { status: string }) => {
+        configuredRow = row
+        return { tone: 'success' }
+      })
       const node = field[NODE_FOR]({ role })
       const record = { status: 'paid' }
 

@@ -133,15 +133,19 @@ test.group('Field | boolean | value', () => {
       assert.deepEqual(reasons, [])
     })
 
-  test('report a non-boolean value as a defect', ({ assert }) => {
-    const field = fields.boolean('isPaid')
-    const node = field[NODE_FOR]({ role: 'summary' })
-    const { report, reasons } = collectDefects()
+  test('report a non-boolean value as a defect')
+    .with([
+      { raw: 'yes', reason: 'expected a boolean, got "yes"' },
+      { raw: 2, reason: 'expected a boolean, got 2' },
+    ])
+    .run(({ assert }, { raw, reason }) => {
+      const field = fields.boolean('isPaid')
+      const node = field[NODE_FOR]({ role: 'summary' })
+      const { report, reasons } = collectDefects()
 
-    assert.isUndefined(field[VALUE_FOR]({ isPaid: 'yes' }, node, report))
-    assert.isUndefined(field[VALUE_FOR]({ isPaid: 2 }, node, report))
-    assert.deepEqual(reasons, ['expected a boolean, got "yes"', 'expected a boolean, got 2'])
-  })
+      assert.isUndefined(field[VALUE_FOR]({ isPaid: raw }, node, report))
+      assert.deepEqual(reasons, [reason])
+    })
 
   test('report a missing key as a defect in the {role} role')
     .with(['summary', 'detail'] as const)

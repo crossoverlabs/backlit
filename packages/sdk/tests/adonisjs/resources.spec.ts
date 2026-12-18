@@ -8,6 +8,7 @@
  */
 
 import { test } from '@japa/runner'
+import { RuntimeException } from '@poppinss/exception'
 
 import { startAdonisJsApp } from '../helpers/adonisjs.ts'
 import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
@@ -59,7 +60,7 @@ test.group('AdonisJS adapter | resources', () => {
       message: 'Server error',
     })
     assert.lengthOf(reported, 1)
-    assert.equal((reported[0]?.error as Error).name, 'RuntimeException')
+    assert.instanceOf(reported[0]?.error, RuntimeException)
     assert.equal(
       (reported[0]?.error as Error).message,
       'The view "invoices.index" has no handler. Register a handler with .use()'

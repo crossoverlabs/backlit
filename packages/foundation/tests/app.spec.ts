@@ -337,11 +337,26 @@ test.group('App | invokeAction', () => {
 test.group('App | args', () => {
   test('mark a {kind} with {count} args as missing and private')
     .with([
-      { kind: 'view' as const, count: 'no', args: [] },
-      { kind: 'zone' as const, count: 'two', args: ['7', '8'] },
-      { kind: 'action' as const, count: 'two', args: ['7', '8'] },
+      {
+        kind: 'view',
+        count: 'no',
+        resolve: (app: App) =>
+          app.resolve('view', { resource: 'invoices', view: 'show', args: [] }),
+      },
+      {
+        kind: 'zone',
+        count: 'two',
+        resolve: (app: App) =>
+          app.resolve('zone', { resource: 'invoices', zone: 'show', args: ['7', '8'] }),
+      },
+      {
+        kind: 'action',
+        count: 'two',
+        resolve: (app: App) =>
+          app.resolve('action', { resource: 'invoices', action: 'show', args: ['7', '8'] }),
+      },
     ])
-    .run(async ({ assert }, { kind, args }) => {
+    .run(async ({ assert }, { resolve }) => {
       const handler = { isPublic: true, params: ['id'], call: async () => ({ ...successResponse }) }
       const app = new App(
         new InMemoryResolver()
@@ -350,14 +365,7 @@ test.group('App | args', () => {
           .addAction({ resource: 'invoices', action: 'show' }, handler)
       )
 
-      const resolution =
-        kind === 'view'
-          ? await app.resolve('view', { resource: 'invoices', view: 'show', args })
-          : kind === 'zone'
-            ? await app.resolve('zone', { resource: 'invoices', zone: 'show', args })
-            : await app.resolve('action', { resource: 'invoices', action: 'show', args })
-
-      assert.deepEqual(resolution, { isFound: false, isPublic: false })
+      assert.deepEqual(await resolve(app), { isFound: false, isPublic: false })
     })
 
   test('return 404 without running a view with {count} args')
@@ -667,7 +675,28 @@ test.group('App | getManifest', () => {
 })
 
 test.group('App | handlers and addresses from untyped callers', () => {
-  test('treat a handler as private unless isPublic is exactly true', async ({ assert }) => {
+  test('resolve a handler as private unless isPublic is exactly true', async ({ assert }) => {
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      {
+        isPublic: 'false' as unknown as boolean,
+        params: [],
+        call: async () => ({ ...successResponse }),
+      }
+    )
+
+    const resolution = await new App(resolver).resolve('view', {
+      resource: 'invoices',
+      view: 'index',
+      args: [],
+    })
+
+    assert.deepEqual(resolution, { isFound: true, isPublic: false })
+  })
+
+  test('return 401 without running a handler unless isPublic is exactly true', async ({
+    assert,
+  }) => {
     let hasHandlerRun = false
     const resolver = new InMemoryResolver().addView(
       { resource: 'invoices', view: 'index' },
@@ -680,25 +709,19 @@ test.group('App | handlers and addresses from untyped callers', () => {
         },
       }
     )
-    const app = new App(resolver)
 
-    assert.deepEqual(await app.resolve('view', { resource: 'invoices', view: 'index', args: [] }), {
-      isFound: true,
-      isPublic: false,
+    const result = await new App(resolver).renderView(new ContextFactory().create(), {
+      resource: 'invoices',
+      view: 'index',
+      args: [],
     })
-    assert.deepEqual(
-      await app.renderView(new ContextFactory().create(), {
-        resource: 'invoices',
-        view: 'index',
-        args: [],
-      }),
-      {
-        backlit: packageJson.version,
-        type: 'error',
-        status: 401,
-        message: 'Sign in to see this view',
-      }
-    )
+
+    assert.deepEqual(result, {
+      backlit: packageJson.version,
+      type: 'error',
+      status: 401,
+      message: 'Sign in to see this view',
+    })
     assert.isFalse(hasHandlerRun)
   })
 
@@ -787,105 +810,37 @@ test.group('App | params', () => {
 })
 
 test.group('App | arguments', () => {
-  test('throw when resolver is null', ({ assert }) => {
-    assert.plan(2)
-    try {
-      new App(null as unknown as ResolverContract)
-    } catch (failure) {
-      assert.instanceOf(failure, InvalidArgumentsException)
-      assert.equal(
-        (failure as Error).message,
+  test('throw when {label}')
+    .with([
+      { label: 'resolver is null', resolver: null as unknown },
+      { label: 'resolver is not an object', resolver: 'resolver' },
+      { label: 'resolver is an array', resolver: [] },
+      {
+        label: 'resolver.view is not a function',
+        resolver: { view: 'index', zone: async () => null, action: async () => null },
+      },
+      {
+        label: 'resolver.zone is not a function',
+        resolver: { view: async () => null, zone: undefined, action: async () => null },
+      },
+      {
+        label: 'resolver.action is not a function',
+        resolver: { view: async () => null, zone: async () => null },
+      },
+    ])
+    .run(({ assert }, { resolver }) => {
+      assert.throws(
+        () => new App(resolver as unknown as ResolverContract),
+        InvalidArgumentsException,
         'Invalid App arguments. The resolver must implement view(), zone() and action()'
       )
-    }
-  })
-
-  test('throw when resolver is not an object', ({ assert }) => {
-    assert.plan(2)
-    try {
-      new App('resolver' as unknown as ResolverContract)
-    } catch (failure) {
-      assert.instanceOf(failure, InvalidArgumentsException)
-      assert.equal(
-        (failure as Error).message,
-        'Invalid App arguments. The resolver must implement view(), zone() and action()'
-      )
-    }
-  })
-
-  test('throw when resolver is an array', ({ assert }) => {
-    assert.plan(2)
-    try {
-      new App([] as unknown as ResolverContract)
-    } catch (failure) {
-      assert.instanceOf(failure, InvalidArgumentsException)
-      assert.equal(
-        (failure as Error).message,
-        'Invalid App arguments. The resolver must implement view(), zone() and action()'
-      )
-    }
-  })
-
-  test('throw when resolver.view is not a function', ({ assert }) => {
-    assert.plan(2)
-    try {
-      new App({
-        view: 'index',
-        zone: async () => null,
-        action: async () => null,
-      } as unknown as ResolverContract)
-    } catch (failure) {
-      assert.instanceOf(failure, InvalidArgumentsException)
-      assert.equal(
-        (failure as Error).message,
-        'Invalid App arguments. The resolver must implement view(), zone() and action()'
-      )
-    }
-  })
-
-  test('throw when resolver.zone is not a function', ({ assert }) => {
-    assert.plan(2)
-    try {
-      new App({
-        view: async () => null,
-        zone: undefined,
-        action: async () => null,
-      } as unknown as ResolverContract)
-    } catch (failure) {
-      assert.instanceOf(failure, InvalidArgumentsException)
-      assert.equal(
-        (failure as Error).message,
-        'Invalid App arguments. The resolver must implement view(), zone() and action()'
-      )
-    }
-  })
-
-  test('throw when resolver.action is not a function', ({ assert }) => {
-    assert.plan(2)
-    try {
-      new App({
-        view: async () => null,
-        zone: async () => null,
-      } as unknown as ResolverContract)
-    } catch (failure) {
-      assert.instanceOf(failure, InvalidArgumentsException)
-      assert.equal(
-        (failure as Error).message,
-        'Invalid App arguments. The resolver must implement view(), zone() and action()'
-      )
-    }
-  })
+    })
 
   test('validate the resolver before the app options', ({ assert }) => {
-    assert.plan(2)
-    try {
-      new App(null as unknown as ResolverContract, null as unknown as AppOptions)
-    } catch (failure) {
-      assert.instanceOf(failure, InvalidArgumentsException)
-      assert.equal(
-        (failure as Error).message,
-        'Invalid App arguments. The resolver must implement view(), zone() and action()'
-      )
-    }
+    assert.throws(
+      () => new App(null as unknown as ResolverContract, null as unknown as AppOptions),
+      InvalidArgumentsException,
+      'Invalid App arguments. The resolver must implement view(), zone() and action()'
+    )
   })
 })

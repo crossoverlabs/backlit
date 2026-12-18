@@ -60,20 +60,24 @@ test.group('Types | resources', () => {
     const payments = defineResource('invoices').zone('payments', ['id'])
 
     expectTypeOf(payments.defaultIdFor(['7'])).toEqualTypeOf<string>()
-    // @ts-expect-error -- the zone takes one arg
-    payments.defaultIdFor([])
-    // @ts-expect-error -- the zone takes one arg
-    payments.defaultIdFor(['7', '8'])
-    // @ts-expect-error -- each arg is a string
-    payments.defaultIdFor([7])
+    void (() => {
+      // @ts-expect-error -- the zone takes one arg
+      payments.defaultIdFor([])
+      // @ts-expect-error -- the zone takes one arg
+      payments.defaultIdFor(['7', '8'])
+      // @ts-expect-error -- each arg is a string
+      payments.defaultIdFor([7])
+    })
   })
 
   test('require a list of parameter names', () => {
     const invoices = defineResource('invoices')
-    // @ts-expect-error -- params is a list of names
-    invoices.view('show', 'id')
-    // @ts-expect-error -- each param is a name
-    invoices.zone('payments', [1])
+    void (() => {
+      // @ts-expect-error -- params is a list of names
+      invoices.view('show', 'id')
+      // @ts-expect-error -- each param is a name
+      invoices.zone('payments', [1])
+    })
   })
 })
 
@@ -135,18 +139,22 @@ test.group('Types | handlers', () => {
 
   test('restrict view results to content or a Backlit response', () => {
     const invoices = defineResource('invoices')
-    // @ts-expect-error -- a view returns content or a Backlit response
-    invoices.view('index').use(() => 'Invoices')
-    // @ts-expect-error -- a zone returns content or a Backlit response
-    invoices.zone('totals').use(() => 42)
+    void (() => {
+      // @ts-expect-error -- a view returns content or a Backlit response
+      invoices.view('index').use(() => 'Invoices')
+      // @ts-expect-error -- a zone returns content or a Backlit response
+      invoices.zone('totals').use(() => 42)
+    })
   })
 
   test('allow actions to return a Backlit response or nothing and reject raw content', () => {
     const invoices = defineResource('invoices')
     invoices.action('archive').use(async () => undefined)
     invoices.action('approve').use((ctx) => ctx.refresh())
-    // @ts-expect-error -- actions cannot return raw content
-    invoices.action('preview').use(() => ({ kind: 'note', title: 'Preview' }))
+    void (() => {
+      // @ts-expect-error -- actions cannot return raw content
+      invoices.action('preview').use(() => ({ kind: 'note', title: 'Preview' }))
+    })
   })
 
   test('infer the action input from the schema output', ({ expectTypeOf }) => {
@@ -168,8 +176,10 @@ test.group('Types | handlers', () => {
   })
 
   test('require action schemas to implement Standard Schema', () => {
-    // @ts-expect-error -- action schemas must implement Standard Schema
-    defineResource('invoices').action('approve', ['id'], { note: 'string' })
+    void (() => {
+      // @ts-expect-error -- action schemas must implement Standard Schema
+      defineResource('invoices').action('approve', ['id'], { note: 'string' })
+    })
   })
 
   test('allow two definitions to reference each other without type annotations', ({

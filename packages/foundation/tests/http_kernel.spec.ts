@@ -280,23 +280,46 @@ test.group('HttpKernel | entry points', () => {
         throw reportedError
       },
     })
-    const address: HttpAddress = { kind: 'view', resource: 'invoices', name: 'index', args: [] }
 
-    const signedInReply = await kernel.handle(
+    const reply = await kernel.handle(
       new HttpDataFactory().merge({ cookies: new InMemoryCookies({ session: 'abc' }) }).create(),
-      address
+      { kind: 'view', resource: 'invoices', name: 'index', args: [] }
     )
-    const guestReply = await kernel.handle(new HttpDataFactory().create(), address)
 
-    assert.equal(signedInReply.status, 200)
-    assert.equal(guestReply.status, 401)
+    assert.equal(reply.status, 200)
+  })
+
+  test('reject a private view when middleware leaves the user unset', async ({ assert }) => {
+    const auth: Middleware = async (ctx, next) => {
+      if (ctx.http?.cookies.get('session') === 'abc') {
+        ctx.user = { id: 1 }
+      }
+      return next()
+    }
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      { isPublic: false, params: [], call: async () => ({ ...successResponse }) }
+    )
+    const kernel = new HttpKernel(new App(resolver), {
+      middleware: [auth],
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    })
+
+    const reply = await kernel.handle(new HttpDataFactory().create(), {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+
+    assert.equal(reply.status, 401)
   })
 })
 
 test.group('HttpKernel | zones and args', () => {
-  test('pass the kind, args and params to the zone without reading the body', async ({
-    assert,
-  }) => {
+  test('pass the kind, args and params to the zone', async ({ assert }) => {
     const zoneContexts: Context[] = []
     const resolver = new InMemoryResolver().addZone(
       { resource: 'invoices', zone: 'payments' },
@@ -308,6 +331,33 @@ test.group('HttpKernel | zones and args', () => {
           return { ...successResponse }
         },
       }
+    )
+    const http = new HttpDataFactory().create()
+
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'payments',
+      args: ['7'],
+    })
+
+    assert.equal(reply.status, 200)
+    assert.lengthOf(zoneContexts, 1)
+    assert.equal(zoneContexts[0]?.kind, 'zone')
+    assert.equal(zoneContexts[0]?.name, 'payments')
+    assert.deepEqual(zoneContexts[0]?.args, ['7'])
+    assert.deepEqual(zoneContexts[0]?.params, { id: '7' })
+    assert.strictEqual(zoneContexts[0]?.http, http)
+  })
+
+  test('read no body for a zone', async ({ assert }) => {
+    const resolver = new InMemoryResolver().addZone(
+      { resource: 'invoices', zone: 'payments' },
+      { isPublic: true, params: ['id'], call: async () => ({ ...successResponse }) }
     )
     const bodyparser = new InMemoryBodyParser('{', 'application/json')
     const http = new HttpDataFactory().merge({ bodyparser }).create()
@@ -325,12 +375,6 @@ test.group('HttpKernel | zones and args', () => {
 
     assert.equal(reply.status, 200)
     assert.equal(bodyparser.parseAttemptCount, 0)
-    assert.lengthOf(zoneContexts, 1)
-    assert.equal(zoneContexts[0]?.kind, 'zone')
-    assert.equal(zoneContexts[0]?.name, 'payments')
-    assert.deepEqual(zoneContexts[0]?.args, ['7'])
-    assert.deepEqual(zoneContexts[0]?.params, { id: '7' })
-    assert.strictEqual(zoneContexts[0]?.http, http)
   })
 
   test('call the action with its params and the body as its input', async ({ assert }) => {
@@ -628,42 +672,73 @@ test.group('HttpKernel | replies', () => {
 test.group('HttpKernel | errors', () => {
   test('report errors from {source} to onError and return 500')
     .with([
-      { source: 'a middleware function', failIn: 'middleware' as const },
-      { source: 'a view', failIn: 'view' as const },
-      { source: 'an action', failIn: 'action' as const },
+      {
+        source: 'a middleware function',
+        setup: (failure: Error) => ({
+          middleware: [
+            async () => {
+              throw failure
+            },
+          ] as Middleware[],
+          resolver: new InMemoryResolver().addView(
+            { resource: 'invoices', view: 'index' },
+            { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
+          ),
+          address: { kind: 'view', resource: 'invoices', name: 'index', args: [] } as HttpAddress,
+        }),
+      },
+      {
+        source: 'a view',
+        setup: (failure: Error) => ({
+          middleware: [] as Middleware[],
+          resolver: new InMemoryResolver().addView(
+            { resource: 'invoices', view: 'index' },
+            {
+              isPublic: true,
+              params: [],
+              call: async () => {
+                throw failure
+              },
+            }
+          ),
+          address: { kind: 'view', resource: 'invoices', name: 'index', args: [] } as HttpAddress,
+        }),
+      },
+      {
+        source: 'an action',
+        setup: (failure: Error) => ({
+          middleware: [] as Middleware[],
+          resolver: new InMemoryResolver().addAction(
+            { resource: 'invoices', action: 'delete' },
+            {
+              isPublic: true,
+              params: [],
+              call: async () => {
+                throw failure
+              },
+            }
+          ),
+          address: {
+            kind: 'action',
+            resource: 'invoices',
+            name: 'delete',
+            args: [],
+          } as HttpAddress,
+        }),
+      },
     ])
-    .run(async ({ assert }, { failIn }) => {
+    .run(async ({ assert }, { setup }) => {
       const failure = new TypeError('Lost the connection to the database')
       const reported: { error: unknown; ctx: Context }[] = []
-      const middleware: Middleware = async (_ctx, next) => {
-        if (failIn === 'middleware') {
-          throw failure
-        }
-        return next()
-      }
-      const handler = {
-        isPublic: true,
-        params: [],
-        call: async () => {
-          throw failure
-        },
-      }
-      const resolver = new InMemoryResolver()
-        .addView({ resource: 'invoices', view: 'index' }, handler)
-        .addAction({ resource: 'invoices', action: 'delete' }, handler)
+      const { middleware, resolver, address } = setup(failure)
       const http = new HttpDataFactory().merge({ method: 'POST' }).create()
 
       const reply = await new HttpKernel(new App(resolver), {
-        middleware: [middleware],
+        middleware,
         onError: (reportedError, ctx) => {
           reported.push({ error: reportedError, ctx })
         },
-      }).handle(
-        http,
-        failIn === 'action'
-          ? { kind: 'action', resource: 'invoices', name: 'delete', args: [] }
-          : { kind: 'view', resource: 'invoices', name: 'index', args: [] }
-      )
+      }).handle(http, address)
 
       assert.deepEqual(reply, {
         status: 500,
@@ -965,57 +1040,45 @@ test.group('HttpKernel | cookies', () => {
 
 test.group('HttpKernel | options', () => {
   test('throw when onError is not a function', ({ assert }) => {
-    assert.plan(2)
-    try {
-      new HttpKernel(new App(new InMemoryResolver()), {
-        /** @ts-expect-error -- JavaScript callers can pass a string instead of a function */
-        onError: 'log',
-      })
-    } catch (failure) {
-      assert.instanceOf(failure, InvalidArgumentsException)
-      assert.equal(
-        (failure as Error).message,
-        'Invalid HttpKernel options. The "onError" option must be a function'
-      )
-    }
+    assert.throws(
+      () =>
+        new HttpKernel(new App(new InMemoryResolver()), {
+          /** @ts-expect-error -- JavaScript callers can pass a string instead of a function */
+          onError: 'log',
+        }),
+      InvalidArgumentsException,
+      'Invalid HttpKernel options. The "onError" option must be a function'
+    )
   })
 
   test('throw when middleware is not an array', ({ assert }) => {
-    assert.plan(2)
-    try {
-      new HttpKernel(new App(new InMemoryResolver()), {
-        onError: (reportedError: unknown) => {
-          throw reportedError
-        },
-        /** @ts-expect-error -- pass a single function instead of an array */
-        middleware: async () => ({ ...successResponse }),
-      })
-    } catch (failure) {
-      assert.instanceOf(failure, InvalidArgumentsException)
-      assert.equal(
-        (failure as Error).message,
-        'Invalid HttpKernel options. The "middleware" option must be an array of functions'
-      )
-    }
+    assert.throws(
+      () =>
+        new HttpKernel(new App(new InMemoryResolver()), {
+          onError: (reportedError: unknown) => {
+            throw reportedError
+          },
+          /** @ts-expect-error -- pass a single function instead of an array */
+          middleware: async () => ({ ...successResponse }),
+        }),
+      InvalidArgumentsException,
+      'Invalid HttpKernel options. The "middleware" option must be an array of functions'
+    )
   })
 
   test('throw when a middleware entry is not a function', ({ assert }) => {
-    assert.plan(2)
-    try {
-      new HttpKernel(new App(new InMemoryResolver()), {
-        onError: (reportedError: unknown) => {
-          throw reportedError
-        },
-        /** @ts-expect-error -- the second entry is a string instead of a function */
-        middleware: [async () => ({ ...successResponse }), 'auth'],
-      })
-    } catch (failure) {
-      assert.instanceOf(failure, InvalidArgumentsException)
-      assert.equal(
-        (failure as Error).message,
-        'Invalid HttpKernel options. Each item of the "middleware" option must be a function'
-      )
-    }
+    assert.throws(
+      () =>
+        new HttpKernel(new App(new InMemoryResolver()), {
+          onError: (reportedError: unknown) => {
+            throw reportedError
+          },
+          /** @ts-expect-error -- the second entry is a string instead of a function */
+          middleware: [async () => ({ ...successResponse }), 'auth'],
+        }),
+      InvalidArgumentsException,
+      'Invalid HttpKernel options. Each item of the "middleware" option must be a function'
+    )
   })
 })
 
@@ -1096,60 +1159,108 @@ test.group('HttpKernel | tracing', (group) => {
 
   test('publish an error event when onError receives an error from {source}')
     .with([
-      { source: 'the resolver', failIn: 'resolver' as const },
-      { source: 'the body', failIn: 'body' as const },
-      { source: 'a middleware function', failIn: 'middleware' as const },
-      { source: 'a view', failIn: 'view' as const },
-      { source: 'an action', failIn: 'action' as const },
+      {
+        source: 'the resolver',
+        setup: (failure: Error) => {
+          const resolver = new InMemoryResolver()
+          resolver.view = () => Promise.reject(failure)
+          return {
+            middleware: [] as Middleware[],
+            resolver,
+            http: new HttpDataFactory().merge({ method: 'POST' }).create(),
+            address: { kind: 'view', resource: 'invoices', name: 'index', args: [] } as HttpAddress,
+          }
+        },
+      },
+      {
+        source: 'the body',
+        setup: (failure: Error) => ({
+          middleware: [] as Middleware[],
+          resolver: new InMemoryResolver().addAction(
+            { resource: 'invoices', action: 'update' },
+            { isPublic: true, params: [], call: async () => ({ ...refreshResponse }) }
+          ),
+          http: new HttpDataFactory()
+            .merge({ method: 'POST', bodyparser: { body: () => Promise.reject(failure) } })
+            .create(),
+          address: {
+            kind: 'action',
+            resource: 'invoices',
+            name: 'update',
+            args: [],
+          } as HttpAddress,
+        }),
+      },
+      {
+        source: 'a middleware function',
+        setup: (failure: Error) => ({
+          middleware: [
+            async () => {
+              throw failure
+            },
+          ] as Middleware[],
+          resolver: new InMemoryResolver().addView(
+            { resource: 'invoices', view: 'index' },
+            { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
+          ),
+          http: new HttpDataFactory().merge({ method: 'POST' }).create(),
+          address: { kind: 'view', resource: 'invoices', name: 'index', args: [] } as HttpAddress,
+        }),
+      },
+      {
+        source: 'a view',
+        setup: (failure: Error) => ({
+          middleware: [] as Middleware[],
+          resolver: new InMemoryResolver().addView(
+            { resource: 'invoices', view: 'index' },
+            {
+              isPublic: true,
+              params: [],
+              call: async () => {
+                throw failure
+              },
+            }
+          ),
+          http: new HttpDataFactory().merge({ method: 'POST' }).create(),
+          address: { kind: 'view', resource: 'invoices', name: 'index', args: [] } as HttpAddress,
+        }),
+      },
+      {
+        source: 'an action',
+        setup: (failure: Error) => ({
+          middleware: [] as Middleware[],
+          resolver: new InMemoryResolver().addAction(
+            { resource: 'invoices', action: 'update' },
+            {
+              isPublic: true,
+              params: [],
+              call: async () => {
+                throw failure
+              },
+            }
+          ),
+          http: new HttpDataFactory().merge({ method: 'POST' }).create(),
+          address: {
+            kind: 'action',
+            resource: 'invoices',
+            name: 'update',
+            args: [],
+          } as HttpAddress,
+        }),
+      },
     ])
-    .run(async ({ assert }, { failIn }) => {
+    .run(async ({ assert }, { setup }) => {
       const events = recordTraces()
       const failure = new RangeError('Lost the connection to the database')
       const reported: unknown[] = []
-      const middleware: Middleware = async (_ctx, next) => {
-        if (failIn === 'middleware') {
-          throw failure
-        }
-        return next()
-      }
-      const handler = {
-        isPublic: true,
-        params: [],
-        call: async () => {
-          throw failure
-        },
-      }
-      const resolver = new InMemoryResolver()
-      if (failIn === 'resolver') {
-        resolver.view = () => Promise.reject(failure)
-      } else {
-        resolver.addView({ resource: 'invoices', view: 'index' }, handler)
-        resolver.addAction(
-          { resource: 'invoices', action: 'update' },
-          failIn === 'body'
-            ? { isPublic: true, params: [], call: async () => ({ ...refreshResponse }) }
-            : handler
-        )
-      }
-      const http =
-        failIn === 'body'
-          ? new HttpDataFactory()
-              .merge({ method: 'POST', bodyparser: { body: () => Promise.reject(failure) } })
-              .create()
-          : new HttpDataFactory().merge({ method: 'POST' }).create()
-      const isAction = failIn === 'body' || failIn === 'action'
+      const { middleware, resolver, http, address } = setup(failure)
 
       await new HttpKernel(new App(resolver), {
-        middleware: [middleware],
+        middleware,
         onError: (reportedError) => {
           reported.push(reportedError)
         },
-      }).handle(
-        http,
-        isAction
-          ? { kind: 'action', resource: 'invoices', name: 'update', args: [] }
-          : { kind: 'view', resource: 'invoices', name: 'index', args: [] }
-      )
+      }).handle(http, address)
 
       assert.deepEqual(
         events.map(({ event }) => event),
@@ -1304,7 +1415,7 @@ test.group('HttpKernel | tracing', (group) => {
       args: [],
     })
     if (typeof reply.body === 'string') {
-      throw new TypeError('The reply is one response, not a stream')
+      return assert.fail('Expected an event stream')
     }
     const iterator = reply.body[Symbol.asyncIterator]()
     await iterator.next()

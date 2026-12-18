@@ -445,7 +445,7 @@ test.group('AdonisJS adapter | responses', () => {
       signal: controller.signal,
     })
     if (response.body === null) {
-      throw new TypeError('The stream of the action has no body')
+      return assert.fail('Expected an event stream')
     }
     const first = await response.body.getReader().read()
     controller.abort()
@@ -572,9 +572,28 @@ test.group('AdonisJS adapter | ctx.http', () => {
     const cookie = login.headers.getSetCookie().find((header) => header.startsWith('session='))
     const signed = cookie?.split(';')[0] ?? ''
     await fetch(`${url}/backlit/views/invoices/index`, { headers: { cookie: signed } })
+
+    assert.deepEqual(sessions, ['user-1'])
+  })
+
+  test('ignore an unsigned cookie', async ({ assert }) => {
+    const sessions: (string | null | undefined)[] = []
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      {
+        isPublic: true,
+        params: [],
+        call: async (ctx) => {
+          sessions.push(ctx.http?.cookies.get('session'))
+          return { ...successResponse }
+        },
+      }
+    )
+    const { url } = await startAdonisJsApp(new App(resolver))
+
     await fetch(`${url}/backlit/views/invoices/index`, { headers: { cookie: 'session=user-1' } })
 
-    assert.deepEqual(sessions, ['user-1', null])
+    assert.deepEqual(sessions, [null])
   })
 
   test('delete a cookie through AdonisJS', async ({ assert }) => {
