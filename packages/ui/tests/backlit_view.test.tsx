@@ -1867,7 +1867,7 @@ test('BacklitView does not remount blocks when the view content refreshes', asyn
 test('the initial load shows "This page is taking longer than usual" with role="status" at the configured threshold', async ({
   worker,
 }) => {
-  vi.useFakeTimers()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
   const manifestRequested = Promise.withResolvers<undefined>()
   const viewRequested = Promise.withResolvers<undefined>()
   const pendingView = Promise.withResolvers<undefined>()
@@ -1914,6 +1914,7 @@ test('a slow view refresh shows "This page is taking longer than usual" over the
   const manifestRequested = Promise.withResolvers<undefined>()
   const refreshRequested = Promise.withResolvers<undefined>()
   const pendingRefresh = Promise.withResolvers<undefined>()
+  let refreshStartedAt = 0
   onTestFinished(() => {
     pendingRefresh.resolve(undefined)
     vi.useRealTimers()
@@ -1937,7 +1938,13 @@ test('a slow view refresh shows "This page is taking longer than usual" over the
     return (
       <>
         <BacklitView />
-        <button type="button" onClick={() => void refresh()}>
+        <button
+          type="button"
+          onClick={() => {
+            refreshStartedAt = Date.now()
+            void refresh()
+          }}
+        >
           Refresh view
         </button>
       </>
@@ -1962,12 +1969,12 @@ test('a slow view refresh shows "This page is taking longer than usual" over the
       )
     })
   )
-  vi.useFakeTimers()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
   await refreshRequested.promise
 
-  await moveClock(999)
+  await moveClock(refreshStartedAt + 1000 - Date.now() - 1)
   // beacon-allow ui/testing.md: fake timers are active before the +1 ms step; expect.element would retry on failure while the fake clock is active (decision 0072)
   expect(page.getByRole('status').query()).toBeNull()
   vi.advanceTimersByTime(1)
@@ -1985,6 +1992,7 @@ test('a slow nested zone refresh shows "Part of this page is taking longer than 
   const manifestRequested = Promise.withResolvers<undefined>()
   const refreshRequested = Promise.withResolvers<undefined>()
   const pendingRefresh = Promise.withResolvers<undefined>()
+  let refreshStartedAt = 0
   onTestFinished(() => {
     pendingRefresh.resolve(undefined)
     vi.useRealTimers()
@@ -2031,7 +2039,13 @@ test('a slow nested zone refresh shows "Part of this page is taking longer than 
     return (
       <>
         <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.activity:42'] })}>
+        <button
+          type="button"
+          onClick={() => {
+            refreshStartedAt = Date.now()
+            void refresh({ zones: ['invoices.activity:42'] })
+          }}
+        >
           Refresh activity
         </button>
       </>
@@ -2045,12 +2059,12 @@ test('a slow nested zone refresh shows "Part of this page is taking longer than 
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
   await manifestRequested.promise
-  vi.useFakeTimers()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await refreshRequested.promise
 
-  await moveClock(999)
+  await moveClock(refreshStartedAt + 1000 - Date.now() - 1)
   // beacon-allow ui/testing.md: fake timers are active before the +1 ms step; expect.element would retry on failure while the fake clock is active (decision 0072)
   expect(page.getByRole('status').query()).toBeNull()
   vi.advanceTimersByTime(1)
