@@ -122,24 +122,30 @@ test.group('Types | fields | boolean', () => {
   })
 
   test('reject variants unsupported by the selected role', () => {
-    // @ts-expect-error 'bogus' is not a Summary role variant of a boolean
-    fields.boolean('active', { summaryVariant: 'bogus' })
-    // @ts-expect-error 'toggle' is not a Detail role variant of a boolean
-    fields.boolean('active', { detailVariant: 'toggle' })
-    // @ts-expect-error 'badge' is not an Input role variant of a boolean
-    fields.boolean('active', { inputVariant: 'badge' })
+    void (() => {
+      // @ts-expect-error 'bogus' is not a Summary role variant of a boolean
+      fields.boolean('active', { summaryVariant: 'bogus' })
+      // @ts-expect-error 'toggle' is not a Detail role variant of a boolean
+      fields.boolean('active', { detailVariant: 'toggle' })
+      // @ts-expect-error 'badge' is not an Input role variant of a boolean
+      fields.boolean('active', { inputVariant: 'badge' })
+    })
   })
 
   test('reject options for other field kinds', () => {
-    // @ts-expect-error a boolean has no tone
-    fields.boolean('active', { tone: 'success' })
-    // @ts-expect-error a boolean has no format
-    fields.boolean('active', { format: 'integer' })
+    void (() => {
+      // @ts-expect-error a boolean has no tone
+      fields.boolean('active', { tone: 'success' })
+      // @ts-expect-error a boolean has no format
+      fields.boolean('active', { format: 'integer' })
+    })
   })
 
   test('require a string field name', () => {
-    // @ts-expect-error field names must be strings
-    fields.boolean(1)
+    void (() => {
+      // @ts-expect-error field names must be strings
+      fields.boolean(1)
+    })
   })
 
   test('emit a boolean node', ({ expectTypeOf }) => {
@@ -164,8 +170,10 @@ test.group('Types | fields | boolean', () => {
   })
 
   test('reject variants unsupported by the selected role in configure', () => {
-    // @ts-expect-error 'toggle' is not a Summary role variant of a boolean
-    fields.boolean('active').configure({ summaryVariant: 'toggle' })
+    void (() => {
+      // @ts-expect-error 'toggle' is not a Summary role variant of a boolean
+      fields.boolean('active').configure({ summaryVariant: 'toggle' })
+    })
   })
 })
 
@@ -221,22 +229,28 @@ test.group('Types | fields | text', () => {
   })
 
   test('reject variants unsupported by the selected role', () => {
-    // @ts-expect-error 'bogus' is not a Summary role variant of a text field
-    fields.text('status', { summaryVariant: 'bogus' })
-    // @ts-expect-error 'textarea' is not a Detail role variant of a text field
-    fields.text('status', { detailVariant: 'textarea' })
-    // @ts-expect-error 'badge' is not an Input role variant of a text field
-    fields.text('status', { inputVariant: 'badge' })
+    void (() => {
+      // @ts-expect-error 'bogus' is not a Summary role variant of a text field
+      fields.text('status', { summaryVariant: 'bogus' })
+      // @ts-expect-error 'textarea' is not a Detail role variant of a text field
+      fields.text('status', { detailVariant: 'textarea' })
+      // @ts-expect-error 'badge' is not an Input role variant of a text field
+      fields.text('status', { inputVariant: 'badge' })
+    })
   })
 
   test('reject unregistered tones', () => {
-    // @ts-expect-error 'brand' is not a tone until an app merges it into Tones
-    fields.text('status', { tone: 'brand' })
+    void (() => {
+      // @ts-expect-error 'brand' is not a tone until an app merges it into Tones
+      fields.text('status', { tone: 'brand' })
+    })
   })
 
   test('reject options for other field kinds', () => {
-    // @ts-expect-error a text field has no decimals
-    fields.text('status', { decimals: 2 })
+    void (() => {
+      // @ts-expect-error a text field has no decimals
+      fields.text('status', { decimals: 2 })
+    })
   })
 
   test('emit a text node', ({ expectTypeOf }) => {
@@ -255,8 +269,10 @@ test.group('Types | fields | text', () => {
   })
 
   test('reject unregistered tones in configure', () => {
-    // @ts-expect-error 'brand' is not a tone until an app merges it into Tones
-    fields.text('status').configure({ tone: 'brand' })
+    void (() => {
+      // @ts-expect-error 'brand' is not a tone until an app merges it into Tones
+      fields.text('status').configure({ tone: 'brand' })
+    })
   })
 })
 
@@ -312,8 +328,10 @@ test.group('Types | fields | number', () => {
   })
 
   test('reject unregistered formats', () => {
-    // @ts-expect-error 'distance' is not a format of a number
-    fields.number('route', { format: 'distance' })
+    void (() => {
+      // @ts-expect-error 'distance' is not a format of a number
+      fields.number('route', { format: 'distance' })
+    })
   })
 
   test('accept each option of a plain number', ({ expectTypeOf }) => {
@@ -356,8 +374,10 @@ test.group('Types | fields | number', () => {
     }>()
 
     fields.number('seats', { format: 'integer', min: 1, max: 50, step: 1, allowOutOfRange: true })
-    // @ts-expect-error a whole number has no fraction digits
-    fields.number('seats', { format: 'integer', decimals: 2 })
+    void (() => {
+      // @ts-expect-error a whole number has no fraction digits
+      fields.number('seats', { format: 'integer', decimals: 2 })
+    })
   })
 
   test('accept plain number options for percentages', ({ expectTypeOf }) => {
@@ -381,12 +401,14 @@ test.group('Types | fields | number', () => {
   })
 
   test('reject a suffix on an identifier', () => {
-    // @ts-expect-error identifier fields support a prefix but no suffix
-    fields.number('orderNumber', { format: 'identifier', suffix: 'th' })
-    // @ts-expect-error identifier fields support a prefix but no suffix
-    fields.number('orderNumber', { format: 'identifier' }).configure({ suffix: 'th' })
-    // @ts-expect-error identifier fields support a prefix but no suffix
-    fields.number('orderNumber', { format: 'identifier' }).configure(() => ({ suffix: 'th' }))
+    void (() => {
+      // @ts-expect-error identifier fields support a prefix but no suffix
+      fields.number('orderNumber', { format: 'identifier', suffix: 'th' })
+      // @ts-expect-error identifier fields support a prefix but no suffix
+      fields.number('orderNumber', { format: 'identifier' }).configure({ suffix: 'th' })
+      // @ts-expect-error identifier fields support a prefix but no suffix
+      fields.number('orderNumber', { format: 'identifier' }).configure(() => ({ suffix: 'th' }))
+    })
   })
 
   test('accept a fixed tone for every format except identifier', () => {
@@ -401,10 +423,12 @@ test.group('Types | fields | number', () => {
   })
 
   test('reject a tone on an identifier', () => {
-    // @ts-expect-error identifier fields do not support tones
-    fields.number('orderNumber', { format: 'identifier', tone: 'warning' })
-    // @ts-expect-error identifier fields do not support tones
-    fields.number('orderNumber', { format: 'identifier' }).configure({ tone: 'warning' })
+    void (() => {
+      // @ts-expect-error identifier fields do not support tones
+      fields.number('orderNumber', { format: 'identifier', tone: 'warning' })
+      // @ts-expect-error identifier fields do not support tones
+      fields.number('orderNumber', { format: 'identifier' }).configure({ tone: 'warning' })
+    })
   })
 
   test('add currency and minorUnits to the currency format', ({ expectTypeOf }) => {
@@ -425,23 +449,27 @@ test.group('Types | fields | number', () => {
   })
 
   test('reject currency and minorUnits on other formats', () => {
-    // @ts-expect-error currency applies only to the currency format
-    fields.number('price', { currency: 'USD' })
-    // @ts-expect-error minorUnits applies only to the currency format
-    fields.number('price', { minorUnits: true })
-    // @ts-expect-error currency applies only to the currency format
-    fields.number('price', { format: 'integer', currency: 'USD', max: 2 })
-    // @ts-expect-error minorUnits applies only to the currency format
-    fields.number('price', { format: 'percent', minorUnits: true })
-    // @ts-expect-error currency applies only to the currency format
-    fields.number('price', { format: 'identifier', currency: 'USD' })
+    void (() => {
+      // @ts-expect-error currency applies only to the currency format
+      fields.number('price', { currency: 'USD' })
+      // @ts-expect-error minorUnits applies only to the currency format
+      fields.number('price', { minorUnits: true })
+      // @ts-expect-error currency applies only to the currency format
+      fields.number('price', { format: 'integer', currency: 'USD', max: 2 })
+      // @ts-expect-error minorUnits applies only to the currency format
+      fields.number('price', { format: 'percent', minorUnits: true })
+      // @ts-expect-error currency applies only to the currency format
+      fields.number('price', { format: 'identifier', currency: 'USD' })
+    })
   })
 
   test('reject currency on percentages', () => {
-    // @ts-expect-error currency applies only to the currency format
-    fields.number('discount', { format: 'percent', currency: 'USD' })
-    // @ts-expect-error currency applies only to the currency format
-    fields.number('discount', { format: 'percent' }).configure({ currency: 'USD' })
+    void (() => {
+      // @ts-expect-error currency applies only to the currency format
+      fields.number('discount', { format: 'percent', currency: 'USD' })
+      // @ts-expect-error currency applies only to the currency format
+      fields.number('discount', { format: 'percent' }).configure({ currency: 'USD' })
+    })
   })
 
   test('allow prefixes and suffixes where the format supports them', () => {
@@ -454,8 +482,10 @@ test.group('Types | fields | number', () => {
     })
     fields.number('orderId', { format: 'identifier', prefix: '#' })
     fields.number('callLength', { format: 'duration', suffix: 'per week' })
-    // @ts-expect-error a prefix is text
-    fields.number('setCount', { prefix: 3 })
+    void (() => {
+      // @ts-expect-error a prefix is text
+      fields.number('setCount', { prefix: 3 })
+    })
   })
 
   test('add unit to the unit format', ({ expectTypeOf }) => {
@@ -484,21 +514,25 @@ test.group('Types | fields | number', () => {
   })
 
   test('reject units unsupported by Intl.NumberFormat', () => {
-    // @ts-expect-error 'kgs' is not a unit of Intl.NumberFormat
-    fields.number('weight', { format: 'unit', unit: 'kgs' })
-    // @ts-expect-error 'kgs' is not a unit of Intl.NumberFormat
-    fields.number('speed', { format: 'unit', unit: 'kgs-per-hour' })
-    // @ts-expect-error a unit joins only two units with -per-
-    fields.number('speed', { format: 'unit', unit: 'kilometer-per-hour-per-second' })
+    void (() => {
+      // @ts-expect-error 'kgs' is not a unit of Intl.NumberFormat
+      fields.number('weight', { format: 'unit', unit: 'kgs' })
+      // @ts-expect-error 'kgs' is not a unit of Intl.NumberFormat
+      fields.number('speed', { format: 'unit', unit: 'kgs-per-hour' })
+      // @ts-expect-error a unit joins only two units with -per-
+      fields.number('speed', { format: 'unit', unit: 'kilometer-per-hour-per-second' })
+    })
   })
 
   test('reject unit on other formats', () => {
-    // @ts-expect-error unit applies only to the unit format
-    fields.number('weight', { unit: 'kilogram' })
-    // @ts-expect-error unit applies only to the unit format
-    fields.number('weight', { format: 'currency', currency: 'USD', unit: 'kilogram' })
-    // @ts-expect-error unit applies only to the unit format
-    fields.number('weight', { format: 'integer', unit: 'kilogram', max: 2 })
+    void (() => {
+      // @ts-expect-error unit applies only to the unit format
+      fields.number('weight', { unit: 'kilogram' })
+      // @ts-expect-error unit applies only to the unit format
+      fields.number('weight', { format: 'currency', currency: 'USD', unit: 'kilogram' })
+      // @ts-expect-error unit applies only to the unit format
+      fields.number('weight', { format: 'integer', unit: 'kilogram', max: 2 })
+    })
   })
 
   test('add binary and inputUnit to the fileSize format', ({ expectTypeOf }) => {
@@ -519,25 +553,29 @@ test.group('Types | fields | number', () => {
   })
 
   test('reject unsupported file size input units', () => {
-    // @ts-expect-error file size inputs support kilobytes, megabytes, gigabytes and terabytes
-    fields.number('size', { format: 'fileSize', inputUnit: 'byte' })
-    // @ts-expect-error file size inputs support kilobytes, megabytes, gigabytes and terabytes
-    fields.number('size', { format: 'fileSize', inputUnit: 'MB' })
-    // @ts-expect-error file size inputs support kilobytes, megabytes, gigabytes and terabytes
-    fields.number('size', { format: 'fileSize', inputUnit: 'hour' })
+    void (() => {
+      // @ts-expect-error file size inputs support kilobytes, megabytes, gigabytes and terabytes
+      fields.number('size', { format: 'fileSize', inputUnit: 'byte' })
+      // @ts-expect-error file size inputs support kilobytes, megabytes, gigabytes and terabytes
+      fields.number('size', { format: 'fileSize', inputUnit: 'MB' })
+      // @ts-expect-error file size inputs support kilobytes, megabytes, gigabytes and terabytes
+      fields.number('size', { format: 'fileSize', inputUnit: 'hour' })
+    })
   })
 
   test('reject file size options on other formats', () => {
-    // @ts-expect-error binary applies only to the fileSize format
-    fields.number('size', { binary: true })
-    // @ts-expect-error inputUnit applies only to the fileSize and duration formats
-    fields.number('size', { inputUnit: 'megabyte' })
-    // @ts-expect-error binary applies only to the fileSize format
-    fields.number('size', { format: 'integer', binary: true, max: 2 })
-    // @ts-expect-error inputUnit applies only to the fileSize and duration formats
-    fields.number('size', { format: 'currency', currency: 'USD', inputUnit: 'megabyte' })
-    // @ts-expect-error binary applies only to the fileSize format
-    fields.number('size', { format: 'percent', binary: true })
+    void (() => {
+      // @ts-expect-error binary applies only to the fileSize format
+      fields.number('size', { binary: true })
+      // @ts-expect-error inputUnit applies only to the fileSize and duration formats
+      fields.number('size', { inputUnit: 'megabyte' })
+      // @ts-expect-error binary applies only to the fileSize format
+      fields.number('size', { format: 'integer', binary: true, max: 2 })
+      // @ts-expect-error inputUnit applies only to the fileSize and duration formats
+      fields.number('size', { format: 'currency', currency: 'USD', inputUnit: 'megabyte' })
+      // @ts-expect-error binary applies only to the fileSize format
+      fields.number('size', { format: 'percent', binary: true })
+    })
   })
 
   test('include storedUnit and inputUnit in duration options and exclude decimals', ({
@@ -563,30 +601,36 @@ test.group('Types | fields | number', () => {
       max: 86_400_000,
       step: 0.5,
     })
-    // @ts-expect-error durations use whole stored units and do not accept decimals
-    fields.number('callLength', { format: 'duration', decimals: 2 })
+    void (() => {
+      // @ts-expect-error durations use whole stored units and do not accept decimals
+      fields.number('callLength', { format: 'duration', decimals: 2 })
+    })
   })
 
   test('reject unsupported duration units', () => {
-    // @ts-expect-error duration inputs support seconds, minutes, hours and days
-    fields.number('callLength', { format: 'duration', inputUnit: 'megabyte' })
-    // @ts-expect-error duration inputs support seconds, minutes, hours and days
-    fields.number('callLength', { format: 'duration', inputUnit: 'millisecond' })
-    // @ts-expect-error durations use seconds or milliseconds for storage
-    fields.number('callLength', { format: 'duration', storedUnit: 'minute' })
+    void (() => {
+      // @ts-expect-error duration inputs support seconds, minutes, hours and days
+      fields.number('callLength', { format: 'duration', inputUnit: 'megabyte' })
+      // @ts-expect-error duration inputs support seconds, minutes, hours and days
+      fields.number('callLength', { format: 'duration', inputUnit: 'millisecond' })
+      // @ts-expect-error durations use seconds or milliseconds for storage
+      fields.number('callLength', { format: 'duration', storedUnit: 'minute' })
+    })
   })
 
   test('reject duration options on other formats', () => {
-    // @ts-expect-error storedUnit applies only to the duration format
-    fields.number('callLength', { storedUnit: 'second' })
-    // @ts-expect-error inputUnit applies only to the fileSize and duration formats
-    fields.number('callLength', { inputUnit: 'minute' })
-    // @ts-expect-error storedUnit applies only to the duration format
-    fields.number('callLength', { format: 'integer', storedUnit: 'millisecond', max: 2 })
-    // @ts-expect-error inputUnit applies only to the fileSize and duration formats
-    fields.number('callLength', { format: 'currency', currency: 'USD', inputUnit: 'hour' })
-    // @ts-expect-error storedUnit applies only to the duration format
-    fields.number('callLength', { format: 'percent', storedUnit: 'second' })
+    void (() => {
+      // @ts-expect-error storedUnit applies only to the duration format
+      fields.number('callLength', { storedUnit: 'second' })
+      // @ts-expect-error inputUnit applies only to the fileSize and duration formats
+      fields.number('callLength', { inputUnit: 'minute' })
+      // @ts-expect-error storedUnit applies only to the duration format
+      fields.number('callLength', { format: 'integer', storedUnit: 'millisecond', max: 2 })
+      // @ts-expect-error inputUnit applies only to the fileSize and duration formats
+      fields.number('callLength', { format: 'currency', currency: 'USD', inputUnit: 'hour' })
+      // @ts-expect-error storedUnit applies only to the duration format
+      fields.number('callLength', { format: 'percent', storedUnit: 'second' })
+    })
   })
 
   test('include format-specific options in the NumberFieldOptions union', ({ expectTypeOf }) => {
@@ -596,12 +640,14 @@ test.group('Types | fields | number', () => {
   })
 
   test('reject variants unsupported by the selected role', () => {
-    // @ts-expect-error 'badge' is not a Summary role variant of a number field
-    fields.number('stock', { summaryVariant: 'badge' })
-    // @ts-expect-error 'compact' is not a Detail role variant of a number field
-    fields.number('stock', { detailVariant: 'compact' })
-    // @ts-expect-error 'textarea' is not an Input role variant of a number field
-    fields.number('stock', { inputVariant: 'textarea' })
+    void (() => {
+      // @ts-expect-error 'badge' is not a Summary role variant of a number field
+      fields.number('stock', { summaryVariant: 'badge' })
+      // @ts-expect-error 'compact' is not a Detail role variant of a number field
+      fields.number('stock', { detailVariant: 'compact' })
+      // @ts-expect-error 'textarea' is not an Input role variant of a number field
+      fields.number('stock', { inputVariant: 'textarea' })
+    })
   })
 
   test('accept a bar with a maximum in summary and detail roles', () => {
@@ -656,10 +702,12 @@ test.group('Types | fields | number', () => {
     }>()
 
     fields.number('orderId', { format: 'identifier', summaryVariant: 'plain' })
-    // @ts-expect-error identifier fields do not support bars
-    fields.number('orderId', { format: 'identifier', summaryVariant: 'bar', max: 500 })
-    // @ts-expect-error identifier fields do not support bars
-    fields.number('orderId', { format: 'identifier', detailVariant: 'bar', max: 500 })
+    void (() => {
+      // @ts-expect-error identifier fields do not support bars
+      fields.number('orderId', { format: 'identifier', summaryVariant: 'bar', max: 500 })
+      // @ts-expect-error identifier fields do not support bars
+      fields.number('orderId', { format: 'identifier', detailVariant: 'bar', max: 500 })
+    })
   })
 
   test('accept sliders with both limits', () => {
@@ -700,8 +748,10 @@ test.group('Types | fields | number', () => {
 
   test('reject the slider variant for identifiers', () => {
     fields.number('orderId', { format: 'identifier', inputVariant: 'input' })
-    // @ts-expect-error identifier fields do not support sliders
-    fields.number('orderId', { format: 'identifier', inputVariant: 'slider', min: 0, max: 9 })
+    void (() => {
+      // @ts-expect-error identifier fields do not support sliders
+      fields.number('orderId', { format: 'identifier', inputVariant: 'slider', min: 0, max: 9 })
+    })
   })
 
   test('accept the compact summary variant with each format that has a short form', () => {
@@ -715,17 +765,27 @@ test.group('Types | fields | number', () => {
     })
   })
 
-  test('reject compact summaries for identifiers, file sizes and durations', () => {
-    // @ts-expect-error an identifier has no short form
-    fields.number('orderNumber', { format: 'identifier', summaryVariant: 'compact' })
-    // @ts-expect-error a file size has no short form
-    fields.number('upload', { format: 'fileSize', summaryVariant: 'compact' })
-    // @ts-expect-error a duration has no short form
-    fields.number('call', { format: 'duration', summaryVariant: 'compact' })
-    // @ts-expect-error an identifier has no short form
-    fields.number('orderNumber', { format: 'identifier' }).configure({ summaryVariant: 'compact' })
-    // @ts-expect-error a file size has no short form
-    fields.number('visits').configure({ format: 'fileSize', summaryVariant: 'compact' })
+  test('reject compact summaries for identifiers, file sizes and durations', ({ expectTypeOf }) => {
+    expectTypeOf<NumberVariantOptions<'fileSize'>>().toEqualTypeOf<{
+      summaryVariant?: 'plain' | 'bar'
+      detailVariant?: 'plain' | 'bar'
+      inputVariant?: 'input' | 'slider'
+    }>()
+
+    void (() => {
+      // @ts-expect-error an identifier has no short form
+      fields.number('orderNumber', { format: 'identifier', summaryVariant: 'compact' })
+      // @ts-expect-error a file size has no short form
+      fields.number('upload', { format: 'fileSize', summaryVariant: 'compact' })
+      // @ts-expect-error a duration has no short form
+      fields.number('call', { format: 'duration', summaryVariant: 'compact' })
+      fields
+        .number('orderNumber', { format: 'identifier' })
+        // @ts-expect-error an identifier has no short form
+        .configure({ summaryVariant: 'compact' })
+      // @ts-expect-error a file size has no short form
+      fields.number('visits').configure({ format: 'fileSize', summaryVariant: 'compact' })
+    })
   })
 
   test('accept supported summary variants for identifiers, file sizes and durations', () => {
@@ -745,13 +805,7 @@ test.group('Types | fields | number', () => {
     })
   })
 
-  test('allow a compact summary and a detail bar on the same field', ({ expectTypeOf }) => {
-    expectTypeOf<NumberVariantOptions<'fileSize'>>().toEqualTypeOf<{
-      summaryVariant?: 'plain' | 'bar'
-      detailVariant?: 'plain' | 'bar'
-      inputVariant?: 'input' | 'slider'
-    }>()
-
+  test('allow a compact summary and a detail bar on the same field', () => {
     fields.number('visits', { summaryVariant: 'compact', detailVariant: 'bar', max: 50_000 })
   })
 

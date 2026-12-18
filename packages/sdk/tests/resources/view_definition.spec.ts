@@ -8,6 +8,7 @@
  */
 
 import { test } from '@japa/runner'
+import { RuntimeException } from '@poppinss/exception'
 
 import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
@@ -131,6 +132,7 @@ test.group('ViewDefinition', () => {
           view: 'index',
           args: [],
         }),
+      RuntimeException,
       'The view "invoices.index" has no handler. Register a handler with .use()'
     )
   })

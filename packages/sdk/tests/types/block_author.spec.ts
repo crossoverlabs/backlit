@@ -74,16 +74,20 @@ test.group('Types | block author | VALUE_FOR', () => {
     const report: ReportDefect = () => undefined
 
     field[VALUE_FOR]({ status: 'paid' }, node, report)
-    // @ts-expect-error a customer is not the row of this field
-    field[VALUE_FOR]({ name: 'Ada' }, node, report)
+    void (() => {
+      // @ts-expect-error a customer is not the row of this field
+      field[VALUE_FOR]({ name: 'Ada' }, node, report)
+    })
   })
 
   test('require the reporter to return undefined', () => {
     const field = fields.boolean('isPaid')
     const node = field[NODE_FOR]({ role: 'summary' })
 
-    // @ts-expect-error remappers rely on the reporter returning undefined
-    field[VALUE_FOR]({ isPaid: true }, node, (reason: string) => reason)
+    void (() => {
+      // @ts-expect-error remappers rely on the reporter returning undefined
+      field[VALUE_FOR]({ isPaid: true }, node, (reason: string) => reason)
+    })
   })
 })
 

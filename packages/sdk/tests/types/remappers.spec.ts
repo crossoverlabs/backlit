@@ -96,10 +96,12 @@ test.group('Types | remappers | registry', () => {
   test('reject incomplete role maps', () => {
     const registry = new FieldRemappers()
 
-    // @ts-expect-error the number kind of the summary role has no entry
-    registry.registerRole('summary', {
-      boolean: builtinRemappers.summary.boolean,
-      text: builtinRemappers.summary.text,
+    void (() => {
+      // @ts-expect-error the number kind of the summary role has no entry
+      registry.registerRole('summary', {
+        boolean: builtinRemappers.summary.boolean,
+        text: builtinRemappers.summary.text,
+      })
     })
   })
 
@@ -112,17 +114,21 @@ test.group('Types | remappers | registry', () => {
   test('reject unsupported field kinds in registerRemappers', () => {
     const registry = new FieldRemappers()
 
-    registry.registerRemappers('summary', {
-      // @ts-expect-error no role supports the kind 'rating' until an app adds it
-      rating: { remap: (value: unknown) => value, defaultVariant: 'stars' },
+    void (() => {
+      registry.registerRemappers('summary', {
+        // @ts-expect-error no role supports the kind 'rating' until an app adds it
+        rating: { remap: (value: unknown) => value, defaultVariant: 'stars' },
+      })
     })
   })
 
   test('reject unregistered roles', () => {
     const registry = new FieldRemappers()
 
-    // @ts-expect-error 'print' is not a role until an app adds it
-    registry.registerRole('print', {})
+    void (() => {
+      // @ts-expect-error 'print' is not a role until an app adds it
+      registry.registerRole('print', {})
+    })
   })
 
   test('return the registered entry or null for a role and field kind', ({ expectTypeOf }) => {

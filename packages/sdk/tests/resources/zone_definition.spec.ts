@@ -8,6 +8,7 @@
  */
 
 import { test } from '@japa/runner'
+import { RuntimeException } from '@poppinss/exception'
 
 import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
@@ -153,6 +154,7 @@ test.group('ZoneDefinition', () => {
           zone: 'totals',
           args: [],
         }),
+      RuntimeException,
       'The zone "invoices.totals" has no handler. Register a handler with .use()'
     )
   })

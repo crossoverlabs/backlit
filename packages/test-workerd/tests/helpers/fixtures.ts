@@ -1,7 +1,17 @@
+/*
+ * @usebacklit/test-workerd
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
 import { execFile } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
+import { readFile, rm } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
+import { getActiveTest } from '@japa/runner'
 
 /** The `test-workerd` bin of this package. */
 const BIN = fileURLToPath(new URL('../../bin/test_workerd.ts', import.meta.url))
@@ -15,7 +25,10 @@ export const FIXTURES = fileURLToPath(new URL('../../fixtures/', import.meta.url
  */
 export async function runInFixture(name: string, args: string[] = []) {
   const cwd = `${FIXTURES}${name}`
-  // `workerd` prints each debug log of Japa, so the output is larger than the default buffer.
+  getActiveTest()?.cleanup(() =>
+    rm(`${cwd}/node_modules/.cache/test-workerd`, { recursive: true, force: true })
+  )
+  /** `workerd` prints each debug log of Japa, so the output is larger than the default buffer. */
   const options = { cwd, maxBuffer: 64 * 1024 * 1024 }
   const { code, stdout, stderr } = await promisify(execFile)(
     process.execPath,

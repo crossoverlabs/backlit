@@ -25,13 +25,17 @@ test.group('Types | ContextFactory', () => {
   })
 
   test('reject unsupported call kinds', () => {
-    // @ts-expect-error -- the kind of a call is `view`, `zone` or `action`
-    new ContextFactory().merge({ kind: 'page' })
+    void (() => {
+      // @ts-expect-error -- the kind of a call is `view`, `zone` or `action`
+      new ContextFactory().merge({ kind: 'page' })
+    })
   })
 
   test('reject unknown Context constructor options', () => {
-    // @ts-expect-error -- the Context constructor has no `tenant`
-    new ContextFactory().merge({ tenant: 'acme' })
+    void (() => {
+      // @ts-expect-error -- the Context constructor has no `tenant`
+      new ContextFactory().merge({ tenant: 'acme' })
+    })
   })
 })
 
@@ -48,12 +52,16 @@ test.group('Types | HttpDataFactory', () => {
   })
 
   test('require a URL object for url', () => {
-    // @ts-expect-error -- `url` is a standard `URL`
-    new HttpDataFactory().merge({ url: 'https://example.com/' })
+    void (() => {
+      // @ts-expect-error -- `url` is a standard `URL`
+      new HttpDataFactory().merge({ url: 'https://example.com/' })
+    })
   })
 
   test('reject unknown HttpData constructor options', () => {
-    // @ts-expect-error -- supply a `bodyparser` to override the request body
-    new HttpDataFactory().merge({ body: {} })
+    void (() => {
+      // @ts-expect-error -- supply a `bodyparser` to override the request body
+      new HttpDataFactory().merge({ body: {} })
+    })
   })
 })

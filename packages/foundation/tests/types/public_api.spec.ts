@@ -166,9 +166,12 @@ test.group('Types | middleware', () => {
   })
 
   test('reject middleware with an invalid return type', () => {
-    // @ts-expect-error -- middleware must return a Backlit response or a stream of responses
-    new MiddlewareRunner([async () => 'done'], async (error) => {
-      throw error
+    /** Type-check the invalid constructor call without executing it. */
+    void (() => {
+      // @ts-expect-error -- middleware must return a Backlit response or a stream of responses
+      new MiddlewareRunner([async () => 'done'], async (error) => {
+        throw error
+      })
     })
   })
 
@@ -414,12 +417,15 @@ test.group('Types | App', () => {
 
   test('resolve addresses to Resolution and handler calls to HandlerResult', ({ expectTypeOf }) => {
     const app = new App(new InMemoryResolver())
-    expectTypeOf(
-      app.resolve('view', { resource: 'invoices', view: 'index', args: [] })
-    ).toEqualTypeOf<Promise<Resolution>>()
-    expectTypeOf(
-      app.resolve('zone', { resource: 'invoices', zone: 'payments', args: ['7'] })
-    ).toEqualTypeOf<Promise<Resolution>>()
+    /** Type-check async resolve calls without leaving floating promises. */
+    void (() => {
+      expectTypeOf(
+        app.resolve('view', { resource: 'invoices', view: 'index', args: [] })
+      ).toEqualTypeOf<Promise<Resolution>>()
+      expectTypeOf(
+        app.resolve('zone', { resource: 'invoices', zone: 'payments', args: ['7'] })
+      ).toEqualTypeOf<Promise<Resolution>>()
+    })
     expectTypeOf(app.renderView).parameters.toEqualTypeOf<[Context, ViewAddress]>()
     expectTypeOf(app.renderView).returns.toEqualTypeOf<Promise<HandlerResult>>()
     expectTypeOf(app.renderZone).parameters.toEqualTypeOf<[Context, ZoneAddress]>()
@@ -486,21 +492,27 @@ test.group('Types | App', () => {
 
   test('reject addresses that do not match the requested kind', () => {
     const app = new App(new InMemoryResolver())
-    // @ts-expect-error -- a view address has `view`, not `action`
-    void app.resolve('view', { resource: 'invoices', action: 'delete', args: [] })
-    // @ts-expect-error -- an action address has `action`, not `view`
-    void app.resolve('action', { resource: 'invoices', view: 'index', args: [] })
-    // @ts-expect-error -- a zone address has `zone`, not `view`
-    void app.resolve('zone', { resource: 'invoices', view: 'index', args: [] })
+    /** Type-check these invalid calls without running them. */
+    void (() => {
+      // @ts-expect-error -- a view address has `view`, not `action`
+      void app.resolve('view', { resource: 'invoices', action: 'delete', args: [] })
+      // @ts-expect-error -- an action address has `action`, not `view`
+      void app.resolve('action', { resource: 'invoices', view: 'index', args: [] })
+      // @ts-expect-error -- a zone address has `zone`, not `view`
+      void app.resolve('zone', { resource: 'invoices', view: 'index', args: [] })
+    })
   })
 
   test('require an input argument when calling invokeAction', () => {
     const app = new App(new InMemoryResolver())
-    // @ts-expect-error -- `invokeAction` takes the input as its third argument
-    void app.invokeAction(new ContextFactory().create(), {
-      resource: 'invoices',
-      action: 'delete',
-      args: [],
+    /** Type-check this invalid call without running it. */
+    void (() => {
+      // @ts-expect-error -- `invokeAction` takes the input as its third argument
+      void app.invokeAction(new ContextFactory().create(), {
+        resource: 'invoices',
+        action: 'delete',
+        args: [],
+      })
     })
   })
 })

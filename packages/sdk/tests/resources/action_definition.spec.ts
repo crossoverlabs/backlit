@@ -8,6 +8,7 @@
  */
 
 import { test } from '@japa/runner'
+import { RuntimeException } from '@poppinss/exception'
 import * as z from 'zod'
 
 import { App, defineResource } from '../../src/main.ts'
@@ -224,6 +225,7 @@ test.group('ActionDefinition', () => {
           { resource: 'invoices', action: 'approve', args: [] },
           undefined
         ),
+      RuntimeException,
       'The action "invoices.approve" has no handler. Register a handler with .use()'
     )
   })
