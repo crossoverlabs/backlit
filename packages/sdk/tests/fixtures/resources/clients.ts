@@ -8,7 +8,6 @@
  */
 
 import { defineResource } from '../../../src/main.ts'
-import { note } from '../../helpers/resources.ts'
 
 /**
  * Register this module under another name, such as `customers`, to test
@@ -19,6 +18,6 @@ const clients = defineResource('clients')
 clients
   .view('index')
   .public()
-  .use(() => note('Clients'))
+  .use(() => ({ kind: 'note', title: 'Clients' }))
 
 export default clients

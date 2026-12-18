@@ -26,7 +26,7 @@ test.group('AdonisJS adapter | defineApp', () => {
       home: { resource: 'invoices', view: 'index' },
       navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
     })
-    const { url } = await startAdonisJsApp({ app })
+    const { url } = await startAdonisJsApp(app)
 
     const response = await fetch(`${url}/backlit/manifest`)
 
@@ -51,11 +51,8 @@ test.group('AdonisJS adapter | defineApp', () => {
       home: { resource: 'invoices', view: 'index' },
       navigation: [],
     })
-    const { url } = await startAdonisJsApp({
-      app,
-      adapter: {
-        onError: (reportedError: unknown, _ctx: Context) => void reported.push(reportedError),
-      },
+    const { url } = await startAdonisJsApp(app, {
+      onError: (reportedError: unknown, _ctx: Context) => void reported.push(reportedError),
     })
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
@@ -84,7 +81,7 @@ test.group('AdonisJS adapter | defineApp', () => {
       home: { resource: 'invoices', view: 'index' },
       navigation: [],
     })
-    const { url } = await startAdonisJsApp({ app, adapter: { onError: () => undefined } })
+    const { url } = await startAdonisJsApp(app, { onError: () => undefined })
     const firstResponse = await fetch(`${url}/backlit/views/invoices/index`)
     assert.equal(firstResponse.status, 500)
 

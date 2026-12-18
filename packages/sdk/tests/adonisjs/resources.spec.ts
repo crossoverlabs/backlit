@@ -10,9 +10,8 @@
 import { test } from '@japa/runner'
 
 import { startAdonisJsApp } from '../helpers/adonisjs.ts'
-import { note } from '../helpers/resources.ts'
 import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
-import { defineResource, type Context, type Middleware } from '../../src/main.ts'
+import { App, defineResource, type Context, type Middleware } from '../../src/main.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('AdonisJS adapter | resources', () => {
@@ -21,10 +20,10 @@ test.group('AdonisJS adapter | resources', () => {
     invoices
       .view('index')
       .public()
-      .use(() => note('Invoices'))
-    const { url } = await startAdonisJsApp({
-      resolver: new ResourceResolver({ invoices: async () => ({ default: invoices }) }),
-    })
+      .use(() => ({ kind: 'note', title: 'Invoices' }))
+    const { url } = await startAdonisJsApp(
+      new App(new ResourceResolver({ invoices: async () => ({ default: invoices }) }))
+    )
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
@@ -43,12 +42,12 @@ test.group('AdonisJS adapter | resources', () => {
     const reported: { error: unknown; ctx: Context }[] = []
     const invoices = defineResource('invoices')
     invoices.view('index').public()
-    const { url } = await startAdonisJsApp({
-      resolver: new ResourceResolver({ invoices: async () => ({ default: invoices }) }),
-      adapter: {
+    const { url } = await startAdonisJsApp(
+      new App(new ResourceResolver({ invoices: async () => ({ default: invoices }) })),
+      {
         onError: (reportedError, ctx) => void reported.push({ error: reportedError, ctx }),
-      },
-    })
+      }
+    )
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
@@ -78,10 +77,10 @@ test.group('AdonisJS adapter | resources', () => {
         invokedActions.push('archive')
         return undefined
       })
-    const { url } = await startAdonisJsApp({
-      resolver: new ResourceResolver({ invoices: async () => ({ default: invoices }) }),
-      adapter: { middleware: [rejectBillingRequest] },
-    })
+    const { url } = await startAdonisJsApp(
+      new App(new ResourceResolver({ invoices: async () => ({ default: invoices }) })),
+      { middleware: [rejectBillingRequest] }
+    )
 
     const response = await fetch(`${url}/backlit/actions/invoices/archive`, { method: 'POST' })
 

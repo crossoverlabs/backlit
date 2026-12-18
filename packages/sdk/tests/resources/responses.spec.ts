@@ -11,7 +11,6 @@ import { test } from '@japa/runner'
 
 import { defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { note } from '../helpers/resources.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('Context helpers | success', () => {
@@ -24,12 +23,18 @@ test.group('Context helpers | success', () => {
   })
 
   test('return a single node in a success response', ({ assert }) => {
-    assert.deepEqual(new ContextFactory().merge({ kind: 'view' }).create().success(note('Paid')), {
-      backlit: packageJson.version,
-      type: 'success',
-      status: 200,
-      content: [{ kind: 'note', title: 'Paid' }],
-    })
+    assert.deepEqual(
+      new ContextFactory()
+        .merge({ kind: 'view' })
+        .create()
+        .success({ kind: 'note', title: 'Paid' }),
+      {
+        backlit: packageJson.version,
+        type: 'success',
+        status: 200,
+        content: [{ kind: 'note', title: 'Paid' }],
+      }
+    )
   })
 
   test('return a list of nodes in a success response', ({ assert }) => {
@@ -37,7 +42,10 @@ test.group('Context helpers | success', () => {
       new ContextFactory()
         .merge({ kind: 'view' })
         .create()
-        .success([note('Paid'), note('Due')]),
+        .success([
+          { kind: 'note', title: 'Paid' },
+          { kind: 'note', title: 'Due' },
+        ]),
       {
         backlit: packageJson.version,
         type: 'success',

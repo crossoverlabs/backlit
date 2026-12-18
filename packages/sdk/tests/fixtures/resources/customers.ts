@@ -8,7 +8,6 @@
  */
 
 import { defineResource } from '../../../src/main.ts'
-import { note } from '../../helpers/resources.ts'
 
 /**
  * Requests for `invoices` should leave this resource unloaded.
@@ -18,6 +17,6 @@ const customers = defineResource('customers')
 customers
   .view('index')
   .public()
-  .use(() => note('Customers'))
+  .use(() => ({ kind: 'note', title: 'Customers' }))
 
 export default customers

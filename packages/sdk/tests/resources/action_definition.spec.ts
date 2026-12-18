@@ -13,7 +13,6 @@ import * as z from 'zod'
 import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
 import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
-import { schemaWithIssues } from '../helpers/resources.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ActionDefinition', () => {
@@ -75,15 +74,18 @@ test.group('ActionDefinition', () => {
 
   test('use each object segment’s key to build the field path', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices
-      .action(
-        'approve',
-        [],
-        schemaWithIssues([
-          { message: 'Give a number', path: [{ key: 'lines' }, { key: 1 }, { key: 'amount' }] },
-        ])
-      )
-      .use(() => undefined)
+    const schema = {
+      '~standard': {
+        version: 1 as const,
+        vendor: 'tests',
+        validate: () => ({
+          issues: [
+            { message: 'Give a number', path: [{ key: 'lines' }, { key: 1 }, { key: 'amount' }] },
+          ],
+        }),
+      },
+    }
+    invoices.action('approve', [], schema).use(() => undefined)
     const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
     const app = new App(resolver)
 
@@ -107,10 +109,12 @@ test.group('ActionDefinition', () => {
       .action(
         'approve',
         [],
-        schemaWithIssues([
-          { message: 'Write at least 3 characters', path: ['note'] },
-          { message: 'Start with a capital letter', path: ['note'] },
-        ])
+        z.object({
+          note: z
+            .string()
+            .min(3, 'Write at least 3 characters')
+            .regex(/^[A-Z]/, 'Start with a capital letter'),
+        })
       )
       .use(() => undefined)
     const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })

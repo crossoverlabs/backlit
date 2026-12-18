@@ -20,20 +20,19 @@ test.group('defineApp', () => {
     invoices: () => import('../fixtures/resources/invoices.ts'),
     customers: () => import('../fixtures/resources/customers.ts'),
   }
-  const validAppConfig = {
+  const appConfig = {
     title: 'Acme admin',
     resources: appResources,
     home: { resource: 'invoices', view: 'index' },
+    navigation: [],
+  } satisfies AppConfig<typeof appResources>
+  const appConfigWithNavigation = {
+    ...appConfig,
     navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
   } satisfies AppConfig<typeof appResources>
 
   test('return a Foundation App instance', ({ assert }) => {
-    const app = defineApp({
-      title: 'Acme admin',
-      resources: appResources,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
+    const app = defineApp(appConfig)
 
     assert.instanceOf(app, App)
   })
@@ -65,12 +64,7 @@ test.group('defineApp', () => {
 
   test('import only the requested resource', async ({ assert }) => {
     const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
-    const app = defineApp({
-      title: 'Acme admin',
-      resources,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
+    const app = defineApp({ ...appConfig, resources })
 
     await app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
       resource: 'invoices',
@@ -83,12 +77,7 @@ test.group('defineApp', () => {
 
   test('share one import across lookups for the same resource', async ({ assert }) => {
     const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
-    const app = defineApp({
-      title: 'Acme admin',
-      resources,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
+    const app = defineApp({ ...appConfig, resources })
 
     await Promise.all([
       app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
@@ -117,12 +106,7 @@ test.group('defineApp', () => {
   })
 
   test('render a registered view', async ({ assert }) => {
-    const app = defineApp({
-      title: 'Acme admin',
-      resources: appResources,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
+    const app = defineApp(appConfig)
 
     const result = await app.renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
@@ -142,12 +126,7 @@ test.group('defineApp', () => {
   })
 
   test('render a registered zone', async ({ assert }) => {
-    const app = defineApp({
-      title: 'Acme admin',
-      resources: appResources,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
+    const app = defineApp(appConfig)
 
     const result = await app.renderZone(
       new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
@@ -174,12 +153,7 @@ test.group('defineApp', () => {
   })
 
   test('invoke a registered action', async ({ assert }) => {
-    const app = defineApp({
-      title: 'Acme admin',
-      resources: appResources,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
+    const app = defineApp(appConfig)
 
     const result = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
@@ -194,12 +168,7 @@ test.group('defineApp', () => {
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
       const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
-      const app = defineApp({
-        title: 'Acme admin',
-        resources,
-        home: { resource: 'invoices', view: 'index' },
-        navigation: [],
-      })
+      const app = defineApp({ ...appConfig, resources })
 
       const result = await app.renderView(
         new ContextFactory().merge({ kind: 'view', user: {} }).create(),
@@ -219,12 +188,7 @@ test.group('defineApp', () => {
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
       const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
-      const app = defineApp({
-        title: 'Acme admin',
-        resources,
-        home: { resource: 'invoices', view: 'index' },
-        navigation: [],
-      })
+      const app = defineApp({ ...appConfig, resources })
 
       const result = await app.renderZone(
         new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
@@ -248,12 +212,7 @@ test.group('defineApp', () => {
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
       const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
-      const app = defineApp({
-        title: 'Acme admin',
-        resources,
-        home: { resource: 'invoices', view: 'index' },
-        navigation: [],
-      })
+      const app = defineApp({ ...appConfig, resources })
 
       const result = await app.invokeAction(
         new ContextFactory().merge({ kind: 'action', user: {} }).create(),
@@ -273,12 +232,7 @@ test.group('defineApp', () => {
   test('return 404 for unknown views, zones and actions on a registered resource', async ({
     assert,
   }) => {
-    const app = defineApp({
-      title: 'Acme admin',
-      resources: appResources,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
+    const app = defineApp(appConfig)
 
     const view = await app.resolve('view', { resource: 'invoices', view: 'archive', args: [] })
     const zone = await app.resolve('zone', { resource: 'invoices', zone: 'notes', args: [] })
@@ -382,12 +336,7 @@ test.group('defineApp', () => {
       .rejectFirstImport('invoices', new Error('The disk is busy'))
       .create()
 
-    const app = defineApp({
-      title: 'Acme admin',
-      resources,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
+    const app = defineApp({ ...appConfig, resources })
     await assert.rejects(
       () =>
         app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
@@ -418,7 +367,7 @@ test.group('defineApp', () => {
 
   test('throw InvalidArgumentsException for a non-function resource entry', ({ assert }) => {
     assert.plan(2)
-    const definition = { ...validAppConfig, resources: { invoices: '#backlit/invoices' } }
+    const definition = { ...appConfigWithNavigation, resources: { invoices: '#backlit/invoices' } }
 
     try {
       /** @ts-expect-error -- JavaScript callers can pass a string instead of a resource loader */
@@ -476,7 +425,7 @@ test.group('defineApp', () => {
     ])
     .run(({ assert }, { resources }) => {
       assert.plan(2)
-      const definition = { ...validAppConfig, resources }
+      const definition = { ...appConfigWithNavigation, resources }
 
       try {
         /** @ts-expect-error -- JavaScript callers can pass an invalid resource map */
@@ -498,7 +447,7 @@ test.group('defineApp', () => {
     ])
     .run(({ assert }, { title }) => {
       assert.plan(2)
-      const definition = { ...validAppConfig, title }
+      const definition = { ...appConfigWithNavigation, title }
 
       try {
         /** @ts-expect-error -- JavaScript callers can pass a missing or numeric title */
@@ -523,7 +472,7 @@ test.group('defineApp', () => {
     ])
     .run(({ assert }, { home }) => {
       assert.plan(2)
-      const definition = { ...validAppConfig, home }
+      const definition = { ...appConfigWithNavigation, home }
 
       try {
         /** @ts-expect-error -- JavaScript callers can pass a missing home or an unknown resource */
@@ -545,7 +494,10 @@ test.group('defineApp', () => {
     ])
     .run(({ assert }, { view }) => {
       assert.plan(2)
-      const definition = { ...validAppConfig, home: { ...validAppConfig.home, view } }
+      const definition = {
+        ...appConfigWithNavigation,
+        home: { ...appConfigWithNavigation.home, view },
+      }
 
       try {
         /** @ts-expect-error -- JavaScript callers can pass a missing or numeric home view */
@@ -567,7 +519,7 @@ test.group('defineApp', () => {
     ])
     .run(({ assert }, { navigation }) => {
       assert.plan(2)
-      const definition = { ...validAppConfig, navigation }
+      const definition = { ...appConfigWithNavigation, navigation }
 
       try {
         /** @ts-expect-error -- JavaScript callers can pass a non-array navigation value */
@@ -591,8 +543,8 @@ test.group('defineApp', () => {
     .run(({ assert }, { entry }) => {
       assert.plan(2)
       const definition = {
-        ...validAppConfig,
-        navigation: [...validAppConfig.navigation, entry],
+        ...appConfigWithNavigation,
+        navigation: [...appConfigWithNavigation.navigation, entry],
       }
 
       try {
@@ -618,8 +570,8 @@ test.group('defineApp', () => {
     .run(({ assert }, { to }) => {
       assert.plan(2)
       const definition = {
-        ...validAppConfig,
-        navigation: [...validAppConfig.navigation, { label: 'Customers', to }],
+        ...appConfigWithNavigation,
+        navigation: [...appConfigWithNavigation.navigation, { label: 'Customers', to }],
       }
 
       try {
@@ -643,9 +595,9 @@ test.group('defineApp', () => {
     .run(({ assert }, { view }) => {
       assert.plan(2)
       const definition = {
-        ...validAppConfig,
+        ...appConfigWithNavigation,
         navigation: [
-          ...validAppConfig.navigation,
+          ...appConfigWithNavigation.navigation,
           { label: 'Customers', to: { resource: 'customers', view } },
         ],
       }

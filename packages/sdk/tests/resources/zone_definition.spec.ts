@@ -12,7 +12,6 @@ import { test } from '@japa/runner'
 import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
 import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
-import { note } from '../helpers/resources.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ZoneDefinition', () => {
@@ -20,7 +19,7 @@ test.group('ZoneDefinition', () => {
     const invoices = defineResource('invoices')
     invoices
       .zone('payments', ['id', 'year'])
-      .use((ctx) => note(`Paid ${ctx.params.id} ${ctx.params.year}`))
+      .use((ctx) => ({ kind: 'note', title: `Paid ${ctx.params.id} ${ctx.params.year}` }))
     const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
     const app = new App(resolver)
 
@@ -50,7 +49,10 @@ test.group('ZoneDefinition', () => {
 
   test('use the x-backlit-zone-id header as the zone ID', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.zone('payments', ['id']).use(() => [note('Paid'), note('Due')])
+    invoices.zone('payments', ['id']).use(() => [
+      { kind: 'note', title: 'Paid' },
+      { kind: 'note', title: 'Due' },
+    ])
     const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
     const app = new App(resolver)
 
@@ -89,7 +91,7 @@ test.group('ZoneDefinition', () => {
 
   test('fall back to the default ID when x-backlit-zone-id is empty', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.zone('totals').use(() => note('Total'))
+    invoices.zone('totals').use(() => ({ kind: 'note', title: 'Total' }))
     const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
     const app = new App(resolver)
 

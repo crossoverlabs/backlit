@@ -14,9 +14,9 @@ import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@poppinss/exception'
 
 import { successResponse } from '../fixtures/responses.ts'
-import { findSetCookieHeader, startAdonisJsApp } from '../helpers/adonisjs.ts'
+import { startAdonisJsApp } from '../helpers/adonisjs.ts'
 import { ContextFactory, InMemoryResolver, HttpDataFactory } from '../../src/factories/main.ts'
-import { isStream, type Context, type Middleware } from '../../src/main.ts'
+import { App, isStream, type Context, type Middleware } from '../../src/main.ts'
 import { adonisContext } from '../../src/adonisjs/main.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
@@ -26,7 +26,7 @@ test.group('AdonisJS adapter | routes', () => {
       { resource: 'invoices', view: 'index' },
       { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
@@ -52,7 +52,7 @@ test.group('AdonisJS adapter | routes', () => {
         },
       }
     )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
 
     const response = await fetch(`${url}/backlit/actions/invoices/archive`, {
       method: 'POST',
@@ -74,7 +74,7 @@ test.group('AdonisJS adapter | routes', () => {
       { resource: 'invoices', view: 'index' },
       { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
-    const { url } = await startAdonisJsApp({ resolver, adapter: { prefix: '/admin' } })
+    const { url } = await startAdonisJsApp(new App(resolver), { prefix: '/admin' })
 
     const prefixed = await fetch(`${url}/admin/views/invoices/index`)
     const unprefixed = await fetch(`${url}/backlit/views/invoices/index`)
@@ -97,7 +97,7 @@ test.group('AdonisJS adapter | routes', () => {
       home,
       navigation: [{ label: 'Invoices', to: home }],
     }
-    const { url } = await startAdonisJsApp({ resolver: new InMemoryResolver(), manifest })
+    const { url } = await startAdonisJsApp(new App(new InMemoryResolver(), { manifest }))
 
     const response = await fetch(`${url}/backlit/manifest`)
 
@@ -119,10 +119,8 @@ test.group('AdonisJS adapter | routes', () => {
     }
     const home = { resource: 'invoices', view: 'index' }
     const manifest = { backlit: '0.0.0', title: 'Acme admin', home, navigation: [] }
-    const { url } = await startAdonisJsApp({
-      resolver: new InMemoryResolver(),
-      manifest,
-      adapter: { middleware: [toLogin] },
+    const { url } = await startAdonisJsApp(new App(new InMemoryResolver(), { manifest }), {
+      middleware: [toLogin],
     })
 
     const response = await fetch(`${url}/backlit/manifest`)
@@ -133,7 +131,7 @@ test.group('AdonisJS adapter | routes', () => {
   })
 
   test('return 404 when the app has no manifest', async ({ assert }) => {
-    const { url } = await startAdonisJsApp({ resolver: new InMemoryResolver() })
+    const { url } = await startAdonisJsApp(new App(new InMemoryResolver()))
 
     const response = await fetch(`${url}/backlit/manifest`)
 
@@ -152,7 +150,7 @@ test.group('AdonisJS adapter | routes', () => {
       { resource: 'invoices', zone: 'totals' },
       { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
 
     const response = await fetch(`${url}/backlit/zones/invoices/totals`)
 
@@ -178,7 +176,7 @@ test.group('AdonisJS adapter | routes', () => {
         },
       }
     )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
 
     await fetch(`${url}/backlit/zones/invoices/payments/7`, {
       headers: { 'x-backlit-zone-id': 'invoices_payments_7' },
@@ -200,7 +198,7 @@ test.group('AdonisJS adapter | routes', () => {
         },
       }
     )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
 
     const response = await fetch(`${url}/backlit/actions/invoices/approve/7`, {
       method: 'POST',
@@ -236,7 +234,7 @@ test.group('AdonisJS adapter | args', () => {
           },
         }
       )
-      const { url } = await startAdonisJsApp({ resolver })
+      const { url } = await startAdonisJsApp(new App(resolver))
 
       const response = await fetch(`${url}/backlit/${segment}/invoices/show`, init)
 
@@ -260,7 +258,7 @@ test.group('AdonisJS adapter | args', () => {
           },
         }
       )
-      const { url } = await startAdonisJsApp({ resolver })
+      const { url } = await startAdonisJsApp(new App(resolver))
 
       const response = await fetch(`${url}/backlit/${segment}/invoices/show/42/7`, init)
 
@@ -284,7 +282,7 @@ test.group('AdonisJS adapter | args', () => {
           },
         }
       )
-      const { url } = await startAdonisJsApp({ resolver })
+      const { url } = await startAdonisJsApp(new App(resolver))
 
       const response = await fetch(
         `${url}/backlit/${segment}/invoices/show/${encodeURIComponent('reports/2026')}`,
@@ -314,7 +312,7 @@ test.group('AdonisJS adapter | args', () => {
           },
         }
       )
-      const { url } = await startAdonisJsApp({ resolver })
+      const { url } = await startAdonisJsApp(new App(resolver))
 
       const response = await fetch(`${url}/backlit/${segment}/invoices/show${args}`, init)
 
@@ -335,7 +333,7 @@ test.group('AdonisJS adapter | prefix', () => {
       { resource: 'invoices', view: 'index' },
       { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
-    const { url } = await startAdonisJsApp({ resolver, adapter: { prefix: 'backlit/' } })
+    const { url } = await startAdonisJsApp(new App(resolver), { prefix: 'backlit/' })
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
@@ -352,7 +350,7 @@ test.group('AdonisJS adapter | prefix', () => {
       { resource: 'invoices', view: 'index' },
       { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
     )
-    const { url } = await startAdonisJsApp({ resolver, adapter: { prefix: '/backlit//' } })
+    const { url } = await startAdonisJsApp(new App(resolver), { prefix: '/backlit//' })
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
@@ -368,7 +366,7 @@ test.group('AdonisJS adapter | prefix', () => {
     .with(['', '/'])
     .run(async ({ assert }, prefix) => {
       await assert.rejects(
-        () => startAdonisJsApp({ resolver: new InMemoryResolver(), adapter: { prefix } }),
+        () => startAdonisJsApp(new App(new InMemoryResolver()), { prefix }),
         InvalidArgumentsException,
         'Invalid AdonisJS adapter options. "prefix" must not be empty'
       )
@@ -394,7 +392,7 @@ test.group('AdonisJS adapter | responses', () => {
         },
       }
     )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
 
     const response = await fetch(`${url}/backlit/actions/orders/import`, { method: 'POST' })
 
@@ -439,7 +437,7 @@ test.group('AdonisJS adapter | responses', () => {
       { resource: 'orders', action: 'import' },
       { isPublic: true, params: [], call: () => progress() }
     )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
     const controller = new AbortController()
 
     const response = await fetch(`${url}/backlit/actions/orders/import`, {
@@ -480,7 +478,7 @@ test.group('AdonisJS adapter | responses', () => {
       { resource: 'invoices', view: 'index' },
       { isPublic: false, params: [], call: async () => ({ ...successResponse }) }
     )
-    const { url } = await startAdonisJsApp({ resolver, adapter: { middleware: [guestsToLogin] } })
+    const { url } = await startAdonisJsApp(new App(resolver), { middleware: [guestsToLogin] })
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
@@ -508,7 +506,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
         },
       }
     )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
 
     await fetch(`${url}/backlit/views/invoices/index?page=2`, { headers: { 'X-Request-Id': 'r1' } })
 
@@ -531,11 +529,11 @@ test.group('AdonisJS adapter | ctx.http', () => {
         },
       }
     )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
 
     const response = await fetch(`${url}/backlit/actions/auth/login`, { method: 'POST' })
 
-    const cookie = findSetCookieHeader(response, 'session')
+    const cookie = response.headers.getSetCookie().find((header) => header.startsWith('session='))
     assert.isDefined(cookie)
     assert.notMatch(cookie ?? '', /^session=user-1;/)
     assert.include(cookie ?? '', 'Max-Age=7200')
@@ -568,10 +566,11 @@ test.group('AdonisJS adapter | ctx.http', () => {
           },
         }
       )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
 
     const login = await fetch(`${url}/backlit/actions/auth/login`, { method: 'POST' })
-    const signed = findSetCookieHeader(login, 'session')?.split(';')[0] ?? ''
+    const cookie = login.headers.getSetCookie().find((header) => header.startsWith('session='))
+    const signed = cookie?.split(';')[0] ?? ''
     await fetch(`${url}/backlit/views/invoices/index`, { headers: { cookie: signed } })
     await fetch(`${url}/backlit/views/invoices/index`, { headers: { cookie: 'session=user-1' } })
 
@@ -590,11 +589,11 @@ test.group('AdonisJS adapter | ctx.http', () => {
         },
       }
     )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
 
     const response = await fetch(`${url}/backlit/actions/auth/logout`, { method: 'POST' })
 
-    const cookie = findSetCookieHeader(response, 'session')
+    const cookie = response.headers.getSetCookie().find((header) => header.startsWith('session='))
     assert.match(cookie ?? '', /^session=;/)
     assert.include(cookie ?? '', 'Expires=Thu, 01 Jan 1970')
   })
@@ -614,7 +613,7 @@ test.group('AdonisJS adapter | body', () => {
         },
       }
     )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
 
     await fetch(`${url}/backlit/actions/orders/create`, {
       method: 'POST',
@@ -638,7 +637,7 @@ test.group('AdonisJS adapter | body', () => {
         },
       }
     )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
 
     await fetch(`${url}/backlit/actions/orders/create`, {
       method: 'POST',
@@ -675,7 +674,7 @@ test.group('AdonisJS adapter | body', () => {
         },
       }
     )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
     const body = new FormData()
     body.append('email', 'a@example.com')
     body.append('receipt', new File(['paid'], 'receipt.txt', { type: 'text/plain' }))
@@ -703,7 +702,7 @@ test.group('AdonisJS adapter | body', () => {
         },
       }
     )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
 
     await fetch(`${url}/backlit/actions/orders/create`, {
       method: 'POST',
@@ -730,11 +729,8 @@ test.group('AdonisJS adapter | errors', () => {
         },
       }
     )
-    const { url } = await startAdonisJsApp({
-      resolver,
-      adapter: {
-        onError: (reportedError, ctx) => void reported.push({ error: reportedError, ctx }),
-      },
+    const { url } = await startAdonisJsApp(new App(resolver), {
+      onError: (reportedError, ctx) => void reported.push({ error: reportedError, ctx }),
     })
 
     const response = await fetch(`${url}/backlit/actions/invoices/archive`, { method: 'POST' })
@@ -763,7 +759,7 @@ test.group('AdonisJS adapter | errors', () => {
         },
       }
     )
-    const { url, logs } = await startAdonisJsApp({ resolver })
+    const { url, logs } = await startAdonisJsApp(new App(resolver))
 
     const response = await fetch(`${url}/backlit/actions/invoices/archive`, { method: 'POST' })
 
@@ -789,9 +785,8 @@ test.group('AdonisJS adapter | errors', () => {
         },
       }
     )
-    const { url } = await startAdonisJsApp({
-      resolver,
-      adapter: { onError: (reportedError) => void reported.push(reportedError) },
+    const { url } = await startAdonisJsApp(new App(resolver), {
+      onError: (reportedError) => void reported.push(reportedError),
     })
 
     const response = await fetch(`${url}/backlit/actions/invoices/archive`, {
@@ -821,7 +816,7 @@ test.group('AdonisJS adapter | adonisContext', () => {
         },
       }
     )
-    const { url } = await startAdonisJsApp({ resolver })
+    const { url } = await startAdonisJsApp(new App(resolver))
 
     await fetch(`${url}/backlit/views/invoices/index`)
 

@@ -12,13 +12,14 @@ import { test } from '@japa/runner'
 import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
 import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
-import { note } from '../helpers/resources.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ViewDefinition', () => {
   test('wrap a single node from the handler in a success response', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.view('show', ['id']).use((ctx) => note(`Invoice ${ctx.params.id}`))
+    invoices
+      .view('show', ['id'])
+      .use((ctx) => ({ kind: 'note', title: `Invoice ${ctx.params.id}` }))
     const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
     const app = new App(resolver)
 
@@ -41,7 +42,10 @@ test.group('ViewDefinition', () => {
 
   test('wrap a list of nodes from the handler in a success response', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.view('index').use(async () => [note('Paid'), note('Due')])
+    invoices.view('index').use(async () => [
+      { kind: 'note', title: 'Paid' },
+      { kind: 'note', title: 'Due' },
+    ])
     const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
     const app = new App(resolver)
 
@@ -92,8 +96,8 @@ test.group('ViewDefinition', () => {
     const invoices = defineResource('invoices')
     invoices
       .view('index')
-      .use(() => note('First'))
-      .use(() => note('Second'))
+      .use(() => ({ kind: 'note', title: 'First' }))
+      .use(() => ({ kind: 'note', title: 'Second' }))
     const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
     const app = new App(resolver)
 
