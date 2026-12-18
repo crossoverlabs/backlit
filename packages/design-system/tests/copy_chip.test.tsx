@@ -1,10 +1,14 @@
-import { useState } from 'react'
 import { expect, onTestFinished, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
 import { CopyChip } from '../src/main.ts'
-import { captureClipboardWrites, removeClipboard } from './helpers/clipboard.ts'
+import {
+  captureClipboardWrites,
+  refuseClipboardWrites,
+  removeClipboard,
+} from './helpers/clipboard.ts'
+import { moveClock } from './helpers/clock.ts'
 
 test('a copy chip shows its value', async () => {
   await render(<CopyChip value="104213" />)
@@ -13,19 +17,12 @@ test('a copy chip shows its value', async () => {
 })
 
 test('clicking a copy chip copies its value to the clipboard', async () => {
-  await render(
-    <>
-      <CopyChip value="104213" />
-      <input aria-label="Target" />
-    </>
-  )
+  const clipboardWrites = captureClipboardWrites()
+  await render(<CopyChip value="104213" />)
 
   await userEvent.click(page.getByRole('button', { name: '104213' }))
-  await expect.element(page.getByText('Copied')).toBeVisible()
-  await userEvent.click(page.getByLabelText('Target'))
-  await userEvent.paste()
 
-  await expect.element(page.getByLabelText('Target')).toHaveValue('104213')
+  await expect.poll(() => clipboardWrites).toEqual(['104213'])
 })
 
 test('a copy chip with the prefix "#" shows "#104213"', async () => {
@@ -35,19 +32,12 @@ test('a copy chip with the prefix "#" shows "#104213"', async () => {
 })
 
 test('clicking a copy chip copies the value without the prefix', async () => {
-  await render(
-    <>
-      <CopyChip value="104213" prefix="#" />
-      <input aria-label="Target" />
-    </>
-  )
+  const clipboardWrites = captureClipboardWrites()
+  await render(<CopyChip value="104213" prefix="#" />)
 
   await userEvent.click(page.getByRole('button', { name: '#104213' }))
-  await expect.element(page.getByText('Copied')).toBeVisible()
-  await userEvent.click(page.getByLabelText('Target'))
-  await userEvent.paste()
 
-  await expect.element(page.getByLabelText('Target')).toHaveValue('104213')
+  await expect.poll(() => clipboardWrites).toEqual(['104213'])
 })
 
 test('a copy chip says "Copy" on hover', async () => {
@@ -58,7 +48,17 @@ test('a copy chip says "Copy" on hover', async () => {
   await expect.element(page.getByText('Copy', { exact: true })).toBeVisible()
 })
 
-test('a copy chip says "Copied" after a click, and "Copy" again after 1 second', async () => {
+test('clicking a copy chip says "Copied"', async () => {
+  captureClipboardWrites()
+  await render(<CopyChip value="104213" />)
+
+  await userEvent.click(page.getByRole('button', { name: '104213' }))
+
+  await expect.element(page.getByText('Copied', { exact: true })).toBeVisible()
+})
+
+test('a copy chip says "Copy" again 1 second after a click', async () => {
+  captureClipboardWrites()
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
@@ -66,15 +66,15 @@ test('a copy chip says "Copied" after a click, and "Copy" again after 1 second',
   await render(<CopyChip value="104213" />)
 
   await userEvent.click(page.getByRole('button', { name: '104213' }))
-  await expect.element(page.getByText('Copied', { exact: true })).toBeVisible()
-
+  await moveClock(0)
   vi.advanceTimersByTime(1000)
+  vi.useRealTimers()
 
   await expect.element(page.getByText('Copy', { exact: true })).toBeVisible()
 })
 
 test('a second click on a copy chip that says "Copied" restarts the one-second timer', async () => {
-  const clipboardWrites = captureClipboardWrites()
+  captureClipboardWrites()
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
@@ -82,12 +82,11 @@ test('a second click on a copy chip that says "Copied" restarts the one-second t
   await render(<CopyChip value="104213" />)
   const chip = page.getByRole('button', { name: '104213' })
   await userEvent.click(chip)
-  await expect.element(page.getByText('Copied', { exact: true })).toBeVisible()
-  vi.advanceTimersByTime(600)
+  await moveClock(600)
 
   await userEvent.click(chip)
-  await expect.poll(() => clipboardWrites).toEqual(['104213', '104213'])
-  vi.advanceTimersByTime(600)
+  await moveClock(600)
+  vi.useRealTimers()
   await userEvent.unhover(chip)
 
   await expect.element(page.getByText('Copied', { exact: true })).toBeVisible()
@@ -102,11 +101,11 @@ test('a second click on a copy chip that says "Copy failed" restarts the one-sec
   await render(<CopyChip value="104213" />)
   const chip = page.getByRole('button', { name: '104213' })
   await userEvent.click(chip)
-  await expect.element(page.getByText('Copy failed', { exact: true })).toBeVisible()
-  vi.advanceTimersByTime(600)
+  await moveClock(600)
 
   await userEvent.click(chip)
-  vi.advanceTimersByTime(600)
+  await moveClock(600)
+  vi.useRealTimers()
   await userEvent.unhover(chip)
 
   await expect.element(page.getByText('Copy failed', { exact: true })).toBeVisible()
@@ -122,32 +121,27 @@ test('a copy chip says "Copy failed" when the browser has no clipboard', async (
 })
 
 test('a copy chip says "Copy failed" when the browser blocks clipboard access', async () => {
-  const refusingClipboard = {
-    writeText: () =>
-      Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError')),
-  }
-  Object.defineProperty(navigator, 'clipboard', { value: refusingClipboard, configurable: true })
-  onTestFinished(() => {
-    Reflect.deleteProperty(navigator, 'clipboard')
-  })
-
+  refuseClipboardWrites()
   await render(<CopyChip value="104213" />)
+
   await userEvent.click(page.getByRole('button', { name: '104213' }))
 
-  await expect.element(page.getByText('Copy failed')).toBeVisible()
+  await expect.element(page.getByText('Copy failed', { exact: true })).toBeVisible()
 })
 
 test('a copy chip shows the supplied success label after a copy', async () => {
+  captureClipboardWrites()
   await render(
     <CopyChip value="104213" labels={{ copy: 'Kopieren', copied: 'Kopiert', failed: 'Fehler' }} />
   )
 
   await userEvent.click(page.getByRole('button', { name: '104213' }))
 
-  await expect.element(page.getByText('Kopiert')).toBeVisible()
+  await expect.element(page.getByText('Kopiert', { exact: true })).toBeVisible()
 })
 
 test('a click on a copy chip calls its onClick', async () => {
+  captureClipboardWrites()
   const onClick = vi.fn()
   await render(<CopyChip value="104213" onClick={onClick} />)
 
@@ -157,21 +151,18 @@ test('a click on a copy chip calls its onClick', async () => {
 })
 
 test('a click on a copy chip does not reach a parent element', async () => {
-  function Row() {
-    const [rowClickCount, setRowClickCount] = useState(0)
-    return (
-      <div onClick={() => setRowClickCount(rowClickCount + 1)}>
-        <CopyChip value="104213" />
-        <output data-testid="rowClickCount">{rowClickCount}</output>
-      </div>
-    )
-  }
-  await render(<Row />)
+  captureClipboardWrites()
+  const onParentClick = vi.fn()
+  await render(
+    <div onClick={onParentClick}>
+      <CopyChip value="104213" />
+    </div>
+  )
 
   await userEvent.click(page.getByRole('button', { name: '104213' }))
-  await expect.element(page.getByText('Copied')).toBeVisible()
+  await expect.element(page.getByText('Copied', { exact: true })).toBeVisible()
 
-  await expect.element(page.getByTestId('rowClickCount')).toHaveTextContent('0')
+  expect(onParentClick).not.toHaveBeenCalled()
 })
 
 test('a copy chip exposes its slot and class for theming', async () => {

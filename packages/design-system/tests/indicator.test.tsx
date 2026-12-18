@@ -7,7 +7,7 @@ import { elementBySlot } from './helpers/slots.ts'
 
 test('an indicator shows its text and exposes its slot for theming', async () => {
   await render(<Indicator>Active</Indicator>)
-  const indicator = page.getByText('Active')
+  const indicator = page.getByText('Active', { exact: true })
 
   await expect.element(indicator).toHaveAttribute('data-slot', 'indicator')
   await expect.element(indicator).toHaveClass('cn-indicator')
@@ -15,12 +15,16 @@ test('an indicator shows its text and exposes its slot for theming', async () =>
 
 test('an indicator with a tone writes the tone', async () => {
   await render(<Indicator tone="success">Active</Indicator>)
-  await expect.element(page.getByText('Active')).toHaveAttribute('data-tone', 'success')
+  await expect
+    .element(page.getByText('Active', { exact: true }))
+    .toHaveAttribute('data-tone', 'success')
 })
 
 test('an indicator with no tone writes the neutral tone', async () => {
   await render(<Indicator>Default</Indicator>)
-  await expect.element(page.getByText('Default')).toHaveAttribute('data-tone', 'neutral')
+  await expect
+    .element(page.getByText('Default', { exact: true }))
+    .toHaveAttribute('data-tone', 'neutral')
 })
 
 test('an indicator hides its dot from assistive technology', async () => {

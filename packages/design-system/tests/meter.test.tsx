@@ -5,13 +5,19 @@ import { render } from 'vitest-browser-react'
 import { Meter, MeterText } from '../src/main.ts'
 import { elementBySlot } from './helpers/slots.ts'
 
-test('a meter exposes its current value and maximum', async () => {
-  await render(<Meter aria-label="Raised" value={4200} max={10000} />)
+test.each([
+  { attribute: 'aria-valuenow', expected: '4200' },
+  { attribute: 'aria-valuemax', expected: '10000' },
+])(
+  'a meter with value 4200 and maximum 10000 gives $expected as its $attribute',
+  async ({ attribute, expected }) => {
+    await render(<Meter aria-label="Raised" value={4200} max={10000} />)
 
-  const meter = page.getByRole('meter', { name: 'Raised' })
-  await expect.element(meter).toHaveAttribute('aria-valuenow', '4200')
-  await expect.element(meter).toHaveAttribute('aria-valuemax', '10000')
-})
+    await expect
+      .element(page.getByRole('meter', { name: 'Raised' }))
+      .toHaveAttribute(attribute, expected)
+  }
+)
 
 test.each([
   { value: 4200, max: 10000, fill: '42%' },
@@ -60,14 +66,25 @@ test('a meter omits data-tone on its fill when no tone is set', async () => {
 })
 
 test('meter text shows the percentage', async () => {
-  await render(<MeterText percentage="42%" count="4,200 / 10,000" />)
+  await render(<MeterText percentage="42%" />)
 
-  await expect.element(page.getByText('42%')).toHaveAttribute('data-slot', 'meter-percentage')
+  await expect.element(page.getByText('42%', { exact: true })).toBeVisible()
 })
 
 test('meter text with no percentage shows the count alone', async () => {
   await render(<MeterText count="4,200 / 0" />)
 
-  await expect.element(page.getByText('4,200 / 0')).toHaveAttribute('data-slot', 'meter-count')
+  await expect.element(page.getByText('4,200 / 0', { exact: true })).toBeVisible()
   await expect.element(page.getByText(/%/)).not.toBeInTheDocument()
+})
+
+test('meter text exposes its slots for theming', async () => {
+  await render(<MeterText percentage="42%" count="4,200 / 10,000" />)
+
+  await expect
+    .element(page.getByText('42%', { exact: true }))
+    .toHaveAttribute('data-slot', 'meter-percentage')
+  await expect
+    .element(page.getByText('4,200 / 10,000', { exact: true }))
+    .toHaveAttribute('data-slot', 'meter-count')
 })

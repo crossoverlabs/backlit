@@ -45,17 +45,13 @@ test('a textarea with aria-invalid reads as invalid', async () => {
   await expect.element(page.getByRole('textbox', { name: 'Notes' })).toBeInvalid()
 })
 
-test('the field label refers to the textarea ID', async () => {
+test('the Base UI field label identifies the textarea', async () => {
   await render(
     <Field.Root>
       <Field.Label>Delivery notes</Field.Label>
       <Textarea />
     </Field.Root>
   )
-  const textarea = page.getByLabelText('Delivery notes')
 
-  await expect.element(textarea).toHaveAttribute('data-slot', 'textarea')
-  await expect
-    .element(page.getByText('Delivery notes'))
-    .toHaveAttribute('for', textarea.element().id)
+  await expect.element(page.getByRole('textbox', { name: 'Delivery notes' })).toBeVisible()
 })

@@ -6,7 +6,7 @@ import { computedColour, computedFill } from './helpers/colours.ts'
 
 test('a badge shows its text and exposes its slot for theming', async () => {
   await render(<Badge>Paid</Badge>)
-  const badge = page.getByText('Paid')
+  const badge = page.getByText('Paid', { exact: true })
 
   await expect.element(badge).toHaveAttribute('data-slot', 'badge')
   await expect.element(badge).toHaveClass('cn-badge')
@@ -14,12 +14,16 @@ test('a badge shows its text and exposes its slot for theming', async () => {
 
 test('a badge with no tone writes the neutral tone', async () => {
   await render(<Badge>Paid</Badge>)
-  await expect.element(page.getByText('Paid')).toHaveAttribute('data-tone', 'neutral')
+  await expect
+    .element(page.getByText('Paid', { exact: true }))
+    .toHaveAttribute('data-tone', 'neutral')
 })
 
 test('a badge with a tone writes the tone', async () => {
   await render(<Badge tone="success">Paid</Badge>)
-  await expect.element(page.getByText('Paid')).toHaveAttribute('data-tone', 'success')
+  await expect
+    .element(page.getByText('Paid', { exact: true }))
+    .toHaveAttribute('data-tone', 'success')
 })
 
 // beacon-allow ui-design-tests: the colour is the only result of a tone rule that an app adds with CSS (decision 0019)
@@ -30,7 +34,7 @@ test('a custom badge tone uses the colors from its CSS rule', async () => {
       <Badge tone="brand">Brand</Badge>
     </>
   )
-  await expect.element(page.getByText('Brand')).toHaveStyle({
+  await expect.element(page.getByText('Brand', { exact: true })).toHaveStyle({
     color: 'rgb(109, 40, 217)',
     backgroundColor: computedFill('rgb(124, 58, 237)'),
   })
@@ -40,7 +44,7 @@ test('a custom badge tone uses the colors from its CSS rule', async () => {
 test('a badge falls back to neutral for a tone without a CSS rule', async () => {
   const neutral = computedColour('var(--muted-foreground)')
   await render(<Badge tone="nope">Unknown</Badge>)
-  await expect.element(page.getByText('Unknown')).toHaveStyle({
+  await expect.element(page.getByText('Unknown', { exact: true })).toHaveStyle({
     color: neutral,
     backgroundColor: computedFill(neutral),
   })
@@ -53,7 +57,7 @@ test('a badge uses the element supplied by the render prop', async () => {
     .toHaveAttribute('href', '/orders?paid=1')
 })
 
-test('a badge group holds several badges', async () => {
+test('a badge group renders each badge inside it', async () => {
   await render(
     <BadgeGroup aria-label="Tags">
       <Badge>Priority</Badge>
@@ -62,6 +66,16 @@ test('a badge group holds several badges', async () => {
   )
   const group = page.getByLabelText('Tags')
 
-  await expect.element(group).toHaveAttribute('data-slot', 'badge-group')
-  await expect.element(group).toHaveTextContent('PriorityExpress')
+  await expect.element(group.getByText('Priority', { exact: true })).toBeVisible()
+  await expect.element(group.getByText('Express', { exact: true })).toBeVisible()
+})
+
+test('a badge group exposes its slot for theming', async () => {
+  await render(
+    <BadgeGroup aria-label="Tags">
+      <Badge>Priority</Badge>
+    </BadgeGroup>
+  )
+
+  await expect.element(page.getByLabelText('Tags')).toHaveAttribute('data-slot', 'badge-group')
 })

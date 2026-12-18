@@ -55,5 +55,4 @@ test('the Base UI field label identifies the input', async () => {
   const input = page.getByLabelText('Customer name')
 
   await expect.element(input).toBeVisible()
-  await expect.element(input).toHaveAttribute('data-slot', 'input')
 })

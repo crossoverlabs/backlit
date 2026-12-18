@@ -3,30 +3,41 @@ import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { CheckMark } from '../src/main.ts'
 
-test('a true value has the accessible name "Yes" and exposes its slot and state class', async () => {
-  await render(<CheckMark checked />)
-  const mark = page.getByRole('img', { name: 'Yes' })
+test.each([
+  { isChecked: true, name: 'Yes' },
+  { isChecked: false, name: 'No' },
+])(
+  'a check mark with checked=$isChecked has the accessible name "$name"',
+  async ({ isChecked, name }) => {
+    await render(<CheckMark checked={isChecked} />)
 
-  await expect.element(mark).toBeVisible()
-  await expect.element(mark).toHaveAttribute('data-slot', 'check-mark')
-  await expect.element(mark).toHaveClass('cn-check-mark', 'cn-check-mark-state-checked')
-})
+    await expect.element(page.getByRole('img', { name })).toBeVisible()
+  }
+)
 
-test('a false value has the accessible name No and the unchecked state class', async () => {
-  await render(<CheckMark checked={false} />)
-  const mark = page.getByRole('img', { name: 'No' })
+test.each([
+  { isChecked: true, name: 'Yes', stateClass: 'cn-check-mark-state-checked' },
+  { isChecked: false, name: 'No', stateClass: 'cn-check-mark-state-unchecked' },
+])(
+  'a check mark with checked=$isChecked exposes its slot and $stateClass class for theming',
+  async ({ isChecked, name, stateClass }) => {
+    await render(<CheckMark checked={isChecked} />)
+    const mark = page.getByRole('img', { name })
 
-  await expect.element(mark).toBeVisible()
-  await expect.element(mark).toHaveClass('cn-check-mark-state-unchecked')
-})
+    await expect.element(mark).toHaveAttribute('data-slot', 'check-mark')
+    await expect.element(mark).toHaveClass('cn-check-mark', stateClass)
+  }
+)
 
-test('the caller can name each value', async () => {
-  await render(
-    <>
-      <CheckMark checked checkedLabel="Ja" />
-      <CheckMark checked={false} uncheckedLabel="Nein" />
-    </>
-  )
-  await expect.element(page.getByRole('img', { name: 'Ja' })).toBeVisible()
-  await expect.element(page.getByRole('img', { name: 'Nein' })).toBeVisible()
+test.each([
+  { props: { checked: true, checkedLabel: 'Ja' }, name: 'Ja', description: 'checkedLabel "Ja"' },
+  {
+    props: { checked: false, uncheckedLabel: 'Nein' },
+    name: 'Nein',
+    description: 'uncheckedLabel "Nein"',
+  },
+])('a check mark with $description has the accessible name "$name"', async ({ props, name }) => {
+  await render(<CheckMark {...props} />)
+
+  await expect.element(page.getByRole('img', { name })).toBeVisible()
 })

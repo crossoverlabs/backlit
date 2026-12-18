@@ -16,7 +16,7 @@ test.each([
   ['not-found', FileNotFoundIcon],
   ['offline', WifiOff01Icon],
   ['sidebar', PanelLeftIcon],
-] as const)('Icon renders the default icon for "%s"', async (name, svg) => {
+] as const)('an icon renders the default SVG for "%s"', async (name, svg) => {
   const Expected = createIcon(svg)
   await render(
     <>
@@ -29,12 +29,13 @@ test.each([
     </>
   )
 
+  // beacon-allow ui-design-tests: decorative SVGs have no role or text, so comparing rendered SVG markup against `createIcon(svg)` is the only check that the default icon matches
   expect(page.getByTestId('default').element().innerHTML).toBe(
     page.getByTestId('expected').element().innerHTML
   )
 })
 
-test('Icon renders nothing when the registry lacks the requested icon', async () => {
+test('an icon renders nothing when the registry lacks the requested icon', async () => {
   await render(
     <IconsProvider icons={{}}>
       <span data-testid="host">
@@ -45,11 +46,11 @@ test('Icon renders nothing when the registry lacks the requested icon', async ()
   await expect.element(page.getByTestId('host')).toBeEmptyDOMElement()
 })
 
-test('IconsProvider replaces the icons below it', async () => {
+test('an icons provider replaces the icons below it', async () => {
   await render(
     <IconsProvider icons={{ check: () => <span>custom check</span> }}>
       <Icon name="check" />
     </IconsProvider>
   )
-  await expect.element(page.getByText('custom check')).toBeVisible()
+  await expect.element(page.getByText('custom check', { exact: true })).toBeVisible()
 })
