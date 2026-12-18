@@ -3,6 +3,7 @@ import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../src/main.ts'
+import { moveClock } from './helpers/clock.ts'
 
 test('a tooltip opens when the pointer rests on its trigger', async () => {
   await render(
@@ -75,6 +76,8 @@ test('a tooltip with a 500 ms delay stays hidden immediately after hover', async
   )
 
   await userEvent.hover(page.getByRole('button', { name: 'Save' }))
+  await moveClock(0)
+  vi.useRealTimers()
 
   await expect.element(page.getByText('Save the record')).not.toBeInTheDocument()
 })

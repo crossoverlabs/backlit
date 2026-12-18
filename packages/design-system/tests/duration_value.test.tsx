@@ -12,18 +12,20 @@ test('a duration value exposes its slot and classes for theming', async () => {
 })
 
 test.each([
-  { value: { hours: 1, minutes: 30 }, format: undefined, text: '1 hr, 30 min' },
+  { label: '1h 30m', value: { hours: 1, minutes: 30 }, format: undefined, text: '1 hr, 30 min' },
   {
+    label: '2d 4h 4m 10s',
     value: { days: 2, hours: 4, minutes: 4, seconds: 10 },
     format: { style: 'narrow' as const },
     text: '2d 4h 4m 10s',
   },
   {
+    label: '0s',
     value: { hours: 0, minutes: 0, seconds: 0 },
     format: { style: 'narrow' as const, secondsDisplay: 'always' as const },
     text: '0s',
   },
-])('a duration value draws $value as "$text"', async ({ value, format, text }) => {
+])('a duration value draws $label as "$text"', async ({ value, format, text }) => {
   await render(<DurationValue value={value} format={format} />)
 
   await expect.element(page.getByText(text, { exact: true })).toBeVisible()

@@ -10,7 +10,6 @@ test('a progress bar gives a theme its slot and its class', async () => {
   // beacon-allow ui-design-tests: a decorative progress bar has no role and no text, and `data-slot` is its stable name (docs/packages.md)
   const bar = page.elementLocator(elementBySlot('progress-bar'))
 
-  await expect.element(bar).toHaveAttribute('data-slot', 'progress-bar')
   await expect.element(bar).toHaveClass('cn-progress-bar')
 })
 
@@ -26,18 +25,19 @@ test('a caller can expose a standalone progress bar as a named progressbar', asy
   await render(
     <ProgressBar active role="progressbar" aria-label="Loading page" aria-hidden={false} />
   )
-  const progressbar = page.getByRole('progressbar', { name: 'Loading page' })
 
-  await expect.element(progressbar).toHaveAttribute('data-slot', 'progress-bar')
-  await expect.element(progressbar).toHaveAttribute('data-active', 'true')
+  await expect.element(page.getByRole('progressbar', { name: 'Loading page' })).toBeInTheDocument()
 })
 
-test('an inactive progress bar writes data-active="false"', async () => {
-  await render(<ProgressBar active={false} />)
+test.each([
+  { isActive: true, expected: 'true', description: 'an active' },
+  { isActive: false, expected: 'false', description: 'an inactive' },
+])('$description progress bar writes data-active="$expected"', async ({ isActive, expected }) => {
+  await render(<ProgressBar active={isActive} />)
   // beacon-allow ui-design-tests: a decorative progress bar has no role and no text, and `data-slot` is its stable name (docs/packages.md)
   const bar = page.elementLocator(elementBySlot('progress-bar'))
 
-  await expect.element(bar).toHaveAttribute('data-active', 'false')
+  await expect.element(bar).toHaveAttribute('data-active', expected)
 })
 
 test('a progress bar switches data-active when active changes from true to false', async () => {

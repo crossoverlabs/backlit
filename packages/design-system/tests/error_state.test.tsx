@@ -17,8 +17,32 @@ test('an error state renders an alert with its title, description, meta and acti
   )
 
   const alert = page.getByRole('alert')
+  await expect.element(alert).toBeVisible()
+  await expect.element(alert.getByRole('heading', { name: 'This page did not load' })).toBeVisible()
+  await expect.element(alert.getByText('The server returned an unexpected error.')).toBeVisible()
+  await expect.element(alert.getByText('500', { exact: true })).toBeVisible()
+  await expect.element(alert.getByRole('button', { name: 'Try again' })).toBeVisible()
+})
+
+test('an error state exposes its slots and classes for theming', async () => {
+  await render(
+    <ErrorState
+      icon={<Icon name="warning" />}
+      title="This page did not load"
+      description="The server returned an unexpected error."
+      meta="500"
+      action={<button type="button">Try again</button>}
+    />
+  )
+
+  const alert = page.getByRole('alert')
   await expect.element(alert).toHaveAttribute('data-slot', 'error-state')
   await expect.element(alert).toHaveClass('cn-error-state')
+
+  // beacon-allow ui-design-tests: the icon tile is decorative with no role or text, and `data-slot` is its stable name (docs/packages.md)
+  await expect
+    .element(page.elementLocator(elementBySlot('error-state-icon')))
+    .toHaveClass('cn-error-state-icon')
 
   const heading = page.getByRole('heading', { name: 'This page did not load' })
   await expect.element(heading).toHaveAttribute('data-slot', 'error-state-title')
@@ -33,11 +57,9 @@ test('an error state renders an alert with its title, description, meta and acti
   await expect.element(meta).toHaveClass('cn-error-state-meta')
 
   // beacon-allow ui-design-tests: the action wrapper has no role of its own, and `data-slot` is its stable name (docs/packages.md)
-  const action = page.elementLocator(elementBySlot('error-state-action'))
-  await expect.element(action).toHaveAttribute('data-slot', 'error-state-action')
-  await expect.element(action).toHaveClass('cn-error-state-action')
-
-  await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await expect
+    .element(page.elementLocator(elementBySlot('error-state-action')))
+    .toHaveClass('cn-error-state-action')
 })
 
 test('an error state renders the icon that the caller gives', async () => {
@@ -52,7 +74,6 @@ test('an error state hides its icon tile from assistive technology', async () =>
   const tile = page.elementLocator(elementBySlot('error-state-icon'))
 
   await expect.element(tile).toHaveAttribute('aria-hidden', 'true')
-  await expect.element(tile).toHaveClass('cn-error-state-icon')
 })
 
 test('a caller can override the role of an error state', async () => {

@@ -11,13 +11,14 @@ export const stepperModes = [
 ]
 
 /**
- * Render a controlled "Stock" input. Show each value received by
- * `onValueChange` as JSON in the element with test ID `value`.
+ * Render a controlled `NumberInput` with a visible label. Show each value
+ * received by `onValueChange` as JSON in the element with test ID `value`.
  */
-export function StockInput({
+export function ControlledNumberInput({
+  label,
   initial,
   ...props
-}: { initial: number | null } & Omit<
+}: { label: string; initial: number | null } & Omit<
   React.ComponentProps<typeof NumberInput>,
   'value' | 'onValueChange'
 >) {
@@ -25,7 +26,7 @@ export function StockInput({
 
   return (
     <Field.Root>
-      <Field.Label>Stock</Field.Label>
+      <Field.Label>{label}</Field.Label>
       <NumberInput value={value} onValueChange={(next) => setValue(next)} {...props} />
       <output data-testid="value">{JSON.stringify(value)}</output>
     </Field.Root>
