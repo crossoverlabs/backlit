@@ -246,7 +246,7 @@ export type Protocol = keyof Protocols
  * A handler can return one Backlit response or stream a sequence of complete
  * responses.
  */
-export type CallResult = BacklitResponse | AsyncIterable<BacklitResponse>
+export type HandlerResult = BacklitResponse | AsyncIterable<BacklitResponse>
 
 /**
  * Identify a view by resource, view name and arguments. Pass `args: []` for a
@@ -294,7 +294,7 @@ export type CallAddress = {
  * Run the remaining middleware and return its result. A second call skips the
  * chain and returns `undefined`.
  */
-export type NextFn = () => Promise<CallResult>
+export type NextFn = () => Promise<HandlerResult>
 
 /**
  * Middleware can update the context before calling `next()` and inspect or
@@ -304,14 +304,14 @@ export type NextFn = () => Promise<CallResult>
  * For a stream, `next()` resolves to the iterable before the first response
  * is sent. Wrap the iterable to run code when the stream ends.
  */
-export type Middleware = (ctx: Context, next: NextFn) => Promise<CallResult>
+export type Middleware = (ctx: Context, next: NextFn) => Promise<HandlerResult>
 
 /**
  * The integration supplies this callback to `MiddlewareRunner`. If a step
  * throws, the callback converts the error into the result that the preceding
  * middleware receives from `next()`.
  */
-export type ErrorHandler = (error: unknown, ctx: Context) => Promise<CallResult>
+export type ErrorHandler = (error: unknown, ctx: Context) => Promise<HandlerResult>
 
 /**
  * Map parameter names to a tuple of string arguments in declaration order.
@@ -391,7 +391,7 @@ export interface Handler<ParamNames extends readonly string[] = readonly string[
  * Look up a handler by address. Asynchronous lookups let the resolver load
  * resources on demand.
  */
-export interface Resolver {
+export interface ResolverContract {
   /**
    * Return the view handler or `null` if the view is unknown.
    *

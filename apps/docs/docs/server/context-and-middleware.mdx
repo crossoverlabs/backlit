@@ -88,7 +88,7 @@ export const readSession: Middleware = async (ctx, next) => {
 
 ## Writing middleware
 
-A middleware function accepts `ctx` and `next` and returns a `Promise<CallResult>`. The promise resolves to one `BacklitResponse` or a stream of responses (`AsyncIterable<BacklitResponse>`).
+A middleware function accepts `ctx` and `next` and returns a `Promise<HandlerResult>`. The promise resolves to one `BacklitResponse` or a stream of responses (`AsyncIterable<BacklitResponse>`).
 
 Backlit runs middleware in the order you register it with the adapter. For example, `adonisjs(router, { middleware: [auth, auditLog] })` runs `auth` before `auditLog`. If you list the same function twice, Backlit runs it only at its first position.
 
@@ -191,8 +191,8 @@ HttpData.getter(
 
 `@usebacklit/sdk` exports all server types that an application uses so you do not need to install `@usebacklit/foundation` or `@usebacklit/protocol`:
 
-- From `@usebacklit/sdk`: all runtime values plus `Middleware`, `Next`, `Handler`, `Resolver`, `User`, `BacklitResponse`, and every type from `@usebacklit/sdk/types`.
-- From `@usebacklit/sdk/types`: `HttpErrorReporter`, `AdonisJsOptions`, resource types (`HandlerContext`, `ParamValues`, `ArgValues`, `DefinitionArgs`, `ContentResult`, `ContentHandlerResult`, `ContentHandler`, `ActionHandler`, `InferActionInput`, `RedirectUrl`, `DefinitionKind`, `ResourceModule`, `ResourceMap`, `ViewEntry`, `NavigationEntry`, `AppDefinition`), and field and protocol types (`Field`, `FieldBase`, `FieldRole`, `GetFieldKindsForRole`, `GetFieldRolesForKind`, `GetFieldVariantsFor`, `GetFieldRoleAndVariantFor`, `NumberFormat`, `NumberFormats`, `NumberPlainOptions`, `Tone`).
+- From `@usebacklit/sdk`: all runtime values plus `Middleware`, `Next`, `Handler`, `User`, `BacklitResponse`, and every type from `@usebacklit/sdk/types`.
+- From `@usebacklit/sdk/types`: `HttpErrorReporter`, `ResolverContract`, `AdonisJsOptions`, resource types (`HandlerContext`, `ParamValues`, `ArgValues`, `DefinitionArgs`, `ContentResult`, `ContentHandlerResult`, `ContentHandler`, `ActionHandler`, `InferActionInput`, `RedirectUrl`, `DefinitionKind`, `ResourceModule`, `ResourceLoader`, `ResourceLoaders`, `ViewEntry`, `NavigationEntry`, `AppConfig`), and field and protocol types (`Field`, `FieldBase`, `FieldRole`, `GetFieldKindsForRole`, `GetFieldRolesForKind`, `GetFieldVariantsFor`, `GetFieldRoleAndVariantFor`, `NumberFormat`, `NumberFormats`, `NumberPlainOptions`, `Tone`).
 - From `@usebacklit/sdk/symbols`: the low-level field builder symbols (`NODE_FOR`, `VALUE_FOR`, `FIELD_NAME`, `FIELD_VALUE`, and `FIELD_ROW`).
 
 ## Next steps

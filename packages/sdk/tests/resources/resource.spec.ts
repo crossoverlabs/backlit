@@ -10,9 +10,10 @@
 import { InvalidArgumentsException } from '@poppinss/exception'
 import { test } from '@japa/runner'
 
-import { defineResource } from '../../src/main.ts'
+import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { createAppWithResources, note, VERSION } from '../helpers/resources.ts'
+import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
+import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('Resource | definitions', () => {
   test('create a named resource with no views, zones or actions', ({ assert }) => {
@@ -114,19 +115,18 @@ test.group('Resource | definitions', () => {
 test.group('Resource | access', () => {
   test('deny guests access to a private view', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.view('index').use(() => note('Invoices'))
+    invoices.view('index').use(() => ({ kind: 'note', title: 'Invoices' }))
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).renderView(
-      new ContextFactory().merge({ kind: 'view' }).create(),
-      {
-        resource: 'invoices',
-        view: 'index',
-        args: [],
-      }
-    )
+    const response = await app.renderView(new ContextFactory().merge({ kind: 'view' }).create(), {
+      resource: 'invoices',
+      view: 'index',
+      args: [],
+    })
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 401,
       message: 'Sign in to see this view',
@@ -138,16 +138,17 @@ test.group('Resource | access', () => {
     invoices
       .view('pricing')
       .public()
-      .use(() => note('Pricing'))
+      .use(() => ({ kind: 'note', title: 'Pricing' }))
     invoices
       .zone('rates')
       .public()
-      .use(() => note('Rates'))
+      .use(() => ({ kind: 'note', title: 'Rates' }))
     invoices
       .action('subscribe')
       .public()
       .use(() => undefined)
-    const app = createAppWithResources(invoices)
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
     const view = await app.renderView(new ContextFactory().merge({ kind: 'view' }).create(), {
       resource: 'invoices',
@@ -174,9 +175,11 @@ test.group('Resource | access', () => {
     assert,
   }) => {
     const invoices = defineResource('invoices')
-    invoices.view('show', ['id']).use((ctx) => note(ctx.params.id))
+    invoices.view('show', ['id']).use((ctx) => ({ kind: 'note', title: ctx.params.id }))
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).renderView(
+    const response = await app.renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',
@@ -186,7 +189,7 @@ test.group('Resource | access', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 404,
       message: 'Unknown view "invoices.show"',

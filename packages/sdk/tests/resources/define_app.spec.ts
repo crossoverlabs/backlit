@@ -8,29 +8,37 @@
  */
 
 import { test } from '@japa/runner'
+import { InvalidArgumentsException } from '@poppinss/exception'
 
 import { ContextFactory } from '../../src/factories/main.ts'
-import { assertInvalidAppDefinition, createAppDefinition } from '../helpers/app_definition.ts'
-import { VERSION } from '../helpers/resources.ts'
-import { createResourceMapsWithImportLog } from '../helpers/resource_map.ts'
-import { App, defineApp } from '../../src/main.ts'
+import { ResourceLoadersFactory } from '../factories/resource_loaders_factory.ts'
+import { App, defineApp, type AppConfig } from '../../src/main.ts'
+import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('defineApp', () => {
-  test('return a Foundation App instance', ({ assert }) => {
-    const { resources } = createResourceMapsWithImportLog()
+  const appResources = {
+    invoices: () => import('../fixtures/resources/invoices.ts'),
+    customers: () => import('../fixtures/resources/customers.ts'),
+  }
+  const appConfig = {
+    title: 'Acme admin',
+    resources: appResources,
+    home: { resource: 'invoices', view: 'index' },
+    navigation: [],
+  } satisfies AppConfig<typeof appResources>
+  const appConfigWithNavigation = {
+    ...appConfig,
+    navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
+  } satisfies AppConfig<typeof appResources>
 
-    const app = defineApp({
-      title: 'Acme admin',
-      resources,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
+  test('return a Foundation App instance', ({ assert }) => {
+    const app = defineApp(appConfig)
 
     assert.instanceOf(app, App)
   })
 
   test('return the manifest without importing any resources', ({ assert }) => {
-    const { resources, importAttempts } = createResourceMapsWithImportLog()
+    const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
 
     const app = defineApp({
       title: 'Acme admin',
@@ -43,7 +51,7 @@ test.group('defineApp', () => {
     })
 
     assert.deepEqual(app.getManifest(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       title: 'Acme admin',
       home: { resource: 'invoices', view: 'index' },
       navigation: [
@@ -55,13 +63,8 @@ test.group('defineApp', () => {
   })
 
   test('import only the requested resource', async ({ assert }) => {
-    const { resources, importAttempts } = createResourceMapsWithImportLog()
-    const app = defineApp({
-      title: 'Acme admin',
-      resources,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
+    const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
+    const app = defineApp({ ...appConfig, resources })
 
     await app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
       resource: 'invoices',
@@ -73,13 +76,8 @@ test.group('defineApp', () => {
   })
 
   test('share one import across lookups for the same resource', async ({ assert }) => {
-    const { resources, importAttempts } = createResourceMapsWithImportLog()
-    const app = defineApp({
-      title: 'Acme admin',
-      resources,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
+    const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
+    const app = defineApp({ ...appConfig, resources })
 
     await Promise.all([
       app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
@@ -108,13 +106,7 @@ test.group('defineApp', () => {
   })
 
   test('render a registered view', async ({ assert }) => {
-    const { resources } = createResourceMapsWithImportLog()
-    const app = defineApp({
-      title: 'Acme admin',
-      resources,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
+    const app = defineApp(appConfig)
 
     const result = await app.renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
@@ -126,7 +118,7 @@ test.group('defineApp', () => {
     )
 
     assert.deepEqual(result, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [{ kind: 'note', title: 'Invoices' }],
@@ -134,13 +126,7 @@ test.group('defineApp', () => {
   })
 
   test('render a registered zone', async ({ assert }) => {
-    const { resources } = createResourceMapsWithImportLog()
-    const app = defineApp({
-      title: 'Acme admin',
-      resources,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
+    const app = defineApp(appConfig)
 
     const result = await app.renderZone(
       new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
@@ -152,7 +138,7 @@ test.group('defineApp', () => {
     )
 
     assert.deepEqual(result, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [
@@ -167,13 +153,7 @@ test.group('defineApp', () => {
   })
 
   test('invoke a registered action', async ({ assert }) => {
-    const { resources } = createResourceMapsWithImportLog()
-    const app = defineApp({
-      title: 'Acme admin',
-      resources,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
+    const app = defineApp(appConfig)
 
     const result = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
@@ -181,19 +161,14 @@ test.group('defineApp', () => {
       undefined
     )
 
-    assert.deepEqual(result, { backlit: VERSION, type: 'refresh', status: 200 })
+    assert.deepEqual(result, { backlit: packageJson.version, type: 'refresh', status: 200 })
   })
 
   test('return 404 for a view on the unregistered resource "{resource}"')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
-      const { resources, importAttempts } = createResourceMapsWithImportLog()
-      const app = defineApp({
-        title: 'Acme admin',
-        resources,
-        home: { resource: 'invoices', view: 'index' },
-        navigation: [],
-      })
+      const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
+      const app = defineApp({ ...appConfig, resources })
 
       const result = await app.renderView(
         new ContextFactory().merge({ kind: 'view', user: {} }).create(),
@@ -201,7 +176,7 @@ test.group('defineApp', () => {
       )
 
       assert.deepEqual(result, {
-        backlit: VERSION,
+        backlit: packageJson.version,
         type: 'error',
         status: 404,
         message: `Unknown view "${resource}.index"`,
@@ -212,13 +187,8 @@ test.group('defineApp', () => {
   test('return 404 for a zone on the unregistered resource "{resource}"')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
-      const { resources, importAttempts } = createResourceMapsWithImportLog()
-      const app = defineApp({
-        title: 'Acme admin',
-        resources,
-        home: { resource: 'invoices', view: 'index' },
-        navigation: [],
-      })
+      const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
+      const app = defineApp({ ...appConfig, resources })
 
       const result = await app.renderZone(
         new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
@@ -230,7 +200,7 @@ test.group('defineApp', () => {
       )
 
       assert.deepEqual(result, {
-        backlit: VERSION,
+        backlit: packageJson.version,
         type: 'error',
         status: 404,
         message: `Unknown zone "${resource}.payments"`,
@@ -241,13 +211,8 @@ test.group('defineApp', () => {
   test('return 404 for an action on the unregistered resource "{resource}"')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
-      const { resources, importAttempts } = createResourceMapsWithImportLog()
-      const app = defineApp({
-        title: 'Acme admin',
-        resources,
-        home: { resource: 'invoices', view: 'index' },
-        navigation: [],
-      })
+      const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
+      const app = defineApp({ ...appConfig, resources })
 
       const result = await app.invokeAction(
         new ContextFactory().merge({ kind: 'action', user: {} }).create(),
@@ -256,7 +221,7 @@ test.group('defineApp', () => {
       )
 
       assert.deepEqual(result, {
-        backlit: VERSION,
+        backlit: packageJson.version,
         type: 'error',
         status: 404,
         message: `Unknown action "${resource}.approve"`,
@@ -267,13 +232,7 @@ test.group('defineApp', () => {
   test('return 404 for unknown views, zones and actions on a registered resource', async ({
     assert,
   }) => {
-    const { resources } = createResourceMapsWithImportLog()
-    const app = defineApp({
-      title: 'Acme admin',
-      resources,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
+    const app = defineApp(appConfig)
 
     const view = await app.resolve('view', { resource: 'invoices', view: 'archive', args: [] })
     const zone = await app.resolve('zone', { resource: 'invoices', zone: 'notes', args: [] })
@@ -293,10 +252,11 @@ test.group('defineApp', () => {
     assert,
   }) => {
     assert.plan(2)
-    const { misnamedResources } = createResourceMapsWithImportLog()
     const app = defineApp({
       title: 'Acme admin',
-      resources: misnamedResources,
+      resources: {
+        customers: () => import('../fixtures/resources/clients.ts'),
+      },
       home: { resource: 'customers', view: 'index' },
       navigation: [],
     })
@@ -320,10 +280,12 @@ test.group('defineApp', () => {
     assert,
   }) => {
     assert.plan(2)
-    const { noDefaultResources } = createResourceMapsWithImportLog()
     const app = defineApp({
       title: 'Acme admin',
-      resources: noDefaultResources,
+      resources: {
+        /** @ts-expect-error -- the module deliberately omits its default export */
+        invoices: () => import('../fixtures/resources/no_default.ts'),
+      },
       home: { resource: 'invoices', view: 'index' },
       navigation: [],
     })
@@ -344,10 +306,12 @@ test.group('defineApp', () => {
   })
 
   test('propagate the original resource import error', async ({ assert }) => {
-    const { resourcesThatFailFirstImport, firstImportError } = createResourceMapsWithImportLog()
+    const importError = new Error('The disk is busy')
     const app = defineApp({
       title: 'Acme admin',
-      resources: resourcesThatFailFirstImport,
+      resources: {
+        invoices: () => Promise.reject(importError),
+      },
       home: { resource: 'invoices', view: 'index' },
       navigation: [],
     })
@@ -362,24 +326,26 @@ test.group('defineApp', () => {
     )
 
     await assert.rejects(() => renderPromise, 'The disk is busy')
-    assert.strictEqual(await renderPromise.catch((error: unknown) => error), firstImportError)
+    assert.strictEqual(await renderPromise.catch((error: unknown) => error), importError)
   })
 
   test('retry a failed resource import on the next lookup', async ({ assert }) => {
-    const { resourcesThatFailFirstImport, importAttempts } = createResourceMapsWithImportLog()
-    const app = defineApp({
-      title: 'Acme admin',
-      resources: resourcesThatFailFirstImport,
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
+    const { resources, importAttempts } = new ResourceLoadersFactory({
+      invoices: appResources.invoices,
     })
-    await app
-      .renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
-        resource: 'invoices',
-        view: 'index',
-        args: [],
-      })
-      .catch(() => undefined)
+      .rejectFirstImport('invoices', new Error('The disk is busy'))
+      .create()
+
+    const app = defineApp({ ...appConfig, resources })
+    await assert.rejects(
+      () =>
+        app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
+          resource: 'invoices',
+          view: 'index',
+          args: [],
+        }),
+      'The disk is busy'
+    )
 
     const result = await app.renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
@@ -391,7 +357,7 @@ test.group('defineApp', () => {
     )
 
     assert.deepEqual(result, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [{ kind: 'note', title: 'Invoices' }],
@@ -400,15 +366,23 @@ test.group('defineApp', () => {
   })
 
   test('throw InvalidArgumentsException for a non-function resource entry', ({ assert }) => {
-    assertInvalidAppDefinition(
-      assert,
-      createAppDefinition({ resources: { invoices: '#backlit/invoices' } }),
-      `Invalid defineApp options. The "resources.invoices" option must be a function that imports the resource module, such as "() => import('#backlit/invoices')"`
-    )
+    assert.plan(2)
+    const definition = { ...appConfigWithNavigation, resources: { invoices: '#backlit/invoices' } }
+
+    try {
+      /** @ts-expect-error -- JavaScript callers can pass a string instead of a resource loader */
+      defineApp(definition)
+    } catch (failure) {
+      assert.instanceOf(failure, InvalidArgumentsException)
+      assert.equal(
+        (failure as Error).message,
+        `Invalid defineApp options. The "resources.invoices" option must be a function that imports the resource module, such as "() => import('#backlit/invoices')"`
+      )
+    }
   })
 
   test('accept an unknown view name without loading the resource', ({ assert }) => {
-    const { resources, importAttempts } = createResourceMapsWithImportLog()
+    const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
 
     const app = defineApp({
       title: 'Acme admin',
@@ -429,11 +403,18 @@ test.group('defineApp', () => {
       { label: 'a string', definition: 'Acme admin' },
     ])
     .run(({ assert }, { definition }) => {
-      assertInvalidAppDefinition(
-        assert,
-        definition,
-        'Invalid defineApp options. The options must be an object'
-      )
+      assert.plan(2)
+
+      try {
+        /** @ts-expect-error -- JavaScript callers can pass a value that is not an options object */
+        defineApp(definition)
+      } catch (failure) {
+        assert.instanceOf(failure, InvalidArgumentsException)
+        assert.equal(
+          (failure as Error).message,
+          'Invalid defineApp options. The options must be an object'
+        )
+      }
     })
 
   test('throw InvalidArgumentsException when resources is {label}')
@@ -443,11 +424,19 @@ test.group('defineApp', () => {
       { label: 'a string', resources: '#backlit' },
     ])
     .run(({ assert }, { resources }) => {
-      assertInvalidAppDefinition(
-        assert,
-        createAppDefinition({ resources }),
-        'Invalid defineApp options. The "resources" option must be an object'
-      )
+      assert.plan(2)
+      const definition = { ...appConfigWithNavigation, resources }
+
+      try {
+        /** @ts-expect-error -- JavaScript callers can pass an invalid resource map */
+        defineApp(definition)
+      } catch (failure) {
+        assert.instanceOf(failure, InvalidArgumentsException)
+        assert.equal(
+          (failure as Error).message,
+          'Invalid defineApp options. The "resources" option must be an object'
+        )
+      }
     })
 
   test('throw InvalidArgumentsException when title is {label}')
@@ -457,11 +446,19 @@ test.group('defineApp', () => {
       { label: 'a number', title: 42 },
     ])
     .run(({ assert }, { title }) => {
-      assertInvalidAppDefinition(
-        assert,
-        createAppDefinition({ title }),
-        'Invalid defineApp options. The "title" option must be a non-empty string'
-      )
+      assert.plan(2)
+      const definition = { ...appConfigWithNavigation, title }
+
+      try {
+        /** @ts-expect-error -- JavaScript callers can pass a missing or numeric title */
+        defineApp(definition)
+      } catch (failure) {
+        assert.instanceOf(failure, InvalidArgumentsException)
+        assert.equal(
+          (failure as Error).message,
+          'Invalid defineApp options. The "title" option must be a non-empty string'
+        )
+      }
     })
 
   test('throw InvalidArgumentsException when home.resource is {label}')
@@ -474,11 +471,19 @@ test.group('defineApp', () => {
       { label: 'in a home that is missing', home: undefined },
     ])
     .run(({ assert }, { home }) => {
-      assertInvalidAppDefinition(
-        assert,
-        createAppDefinition({ home }),
-        'Invalid defineApp options. The "home.resource" option must be a key of "resources"'
-      )
+      assert.plan(2)
+      const definition = { ...appConfigWithNavigation, home }
+
+      try {
+        /** @ts-expect-error -- JavaScript callers can pass a missing home or an unknown resource */
+        defineApp(definition)
+      } catch (failure) {
+        assert.instanceOf(failure, InvalidArgumentsException)
+        assert.equal(
+          (failure as Error).message,
+          'Invalid defineApp options. The "home.resource" option must be a key of "resources"'
+        )
+      }
     })
 
   test('throw InvalidArgumentsException when home.view is {label}')
@@ -488,11 +493,22 @@ test.group('defineApp', () => {
       { label: 'a number', view: 1 },
     ])
     .run(({ assert }, { view }) => {
-      assertInvalidAppDefinition(
-        assert,
-        createAppDefinition({ home: { resource: 'invoices', view } }),
-        'Invalid defineApp options. The "home.view" option must be a non-empty string'
-      )
+      assert.plan(2)
+      const definition = {
+        ...appConfigWithNavigation,
+        home: { ...appConfigWithNavigation.home, view },
+      }
+
+      try {
+        /** @ts-expect-error -- JavaScript callers can pass a missing or numeric home view */
+        defineApp(definition)
+      } catch (failure) {
+        assert.instanceOf(failure, InvalidArgumentsException)
+        assert.equal(
+          (failure as Error).message,
+          'Invalid defineApp options. The "home.view" option must be a non-empty string'
+        )
+      }
     })
 
   test('throw InvalidArgumentsException when navigation is {label}')
@@ -502,11 +518,19 @@ test.group('defineApp', () => {
       { label: 'a string', navigation: 'Invoices' },
     ])
     .run(({ assert }, { navigation }) => {
-      assertInvalidAppDefinition(
-        assert,
-        createAppDefinition({ navigation }),
-        'Invalid defineApp options. The "navigation" option must be an array'
-      )
+      assert.plan(2)
+      const definition = { ...appConfigWithNavigation, navigation }
+
+      try {
+        /** @ts-expect-error -- JavaScript callers can pass a non-array navigation value */
+        defineApp(definition)
+      } catch (failure) {
+        assert.instanceOf(failure, InvalidArgumentsException)
+        assert.equal(
+          (failure as Error).message,
+          'Invalid defineApp options. The "navigation" option must be an array'
+        )
+      }
     })
 
   test('throw InvalidArgumentsException when the label of a navigation entry is {label}')
@@ -517,13 +541,22 @@ test.group('defineApp', () => {
       { label: 'in an entry that is null', entry: null },
     ])
     .run(({ assert }, { entry }) => {
-      assertInvalidAppDefinition(
-        assert,
-        createAppDefinition({
-          navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }, entry],
-        }),
-        'Invalid defineApp options. The "navigation[1].label" option must be a non-empty string'
-      )
+      assert.plan(2)
+      const definition = {
+        ...appConfigWithNavigation,
+        navigation: [...appConfigWithNavigation.navigation, entry],
+      }
+
+      try {
+        /** @ts-expect-error -- JavaScript callers can pass a null entry or an invalid label */
+        defineApp(definition)
+      } catch (failure) {
+        assert.instanceOf(failure, InvalidArgumentsException)
+        assert.equal(
+          (failure as Error).message,
+          'Invalid defineApp options. The "navigation[1].label" option must be a non-empty string'
+        )
+      }
     })
 
   test('throw InvalidArgumentsException when the resource of a navigation entry is {label}')
@@ -535,16 +568,22 @@ test.group('defineApp', () => {
       { label: 'in a "to" that is missing', to: undefined },
     ])
     .run(({ assert }, { to }) => {
-      assertInvalidAppDefinition(
-        assert,
-        createAppDefinition({
-          navigation: [
-            { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
-            { label: 'Customers', to },
-          ],
-        }),
-        'Invalid defineApp options. The "navigation[1].to.resource" option must be a key of "resources"'
-      )
+      assert.plan(2)
+      const definition = {
+        ...appConfigWithNavigation,
+        navigation: [...appConfigWithNavigation.navigation, { label: 'Customers', to }],
+      }
+
+      try {
+        /** @ts-expect-error -- JavaScript callers can pass a missing or unknown navigation target */
+        defineApp(definition)
+      } catch (failure) {
+        assert.instanceOf(failure, InvalidArgumentsException)
+        assert.equal(
+          (failure as Error).message,
+          'Invalid defineApp options. The "navigation[1].to.resource" option must be a key of "resources"'
+        )
+      }
     })
 
   test('throw InvalidArgumentsException when the view of a navigation entry is {label}')
@@ -554,15 +593,24 @@ test.group('defineApp', () => {
       { label: 'a number', view: 1 },
     ])
     .run(({ assert }, { view }) => {
-      assertInvalidAppDefinition(
-        assert,
-        createAppDefinition({
-          navigation: [
-            { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
-            { label: 'Customers', to: { resource: 'customers', view } },
-          ],
-        }),
-        'Invalid defineApp options. The "navigation[1].to.view" option must be a non-empty string'
-      )
+      assert.plan(2)
+      const definition = {
+        ...appConfigWithNavigation,
+        navigation: [
+          ...appConfigWithNavigation.navigation,
+          { label: 'Customers', to: { resource: 'customers', view } },
+        ],
+      }
+
+      try {
+        /** @ts-expect-error -- JavaScript callers can pass a missing or numeric navigation view */
+        defineApp(definition)
+      } catch (failure) {
+        assert.instanceOf(failure, InvalidArgumentsException)
+        assert.equal(
+          (failure as Error).message,
+          'Invalid defineApp options. The "navigation[1].to.view" option must be a non-empty string'
+        )
+      }
     })
 })

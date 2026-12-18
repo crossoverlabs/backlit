@@ -11,13 +11,13 @@ import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception
 import type {
   ActionAddress,
   Handler,
-  Resolver,
+  ResolverContract,
   ViewAddress,
   ZoneAddress,
 } from '@usebacklit/foundation/types'
 
 import debug from '../debug.ts'
-import type { ResourceMap } from '../types/resources.ts'
+import type { ResourceLoaders } from '../types/resources.ts'
 import type { Resource } from './resource.ts'
 
 /**
@@ -28,15 +28,15 @@ import type { Resource } from './resource.ts'
  *
  * @example
  * ```ts
- * const resolver = new ResourceMapResolver({ invoices: () => import('#backlit/invoices') })
+ * const resolver = new ResourceResolver({ invoices: () => import('#backlit/invoices') })
  * const show = await resolver.view({ resource: 'invoices', view: 'show', args: ['7'] })
  * ```
  */
-export class ResourceMapResolver implements Resolver {
+export class ResourceResolver implements ResolverContract {
   /**
    * Resource import functions keyed by resource name.
    */
-  #resources: ResourceMap
+  #resources: ResourceLoaders
 
   /**
    * Cache pending and successful imports by resource name.
@@ -48,10 +48,10 @@ export class ResourceMapResolver implements Resolver {
    *
    * @example
    * ```ts
-   * const resolver = new ResourceMapResolver({ invoices: () => import('#backlit/invoices') })
+   * const resolver = new ResourceResolver({ invoices: () => import('#backlit/invoices') })
    * ```
    */
-  constructor(resources: ResourceMap) {
+  constructor(resources: ResourceLoaders) {
     this.#assertResources(resources)
     this.#resources = resources
   }
@@ -60,7 +60,7 @@ export class ResourceMapResolver implements Resolver {
    * Validate the resource map at runtime for callers that bypass TypeScript.
    * Each entry must be a function that imports a resource module.
    */
-  #assertResources(resources: ResourceMap): void {
+  #assertResources(resources: ResourceLoaders): void {
     /**
      * The map is one object
      */
@@ -117,7 +117,7 @@ export class ResourceMapResolver implements Resolver {
    * if the default export is missing or the resource name differs from
    * its key in the map.
    */
-  async #importResource(name: string, importer: ResourceMap[string]): Promise<Resource> {
+  async #importResource(name: string, importer: ResourceLoaders[string]): Promise<Resource> {
     debug('importing resource "%s"', name)
     const resourceModule = await importer()
 

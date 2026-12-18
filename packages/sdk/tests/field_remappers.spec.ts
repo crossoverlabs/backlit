@@ -19,7 +19,6 @@ test.group('Field remappers', () => {
   test('use the custom boolean remapper when registering the detail role', ({ assert }) => {
     const registry = new FieldRemappers()
     const node = fields.boolean('isPaid')[NODE_FOR]({ role: 'detail' })
-    const { report } = collectDefects()
 
     registry.registerRole('detail', {
       boolean: { remap: (value) => (value === 'Y' ? true : null), defaultVariant: 'check' },
@@ -27,14 +26,13 @@ test.group('Field remappers', () => {
       number: builtinRemappers.detail.number,
     })
 
-    assert.isTrue(registry.remapField(node, { isPaid: 'Y' }, 'Y', report))
+    assert.isTrue(registry.remapField(node, { isPaid: 'Y' }, 'Y', () => undefined))
   })
 
   test('replace the summary boolean remapper and keep the detail boolean remapper', ({
     assert,
   }) => {
     const registry = new FieldRemappers()
-    const { report } = collectDefects()
 
     registry.registerRemappers('summary', {
       boolean: {
@@ -50,12 +48,15 @@ test.group('Field remappers', () => {
     const summary = fields.boolean('isPaid')[NODE_FOR]({ role: 'summary' })
     const detail = fields.boolean('isPaid')[NODE_FOR]({ role: 'detail' })
 
-    assert.deepEqual(registry.remapField(summary, { isPaid: 1 }, 1, report), {
-      name: 'isPaid',
-      record: { isPaid: 1 },
-      isExpectedRegistry: true,
-    })
-    assert.isTrue(registry.remapField(detail, { isPaid: 1 }, 1, report))
+    assert.deepEqual(
+      registry.remapField(summary, { isPaid: 1 }, 1, () => undefined),
+      {
+        name: 'isPaid',
+        record: { isPaid: 1 },
+        isExpectedRegistry: true,
+      }
+    )
+    assert.isTrue(registry.remapField(detail, { isPaid: 1 }, 1, () => undefined))
   })
 
   test('normalize additional values and delegate the rest to the built-in remapper', ({
@@ -141,10 +142,9 @@ test.group('Field remappers | lookup', () => {
       label: 'Stars',
       role: 'summary',
     } as unknown as Field
-    const { report } = collectDefects()
 
     assert.throws(
-      () => registry.remapField(node, { stars: 4 }, 4, report),
+      () => registry.remapField(node, { stars: 4 }, 4, () => undefined),
       RuntimeException,
       'No remapper for role "summary" and field kind "rating" (field "stars"). Register one ' +
         'with remappers.registerRole() or remappers.registerRemappers().'

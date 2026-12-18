@@ -210,12 +210,14 @@ test.group('Field | text | configure callbacks', () => {
           tone: row.status === 'paid' ? 'success' : 'warning',
         }))
       const node = field[NODE_FOR]({ role })
-      const { report } = collectDefects()
 
-      assert.deepEqual(field[VALUE_FOR]({ status: 'paid' }, node, report), {
-        value: 'paid',
-        tone: 'success',
-      })
+      assert.deepEqual(
+        field[VALUE_FOR]({ status: 'paid' }, node, () => undefined),
+        {
+          value: 'paid',
+          tone: 'success',
+        }
+      )
     })
 
   test('omit the tone but still run the callback for {variant} in the {role} role')
@@ -238,19 +240,23 @@ test.group('Field | text | configure callbacks', () => {
           return { tone: 'success' }
         })
       const node = field[NODE_FOR]({ role })
-      const { report } = collectDefects()
       const record = { status: 'paid' }
 
-      assert.strictEqual(field[VALUE_FOR](record, node, report), 'paid')
+      assert.strictEqual(
+        field[VALUE_FOR](record, node, () => undefined),
+        'paid'
+      )
       assert.strictEqual(configuredRow, record)
     })
 
   test('keep the plain string when a callback returns no tone', ({ assert }) => {
     const field = fields.text('status', { summaryVariant: 'badge' }).configure(() => ({}))
     const node = field[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
-    assert.strictEqual(field[VALUE_FOR]({ status: 'paid' }, node, report), 'paid')
+    assert.strictEqual(
+      field[VALUE_FOR]({ status: 'paid' }, node, () => undefined),
+      'paid'
+    )
   })
 
   test('run callbacks in order so a later callback wins', ({ assert }) => {
@@ -266,12 +272,14 @@ test.group('Field | text | configure callbacks', () => {
         return { tone: 'danger' }
       })
     const node = field[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
-    assert.deepEqual(field[VALUE_FOR]({ status: 'overdue' }, node, report), {
-      value: 'overdue',
-      tone: 'danger',
-    })
+    assert.deepEqual(
+      field[VALUE_FOR]({ status: 'overdue' }, node, () => undefined),
+      {
+        value: 'overdue',
+        tone: 'danger',
+      }
+    )
     assert.deepEqual(order, ['first', 'second'])
   })
 
@@ -280,9 +288,8 @@ test.group('Field | text | configure callbacks', () => {
       .text('status', { summaryVariant: 'badge' })
       .configure(() => ({ tone: 'info' }))
     const node = field[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
-    assert.isNull(field[VALUE_FOR]({ status: null }, node, report))
+    assert.isNull(field[VALUE_FOR]({ status: null }, node, () => undefined))
   })
 })
 
@@ -293,13 +300,15 @@ test.group('Field | text | clone', () => {
       .configure(() => ({ tone: 'success' }))
     const copy = source.clone()
     const node = copy[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
     assert.deepEqual(node, source[NODE_FOR]({ role: 'summary' }))
-    assert.deepEqual(copy[VALUE_FOR]({ status: 'paid' }, node, report), {
-      value: 'paid',
-      tone: 'success',
-    })
+    assert.deepEqual(
+      copy[VALUE_FOR]({ status: 'paid' }, node, () => undefined),
+      {
+        value: 'paid',
+        tone: 'success',
+      }
+    )
   })
 
   test('keep the original field unchanged when configuring a copy', ({ assert }) => {
@@ -307,14 +316,19 @@ test.group('Field | text | clone', () => {
     const copy = source.configure({ tone: 'danger' }).configure(() => ({ tone: 'warning' }))
     const sourceNode = source[NODE_FOR]({ role: 'summary' })
     const copyNode = copy[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
     assert.equal(sourceNode.tone, 'info')
     assert.equal(copyNode.tone, 'danger')
-    assert.strictEqual(source[VALUE_FOR]({ status: 'open' }, sourceNode, report), 'open')
-    assert.deepEqual(copy[VALUE_FOR]({ status: 'open' }, copyNode, report), {
-      value: 'open',
-      tone: 'warning',
-    })
+    assert.strictEqual(
+      source[VALUE_FOR]({ status: 'open' }, sourceNode, () => undefined),
+      'open'
+    )
+    assert.deepEqual(
+      copy[VALUE_FOR]({ status: 'open' }, copyNode, () => undefined),
+      {
+        value: 'open',
+        tone: 'warning',
+      }
+    )
   })
 })

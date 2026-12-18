@@ -16,7 +16,7 @@ export type * from './resources.ts'
  * Re-export the Foundation and protocol types used by the SDK so applications
  * can import them directly from the SDK.
  */
-export type { HttpErrorReporter } from '@usebacklit/foundation/types'
+export type { HttpErrorReporter, ResolverContract } from '@usebacklit/foundation/types'
 export type {
   BacklitResponse,
   Block,

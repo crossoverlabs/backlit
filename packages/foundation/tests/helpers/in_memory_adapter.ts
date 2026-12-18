@@ -8,13 +8,13 @@
  */
 
 import type { App, Context } from '../../src/main.ts'
-import type { AdapterContract, CallResult } from '../../src/types.ts'
+import type { AdapterContract, HandlerResult } from '../../src/types.ts'
 
 /**
  * Keep routes in memory and dispatch them through the mounted app.
  * Resolve the address before calling `renderView` or `invokeAction`.
  */
-export class FakeAdapter implements AdapterContract {
+export class InMemoryAdapter implements AdapterContract {
   #app: App | undefined
   #routes = new Set<string>()
 
@@ -40,7 +40,7 @@ export class FakeAdapter implements AdapterContract {
     name: string,
     ctx: Context,
     input?: unknown
-  ): Promise<CallResult> {
+  ): Promise<HandlerResult> {
     if (this.#app === undefined) {
       throw new TypeError('No App is mounted on the adapter')
     }

@@ -10,9 +10,10 @@
 import { test } from '@japa/runner'
 import * as z from 'zod'
 
-import { defineResource } from '../../src/main.ts'
+import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { createAppWithResources, schemaWithIssues, VERSION } from '../helpers/resources.ts'
+import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
+import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ActionDefinition', () => {
   test('pass the validated input to the handler', async ({ assert }) => {
@@ -22,8 +23,10 @@ test.group('ActionDefinition', () => {
       inputs.push(input)
       return undefined
     })
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    await createAppWithResources(invoices).invokeAction(
+    await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       { note: '  Paid  ', ignored: true }
@@ -48,15 +51,17 @@ test.group('ActionDefinition', () => {
         handlerCalls.push('handler')
         return undefined
       })
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       { note: 'ok', lines: [{ amount: 10 }, { amount: 'ten' }] }
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 422,
       fields: {
@@ -69,24 +74,29 @@ test.group('ActionDefinition', () => {
 
   test('use each object segment’s key to build the field path', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices
-      .action(
-        'approve',
-        [],
-        schemaWithIssues([
-          { message: 'Give a number', path: [{ key: 'lines' }, { key: 1 }, { key: 'amount' }] },
-        ])
-      )
-      .use(() => undefined)
+    const schema = {
+      '~standard': {
+        version: 1 as const,
+        vendor: 'tests',
+        validate: () => ({
+          issues: [
+            { message: 'Give a number', path: [{ key: 'lines' }, { key: 1 }, { key: 'amount' }] },
+          ],
+        }),
+      },
+    }
+    invoices.action('approve', [], schema).use(() => undefined)
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       { lines: [] }
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 422,
       fields: { 'lines.1.amount': ['Give a number'] },
@@ -99,21 +109,25 @@ test.group('ActionDefinition', () => {
       .action(
         'approve',
         [],
-        schemaWithIssues([
-          { message: 'Write at least 3 characters', path: ['note'] },
-          { message: 'Start with a capital letter', path: ['note'] },
-        ])
+        z.object({
+          note: z
+            .string()
+            .min(3, 'Write at least 3 characters')
+            .regex(/^[A-Z]/, 'Start with a capital letter'),
+        })
       )
       .use(() => undefined)
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       { note: 'ok' }
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 422,
       fields: { note: ['Write at least 3 characters', 'Start with a capital letter'] },
@@ -125,15 +139,17 @@ test.group('ActionDefinition', () => {
     invoices
       .action('approve', [], z.object({ note: z.string() }, 'Send an object'))
       .use(() => undefined)
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       'not an object'
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 422,
       fields: { '': ['Send an object'] },
@@ -147,8 +163,10 @@ test.group('ActionDefinition', () => {
       inputs.push(input)
       return undefined
     })
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    await createAppWithResources(invoices).invokeAction(
+    await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'archive', args: ['7'] },
       { reason: 'duplicate' }
@@ -160,29 +178,33 @@ test.group('ActionDefinition', () => {
   test('return success when the handler returns nothing', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.action('archive', ['id']).use(async () => undefined)
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'archive', args: ['7'] },
       undefined
     )
 
-    assert.deepEqual(response, { backlit: VERSION, type: 'success', status: 200 })
+    assert.deepEqual(response, { backlit: packageJson.version, type: 'success', status: 200 })
   })
 
   test('preserve the response returned by the handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
     const show = invoices.view('show', ['id'])
     invoices.action('approve', ['id']).use((ctx) => ctx.redirect(show, [ctx.params.id]))
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       undefined
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'redirect',
       status: 200,
       to: { resource: 'invoices', view: 'show', args: ['7'] },
@@ -192,10 +214,12 @@ test.group('ActionDefinition', () => {
   test('throw RuntimeException for an action with no handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.action('approve')
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
     await assert.rejects(
       () =>
-        createAppWithResources(invoices).invokeAction(
+        app.invokeAction(
           new ContextFactory().merge({ kind: 'action', user: {} }).create(),
           { resource: 'invoices', action: 'approve', args: [] },
           undefined

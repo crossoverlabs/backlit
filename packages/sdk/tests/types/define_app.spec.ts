@@ -12,9 +12,10 @@ import { test } from '@japa/runner'
 import {
   defineApp,
   type App,
-  type AppDefinition,
+  type AppConfig,
   type NavigationEntry,
-  type ResourceMap,
+  type ResourceLoader,
+  type ResourceLoaders,
   type ViewEntry,
 } from '../../src/main.ts'
 
@@ -34,14 +35,15 @@ test.group('Types | defineApp', () => {
   test('accept a lazy import for a resource module', ({ expectTypeOf }) => {
     const resources = { invoices: () => import('../fixtures/resources/invoices.ts') }
 
-    expectTypeOf(resources).toExtend<ResourceMap>()
+    expectTypeOf(resources.invoices).toExtend<ResourceLoader>()
+    expectTypeOf(resources).toExtend<ResourceLoaders>()
   })
 
   test('reject entries that do not lazily import a resource module', ({ expectTypeOf }) => {
-    expectTypeOf({ invoices: '#backlit/invoices' }).not.toExtend<ResourceMap>()
+    expectTypeOf({ invoices: '#backlit/invoices' }).not.toExtend<ResourceLoaders>()
     expectTypeOf({
       invoices: () => import('../fixtures/resources/no_default.ts'),
-    }).not.toExtend<ResourceMap>()
+    }).not.toExtend<ResourceLoaders>()
   })
 
   test('infer valid home and navigation resource names from the resource map', ({
@@ -52,7 +54,7 @@ test.group('Types | defineApp', () => {
       customers: () => Promise<typeof import('../fixtures/resources/customers.ts')>
     }
 
-    expectTypeOf<AppDefinition<Resources>['home']['resource']>().toEqualTypeOf<
+    expectTypeOf<AppConfig<Resources>['home']['resource']>().toEqualTypeOf<
       'invoices' | 'customers'
     >()
     expectTypeOf<NavigationEntry<Resources>['to']['resource']>().toEqualTypeOf<

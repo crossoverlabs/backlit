@@ -31,3 +31,13 @@ declare module '@usebacklit/sdk' {
     rating<Name extends string>(name: Name, options?: RatingFieldOptions): RatingFieldBuilder<Name>
   }
 }
+
+/**
+ * Declare a `note` block so tests can render content without relying on
+ * a built-in block kind.
+ */
+declare module '@usebacklit/protocol' {
+  interface Blocks {
+    note: { kind: 'note'; title: string }
+  }
+}

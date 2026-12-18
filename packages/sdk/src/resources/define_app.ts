@@ -11,9 +11,9 @@ import { InvalidArgumentsException } from '@poppinss/exception'
 import { App } from '@usebacklit/foundation'
 
 import debug from '../debug.ts'
-import type { AppDefinition, ResourceMap } from '../types/resources.ts'
+import type { AppConfig, ResourceLoaders } from '../types/resources.ts'
 import { AppManifest } from './app_manifest.ts'
-import { ResourceMapResolver } from './resource_map_resolver.ts'
+import { ResourceResolver } from './resource_resolver.ts'
 
 /**
  * Create an `App` with a title, resource map, home view and navigation.
@@ -27,7 +27,7 @@ import { ResourceMapResolver } from './resource_map_resolver.ts'
  * include an empty title, a resource entry that is not a function or an unknown
  * `home.resource`. A missing view returns 404 when requested.
  *
- * @param definition - Application title, resources, home view and navigation
+ * @param config - Application title, resources, home view and navigation
  *
  * @example
  * ```ts
@@ -40,21 +40,22 @@ import { ResourceMapResolver } from './resource_map_resolver.ts'
  * ```
  */
 // oxlint-disable-next-line backlit/no-top-level-functions -- E-011 settles `defineApp` as the name of the factory, as `defineResource`, so it cannot start with `create` or `make`
-export function defineApp<const Resources extends ResourceMap>(
-  definition: AppDefinition<Resources>
+export function defineApp<const Resources extends ResourceLoaders>(
+  config: AppConfig<Resources>
 ): App {
   /**
-   * Validate the definition before reading its properties.
+   * Validate the config before reading its properties.
    */
-  const isObject =
-    typeof definition === 'object' && definition !== null && !Array.isArray(definition)
+  const isObject = typeof config === 'object' && config !== null && !Array.isArray(config)
   if (!isObject) {
     throw new InvalidArgumentsException('Invalid defineApp options. The options must be an object')
   }
 
-  const resolver = new ResourceMapResolver(definition.resources)
-  const manifest = new AppManifest(definition)
-  debug('app "%s" defines %d resources', definition.title, Object.keys(definition.resources).length)
+  const resolver = new ResourceResolver(config.resources)
+  const manifest = new AppManifest(config)
+  if (debug.enabled) {
+    debug('app "%s" defines %d resources', config.title, Object.keys(config.resources).length)
+  }
 
   return new App(resolver, { manifest: manifest.toJSON() })
 }

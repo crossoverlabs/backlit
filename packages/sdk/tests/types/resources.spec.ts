@@ -26,7 +26,6 @@ import {
   type ViewDefinition,
   type ZoneDefinition,
 } from '../../src/main.ts'
-import { note } from '../helpers/resources.ts'
 
 test.group('Types | resources', () => {
   test('preserve the resource name as a literal', ({ expectTypeOf }) => {
@@ -89,7 +88,7 @@ test.group('Types | ctx.params', () => {
         }>()
         expectTypeOf(ctx.params.invoiceId).toEqualTypeOf<string>()
         expectTypeOf(ctx.args).toEqualTypeOf<[string, string]>()
-        return note(ctx.params.lineId)
+        return { kind: 'note', title: ctx.params.lineId }
       })
   })
 
@@ -97,11 +96,11 @@ test.group('Types | ctx.params', () => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => {
       // @ts-expect-error -- the view declares only `id`
-      return note(ctx.params.slug)
+      return { kind: 'note', title: ctx.params.slug }
     })
     invoices.zone('totals').use((ctx) => {
       // @ts-expect-error -- the zone declares no param
-      return note(ctx.params.id)
+      return { kind: 'note', title: ctx.params.id }
     })
     invoices.action('approve', ['id']).use((ctx) => {
       // @ts-expect-error -- the action declares only `id`
@@ -117,7 +116,7 @@ test.group('Types | ctx.params', () => {
         expectTypeOf(ctx.resource).toEqualTypeOf<string>()
         expectTypeOf(ctx.http).toEqualTypeOf<Context['http']>()
         expectTypeOf(ctx.user).toEqualTypeOf<Context['user']>()
-        return note(ctx.params.id)
+        return { kind: 'note', title: ctx.params.id }
       })
   })
 })
@@ -125,10 +124,13 @@ test.group('Types | ctx.params', () => {
 test.group('Types | handlers', () => {
   test('allow views and zones to return one node, a list of nodes or a Backlit response', () => {
     const invoices = defineResource('invoices')
-    invoices.view('one').use(() => note('One'))
-    invoices.view('many').use(async () => [note('One'), note('Two')])
+    invoices.view('one').use(() => ({ kind: 'note', title: 'One' }))
+    invoices.view('many').use(async () => [
+      { kind: 'note', title: 'One' },
+      { kind: 'note', title: 'Two' },
+    ])
     invoices.view('missing').use((ctx) => ctx.notFound())
-    invoices.zone('totals').use(async () => note('Total'))
+    invoices.zone('totals').use(async () => ({ kind: 'note', title: 'Total' }))
   })
 
   test('restrict view results to content or a Backlit response', () => {
@@ -144,7 +146,7 @@ test.group('Types | handlers', () => {
     invoices.action('archive').use(async () => undefined)
     invoices.action('approve').use((ctx) => ctx.refresh())
     // @ts-expect-error -- actions cannot return raw content
-    invoices.action('preview').use(() => note('Preview'))
+    invoices.action('preview').use(() => ({ kind: 'note', title: 'Preview' }))
   })
 
   test('infer the action input from the schema output', ({ expectTypeOf }) => {
@@ -195,7 +197,7 @@ test.group('Types | ctx helpers', () => {
     const totals = invoices.zone('totals')
     const checkResponseTypes = (ctx: Context) => {
       expectTypeOf(ctx.success()).toEqualTypeOf<SuccessResponse>()
-      expectTypeOf(ctx.success([note('Paid')])).toEqualTypeOf<SuccessResponse>()
+      expectTypeOf(ctx.success([{ kind: 'note', title: 'Paid' }])).toEqualTypeOf<SuccessResponse>()
       expectTypeOf(ctx.redirect(show, ['7'])).toEqualTypeOf<RedirectResponse>()
       expectTypeOf(ctx.redirect({ url: 'https://example.com' })).toEqualTypeOf<RedirectResponse>()
       expectTypeOf(ctx.notFound()).toEqualTypeOf<ErrorResponse>()

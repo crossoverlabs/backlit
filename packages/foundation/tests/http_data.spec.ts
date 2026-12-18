@@ -9,8 +9,7 @@
 
 import { test } from '@japa/runner'
 
-import { FakeBodyparserAdapter } from './helpers/fake_bodyparser_adapter.ts'
-import { HttpDataFactory } from '../src/factories/main.ts'
+import { HttpDataFactory, InMemoryBodyParser } from '../src/factories/main.ts'
 import { HttpData } from '../src/main.ts'
 
 test.group('HttpData | request', () => {
@@ -38,7 +37,7 @@ test.group('HttpData | request', () => {
 
 test.group('HttpData | body', () => {
   test('defer reading the request body until the first call to body()', ({ assert }) => {
-    const bodyparser = new FakeBodyparserAdapter('{"id":1}', 'application/json')
+    const bodyparser = new InMemoryBodyParser('{"id":1}', 'application/json')
 
     new HttpDataFactory().merge({ bodyparser }).create()
 
@@ -46,7 +45,7 @@ test.group('HttpData | body', () => {
   })
 
   test('reuse the same promise for every call to body()', async ({ assert }) => {
-    const bodyparser = new FakeBodyparserAdapter('{"id":1}', 'application/json')
+    const bodyparser = new InMemoryBodyParser('{"id":1}', 'application/json')
     const http = new HttpDataFactory().merge({ bodyparser }).create()
 
     const first = http.body()

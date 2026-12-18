@@ -109,8 +109,12 @@ export type DefinitionKind = 'view' | 'zone' | 'action'
 export type ResourceModule = { default: Resource }
 
 /**
- * Map resource names to import functions. The first call to a resource loads
- * its module.
+ * Import one resource module on demand.
+ */
+export type ResourceLoader = () => Promise<ResourceModule>
+
+/**
+ * Look up each resource loader by resource name.
  *
  * @example
  * ```ts
@@ -119,7 +123,7 @@ export type ResourceModule = { default: Resource }
  * }
  * ```
  */
-export type ResourceMap = Record<string, () => Promise<ResourceModule>>
+export type ResourceLoaders = Record<string, ResourceLoader>
 
 /**
  * A manifest link to a view without parameters. TypeScript checks the resource
@@ -131,7 +135,7 @@ export type ResourceMap = Record<string, () => Promise<ResourceModule>>
  * const home: ViewEntry<typeof resources> = { resource: 'invoices', view: 'index' }
  * ```
  */
-export type ViewEntry<Resources extends ResourceMap> = {
+export type ViewEntry<Resources extends ResourceLoaders> = {
   /** The name of the resource, one of the keys of the resources map. */
   resource: NoInfer<keyof Resources & string>
   /** The name of the view in the resource. */
@@ -149,7 +153,7 @@ export type ViewEntry<Resources extends ResourceMap> = {
  * }
  * ```
  */
-export type NavigationEntry<Resources extends ResourceMap> = {
+export type NavigationEntry<Resources extends ResourceLoaders> = {
   /** The text of the entry. */
   label: string
   /** The view that the entry opens. */
@@ -170,7 +174,7 @@ export type NavigationEntry<Resources extends ResourceMap> = {
  * })
  * ```
  */
-export type AppDefinition<Resources extends ResourceMap> = {
+export type AppConfig<Resources extends ResourceLoaders> = {
   /** The title of the app. */
   title: string
   /** The lazy import of the module of each resource, by its name. */

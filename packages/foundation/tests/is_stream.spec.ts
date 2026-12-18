@@ -9,15 +9,19 @@
 
 import { test } from '@japa/runner'
 
-import { streamOf, success } from './helpers/calls.ts'
+import { successResponse } from './fixtures/responses.ts'
 import { isStream } from '../src/main.ts'
 
 test.group('isStream', () => {
   test('return true for a stream of responses', ({ assert }) => {
-    assert.isTrue(isStream(streamOf(success())))
+    async function* responses() {
+      yield { ...successResponse }
+    }
+
+    assert.isTrue(isStream(responses()))
   })
 
   test('return false for a single response', ({ assert }) => {
-    assert.isFalse(isStream(success()))
+    assert.isFalse(isStream({ ...successResponse }))
   })
 })

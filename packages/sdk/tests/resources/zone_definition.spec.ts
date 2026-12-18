@@ -9,18 +9,21 @@
 
 import { test } from '@japa/runner'
 
-import { defineResource } from '../../src/main.ts'
+import { App, defineResource } from '../../src/main.ts'
 import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
-import { createAppWithResources, note, VERSION } from '../helpers/resources.ts'
+import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
+import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ZoneDefinition', () => {
   test('return the zone node with its default ID in a success response', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices
       .zone('payments', ['id', 'year'])
-      .use((ctx) => note(`Paid ${ctx.params.id} ${ctx.params.year}`))
+      .use((ctx) => ({ kind: 'note', title: `Paid ${ctx.params.id} ${ctx.params.year}` }))
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).renderZone(
+    const response = await app.renderZone(
       new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
       {
         resource: 'invoices',
@@ -30,7 +33,7 @@ test.group('ZoneDefinition', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [
@@ -46,9 +49,14 @@ test.group('ZoneDefinition', () => {
 
   test('use the x-backlit-zone-id header as the zone ID', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.zone('payments', ['id']).use(() => [note('Paid'), note('Due')])
+    invoices.zone('payments', ['id']).use(() => [
+      { kind: 'note', title: 'Paid' },
+      { kind: 'note', title: 'Due' },
+    ])
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).renderZone(
+    const response = await app.renderZone(
       new ContextFactory()
         .merge({
           kind: 'zone',
@@ -62,7 +70,7 @@ test.group('ZoneDefinition', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [
@@ -83,9 +91,11 @@ test.group('ZoneDefinition', () => {
 
   test('fall back to the default ID when x-backlit-zone-id is empty', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.zone('totals').use(() => note('Total'))
+    invoices.zone('totals').use(() => ({ kind: 'note', title: 'Total' }))
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).renderZone(
+    const response = await app.renderZone(
       new ContextFactory()
         .merge({
           kind: 'zone',
@@ -104,8 +114,10 @@ test.group('ZoneDefinition', () => {
   test('preserve the response returned by the handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.zone('payments', ['id']).use((ctx) => ctx.fail('Payments are offline', 503))
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
-    const response = await createAppWithResources(invoices).renderZone(
+    const response = await app.renderZone(
       new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
       {
         resource: 'invoices',
@@ -115,7 +127,7 @@ test.group('ZoneDefinition', () => {
     )
 
     assert.deepEqual(response, {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 503,
       message: 'Payments are offline',
@@ -131,17 +143,16 @@ test.group('ZoneDefinition', () => {
   test('throw RuntimeException for a zone with no handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.zone('totals')
+    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
+    const app = new App(resolver)
 
     await assert.rejects(
       () =>
-        createAppWithResources(invoices).renderZone(
-          new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
-          {
-            resource: 'invoices',
-            zone: 'totals',
-            args: [],
-          }
-        ),
+        app.renderZone(new ContextFactory().merge({ kind: 'zone', user: {} }).create(), {
+          resource: 'invoices',
+          zone: 'totals',
+          args: [],
+        }),
       'The zone "invoices.totals" has no handler. Register a handler with .use()'
     )
   })

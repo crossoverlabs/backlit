@@ -77,6 +77,10 @@ test.group('Types | root entry | constants', () => {
 })
 
 test.group('Types | root entry | types of foundation and protocol', () => {
+  test('export the same ResolverContract from the SDK root and types entry', ({ expectTypeOf }) => {
+    expectTypeOf<sdkTypes.ResolverContract>().toEqualTypeOf<sdk.ResolverContract>()
+  })
+
   test('re-export HttpErrorReporter from Foundation', ({ expectTypeOf }) => {
     expectTypeOf<HttpErrorReporter>().toEqualTypeOf<FoundationHttpErrorReporter>()
     expectTypeOf<sdkTypes.HttpErrorReporter>().toEqualTypeOf<FoundationHttpErrorReporter>()

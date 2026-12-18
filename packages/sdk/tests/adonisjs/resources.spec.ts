@@ -9,10 +9,10 @@
 
 import { test } from '@japa/runner'
 
-import { error, startAdonisJsApp } from '../helpers/adonisjs.ts'
-import { note, VERSION } from '../helpers/resources.ts'
-import { ResourcesResolver } from '../helpers/resources_resolver.ts'
-import { defineResource, type Context, type Middleware } from '../../src/main.ts'
+import { startAdonisJsApp } from '../helpers/adonisjs.ts'
+import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
+import { App, defineResource, type Context, type Middleware } from '../../src/main.ts'
+import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('AdonisJS adapter | resources', () => {
   test('render the content returned by a resource view', async ({ assert }) => {
@@ -20,14 +20,16 @@ test.group('AdonisJS adapter | resources', () => {
     invoices
       .view('index')
       .public()
-      .use(() => note('Invoices'))
-    const { url } = await startAdonisJsApp({ resolver: new ResourcesResolver([invoices]) })
+      .use(() => ({ kind: 'note', title: 'Invoices' }))
+    const { url } = await startAdonisJsApp(
+      new App(new ResourceResolver({ invoices: async () => ({ default: invoices }) }))
+    )
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
     assert.equal(response.status, 200)
     assert.deepEqual(await response.json(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [{ kind: 'note', title: 'Invoices' }],
@@ -40,17 +42,22 @@ test.group('AdonisJS adapter | resources', () => {
     const reported: { error: unknown; ctx: Context }[] = []
     const invoices = defineResource('invoices')
     invoices.view('index').public()
-    const { url } = await startAdonisJsApp({
-      resolver: new ResourcesResolver([invoices]),
-      adapter: {
+    const { url } = await startAdonisJsApp(
+      new App(new ResourceResolver({ invoices: async () => ({ default: invoices }) })),
+      {
         onError: (reportedError, ctx) => void reported.push({ error: reportedError, ctx }),
-      },
-    })
+      }
+    )
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
     assert.equal(response.status, 500)
-    assert.deepEqual(await response.json(), error(500, 'Server error'))
+    assert.deepEqual(await response.json(), {
+      backlit: packageJson.version,
+      type: 'error',
+      status: 500,
+      message: 'Server error',
+    })
     assert.lengthOf(reported, 1)
     assert.equal((reported[0]?.error as Error).name, 'RuntimeException')
     assert.equal(
@@ -70,16 +77,16 @@ test.group('AdonisJS adapter | resources', () => {
         invokedActions.push('archive')
         return undefined
       })
-    const { url } = await startAdonisJsApp({
-      resolver: new ResourcesResolver([invoices]),
-      adapter: { middleware: [rejectBillingRequest] },
-    })
+    const { url } = await startAdonisJsApp(
+      new App(new ResourceResolver({ invoices: async () => ({ default: invoices }) })),
+      { middleware: [rejectBillingRequest] }
+    )
 
     const response = await fetch(`${url}/backlit/actions/invoices/archive`, { method: 'POST' })
 
     assert.equal(response.status, 503)
     assert.deepEqual(await response.json(), {
-      backlit: VERSION,
+      backlit: packageJson.version,
       type: 'error',
       status: 503,
       message: 'The billing is closed',

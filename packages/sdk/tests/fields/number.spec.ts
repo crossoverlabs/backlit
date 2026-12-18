@@ -399,10 +399,9 @@ test.group('Field | number | configure callbacks', () => {
           max: 100,
         }))
       const node = field[NODE_FOR]({ role })
-      const { report } = collectDefects()
 
       assert.deepEqual(
-        field[VALUE_FOR]({ price: 12.5, usingThreeDecimalPlaces: true }, node, report),
+        field[VALUE_FOR]({ price: 12.5, usingThreeDecimalPlaces: true }, node, () => undefined),
         {
           value: 12.5,
           decimals: 3,
@@ -418,26 +417,29 @@ test.group('Field | number | configure callbacks', () => {
         .number('setCount', { suffix: 'sets' })
         .configure((row: { setCount: number }) => ({ suffix: row.setCount === 1 ? 'set' : 'sets' }))
       const node = field[NODE_FOR]({ role })
-      const { report } = collectDefects()
 
       assert.propertyVal(node, 'suffix', 'sets')
-      assert.deepEqual(field[VALUE_FOR]({ setCount: 1 }, node, report), { value: 1, suffix: 'set' })
+      assert.deepEqual(
+        field[VALUE_FOR]({ setCount: 1 }, node, () => undefined),
+        { value: 1, suffix: 'set' }
+      )
     })
 
   test('return the number directly when a callback supplies no options', ({ assert }) => {
     const field = fields.number('price').configure(() => ({ decimals: undefined }))
     const node = field[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
-    assert.strictEqual(field[VALUE_FOR]({ price: 12.5 }, node, report), 12.5)
+    assert.strictEqual(
+      field[VALUE_FOR]({ price: 12.5 }, node, () => undefined),
+      12.5
+    )
   })
 
   test('preserve null even when a callback supplies options', ({ assert }) => {
     const field = fields.number('price').configure(() => ({ decimals: 2 }))
     const node = field[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
-    assert.isNull(field[VALUE_FOR]({ price: null }, node, report))
+    assert.isNull(field[VALUE_FOR]({ price: null }, node, () => undefined))
   })
 
   test('let later callbacks override earlier options', ({ assert }) => {
@@ -446,22 +448,26 @@ test.group('Field | number | configure callbacks', () => {
       .configure(() => ({ decimals: 1, min: 0 }))
       .configure(() => ({ decimals: 2 }))
     const node = field[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
-    assert.deepEqual(field[VALUE_FOR]({ price: 4 }, node, report), {
-      value: 4,
-      decimals: 2,
-      min: 0,
-    })
+    assert.deepEqual(
+      field[VALUE_FOR]({ price: 4 }, node, () => undefined),
+      {
+        value: 4,
+        decimals: 2,
+        min: 0,
+      }
+    )
   })
 
   test('keep field-level options on the node', ({ assert }) => {
     const field = fields.number('price', { decimals: 2 })
     const node = field[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
     assert.propertyVal(node, 'decimals', 2)
-    assert.strictEqual(field[VALUE_FOR]({ price: 4 }, node, report), 4)
+    assert.strictEqual(
+      field[VALUE_FOR]({ price: 4 }, node, () => undefined),
+      4
+    )
   })
 })
 
@@ -496,12 +502,14 @@ test.group('Field | number | currency', () => {
       .number('price', { format: 'currency', currency: 'USD' })
       .configure(() => ({ currency: 'JPY' }))
     const node = field[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
-    assert.deepEqual(field[VALUE_FOR]({ price: 15800 }, node, report), {
-      value: 15800,
-      currency: 'JPY',
-    })
+    assert.deepEqual(
+      field[VALUE_FOR]({ price: 15800 }, node, () => undefined),
+      {
+        value: 15800,
+        currency: 'JPY',
+      }
+    )
   })
 
   test('return null and report a missing currency in the {role} role')
@@ -564,9 +572,11 @@ test.group('Field | number | currency', () => {
   test('preserve the stored amount when minorUnits is enabled', ({ assert }) => {
     const field = fields.number('price', { format: 'currency', currency: 'USD', minorUnits: true })
     const node = field[NODE_FOR]({ role: 'input' })
-    const { report } = collectDefects()
 
-    assert.strictEqual(field[VALUE_FOR]({ price: 120050 }, node, report), 120050)
+    assert.strictEqual(
+      field[VALUE_FOR]({ price: 120050 }, node, () => undefined),
+      120050
+    )
   })
 })
 
@@ -603,9 +613,11 @@ test.group('Field | number | unit', () => {
       .number('weight', { format: 'unit', unit: 'kilogram' })
       .configure(() => ({ unit: 'pound' as const }))
     const node = field[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
-    assert.deepEqual(field[VALUE_FOR]({ weight: 5 }, node, report), { value: 5, unit: 'pound' })
+    assert.deepEqual(
+      field[VALUE_FOR]({ weight: 5 }, node, () => undefined),
+      { value: 5, unit: 'pound' }
+    )
   })
 
   test('accept the unit {unit}')
@@ -746,12 +758,14 @@ test.group('Field | number | tone', () => {
         .number('stock')
         .configure((row: { stock: number }) => ({ tone: row.stock < 10 ? 'warning' : 'neutral' }))
       const node = field[NODE_FOR]({ role })
-      const { report } = collectDefects()
 
-      assert.deepEqual(field[VALUE_FOR]({ stock: 8 }, node, report), {
-        value: 8,
-        tone: 'warning',
-      })
+      assert.deepEqual(
+        field[VALUE_FOR]({ stock: 8 }, node, () => undefined),
+        {
+          value: 8,
+          tone: 'warning',
+        }
+      )
     })
 
   test('return the number directly when tone is the only override for an input', ({ assert }) => {
@@ -761,18 +775,22 @@ test.group('Field | number | tone', () => {
       return { tone: 'warning' }
     })
     const node = field[NODE_FOR]({ role: 'input' })
-    const { report } = collectDefects()
 
-    assert.strictEqual(field[VALUE_FOR]({ stock: 8 }, node, report), 8)
+    assert.strictEqual(
+      field[VALUE_FOR]({ stock: 8 }, node, () => undefined),
+      8
+    )
     assert.equal(configureCallbackCount, 1)
   })
 
   test('omit the record’s tone from inputs while preserving other overrides', ({ assert }) => {
     const field = fields.number('stock').configure(() => ({ tone: 'warning', max: 500 }))
     const node = field[NODE_FOR]({ role: 'input' })
-    const { report } = collectDefects()
 
-    assert.deepEqual(field[VALUE_FOR]({ stock: 8 }, node, report), { value: 8, max: 500 })
+    assert.deepEqual(
+      field[VALUE_FOR]({ stock: 8 }, node, () => undefined),
+      { value: 8, max: 500 }
+    )
   })
 
   test('include the record’s tone with the currency amount in the summary role', ({ assert }) => {
@@ -780,12 +798,14 @@ test.group('Field | number | tone', () => {
       .number('balance', { format: 'currency', currency: 'USD' })
       .configure((row: { balance: number }) => ({ tone: row.balance < 0 ? 'danger' : 'success' }))
     const node = field[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
-    assert.deepEqual(field[VALUE_FOR]({ balance: -1250.75 }, node, report), {
-      value: -1250.75,
-      tone: 'danger',
-    })
+    assert.deepEqual(
+      field[VALUE_FOR]({ balance: -1250.75 }, node, () => undefined),
+      {
+        value: -1250.75,
+        tone: 'danger',
+      }
+    )
   })
 })
 
@@ -796,10 +816,12 @@ test.group('Field | number | clone', () => {
       .configure(() => ({ max: 10 }))
     const copy = source.clone()
     const node = copy[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
     assert.deepEqual(node, source[NODE_FOR]({ role: 'summary' }))
-    assert.deepEqual(copy[VALUE_FOR]({ price: 4 }, node, report), { value: 4, max: 10 })
+    assert.deepEqual(
+      copy[VALUE_FOR]({ price: 4 }, node, () => undefined),
+      { value: 4, max: 10 }
+    )
   })
 
   test('keep the original field unchanged when configuring a copy', ({ assert }) => {
@@ -807,12 +829,17 @@ test.group('Field | number | clone', () => {
     const copy = source.configure({ decimals: 3 }).configure(() => ({ max: 9 }))
     const sourceNode = source[NODE_FOR]({ role: 'summary' })
     const copyNode = copy[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
     assert.propertyVal(sourceNode, 'decimals', 1)
     assert.propertyVal(copyNode, 'decimals', 3)
-    assert.strictEqual(source[VALUE_FOR]({ price: 4 }, sourceNode, report), 4)
-    assert.deepEqual(copy[VALUE_FOR]({ price: 4 }, copyNode, report), { value: 4, max: 9 })
+    assert.strictEqual(
+      source[VALUE_FOR]({ price: 4 }, sourceNode, () => undefined),
+      4
+    )
+    assert.deepEqual(
+      copy[VALUE_FOR]({ price: 4 }, copyNode, () => undefined),
+      { value: 4, max: 9 }
+    )
   })
 })
 
@@ -854,10 +881,9 @@ test.group('Field | number | bar', () => {
   test('reject a bar when neither the field nor the record supplies a maximum', ({ assert }) => {
     const field = fields.number('sent', { summaryVariant: 'bar' })
     const node = field[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
     assert.throws(
-      () => field[VALUE_FOR]({ sent: 42 }, node, report),
+      () => field[VALUE_FOR]({ sent: 42 }, node, () => undefined),
       InvalidArgumentsException,
       'The bar for "sent" requires max. Set it on the field or return ' +
         'it from a configure callback.'
@@ -869,20 +895,24 @@ test.group('Field | number | bar', () => {
       .number('sent', { detailVariant: 'bar' })
       .configure((row: { sent: number; recipients: number }) => ({ max: row.recipients }))
     const node = field[NODE_FOR]({ role: 'detail' })
-    const { report } = collectDefects()
 
-    assert.deepEqual(field[VALUE_FOR]({ sent: 42, recipients: 100 }, node, report), {
-      value: 42,
-      max: 100,
-    })
+    assert.deepEqual(
+      field[VALUE_FOR]({ sent: 42, recipients: 100 }, node, () => undefined),
+      {
+        value: 42,
+        max: 100,
+      }
+    )
   })
 
   test('return the number directly when the field specifies the maximum', ({ assert }) => {
     const field = fields.number('sent', { summaryVariant: 'bar', max: 100 })
     const node = field[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
 
-    assert.strictEqual(field[VALUE_FOR]({ sent: 42 }, node, report), 42)
+    assert.strictEqual(
+      field[VALUE_FOR]({ sent: 42 }, node, () => undefined),
+      42
+    )
   })
 })
 
@@ -923,10 +953,9 @@ test.group('Field | number | slider', () => {
   test('reject a slider when neither the field nor the record supplies a maximum', ({ assert }) => {
     const field = fields.number('hours', { inputVariant: 'slider', min: 0 })
     const node = field[NODE_FOR]({ role: 'input' })
-    const { report } = collectDefects()
 
     assert.throws(
-      () => field[VALUE_FOR]({ hours: 12 }, node, report),
+      () => field[VALUE_FOR]({ hours: 12 }, node, () => undefined),
       InvalidArgumentsException,
       'The slider for "hours" requires min and max. Supply each limit ' +
         'on the field or in a configure callback.'
@@ -936,10 +965,9 @@ test.group('Field | number | slider', () => {
   test('reject a slider when neither the field nor the record supplies a minimum', ({ assert }) => {
     const field = fields.number('hours', { inputVariant: 'slider', max: 40 })
     const node = field[NODE_FOR]({ role: 'input' })
-    const { report } = collectDefects()
 
     assert.throws(
-      () => field[VALUE_FOR]({ hours: 12 }, node, report),
+      () => field[VALUE_FOR]({ hours: 12 }, node, () => undefined),
       InvalidArgumentsException,
       'The slider for "hours" requires min and max. Supply each limit ' +
         'on the field or in a configure callback.'
@@ -954,20 +982,24 @@ test.group('Field | number | slider', () => {
         max: row.budgetedHours,
       }))
     const node = field[NODE_FOR]({ role: 'input' })
-    const { report } = collectDefects()
 
-    assert.deepEqual(field[VALUE_FOR]({ hours: 12, budgetedHours: 40 }, node, report), {
-      value: 12,
-      min: 0,
-      max: 40,
-    })
+    assert.deepEqual(
+      field[VALUE_FOR]({ hours: 12, budgetedHours: 40 }, node, () => undefined),
+      {
+        value: 12,
+        min: 0,
+        max: 40,
+      }
+    )
   })
 
   test('return the number directly when the field specifies both slider limits', ({ assert }) => {
     const field = fields.number('hours', { inputVariant: 'slider', min: 0, max: 40 })
     const node = field[NODE_FOR]({ role: 'input' })
-    const { report } = collectDefects()
 
-    assert.strictEqual(field[VALUE_FOR]({ hours: 45 }, node, report), 45)
+    assert.strictEqual(
+      field[VALUE_FOR]({ hours: 45 }, node, () => undefined),
+      45
+    )
   })
 })

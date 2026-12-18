@@ -19,7 +19,7 @@ import {
   type Handler,
   type Middleware,
   type Next,
-  type Resolver,
+  type ResolverContract,
   type User,
 } from '../../src/main.ts'
 
@@ -86,13 +86,13 @@ test.group('Types | the server API of the transports', () => {
   })
 
   test('construct an App with a handler resolver', ({ expectTypeOf }) => {
-    expectTypeOf<Resolver['view']>().returns.toEqualTypeOf<Promise<Handler | null>>()
-    expectTypeOf<Resolver['zone']>().returns.toEqualTypeOf<Promise<Handler | null>>()
-    expectTypeOf<Resolver['action']>().returns.toEqualTypeOf<Promise<Handler | null>>()
+    expectTypeOf<ResolverContract['view']>().returns.toEqualTypeOf<Promise<Handler | null>>()
+    expectTypeOf<ResolverContract['zone']>().returns.toEqualTypeOf<Promise<Handler | null>>()
+    expectTypeOf<ResolverContract['action']>().returns.toEqualTypeOf<Promise<Handler | null>>()
     expectTypeOf<ConstructorParameters<typeof App>>().toEqualTypeOf<
-      [Resolver, ({ manifest?: Manifest } | undefined)?]
+      [ResolverContract, ({ manifest?: Manifest } | undefined)?]
     >()
-    const resolver: Resolver = {
+    const resolver: ResolverContract = {
       view: async () => null,
       zone: async () => null,
       action: async () => null,
@@ -111,7 +111,7 @@ test.group('Types | the server API of the transports', () => {
         return { backlit: '0.0.0', type: 'success', status: 200 }
       },
     }
-    const resolver: Resolver = {
+    const resolver: ResolverContract = {
       view: async () => showLine,
       zone: async () => null,
       action: async () => null,
@@ -169,7 +169,7 @@ test.group('Types | the server API of the transports', () => {
   })
 
   test('reject a manifest without a title', () => {
-    const resolver = {} as Resolver
+    const resolver = {} as ResolverContract
     /** Type-check this call without running it. */
     void (() => {
       new App(resolver, {

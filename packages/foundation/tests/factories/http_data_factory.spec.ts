@@ -9,10 +9,8 @@
 
 import { test } from '@japa/runner'
 
-import { HttpDataFactory } from '../../src/factories/main.ts'
+import { HttpDataFactory, InMemoryBodyParser, InMemoryCookies } from '../../src/factories/main.ts'
 import { HttpData } from '../../src/main.ts'
-import { FakeBodyparserAdapter } from '../helpers/fake_bodyparser_adapter.ts'
-import { FakeCookiesAdapter } from '../helpers/fake_cookies_adapter.ts'
 
 test.group('HttpDataFactory | defaults', () => {
   test('default to GET and https://example.com/', ({ assert }) => {
@@ -108,7 +106,7 @@ test.group('HttpDataFactory | merge', () => {
   })
 
   test('read cookies through the supplied adapter', ({ assert }) => {
-    const cookies = new FakeCookiesAdapter({ session: 'abc' })
+    const cookies = new InMemoryCookies({ session: 'abc' })
 
     const http = new HttpDataFactory().merge({ cookies }).create()
 
@@ -116,7 +114,7 @@ test.group('HttpDataFactory | merge', () => {
   })
 
   test('read the request body through the supplied parser', async ({ assert }) => {
-    const bodyparser = new FakeBodyparserAdapter('{"amount":10}', 'application/json')
+    const bodyparser = new InMemoryBodyParser('{"amount":10}', 'application/json')
 
     const http = new HttpDataFactory().merge({ bodyparser }).create()
 

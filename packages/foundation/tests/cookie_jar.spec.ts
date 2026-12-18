@@ -9,31 +9,31 @@
 
 import { test } from '@japa/runner'
 
-import { FakeCookiesAdapter } from './helpers/fake_cookies_adapter.ts'
+import { InMemoryCookies } from '../src/factories/main.ts'
 import { CookieJar, errors } from '../src/main.ts'
 
 test.group('CookieJar', () => {
   test('return the cookie value supplied by the adapter', ({ assert }) => {
-    const jar = new CookieJar(new FakeCookiesAdapter({ session: 'abc' }))
+    const jar = new CookieJar(new InMemoryCookies({ session: 'abc' }))
 
     assert.equal(jar.get('session'), 'abc')
   })
 
   test('return null for a missing cookie', ({ assert }) => {
-    const jar = new CookieJar(new FakeCookiesAdapter({ session: 'abc' }))
+    const jar = new CookieJar(new InMemoryCookies({ session: 'abc' }))
 
     assert.isNull(jar.get('theme'))
   })
 
   test('return the stored cookie value from getOrFail', ({ assert }) => {
-    const jar = new CookieJar(new FakeCookiesAdapter({ session: 'abc' }))
+    const jar = new CookieJar(new InMemoryCookies({ session: 'abc' }))
 
     assert.equal(jar.getOrFail('session'), 'abc')
   })
 
   test('throw E_MISSING_COOKIE when getOrFail cannot find the cookie', ({ assert }) => {
     assert.plan(3)
-    const jar = new CookieJar(new FakeCookiesAdapter({ session: 'abc' }))
+    const jar = new CookieJar(new InMemoryCookies({ session: 'abc' }))
 
     try {
       jar.getOrFail('theme')
@@ -45,21 +45,21 @@ test.group('CookieJar', () => {
   })
 
   test('forward only the options supplied to set', ({ assert }) => {
-    const cookies = new FakeCookiesAdapter()
+    const cookies = new InMemoryCookies()
     const jar = new CookieJar(cookies)
 
     jar.set('theme', 'dark', { maxAge: 3600, sameSite: 'strict' })
     jar.set('locale', 'en')
 
-    assert.deepEqual(cookies.cookies.get('theme'), {
+    assert.deepEqual(cookies.stored.get('theme'), {
       value: 'dark',
       options: { maxAge: 3600, sameSite: 'strict' },
     })
-    assert.deepEqual(cookies.cookies.get('locale'), { value: 'en', options: {} })
+    assert.deepEqual(cookies.stored.get('locale'), { value: 'en', options: {} })
   })
 
   test('forward all seven cookie options to the adapter', ({ assert }) => {
-    const cookies = new FakeCookiesAdapter()
+    const cookies = new InMemoryCookies()
     const jar = new CookieJar(cookies)
     const options = {
       maxAge: 60,
@@ -73,25 +73,28 @@ test.group('CookieJar', () => {
 
     jar.set('theme', 'dark', options)
 
-    assert.deepEqual(cookies.cookies.get('theme'), { value: 'dark', options })
+    assert.deepEqual(cookies.stored.get('theme'), { value: 'dark', options })
   })
 
   test('forward the path and domain when deleting a cookie', ({ assert }) => {
-    const cookies = new FakeCookiesAdapter({ session: 'abc' })
+    const cookies = new InMemoryCookies({ session: 'abc' })
     const jar = new CookieJar(cookies)
 
     jar.delete('session', { path: '/admin', domain: 'example.com' })
 
     assert.isNull(jar.get('session'))
-    assert.deepEqual(cookies.deleted.get('session'), { path: '/admin', domain: 'example.com' })
+    assert.deepEqual(cookies.deleteOptions.get('session'), {
+      path: '/admin',
+      domain: 'example.com',
+    })
   })
 
   test('pass an empty options object when delete receives only a cookie name', ({ assert }) => {
-    const cookies = new FakeCookiesAdapter({ session: 'abc' })
+    const cookies = new InMemoryCookies({ session: 'abc' })
     const jar = new CookieJar(cookies)
 
     jar.delete('session')
 
-    assert.deepEqual(cookies.deleted.get('session'), {})
+    assert.deepEqual(cookies.deleteOptions.get('session'), {})
   })
 })

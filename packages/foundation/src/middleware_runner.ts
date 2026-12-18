@@ -13,7 +13,7 @@ import MiddlewareStack from '@poppinss/middleware'
 import type { Context } from './context.ts'
 import debug from './debug.ts'
 import { isStream } from './is_stream.ts'
-import type { CallResult, ErrorHandler, Middleware } from './types.ts'
+import type { HandlerResult, ErrorHandler, Middleware } from './types.ts'
 
 /**
  * Each integration supplies its own middleware and error handler. The runner
@@ -93,7 +93,7 @@ export class MiddlewareRunner {
   /**
    * Let the integration turn the error into a response or stream.
    */
-  async #handleError(error: unknown, ctx: Context): Promise<CallResult> {
+  async #handleError(error: unknown, ctx: Context): Promise<HandlerResult> {
     const result = await this.#errorHandler(error, ctx)
 
     /**
@@ -149,7 +149,7 @@ export class MiddlewareRunner {
    * const result = await runner.run(ctx, () => app.renderView(ctx, address))
    * ```
    */
-  async run(ctx: Context, finalHandler: () => Promise<CallResult>): Promise<CallResult> {
+  async run(ctx: Context, finalHandler: () => Promise<HandlerResult>): Promise<HandlerResult> {
     /**
      * The library types the result as `Promise<void>` or `any`, but each
      * `next()` resolves to the result of the remaining steps.
@@ -162,6 +162,6 @@ export class MiddlewareRunner {
       .finalHandler(async () => finalHandler())
       .errorHandler(async (error: unknown) => this.#handleError(error, ctx))
       .run(async (handler, next) => handler(ctx, next))
-    return result as CallResult
+    return result as HandlerResult
   }
 }
