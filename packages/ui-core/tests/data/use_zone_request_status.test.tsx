@@ -1,3 +1,4 @@
+import type { Slot } from '@usebacklit/protocol'
 import { expect, onTestFinished, test, vi } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
 
@@ -13,7 +14,6 @@ import {
 import { moveClock } from '../helpers/clock.ts'
 import { createDataTestProvider } from '../helpers/data_provider.tsx'
 import {
-  cardBlock,
   createManifestResponse,
   createTestServer,
   errorResponse,
@@ -133,7 +133,9 @@ test('useZoneRequestStatus finds a failed zone nested inside a block slot', asyn
   })
   const server = createTestServer({
     '/backlit/manifest': createManifestResponse(),
-    '/backlit/views/invoices/show/42': successResponse([cardBlock('summary', [paymentsZone])]),
+    '/backlit/views/invoices/show/42': successResponse([
+      { kind: 'card', slots: { content: [paymentsZone] } } as unknown as Slot[number],
+    ]),
     '/backlit/zones/invoices/payments/42': errorResponse(500),
   })
   const { Provider } = createDataTestProvider({
@@ -165,8 +167,8 @@ test('useZoneRequestStatus lists a failed zone once when its ID appears in more 
   const server = createTestServer({
     '/backlit/manifest': createManifestResponse(),
     '/backlit/views/invoices/show/42': successResponse([
-      cardBlock('first', [paymentsZone]),
-      cardBlock('second', [paymentsZone]),
+      { kind: 'card', slots: { content: [paymentsZone] } } as unknown as Slot[number],
+      { kind: 'card', slots: { content: [paymentsZone] } } as unknown as Slot[number],
     ]),
     '/backlit/zones/invoices/payments/42': errorResponse(500),
   })

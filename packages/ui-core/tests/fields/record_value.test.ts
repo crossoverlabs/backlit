@@ -1,10 +1,17 @@
+import type { NumberField } from '@usebacklit/protocol'
 import { expect, test } from 'vitest'
 
 import { RecordValue } from '../../src/main.ts'
-import { numberField } from '../helpers/fields.ts'
 
 test('merges record-specific options into the field', () => {
-  const node = numberField({ decimals: 0 })
+  const node: NumberField = {
+    kind: 'number',
+    name: 'stock',
+    label: 'Stock',
+    role: 'summary',
+    variant: 'plain',
+    decimals: 0,
+  }
 
   const resolvedFieldValue = new RecordValue(node, { value: 3, decimals: 2, max: 5 })
 
@@ -12,7 +19,14 @@ test('merges record-specific options into the field', () => {
 })
 
 test('extracts the plain value from a wrapped record value', () => {
-  const node = numberField({ decimals: 0 })
+  const node: NumberField = {
+    kind: 'number',
+    name: 'stock',
+    label: 'Stock',
+    role: 'summary',
+    variant: 'plain',
+    decimals: 0,
+  }
 
   const resolvedFieldValue = new RecordValue(node, { value: 3, decimals: 2, max: 5 })
 
@@ -20,7 +34,13 @@ test('extracts the plain value from a wrapped record value', () => {
 })
 
 test('preserves null when unwrapping a record value', () => {
-  const node = numberField()
+  const node: NumberField = {
+    kind: 'number',
+    name: 'stock',
+    label: 'Stock',
+    role: 'summary',
+    variant: 'plain',
+  }
 
   const resolvedFieldValue = new RecordValue(node, { value: null, max: 5 })
 
@@ -33,7 +53,13 @@ test.each([
   { label: 'an array', value: [1, 2] },
   { label: 'an object with no value key', value: { amount: 3 } },
 ])('leaves the field unchanged when the value is $label', ({ value }) => {
-  const node = numberField()
+  const node: NumberField = {
+    kind: 'number',
+    name: 'stock',
+    label: 'Stock',
+    role: 'summary',
+    variant: 'plain',
+  }
 
   const resolvedFieldValue = new RecordValue(node, value)
 
@@ -46,7 +72,13 @@ test.each([
   { label: 'an array', value: [1, 2] },
   { label: 'an object with no value key', value: { amount: 3 } },
 ])('keeps the value as it is when the value is $label', ({ value }) => {
-  const node = numberField()
+  const node: NumberField = {
+    kind: 'number',
+    name: 'stock',
+    label: 'Stock',
+    role: 'summary',
+    variant: 'plain',
+  }
 
   const resolvedFieldValue = new RecordValue(node, value)
 

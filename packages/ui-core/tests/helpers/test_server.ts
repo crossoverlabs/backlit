@@ -15,9 +15,6 @@ type RecordedRequest = {
 /** A note block used in test slots. */
 type NoteNode = { kind: 'note'; text: string }
 
-/** A card block with a `content` slot, so tests can nest zones inside a block. */
-type CardNode = { kind: 'card'; title: string; slots: { content: Slot } }
-
 const BACKLIT_MEDIA_TYPE = 'application/vnd.backlit+json'
 
 /** A `success` Backlit response with `content`. */
@@ -64,12 +61,6 @@ export function createManifestResponse(
 /** A note block with the text `text`. */
 export function noteBlock(text: string): Slot[number] {
   const node: NoteNode = { kind: 'note', text }
-  return node as unknown as Slot[number]
-}
-
-/** A card block that wraps `content` in its `content` slot. */
-export function cardBlock(title: string, content: Slot): Slot[number] {
-  const node: CardNode = { kind: 'card', title, slots: { content } }
   return node as unknown as Slot[number]
 }
 

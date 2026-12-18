@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
 
 import {
+  createMemoryRouter,
   E_MISSING_DATA_PROVIDER,
   useIsBacklitBusy,
   useManifest,
@@ -10,9 +11,9 @@ import {
   useView,
   useViewAddress,
   useZone,
+  type RouterAdapterContract,
 } from '../../src/main.ts'
 import { createDataTestProvider } from '../helpers/data_provider.tsx'
-import { createDelayedRouter } from '../helpers/delayed_router.tsx'
 import {
   createManifestResponse,
   createTestServer,
@@ -223,62 +224,55 @@ test('useIsBacklitBusy gives false after a zone refresh finishes', async () => {
 })
 
 test('useIsBacklitBusy gives true while a router navigation is pending', async () => {
+  let isNavigationPending = false
+  const readNavigationPendingState = () => isNavigationPending
+  const router: RouterAdapterContract = {
+    ...createMemoryRouter('/invoices/index'),
+    usePending: readNavigationPendingState,
+  }
   const server = createTestServer({})
-  const delayedRouter = createDelayedRouter('/invoices/index')
-  const { Provider } = createDataTestProvider({
-    fetch: server.fetch,
-    router: delayedRouter.router,
-  })
-  const { result } = await renderHook(
-    () => ({
-      navigate: useRouter().useNavigate(),
-      isBusy: useIsBacklitBusy(),
-    }),
-    { wrapper: Provider }
-  )
-  expect(result.current.isBusy).toBe(false)
+  const { Provider } = createDataTestProvider({ fetch: server.fetch, router })
+  const { result, rerender } = await renderHook(() => useIsBacklitBusy(), { wrapper: Provider })
+  expect(result.current).toBe(false)
 
-  delayedRouter.delayNavigation()
-  result.current.navigate('/customers/index')
+  isNavigationPending = true
+  await rerender()
 
-  await expect.poll(() => result.current.isBusy).toBe(true)
+  expect(result.current).toBe(true)
 })
 
 test('useIsBacklitBusy gives false after a router navigation completes', async () => {
+  let isNavigationPending = true
+  const readNavigationPendingState = () => isNavigationPending
+  const router: RouterAdapterContract = {
+    ...createMemoryRouter('/invoices/index'),
+    usePending: readNavigationPendingState,
+  }
   const server = createTestServer({})
-  const delayedRouter = createDelayedRouter('/invoices/index')
-  const { Provider } = createDataTestProvider({
-    fetch: server.fetch,
-    router: delayedRouter.router,
-  })
-  const { result } = await renderHook(
-    () => ({
-      navigate: useRouter().useNavigate(),
-      isBusy: useIsBacklitBusy(),
-    }),
-    { wrapper: Provider }
-  )
-  delayedRouter.delayNavigation()
-  result.current.navigate('/customers/index')
-  await expect.poll(() => result.current.isBusy).toBe(true)
+  const { Provider } = createDataTestProvider({ fetch: server.fetch, router })
+  const { result, rerender } = await renderHook(() => useIsBacklitBusy(), { wrapper: Provider })
+  expect(result.current).toBe(true)
 
-  delayedRouter.completeNextNavigation()
+  isNavigationPending = false
+  await rerender()
 
-  await expect.poll(() => result.current.isBusy).toBe(false)
+  expect(result.current).toBe(false)
 })
 
 test('useIsBacklitBusy stays true while a view request is still running after a router navigation completes', async () => {
+  let isNavigationPending = false
+  const readNavigationPendingState = () => isNavigationPending
+  const router: RouterAdapterContract = {
+    ...createMemoryRouter('/invoices/show/42'),
+    usePending: readNavigationPendingState,
+  }
   const server = createTestServer({
     '/backlit/manifest': createManifestResponse(),
     '/backlit/views/invoices/show/42': successResponse([noteBlock('Invoice 42')]),
     '/backlit/views/customers/index': successResponse([noteBlock('Northwind')]),
   })
-  const delayedRouter = createDelayedRouter('/invoices/show/42')
-  const { Provider } = createDataTestProvider({
-    fetch: server.fetch,
-    router: delayedRouter.router,
-  })
-  const { result } = await renderHook(
+  const { Provider } = createDataTestProvider({ fetch: server.fetch, router })
+  const { result, rerender } = await renderHook(
     () => ({
       view: useView(useViewAddress()),
       navigate: useRouter().useNavigate(),
@@ -287,29 +281,33 @@ test('useIsBacklitBusy stays true while a view request is still running after a 
     { wrapper: Provider }
   )
   await expect.poll(() => result.current.view.content).toEqual([noteBlock('Invoice 42')])
-  delayedRouter.delayNavigation()
+  isNavigationPending = true
+  await rerender()
+  expect(result.current.isBusy).toBe(true)
+
   server.delayResponses('/backlit/views/customers/index')
   result.current.navigate('/customers/index')
-  await expect.poll(() => result.current.isBusy).toBe(true)
-
-  delayedRouter.completeNextNavigation()
+  isNavigationPending = false
+  await rerender()
   await expect.poll(() => server.requestsForUrl('/backlit/views/customers/index').length).toBe(1)
 
   expect(result.current.isBusy).toBe(true)
 })
 
 test('useIsBacklitBusy gives false after the navigated view finishes loading', async () => {
+  let isNavigationPending = false
+  const readNavigationPendingState = () => isNavigationPending
+  const router: RouterAdapterContract = {
+    ...createMemoryRouter('/invoices/show/42'),
+    usePending: readNavigationPendingState,
+  }
   const server = createTestServer({
     '/backlit/manifest': createManifestResponse(),
     '/backlit/views/invoices/show/42': successResponse([noteBlock('Invoice 42')]),
     '/backlit/views/customers/index': successResponse([noteBlock('Northwind')]),
   })
-  const delayedRouter = createDelayedRouter('/invoices/show/42')
-  const { Provider } = createDataTestProvider({
-    fetch: server.fetch,
-    router: delayedRouter.router,
-  })
-  const { result } = await renderHook(
+  const { Provider } = createDataTestProvider({ fetch: server.fetch, router })
+  const { result, rerender } = await renderHook(
     () => ({
       view: useView(useViewAddress()),
       navigate: useRouter().useNavigate(),
@@ -318,10 +316,12 @@ test('useIsBacklitBusy gives false after the navigated view finishes loading', a
     { wrapper: Provider }
   )
   await expect.poll(() => result.current.view.content).toEqual([noteBlock('Invoice 42')])
-  delayedRouter.delayNavigation()
+  isNavigationPending = true
+  await rerender()
   server.delayResponses('/backlit/views/customers/index')
   result.current.navigate('/customers/index')
-  delayedRouter.completeNextNavigation()
+  isNavigationPending = false
+  await rerender()
   await expect.poll(() => server.requestsForUrl('/backlit/views/customers/index').length).toBe(1)
 
   server.sendNextResponse('/backlit/views/customers/index')
