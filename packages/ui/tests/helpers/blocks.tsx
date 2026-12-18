@@ -1,51 +1,32 @@
-import type { Blocks, Slot as SlotNodes, ZoneNode } from '@usebacklit/protocol'
+import type { Blocks, Slot as SlotNodes } from '@usebacklit/protocol'
+import type React from 'react'
+import { useState } from 'react'
 
-import { Slot, type BlockProps } from '../../src/main.ts'
+import {
+  Slot,
+  useRouter,
+  useViewState,
+  useZoneState,
+  type BlockProps,
+  type ComponentRegistry,
+} from '../../src/main.ts'
 
 /**
- * Register two custom blocks. A note shows a title. A row arranges the
- * nodes in its content slot horizontally.
+ * Register custom test blocks:
+ * - `note`: shows a title as a heading.
+ * - `row`: arranges the nodes in its content slot horizontally.
+ * - `stateProbe`: shows `useViewState()` and `useZoneState()`.
+ * - `editor`: holds local text input state to test DOM preservation and focus.
+ * - `navLink`: renders a link through the active router adapter.
  */
 declare module '@usebacklit/protocol' {
   interface Blocks {
     note: { kind: 'note'; title: string }
     row: { kind: 'row'; slots: { content: SlotNodes } }
+    stateProbe: { kind: 'stateProbe'; label: string }
+    editor: { kind: 'editor'; label: string; initialValue: string }
+    navLink: { kind: 'navLink'; label: string; to: string }
   }
-}
-
-/** A note block with the title `title`. */
-export function noteBlock(title: string): Blocks['note'] {
-  return { kind: 'note', title }
-}
-
-/** A row block that holds `content`. */
-export function rowBlock(content: SlotNodes): Blocks['row'] {
-  return { kind: 'row', slots: { content } }
-}
-
-/** The `totals` zone for invoice 42 with `content` in its slot. */
-export function totalsZone(content: SlotNodes): ZoneNode {
-  return {
-    kind: 'zone',
-    id: 'invoices.totals:42',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content },
-  }
-}
-
-/**
- * Simulate a server sending a chart before the client has registered it.
- */
-export function chartBlock(): Blocks['note'] {
-  return { kind: 'chart', title: 'Revenue' } as unknown as Blocks['note']
-}
-
-/**
- * Use the inherited name `constructor` to check that the registry ignores
- * prototype properties.
- */
-export function constructorBlock(): Blocks['note'] {
-  return { kind: 'constructor', title: 'Revenue' } as unknown as Blocks['note']
 }
 
 /** Shows the title of a note as a heading. */
@@ -62,7 +43,50 @@ export function RowBlock({ node }: BlockProps<Blocks['row']>) {
   )
 }
 
-/** Shows the kind of a block that no component renders. */
-export function KindFallback({ node }: BlockProps) {
-  return <p>Unknown block: {node.kind}</p>
+/** Displays `useViewState()` and `useZoneState()` for the block's location in the tree. */
+export function StateProbeBlock({ node }: BlockProps<Blocks['stateProbe']>): React.ReactElement {
+  const viewState = useViewState()
+  const zoneState = useZoneState()
+  return (
+    <div>
+      <p>
+        {node.label} view: {viewState}
+      </p>
+      <p>
+        {node.label} zone: {zoneState === null ? 'none' : zoneState}
+      </p>
+    </div>
+  )
+}
+
+/** Keeps local text input state so tests can prove a view does not remount or lose focus. */
+export function EditorBlock({ node }: BlockProps<Blocks['editor']>): React.ReactElement {
+  const [value, setValue] = useState(node.initialValue)
+  return (
+    <label>
+      {node.label}
+      <input
+        type="text"
+        value={value}
+        onChange={(event) => {
+          setValue(event.target.value)
+        }}
+      />
+    </label>
+  )
+}
+
+/** Renders a link through the active router adapter. */
+export function NavLinkBlock({ node }: BlockProps<Blocks['navLink']>): React.ReactElement {
+  const { Link } = useRouter()
+  return <Link to={node.to}>{node.label}</Link>
+}
+
+/** Block registry used by view tests. */
+export const viewTestComponents: ComponentRegistry = {
+  note: NoteBlock,
+  row: RowBlock,
+  stateProbe: StateProbeBlock,
+  editor: EditorBlock,
+  navLink: NavLinkBlock,
 }

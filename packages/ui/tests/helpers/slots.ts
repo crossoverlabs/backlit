@@ -14,6 +14,17 @@ export function elementBySlot(slot: string): Element {
 }
 
 /**
+ * Gives every element inside `document` with `data-slot="<slot>"`, for parts
+ * with no ARIA role and no visible text (such as aria-hidden skeleton bars or
+ * verifying absent non-role brand spans).
+ */
+export function elementsBySlot(slot: string): Element[] {
+  // beacon-allow ui-design-tests: parts with no ARIA role and no visible text (aria-hidden skeleton bars and absent brand spans) have only their stable `data-slot` attribute to count them by
+  // oxlint-disable-next-line backlit/no-dom-queries -- parts with no ARIA role or visible text have only their stable `data-slot` attribute
+  return Array.from(document.querySelectorAll(`[data-slot="${slot}"]`))
+}
+
+/**
  * Gives the zone element with `data-zone-id="<id>"`, for asserting its own
  * `data-state`, `aria-busy`, or `display: contents`. Throws when absent.
  */
