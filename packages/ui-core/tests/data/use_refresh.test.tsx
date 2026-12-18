@@ -1,414 +1,863 @@
-import { expect, test } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
-import { render } from 'vitest-browser-react'
+import type { Slot, ZoneNode } from '@usebacklit/protocol'
+import { http, HttpResponse } from 'msw'
+import { expect, onTestFinished } from 'vitest'
+import { renderHook } from 'vitest-browser-react'
 
-import { E_MISSING_DATA_PROVIDER } from '../../src/main.ts'
 import {
-  CUSTOMERS_VIEW_URL,
-  createDataTestProvider,
-  createTestServer,
-  FixedViewProbe,
-  INVOICE_VIEW_URL,
-  createInvoiceTestServer,
-  MANIFEST_RESPONSE,
-  ManifestProbe,
-  note,
-  PAYMENTS_ZONE_URL,
-  RefreshButton,
-  refreshZone,
-  success,
-  zone,
-} from '../helpers/data.tsx'
+  E_MISSING_DATA_PROVIDER,
+  useManifest,
+  useRefresh,
+  useView,
+  useZone,
+} from '../../src/main.ts'
+import { appManifest, BACKLIT_MEDIA_TYPE, successResponse } from '../fixtures/responses.ts'
+import { createDataTestProvider } from '../helpers/data_provider.tsx'
+import { test } from '../helpers/test.ts'
 
-test('refresh with no target reloads every view on the page and leaves the manifest alone', async () => {
-  const server = createInvoiceTestServer()
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(
-    <>
-      <ManifestProbe />
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <FixedViewProbe name="customers" address={{ resource: 'customers', view: 'index' }} />
-      <RefreshButton label="Refresh all" />
-    </>,
+test('refresh with no target reloads every view on the page and leaves the manifest alone', async ({
+  worker,
+}) => {
+  let manifestRequestCount = 0
+  worker.use(
+    http.get('/backlit/manifest', () => {
+      manifestRequestCount += 1
+      return HttpResponse.json(
+        { ...appManifest, title: 'Acme admin' },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/views/customers/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+  const { result } = await renderHook(
+    () => ({
+      manifest: useManifest(),
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      customers: useView({ resource: 'customers', view: 'index' }),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('manifest: Acme admin', { exact: true })).toBeVisible()
-  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice 42 v2')]))
-  server.setResponse(CUSTOMERS_VIEW_URL, success([note('Northwind v2')]))
+  await expect
+    .poll(() => result.current.invoice.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42' }])
+  await expect
+    .poll(() => result.current.customers.content)
+    .toEqual([{ kind: 'note', text: 'Northwind' }])
+  await expect.poll(() => result.current.manifest.manifest?.title).toBe('Acme admin')
+  worker.use(
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42 v2' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/views/customers/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind v2' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh all' }))
+  await result.current.refresh()
 
-  await expect.element(page.getByText('Invoice 42 v2', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Northwind v2', { exact: true })).toBeVisible()
-  expect(server.requestsForUrl('/backlit/manifest')).toHaveLength(1)
+  await expect
+    .poll(() => result.current.invoice.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42 v2' }])
+  await expect
+    .poll(() => result.current.customers.content)
+    .toEqual([{ kind: 'note', text: 'Northwind v2' }])
+  expect(manifestRequestCount).toBe(1)
 })
 
-test('refresh with zones reloads only the zones with those IDs', async () => {
-  const totalsPath = '/backlit/zones/invoices/totals/42'
-  const notesPath = '/backlit/zones/invoices/notes/42'
-  const server = createTestServer({
-    '/backlit/manifest': MANIFEST_RESPONSE,
-    [INVOICE_VIEW_URL]: success([
-      note('Invoice 42'),
-      zone('payments', [note('Paid $0')]),
-      zone('totals', [note('Total $50')]),
-      zone('notes', [note('Note v1')]),
-    ]),
-    [PAYMENTS_ZONE_URL]: success([zone('payments', [note('Paid $100')])]),
-    [totalsPath]: success([zone('totals', [note('Total $150')])]),
-    [notesPath]: success([zone('notes', [note('Note v2')])]),
+test('refresh with zones reloads only the zones with those IDs', async ({ worker }) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
+    id: 'payments',
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const totalsZone: ZoneNode = {
+    kind: 'zone',
+    id: 'totals',
+    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Total $50' }] as unknown as Slot },
+  }
+  const notesZone: ZoneNode = {
+    kind: 'zone',
+    id: 'notes',
+    address: { resource: 'invoices', zone: 'notes', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Note v1' }] as unknown as Slot },
+  }
+  let invoiceRequestCount = 0
+  let notesRequestCount = 0
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () => {
+      invoiceRequestCount += 1
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ kind: 'note', text: 'Invoice 42' }, paymentsZone, totalsZone, notesZone],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/invoices/payments/42', () =>
+      HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/totals/42', () =>
+      HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...totalsZone, slots: { content: [{ kind: 'note', text: 'Total $150' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/notes/42', () => {
+      notesRequestCount += 1
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...notesZone, slots: { content: [{ kind: 'note', text: 'Note v2' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      payments: useZone(paymentsZone),
+      totals: useZone(totalsZone),
+      notes: useZone(notesZone),
+      refresh: useRefresh(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect.poll(() => result.current.invoice.state).toBe('ready')
+  worker.use(
+    http.get('/backlit/views/invoices/show/42', () => {
+      invoiceRequestCount += 1
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42 v2' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+
+  await result.current.refresh({ zones: ['payments', 'totals'] })
+
+  await expect
+    .poll(() => result.current.payments.content)
+    .toEqual([{ kind: 'note', text: 'Paid $100' }])
+  await expect
+    .poll(() => result.current.totals.content)
+    .toEqual([{ kind: 'note', text: 'Total $150' }])
+  expect(result.current.notes.content).toEqual([{ kind: 'note', text: 'Note v1' }])
+  expect(result.current.invoice.content).toEqual([
+    { kind: 'note', text: 'Invoice 42' },
+    paymentsZone,
+    totalsZone,
+    notesZone,
+  ])
+  expect(invoiceRequestCount).toBe(1)
+  expect(notesRequestCount).toBe(0)
+})
+
+test('refresh with an empty zones list sends no requests and resolves', async ({ worker }) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
+    id: 'payments',
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  let invoiceRequestCount = 0
+  let paymentsRequestCount = 0
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () => {
+      invoiceRequestCount += 1
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }, paymentsZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/invoices/payments/42', () => {
+      paymentsRequestCount += 1
+      return new HttpResponse(null, { status: 500 })
+    })
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      payments: useZone(paymentsZone),
+      refresh: useRefresh(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect.poll(() => result.current.invoice.state).toBe('ready')
+
+  await result.current.refresh({ zones: [] })
+
+  expect(invoiceRequestCount).toBe(1)
+  expect(paymentsRequestCount).toBe(0)
+})
+
+test('refresh with a view address reloads only that view', async ({ worker }) => {
+  let invoiceRequestCount = 0
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () => {
+      invoiceRequestCount += 1
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/views/customers/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      customers: useView({ resource: 'customers', view: 'index' }),
+      refresh: useRefresh(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect
+    .poll(() => result.current.invoice.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42' }])
+  await expect
+    .poll(() => result.current.customers.content)
+    .toEqual([{ kind: 'note', text: 'Northwind' }])
+  worker.use(
+    http.get('/backlit/views/invoices/show/42', () => {
+      invoiceRequestCount += 1
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42 v2' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/views/customers/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind v2' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+
+  await result.current.refresh({ resource: 'customers', view: 'index' })
+
+  await expect
+    .poll(() => result.current.customers.content)
+    .toEqual([{ kind: 'note', text: 'Northwind v2' }])
+  expect(result.current.invoice.content).toEqual([{ kind: 'note', text: 'Invoice 42' }])
+  expect(invoiceRequestCount).toBe(1)
+})
+
+test('refresh with a view address matches its args exactly', async ({ worker }) => {
+  let invoice99RequestCount = 0
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/views/invoices/show/99', () => {
+      invoice99RequestCount += 1
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 99' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+  const { result } = await renderHook(
+    () => ({
+      invoice42: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      invoice99: useView({ resource: 'invoices', view: 'show', args: ['99'] }),
+      refresh: useRefresh(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect
+    .poll(() => result.current.invoice42.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42' }])
+  await expect
+    .poll(() => result.current.invoice99.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 99' }])
+  worker.use(
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42 v2' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/views/invoices/show/99', () => {
+      invoice99RequestCount += 1
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 99 v2' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+
+  await result.current.refresh({ resource: 'invoices', view: 'show', args: ['42'] })
+
+  await expect
+    .poll(() => result.current.invoice42.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42 v2' }])
+  expect(result.current.invoice99.content).toEqual([{ kind: 'note', text: 'Invoice 99' }])
+  expect(invoice99RequestCount).toBe(1)
+})
+
+test('refresh with a view address matches its args exactly and skips views with longer args', async ({
+  worker,
+}) => {
+  let invoiceNotesRequestCount = 0
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/views/invoices/show/42/notes', () => {
+      invoiceNotesRequestCount += 1
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42 notes' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      invoiceNotes: useView({ resource: 'invoices', view: 'show', args: ['42', 'notes'] }),
+      refresh: useRefresh(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect
+    .poll(() => result.current.invoice.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42' }])
+  await expect
+    .poll(() => result.current.invoiceNotes.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42 notes' }])
+  worker.use(
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42 v2' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/views/invoices/show/42/notes', () => {
+      invoiceNotesRequestCount += 1
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42 notes v2' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+
+  await result.current.refresh({ resource: 'invoices', view: 'show', args: ['42'] })
+
+  await expect
+    .poll(() => result.current.invoice.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42 v2' }])
+  expect(result.current.invoiceNotes.content).toEqual([{ kind: 'note', text: 'Invoice 42 notes' }])
+  expect(invoiceNotesRequestCount).toBe(1)
+})
+
+test('refresh with args [] reloads a view mounted without args', async ({ worker }) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/customers/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/customers/index' })
+  const { result } = await renderHook(
+    () => ({
+      customers: useView({ resource: 'customers', view: 'index' }),
+      refresh: useRefresh(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect
+    .poll(() => result.current.customers.content)
+    .toEqual([{ kind: 'note', text: 'Northwind' }])
+  worker.use(
+    http.get('/backlit/views/customers/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind v2' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+
+  await result.current.refresh({ resource: 'customers', view: 'index', args: [] })
+
+  await expect
+    .poll(() => result.current.customers.content)
+    .toEqual([{ kind: 'note', text: 'Northwind v2' }])
+})
+
+test('the promise of refresh with no target resolves only after every view on the page has come', async ({
+  worker,
+}) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/views/customers/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      customers: useView({ resource: 'customers', view: 'index' }),
+      refresh: useRefresh(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect
+    .poll(() => result.current.invoice.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42' }])
+  await expect
+    .poll(() => result.current.customers.content)
+    .toEqual([{ kind: 'note', text: 'Northwind' }])
+  const pendingInvoice = Promise.withResolvers<undefined>()
+  const pendingCustomers = Promise.withResolvers<undefined>()
+  let invoiceRefreshCount = 0
+  let customersRefreshCount = 0
+  worker.use(
+    http.get('/backlit/views/invoices/show/42', async () => {
+      invoiceRefreshCount += 1
+      await pendingInvoice.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42 v2' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/views/customers/index', async () => {
+      customersRefreshCount += 1
+      await pendingCustomers.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind v2' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  onTestFinished(() => {
+    pendingInvoice.resolve(undefined)
+    pendingCustomers.resolve(undefined)
   })
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <RefreshButton label="Refresh selected" target={{ zones: ['payments', 'totals'] }} />
-    </>,
-    { wrapper: Provider }
-  )
-  await expect.element(page.getByText('Note v1', { exact: true })).toBeVisible()
-  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice 42 v2')]))
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh selected' }))
-
-  await expect.element(page.getByText('Paid $100', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Total $150', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Note v1', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  expect(server.requestsForUrl(INVOICE_VIEW_URL)).toHaveLength(1)
-  expect(server.requestsForUrl(notesPath)).toEqual([])
-})
-
-test('refresh with an empty zones list sends no requests and resolves', async () => {
-  const server = createInvoiceTestServer()
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <RefreshButton label="Refresh none" target={{ zones: [] }} />
-    </>,
-    { wrapper: Provider }
-  )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-
-  await userEvent.click(page.getByRole('button', { name: 'Refresh none' }))
-
-  await expect.element(page.getByText('Refresh none status: done', { exact: true })).toBeVisible()
-  expect(server.requestsForUrl(INVOICE_VIEW_URL)).toHaveLength(1)
-  expect(server.requestsForUrl(PAYMENTS_ZONE_URL)).toEqual([])
-})
-
-test('refresh with a view address reloads only that view', async () => {
-  const server = createInvoiceTestServer()
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <FixedViewProbe name="customers" address={{ resource: 'customers', view: 'index' }} />
-      <RefreshButton label="Refresh customers" target={{ resource: 'customers', view: 'index' }} />
-    </>,
-    { wrapper: Provider }
-  )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
-  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice 42 v2')]))
-  server.setResponse(CUSTOMERS_VIEW_URL, success([note('Northwind v2')]))
-
-  await userEvent.click(page.getByRole('button', { name: 'Refresh customers' }))
-
-  await expect.element(page.getByText('Northwind v2', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  expect(server.requestsForUrl(INVOICE_VIEW_URL)).toHaveLength(1)
-})
-
-test('refresh with a view address matches its args exactly', async () => {
-  const otherInvoice = '/backlit/views/invoices/show/99'
-  const server = createTestServer({
-    '/backlit/manifest': MANIFEST_RESPONSE,
-    [INVOICE_VIEW_URL]: success([note('Invoice 42')]),
-    [otherInvoice]: success([note('Invoice 99')]),
+  let isRefreshDone = false
+  const refreshPromise = result.current.refresh().then(() => {
+    isRefreshDone = true
   })
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice-42"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <FixedViewProbe
-        name="invoice-99"
-        address={{ resource: 'invoices', view: 'show', args: ['99'] }}
-      />
-      <RefreshButton
-        label="Refresh 42"
-        target={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-    </>,
-    { wrapper: Provider }
-  )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 99', { exact: true })).toBeVisible()
-  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice 42 v2')]))
-  server.setResponse(otherInvoice, success([note('Invoice 99 v2')]))
+  await expect.poll(() => invoiceRefreshCount).toBe(1)
+  await expect.poll(() => customersRefreshCount).toBe(1)
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh 42' }))
+  pendingInvoice.resolve(undefined)
+  await expect
+    .poll(() => result.current.invoice.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42 v2' }])
+  expect(isRefreshDone).toBe(false)
 
-  await expect.element(page.getByText('Invoice 42 v2', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 99', { exact: true })).toBeVisible()
-  expect(server.requestsForUrl(otherInvoice)).toHaveLength(1)
+  pendingCustomers.resolve(undefined)
+  await refreshPromise
+  expect(isRefreshDone).toBe(true)
+  await expect
+    .poll(() => result.current.customers.content)
+    .toEqual([{ kind: 'note', text: 'Northwind v2' }])
 })
 
-test('refresh with a view address matches its args exactly and skips views with longer args', async () => {
-  const nestedView = '/backlit/views/invoices/show/42/notes'
-  const server = createTestServer({
-    '/backlit/manifest': MANIFEST_RESPONSE,
-    [INVOICE_VIEW_URL]: success([note('Invoice 42')]),
-    [nestedView]: success([note('Invoice 42 notes')]),
+test('the promise of refresh resolves only after the reloaded view content has come', async ({
+  worker,
+}) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      refresh: useRefresh(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect
+    .poll(() => result.current.invoice.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42' }])
+  const pendingInvoice = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/views/invoices/show/42', async () => {
+      await pendingInvoice.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42 v2' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  onTestFinished(() => {
+    pendingInvoice.resolve(undefined)
   })
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice-42"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <FixedViewProbe
-        name="invoice-42-notes"
-        address={{ resource: 'invoices', view: 'show', args: ['42', 'notes'] }}
-      />
-      <RefreshButton
-        label="Refresh 42"
-        target={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-    </>,
-    { wrapper: Provider }
-  )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 42 notes', { exact: true })).toBeVisible()
-  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice 42 v2')]))
-  server.setResponse(nestedView, success([note('Invoice 42 notes v2')]))
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh 42' }))
+  let isRefreshDone = false
+  const refreshPromise = result.current
+    .refresh({ resource: 'invoices', view: 'show', args: ['42'] })
+    .then(() => {
+      isRefreshDone = true
+    })
 
-  await expect.element(page.getByText('Invoice 42 v2', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 42 notes', { exact: true })).toBeVisible()
-  expect(server.requestsForUrl(nestedView)).toHaveLength(1)
-})
+  await expect.poll(() => result.current.invoice.state).toBe('refreshing')
+  expect(isRefreshDone).toBe(false)
+  expect(result.current.invoice.content).toEqual([{ kind: 'note', text: 'Invoice 42' }])
 
-test('refresh with args [] reloads a view mounted without args', async () => {
-  const server = createInvoiceTestServer()
-  const { Provider } = createDataTestProvider('/customers/index', server)
-  await render(
-    <>
-      <FixedViewProbe name="customers" address={{ resource: 'customers', view: 'index' }} />
-      <RefreshButton
-        label="Refresh customers"
-        target={{ resource: 'customers', view: 'index', args: [] }}
-      />
-    </>,
-    { wrapper: Provider }
-  )
-  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
-  server.setResponse(CUSTOMERS_VIEW_URL, success([note('Northwind v2')]))
+  pendingInvoice.resolve(undefined)
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh customers' }))
-
-  await expect.element(page.getByText('Northwind v2', { exact: true })).toBeVisible()
-})
-
-test('the promise of refresh with no target resolves only after every view on the page has come', async () => {
-  const server = createInvoiceTestServer()
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <FixedViewProbe name="customers" address={{ resource: 'customers', view: 'index' }} />
-      <RefreshButton label="Refresh all" />
-    </>,
-    { wrapper: Provider }
-  )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
-  server.delayResponses(INVOICE_VIEW_URL)
-  server.delayResponses(CUSTOMERS_VIEW_URL)
-  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice 42 v2')]))
-  server.setResponse(CUSTOMERS_VIEW_URL, success([note('Northwind v2')]))
-
-  await userEvent.click(page.getByRole('button', { name: 'Refresh all' }))
-  await expect.poll(() => server.requestsForUrl(INVOICE_VIEW_URL).length).toBe(2)
-  await expect.poll(() => server.requestsForUrl(CUSTOMERS_VIEW_URL).length).toBe(2)
-
-  server.sendNextResponse(INVOICE_VIEW_URL)
-  await expect.element(page.getByText('Invoice 42 v2', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Refresh all status: pending', { exact: true })).toBeVisible()
-
-  server.sendNextResponse(CUSTOMERS_VIEW_URL)
-  await expect.element(page.getByText('Refresh all status: done', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Northwind v2', { exact: true })).toBeVisible()
-})
-
-test('the promise of refresh resolves only after the reloaded view content has come', async () => {
-  const server = createInvoiceTestServer()
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <RefreshButton
-        label="Refresh invoice"
-        target={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-    </>,
-    { wrapper: Provider }
-  )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  server.delayResponses(INVOICE_VIEW_URL)
-  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice 42 v2')]))
-
-  await userEvent.click(page.getByRole('button', { name: 'Refresh invoice' }))
-
-  await expect.element(page.getByText('invoice state: refreshing', { exact: true })).toBeVisible()
+  await refreshPromise
+  expect(isRefreshDone).toBe(true)
   await expect
-    .element(page.getByText('Refresh invoice status: pending', { exact: true }))
-    .toBeVisible()
-  await expect.element(page.getByText('Invoice 42 v2', { exact: true })).not.toBeInTheDocument()
-
-  server.sendNextResponse(INVOICE_VIEW_URL)
-
-  await expect
-    .element(page.getByText('Refresh invoice status: done', { exact: true }))
-    .toBeVisible()
-  await expect.element(page.getByText('Invoice 42 v2', { exact: true })).toBeVisible()
+    .poll(() => result.current.invoice.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42 v2' }])
 })
 
-test('the promise of refresh resolves only after every requested zone has come', async () => {
-  const totalsPath = '/backlit/zones/invoices/totals/42'
-  const server = createTestServer({
-    '/backlit/manifest': MANIFEST_RESPONSE,
-    [INVOICE_VIEW_URL]: success([
-      note('Invoice 42'),
-      zone('payments', [note('Paid $0')]),
-      zone('totals', [note('Total $50')]),
-    ]),
-    [PAYMENTS_ZONE_URL]: success([zone('payments', [note('Paid $100')])]),
-    [totalsPath]: success([zone('totals', [note('Total $150')])]),
+test('the promise of refresh resolves only after every requested zone has come', async ({
+  worker,
+}) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
+    id: 'payments',
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const totalsZone: ZoneNode = {
+    kind: 'zone',
+    id: 'totals',
+    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Total $50' }] as unknown as Slot },
+  }
+  const pendingPayments = Promise.withResolvers<undefined>()
+  const pendingTotals = Promise.withResolvers<undefined>()
+  let paymentsRequestCount = 0
+  let totalsRequestCount = 0
+  worker.use(
+    http.get('/backlit/zones/invoices/payments/42', async () => {
+      paymentsRequestCount += 1
+      await pendingPayments.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/invoices/totals/42', async () => {
+      totalsRequestCount += 1
+      await pendingTotals.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...totalsZone, slots: { content: [{ kind: 'note', text: 'Total $150' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  onTestFinished(() => {
+    pendingPayments.resolve(undefined)
+    pendingTotals.resolve(undefined)
   })
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <RefreshButton label="Refresh zones" target={{ zones: ['payments', 'totals'] }} />
-    </>,
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+  const { result } = await renderHook(
+    () => ({
+      payments: useZone(paymentsZone),
+      totals: useZone(totalsZone),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Total $50', { exact: true })).toBeVisible()
-  server.delayResponses(PAYMENTS_ZONE_URL)
-  server.delayResponses(totalsPath)
 
-  await userEvent.click(page.getByRole('button', { name: 'Refresh zones' }))
-  await expect.poll(() => server.requestsForUrl(PAYMENTS_ZONE_URL).length).toBe(1)
-  await expect.poll(() => server.requestsForUrl(totalsPath).length).toBe(1)
+  let isRefreshDone = false
+  const refreshPromise = result.current.refresh({ zones: ['payments', 'totals'] }).then(() => {
+    isRefreshDone = true
+  })
+  await expect.poll(() => paymentsRequestCount).toBe(1)
+  await expect.poll(() => totalsRequestCount).toBe(1)
 
-  server.sendNextResponse(PAYMENTS_ZONE_URL)
-  await expect.element(page.getByText('Paid $100', { exact: true })).toBeVisible()
+  pendingPayments.resolve(undefined)
   await expect
-    .element(page.getByText('Refresh zones status: pending', { exact: true }))
-    .toBeVisible()
+    .poll(() => result.current.payments.content)
+    .toEqual([{ kind: 'note', text: 'Paid $100' }])
+  expect(isRefreshDone).toBe(false)
 
-  server.sendNextResponse(totalsPath)
-  await expect.element(page.getByText('Refresh zones status: done', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Total $150', { exact: true })).toBeVisible()
+  pendingTotals.resolve(undefined)
+  await refreshPromise
+  expect(isRefreshDone).toBe(true)
+  await expect
+    .poll(() => result.current.totals.content)
+    .toEqual([{ kind: 'note', text: 'Total $150' }])
 })
 
-test('a second refresh of a view aborts the first request and shows the second response', async () => {
-  const server = createInvoiceTestServer()
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <RefreshButton
-        label="Refresh invoice"
-        target={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-    </>,
+test('a second refresh of a view aborts the first request', async ({ worker }) => {
+  const invoiceSignals: (AbortSignal | null | undefined)[] = []
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  const { Provider } = createDataTestProvider({
+    initialPath: '/invoices/show/42',
+    fetch: (input, init) => {
+      if (input === '/backlit/views/invoices/show/42') {
+        invoiceSignals.push(init?.signal)
+      }
+      return globalThis.fetch(input, init)
+    },
+  })
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  server.delayResponses(INVOICE_VIEW_URL)
-  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice v2')]))
-
-  await userEvent.click(page.getByRole('button', { name: 'Refresh invoice' }))
-  await expect.poll(() => server.requestsForUrl(INVOICE_VIEW_URL).length).toBe(2)
-  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice v3')]))
-
-  await userEvent.click(page.getByRole('button', { name: 'Refresh invoice' }))
-  await expect.poll(() => server.requestsForUrl(INVOICE_VIEW_URL).length).toBe(3)
-  server.sendNextResponse(INVOICE_VIEW_URL)
-
-  await expect.element(page.getByText('Invoice v3', { exact: true })).toBeVisible()
   await expect
-    .element(page.getByText('Refresh invoice status: done', { exact: true }))
-    .toBeVisible()
-  expect(server.requestsForUrl(INVOICE_VIEW_URL).map((request) => request.signal?.aborted)).toEqual(
-    [false, true, false]
+    .poll(() => result.current.invoice.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42' }])
+  const pendingInvoice = Promise.withResolvers<undefined>()
+  let refreshRequestCount = 0
+  worker.use(
+    http.get('/backlit/views/invoices/show/42', async () => {
+      refreshRequestCount += 1
+      await pendingInvoice.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
   )
+  onTestFinished(() => {
+    pendingInvoice.resolve(undefined)
+  })
+  void result.current.refresh({ resource: 'invoices', view: 'show', args: ['42'] })
+  await expect.poll(() => refreshRequestCount).toBe(1)
+
+  void result.current.refresh({ resource: 'invoices', view: 'show', args: ['42'] })
+  await expect.poll(() => refreshRequestCount).toBe(2)
+
+  expect(invoiceSignals.map((signal) => signal?.aborted)).toEqual([false, true, false])
 })
 
-test('a refresh of a view by address aborts the running request of a zone inside it', async () => {
-  const server = createInvoiceTestServer()
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(
-    <>
-      <FixedViewProbe
-        name="invoice"
-        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-      <RefreshButton
-        label="Refresh invoice"
-        target={{ resource: 'invoices', view: 'show', args: ['42'] }}
-      />
-    </>,
+test('a second refresh of a view shows the second response', async ({ worker }) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      refresh: useRefresh(),
+    }),
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('Paid $0', { exact: true })).toBeVisible()
-  server.delayResponses(PAYMENTS_ZONE_URL)
-  await refreshZone('payments')
-  await expect.poll(() => server.requestsForUrl(PAYMENTS_ZONE_URL).length).toBe(1)
-
-  await userEvent.click(page.getByRole('button', { name: 'Refresh invoice' }))
-
   await expect
-    .poll(() => server.requestsForUrl(PAYMENTS_ZONE_URL).map((request) => request.signal?.aborted))
-    .toEqual([true])
+    .poll(() => result.current.invoice.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42' }])
+  const pendingFirstRefresh = Promise.withResolvers<undefined>()
+  const pendingSecondRefresh = Promise.withResolvers<undefined>()
+  let refreshRequestCount = 0
+  worker.use(
+    http.get('/backlit/views/invoices/show/42', async () => {
+      refreshRequestCount += 1
+      await pendingFirstRefresh.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice v2' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  onTestFinished(() => {
+    pendingFirstRefresh.resolve(undefined)
+    pendingSecondRefresh.resolve(undefined)
+  })
+  void result.current.refresh({ resource: 'invoices', view: 'show', args: ['42'] })
+  await expect.poll(() => refreshRequestCount).toBe(1)
+  worker.use(
+    http.get('/backlit/views/invoices/show/42', async () => {
+      refreshRequestCount += 1
+      await pendingSecondRefresh.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice v3' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+
+  const secondRefresh = result.current.refresh({
+    resource: 'invoices',
+    view: 'show',
+    args: ['42'],
+  })
+  await expect.poll(() => refreshRequestCount).toBe(2)
+  pendingSecondRefresh.resolve(undefined)
+
+  await secondRefresh
+  await expect
+    .poll(() => result.current.invoice.content)
+    .toEqual([{ kind: 'note', text: 'Invoice v3' }])
+})
+
+test('a refresh of a view by address aborts the running request of a zone inside it', async ({
+  worker,
+}) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
+    id: 'payments',
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const pendingPayments = Promise.withResolvers<undefined>()
+  const paymentsSignals: (AbortSignal | null | undefined)[] = []
+  let paymentsRequestCount = 0
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }, paymentsZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/payments/42', async () => {
+      paymentsRequestCount += 1
+      await pendingPayments.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  onTestFinished(() => {
+    pendingPayments.resolve(undefined)
+  })
+  const { Provider } = createDataTestProvider({
+    initialPath: '/invoices/show/42',
+    fetch: (input, init) => {
+      if (input === '/backlit/zones/invoices/payments/42') {
+        paymentsSignals.push(init?.signal)
+      }
+      return globalThis.fetch(input, init)
+    },
+  })
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      payments: useZone(paymentsZone),
+      refresh: useRefresh(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect.poll(() => result.current.invoice.state).toBe('ready')
+  void result.current.refresh({ zones: ['payments'] })
+  await expect.poll(() => paymentsRequestCount).toBe(1)
+
+  await result.current.refresh({ resource: 'invoices', view: 'show', args: ['42'] })
+
+  await expect.poll(() => paymentsSignals.map((signal) => signal?.aborted)).toEqual([true])
 })
 
 test('useRefresh outside a DataProvider throws E_MISSING_DATA_PROVIDER', async () => {
-  const rendering = render(<RefreshButton label="Refresh" />)
+  const rendering = renderHook(() => useRefresh())
 
   await expect(rendering).rejects.toThrow(E_MISSING_DATA_PROVIDER)
   await expect(rendering).rejects.toMatchObject({ code: 'E_MISSING_DATA_PROVIDER' })

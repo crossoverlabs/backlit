@@ -1,291 +1,576 @@
-import { expect, onTestFinished, test, vi } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
-import { render } from 'vitest-browser-react'
+import { http, HttpResponse } from 'msw'
+import { expect, onTestFinished, vi } from 'vitest'
+import { renderHook } from 'vitest-browser-react'
 
-import { moveClock } from '../helpers/clock.ts'
+import { useRouter, useView, useViewAddress } from '../../src/main.ts'
 import {
-  CUSTOMERS_VIEW_URL,
-  createDataTestProvider,
-  createTestServer,
-  INVOICE_VIEW_URL,
-  createInvoiceTestServer,
-  MANIFEST_RESPONSE,
-  note,
-  success,
-  ViewProbe,
-} from '../helpers/data.tsx'
+  appManifest,
+  BACKLIT_MEDIA_TYPE,
+  errorResponse,
+  successResponse,
+} from '../fixtures/responses.ts'
+import { moveClock } from '../helpers/clock.ts'
+import { createDataTestProvider } from '../helpers/data_provider.tsx'
+import { test } from '../helpers/test.ts'
 
-test('useView gives the state "loading" and no content while the first request runs', async () => {
-  const server = createInvoiceTestServer()
-  server.delayResponses(INVOICE_VIEW_URL)
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-
-  await render(<ViewProbe />, { wrapper: Provider })
-
-  await expect.element(page.getByText('view state: loading', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 42', { exact: true })).not.toBeInTheDocument()
-})
-
-test('useView gives the content of "/backlit/views/invoices/show/42" with the state "ready"', async () => {
-  const server = createInvoiceTestServer()
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-
-  await render(<ViewProbe />, { wrapper: Provider })
-
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('view error: null', { exact: true })).toBeVisible()
-})
-
-test('useView at the base path "/admin" loads the home view of the manifest', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': MANIFEST_RESPONSE,
-    '/backlit/views/invoices/index': success([note('All invoices')]),
-  })
-  const { Provider } = createDataTestProvider('/admin', server, { basePath: '/admin' })
-
-  await render(<ViewProbe />, { wrapper: Provider })
-
-  await expect.element(page.getByText('All invoices', { exact: true })).toBeVisible()
-})
-
-test('useView percent-encodes each arg in the path of its request', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': MANIFEST_RESPONSE,
-    '/backlit/views/invoices/show/a%2Fb': success([note('Invoice a/b')]),
-  })
-  const { Provider } = createDataTestProvider('/invoices/show/a%2Fb', server)
-
-  await render(<ViewProbe />, { wrapper: Provider })
-
-  await expect.element(page.getByText('Invoice a/b', { exact: true })).toBeVisible()
-})
-
-test('a navigation gives the state "refreshing" with the old content while the new view loads', async () => {
-  const server = createInvoiceTestServer()
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(<ViewProbe links={['/customers/index']} />, { wrapper: Provider })
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  server.delayResponses(CUSTOMERS_VIEW_URL)
-
-  await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
-
-  await expect.element(page.getByText('view state: refreshing', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-})
-
-test('after a navigation, useView gives the content of the new view with the state "ready"', async () => {
-  const server = createInvoiceTestServer()
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(<ViewProbe links={['/customers/index']} />, { wrapper: Provider })
-  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-
-  await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
-
-  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Invoice 42', { exact: true })).not.toBeInTheDocument()
-})
-
-test('a navigation before the view loads aborts the request of the left view', async () => {
-  const server = createInvoiceTestServer()
-  server.delayResponses(INVOICE_VIEW_URL)
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(<ViewProbe links={['/customers/index']} />, { wrapper: Provider })
-  await expect.poll(() => server.requestsForUrl(INVOICE_VIEW_URL).length).toBe(1)
-
-  await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
-
-  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
-  expect(server.requestsForUrl(INVOICE_VIEW_URL).map((request) => request.signal?.aborted)).toEqual(
-    [true]
+test('useView gives the state "loading" and no content while the first request runs', async ({
+  worker,
+}) => {
+  const pendingView = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', async () => {
+      await pendingView.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
   )
+  onTestFinished(() => {
+    pendingView.resolve(undefined)
+  })
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
+
+  await expect.poll(() => result.current.state).toBe('loading')
+  expect(result.current.content).toEqual([])
 })
 
-test('an error response with the status 404 and "Invoice not found" gives the state "error" with that status and message', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': MANIFEST_RESPONSE,
-    [INVOICE_VIEW_URL]: {
-      status: 404,
-      body: { backlit: '0.4.0', type: 'error', status: 404, message: 'Invoice not found' },
+test('useView gives the content of "/backlit/views/invoices/show/42" with the state "ready"', async ({
+  worker,
+}) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
+
+  await expect.poll(() => result.current.state).toBe('ready')
+  expect(result.current.content).toEqual([{ kind: 'note', text: 'Invoice 42' }])
+  expect(result.current.error).toBeNull()
+})
+
+test('useView at the base path "/admin" loads the home view of the manifest', async ({
+  worker,
+}) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(
+        { ...appManifest, home: { resource: 'invoices', view: 'index' } },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/views/invoices/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'All invoices' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/admin', basePath: '/admin' })
+
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
+
+  await expect.poll(() => result.current.content).toEqual([{ kind: 'note', text: 'All invoices' }])
+})
+
+test('useView percent-encodes each arg in the path of its request', async ({ worker }) => {
+  const requestedPaths: string[] = []
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/:id', ({ request }) => {
+      requestedPaths.push(new URL(request.url).pathname)
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice a/b' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/a%2Fb' })
+
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
+
+  await expect.poll(() => result.current.content).toEqual([{ kind: 'note', text: 'Invoice a/b' }])
+  expect(requestedPaths).toEqual(['/backlit/views/invoices/show/a%2Fb'])
+})
+
+test('a navigation gives the state "refreshing" with the old content while the new view loads', async ({
+  worker,
+}) => {
+  const pendingCustomers = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/views/customers/index', async () => {
+      await pendingCustomers.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  onTestFinished(() => {
+    pendingCustomers.resolve(undefined)
+  })
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+  const { result } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      navigate: useRouter().useNavigate(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42' }])
+
+  result.current.navigate('/customers/index')
+
+  await expect.poll(() => result.current.view.state).toBe('refreshing')
+  expect(result.current.view.content).toEqual([{ kind: 'note', text: 'Invoice 42' }])
+})
+
+test('after a navigation, useView gives the content of the new view with the state "ready"', async ({
+  worker,
+}) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/views/customers/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+  const { result } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      navigate: useRouter().useNavigate(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Invoice 42' }])
+
+  result.current.navigate('/customers/index')
+
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Northwind' }])
+  expect(result.current.view.state).toBe('ready')
+})
+
+test('a navigation before the view loads aborts the request of the left view', async ({
+  worker,
+}) => {
+  const pendingInvoice = Promise.withResolvers<undefined>()
+  const invoiceSignals: (AbortSignal | null | undefined)[] = []
+  let invoiceRequestCount = 0
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', async () => {
+      invoiceRequestCount += 1
+      await pendingInvoice.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/views/customers/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  onTestFinished(() => {
+    pendingInvoice.resolve(undefined)
+  })
+  const { Provider } = createDataTestProvider({
+    initialPath: '/invoices/show/42',
+    fetch: (input, init) => {
+      if (input === '/backlit/views/invoices/show/42') {
+        invoiceSignals.push(init?.signal)
+      }
+      return globalThis.fetch(input, init)
     },
   })
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
+  const { result } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      navigate: useRouter().useNavigate(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect.poll(() => invoiceRequestCount).toBe(1)
 
-  await render(<ViewProbe />, { wrapper: Provider })
+  result.current.navigate('/customers/index')
 
-  await expect.element(page.getByText('view state: error', { exact: true })).toBeVisible()
   await expect
-    .element(
-      page.getByText('view error: {"status":404,"message":"Invoice not found"}', { exact: true })
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Northwind' }])
+  expect(invoiceSignals.map((signal) => signal?.aborted)).toEqual([true])
+})
+
+test('an error response with the status 404 and "Invoice not found" gives the state "error" with that status and message', async ({
+  worker,
+}) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...errorResponse, status: 404, message: 'Invoice not found' },
+        { status: 404, headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
     )
-    .toBeVisible()
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
+
+  await expect.poll(() => result.current.state).toBe('error')
+  expect(result.current.error).toEqual({ status: 404, message: 'Invoice not found' })
 })
 
-test('a view response of the type "text/html" with the status 502 gives the state "error" with the status 502 and no message', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': MANIFEST_RESPONSE,
-    [INVOICE_VIEW_URL]: { status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' },
-  })
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
+test('a view response of the type "text/html" with the status 502 gives the state "error" with the status 502 and no message', async ({
+  worker,
+}) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get(
+      '/backlit/views/invoices/show/42',
+      () =>
+        new HttpResponse('<h1>Bad gateway</h1>', {
+          status: 502,
+          headers: { 'content-type': 'text/html' },
+        })
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
 
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
-  await expect.element(page.getByText('view state: error', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('view error: {"status":502}', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.state).toBe('error')
+  expect(result.current.error).toEqual({ status: 502 })
 })
 
-test('a request that gets no response gives the state "error" with the status 0', async () => {
-  const server = createInvoiceTestServer()
-  const { Provider } = createDataTestProvider('/invoices/show/42', {
-    ...server,
-    fetch: () => Promise.reject(new TypeError('Failed to fetch')),
-  })
+test('a request that gets no response gives the state "error" with the status 0', async ({
+  worker,
+}) => {
+  worker.use(
+    http.get('/backlit/manifest', () => HttpResponse.error()),
+    http.get('/backlit/views/invoices/show/42', () => HttpResponse.error())
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
 
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
-  await expect.element(page.getByText('view error: {"status":0}', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.state).toBe('error')
+  expect(result.current.error).toEqual({ status: 0 })
 })
 
-test('a failed view request is not tried again', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': MANIFEST_RESPONSE,
-    [INVOICE_VIEW_URL]: { status: 502, contentType: 'text/html', body: 'Bad gateway' },
-  })
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
+test('a failed view request is not tried again', async ({ worker }) => {
+  let requestCount = 0
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () => {
+      requestCount += 1
+      return new HttpResponse('Bad gateway', {
+        status: 502,
+        headers: { 'content-type': 'text/html' },
+      })
+    })
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
 
-  await render(<ViewProbe />, { wrapper: Provider })
-  await expect.element(page.getByText('view state: error', { exact: true })).toBeVisible()
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
+  await expect.poll(() => result.current.state).toBe('error')
 
-  expect(server.requestsForUrl(INVOICE_VIEW_URL)).toHaveLength(1)
+  expect(requestCount).toBe(1)
 })
 
-test('useView gives slow "yes" when its request runs for 3000ms, and "no" at 2999ms', async () => {
+test('useView gives slow true when its request runs for 3000ms, and false at 2999ms', async ({
+  worker,
+}) => {
+  const pendingView = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', async () => {
+      await pendingView.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingView.resolve(undefined)
   })
-  const server = createInvoiceTestServer()
-  server.delayResponses(INVOICE_VIEW_URL)
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
   await moveClock(2999)
-  await expect.element(page.getByText('view slow: no', { exact: true })).toBeVisible()
+  expect(result.current.slow).toBe(false)
   vi.advanceTimersByTime(1)
   vi.useRealTimers()
 
-  await expect.element(page.getByText('view slow: yes', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.slow).toBe(true)
 })
 
-test('useView gives slow "no" again when its slow request ends', async () => {
+test('useView gives slow false again when its slow request ends', async ({ worker }) => {
+  const pendingView = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', async () => {
+      await pendingView.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingView.resolve(undefined)
   })
-  const server = createInvoiceTestServer()
-  server.delayResponses(INVOICE_VIEW_URL)
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
   vi.advanceTimersByTime(3000)
   vi.useRealTimers()
-  await expect.element(page.getByText('view slow: yes', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.slow).toBe(true)
 
-  server.sendNextResponse(INVOICE_VIEW_URL)
+  pendingView.resolve(undefined)
 
-  await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('view slow: no', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.state).toBe('ready')
+  expect(result.current.slow).toBe(false)
 })
 
-test('useView with the address null, outside the base path, sends no request and gives the state "loading"', async () => {
-  const server = createInvoiceTestServer()
-  const { Provider } = createDataTestProvider('/reports/sales/2026', server, { basePath: '/admin' })
-
-  await render(<ViewProbe />, { wrapper: Provider })
-
-  await expect.element(page.getByText('view state: loading', { exact: true })).toBeVisible()
-  expect(server.recordedRequests.map((request) => request.url)).toEqual(['/backlit/manifest'])
-})
-
-test.each([['application/vnd.backlit+json; charset=utf-8'], ['Application/Vnd.Backlit+JSON']])(
-  'a view response of the type "%s" is a Backlit response',
-  async (contentType) => {
-    const server = createTestServer({
-      '/backlit/manifest': MANIFEST_RESPONSE,
-      [INVOICE_VIEW_URL]: { ...success([note('Invoice 42')]), contentType },
+test('useView with the address null, outside the base path, sends no request and gives the state "loading"', async ({
+  worker,
+}) => {
+  const requestedPaths: string[] = []
+  worker.use(
+    http.get('/backlit/manifest', ({ request }) => {
+      requestedPaths.push(new URL(request.url).pathname)
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    }),
+    http.all('/backlit/*', ({ request }) => {
+      requestedPaths.push(new URL(request.url).pathname)
+      return new HttpResponse(null, { status: 404 })
     })
-    const { Provider } = createDataTestProvider('/invoices/show/42', server)
+  )
+  const { Provider } = createDataTestProvider({
+    initialPath: '/reports/sales/2026',
+    basePath: '/admin',
+  })
 
-    await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
-    await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-    await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
+  await expect.poll(() => requestedPaths).toEqual(['/backlit/manifest'])
+  expect(result.current.state).toBe('loading')
+})
+
+test.for([
+  { contentType: 'application/vnd.backlit+json; charset=utf-8' },
+  { contentType: 'Application/Vnd.Backlit+JSON' },
+])(
+  'a view response of the type "$contentType" is a Backlit response',
+  async ({ contentType }, { worker }) => {
+    worker.use(
+      http.get('/backlit/manifest', () =>
+        HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+      ),
+      http.get('/backlit/views/invoices/show/42', () =>
+        HttpResponse.json(
+          { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+          { headers: { 'content-type': contentType } }
+        )
+      )
+    )
+    const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+
+    const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
+
+    await expect.poll(() => result.current.state).toBe('ready')
+    expect(result.current.content).toEqual([{ kind: 'note', text: 'Invoice 42' }])
   }
 )
 
-test.each([
-  ['a success response with no content', { backlit: '0.4.0', type: 'success', status: 200 }],
-  [
-    'a redirect response',
-    {
-      backlit: '0.4.0',
+test.for([
+  {
+    description: 'a success response with no content',
+    body: { ...successResponse },
+  },
+  {
+    description: 'a redirect response',
+    body: {
+      backlit: successResponse.backlit,
       type: 'redirect',
       status: 200,
       to: { resource: 'sessions', view: 'create' },
     },
-  ],
-])('a view that gives %s is "ready" with no content', async (_, body) => {
-  const server = createTestServer({
-    '/backlit/manifest': MANIFEST_RESPONSE,
-    [INVOICE_VIEW_URL]: { body },
-    [CUSTOMERS_VIEW_URL]: success([note('Northwind')]),
-  })
-  const { Provider } = createDataTestProvider('/customers/index', server)
-  await render(<ViewProbe links={['/invoices/show/42']} />, { wrapper: Provider })
-  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
+  },
+])('a view that gives $description is "ready" with no content', async ({ body }, { worker }) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(body, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/customers/index', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/customers/index' })
+  const { result } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      navigate: useRouter().useNavigate(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Northwind' }])
 
-  await userEvent.click(page.getByRole('link', { name: 'Go to /invoices/show/42' }))
+  result.current.navigate('/invoices/show/42')
 
-  await expect.element(page.getByText('Northwind', { exact: true })).not.toBeInTheDocument()
-  await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.view.content).toEqual([])
+  expect(result.current.view.state).toBe('ready')
 })
 
-test('useView marks a request as slow at the configured threshold of 500 ms', async () => {
+test('useView marks a request as slow at the configured threshold of 500 ms', async ({
+  worker,
+}) => {
+  const pendingView = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', async () => {
+      await pendingView.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingView.resolve(undefined)
   })
-  const server = createInvoiceTestServer()
-  server.delayResponses(INVOICE_VIEW_URL)
-  const { Provider } = createDataTestProvider('/invoices/show/42', server, {
+  const { Provider } = createDataTestProvider({
+    initialPath: '/invoices/show/42',
     slowAfterMilliseconds: 500,
   })
-  await render(<ViewProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
 
   await moveClock(499)
-  await expect.element(page.getByText('view slow: no', { exact: true })).toBeVisible()
+  expect(result.current.slow).toBe(false)
   vi.advanceTimersByTime(1)
   vi.useRealTimers()
 
-  await expect.element(page.getByText('view slow: yes', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.slow).toBe(true)
 })
 
-test('a navigation while the request is slow starts the new request not slow', async () => {
+test('a navigation while the request is slow starts the new request not slow', async ({
+  worker,
+}) => {
+  const pendingInvoice = Promise.withResolvers<undefined>()
+  const pendingCustomers = Promise.withResolvers<undefined>()
+  let customersRequestCount = 0
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', async () => {
+      await pendingInvoice.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/views/customers/index', async () => {
+      customersRequestCount += 1
+      await pendingCustomers.promise
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Northwind' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingInvoice.resolve(undefined)
+    pendingCustomers.resolve(undefined)
   })
-  const server = createInvoiceTestServer()
-  server.delayResponses(INVOICE_VIEW_URL)
-  server.delayResponses(CUSTOMERS_VIEW_URL)
-  const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  await render(<ViewProbe links={['/customers/index']} />, { wrapper: Provider })
+  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
+  const { result } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      navigate: useRouter().useNavigate(),
+    }),
+    { wrapper: Provider }
+  )
   vi.advanceTimersByTime(3000)
   vi.useRealTimers()
-  await expect.element(page.getByText('view slow: yes', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.view.slow).toBe(true)
 
-  await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
+  result.current.navigate('/customers/index')
 
-  await expect.poll(() => server.requestsForUrl(CUSTOMERS_VIEW_URL).length).toBe(1)
-  await expect.element(page.getByText('view slow: no', { exact: true })).toBeVisible()
+  await expect.poll(() => customersRequestCount).toBe(1)
+  await expect.poll(() => result.current.view.slow).toBe(false)
 })

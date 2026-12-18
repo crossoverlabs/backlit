@@ -1,51 +1,107 @@
-import { expect, test } from 'vitest'
-import { page } from 'vitest/browser'
-import { render } from 'vitest-browser-react'
+import { http, HttpResponse } from 'msw'
+import { expect, onTestFinished } from 'vitest'
+import { renderHook } from 'vitest-browser-react'
 
-import {
-  createDataTestProvider,
-  createTestServer,
-  MANIFEST_RESPONSE,
-  ViewAddressProbe,
-} from '../helpers/data.tsx'
+import { useViewAddress } from '../../src/main.ts'
+import { appManifest, BACKLIT_MEDIA_TYPE } from '../fixtures/responses.ts'
+import { createDataTestProvider } from '../helpers/data_provider.tsx'
+import { test } from '../helpers/test.ts'
 
-test.each([
-  ['', '/invoices/show/42', { resource: 'invoices', view: 'show', args: ['42'] }],
-  ['', '/invoices/index', { resource: 'invoices', view: 'index', args: [] }],
-  ['', '/invoices/show/a%2Fb', { resource: 'invoices', view: 'show', args: ['a/b'] }],
-  ['', '/', { resource: 'invoices', view: 'index', args: [] }],
-  ['', '/invoices', null],
-  ['', '/invoices/show/%E0%A4%A', null],
-  ['/admin', '/admin', { resource: 'invoices', view: 'index', args: [] }],
-  ['/admin', '/admin/', { resource: 'invoices', view: 'index', args: [] }],
-  [
-    '/admin',
-    '/admin/customers/show/7/notes',
-    { resource: 'customers', view: 'show', args: ['7', 'notes'] },
-  ],
-  ['/admin/', '/admin/customers/index', { resource: 'customers', view: 'index', args: [] }],
-  ['/admin', '/administrator/customers/index', null],
-  ['/admin', '/reports/sales/2026', null],
+test.for([
+  {
+    basePath: '',
+    path: '/invoices/show/42',
+    address: { resource: 'invoices', view: 'show', args: ['42'] },
+    label: 'invoices.show/42',
+  },
+  {
+    basePath: '',
+    path: '/invoices/index',
+    address: { resource: 'invoices', view: 'index', args: [] },
+    label: 'invoices.index',
+  },
+  {
+    basePath: '',
+    path: '/invoices/show/a%2Fb',
+    address: { resource: 'invoices', view: 'show', args: ['a/b'] },
+    label: 'invoices.show/a/b',
+  },
+  {
+    basePath: '',
+    path: '/',
+    address: { resource: 'invoices', view: 'index', args: [] },
+    label: 'home invoices.index',
+  },
+  { basePath: '', path: '/invoices', address: null, label: 'null' },
+  { basePath: '', path: '/invoices/show/%E0%A4%A', address: null, label: 'null' },
+  {
+    basePath: '/admin',
+    path: '/admin',
+    address: { resource: 'invoices', view: 'index', args: [] },
+    label: 'home invoices.index',
+  },
+  {
+    basePath: '/admin',
+    path: '/admin/',
+    address: { resource: 'invoices', view: 'index', args: [] },
+    label: 'home invoices.index',
+  },
+  {
+    basePath: '/admin',
+    path: '/admin/customers/show/7/notes',
+    address: { resource: 'customers', view: 'show', args: ['7', 'notes'] },
+    label: 'customers.show/7/notes',
+  },
+  {
+    basePath: '/admin/',
+    path: '/admin/customers/index',
+    address: { resource: 'customers', view: 'index', args: [] },
+    label: 'customers.index',
+  },
+  { basePath: '/admin', path: '/administrator/customers/index', address: null, label: 'null' },
+  { basePath: '/admin', path: '/reports/sales/2026', address: null, label: 'null' },
 ])(
-  'with the base path "%s", useViewAddress gives the address of "%s" as %j',
-  async (basePath, path, address) => {
-    const server = createTestServer({ '/backlit/manifest': MANIFEST_RESPONSE })
-    const { Provider } = createDataTestProvider(path, server, { basePath })
+  'with the base path "$basePath", useViewAddress gives $label for "$path"',
+  async ({ basePath, path, address }, { worker }) => {
+    let manifestRequestCount = 0
+    worker.use(
+      http.get('/backlit/manifest', () => {
+        manifestRequestCount += 1
+        return HttpResponse.json(
+          { ...appManifest, home: { resource: 'invoices', view: 'index' } },
+          { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+        )
+      })
+    )
+    const { Provider } = createDataTestProvider({ initialPath: path, basePath })
 
-    await render(<ViewAddressProbe />, { wrapper: Provider })
+    const { result } = await renderHook(() => useViewAddress(), { wrapper: Provider })
 
-    await expect
-      .element(page.getByText(`address: ${JSON.stringify(address)}`, { exact: true }))
-      .toBeVisible()
+    await expect.poll(() => manifestRequestCount).toBe(1)
+    await expect.poll(() => result.current).toEqual(address)
   }
 )
 
-test('useViewAddress gives null at the base path while the manifest loads', async () => {
-  const server = createTestServer({ '/backlit/manifest': MANIFEST_RESPONSE })
-  server.delayResponses('/backlit/manifest')
-  const { Provider } = createDataTestProvider('/', server)
+test('useViewAddress gives null at the base path while the manifest loads', async ({ worker }) => {
+  const pendingManifest = Promise.withResolvers<undefined>()
+  let manifestRequestCount = 0
+  worker.use(
+    http.get('/backlit/manifest', async () => {
+      manifestRequestCount += 1
+      await pendingManifest.promise
+      return HttpResponse.json(
+        { ...appManifest, home: { resource: 'invoices', view: 'index' } },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  onTestFinished(() => {
+    pendingManifest.resolve(undefined)
+  })
+  const { Provider } = createDataTestProvider({ initialPath: '/' })
 
-  await render(<ViewAddressProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useViewAddress(), { wrapper: Provider })
 
-  await expect.element(page.getByText('address: null', { exact: true })).toBeVisible()
+  await expect.poll(() => manifestRequestCount).toBe(1)
+  expect(result.current).toBeNull()
 })

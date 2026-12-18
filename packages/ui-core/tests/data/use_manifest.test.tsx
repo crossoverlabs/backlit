@@ -1,100 +1,145 @@
 import { focusManager } from '@tanstack/react-query'
-import { expect, onTestFinished, test, vi } from 'vitest'
-import { page } from 'vitest/browser'
-import { render } from 'vitest-browser-react'
+import { http, HttpResponse } from 'msw'
+import { expect, onTestFinished, vi } from 'vitest'
+import { renderHook } from 'vitest-browser-react'
 
-import { E_MISSING_DATA_PROVIDER } from '../../src/main.ts'
+import { E_MISSING_DATA_PROVIDER, useManifest } from '../../src/main.ts'
+import { appManifest, BACKLIT_MEDIA_TYPE, errorResponse } from '../fixtures/responses.ts'
 import { moveClock } from '../helpers/clock.ts'
-import {
-  createDataTestProvider,
-  createTestServer,
-  MANIFEST_RESPONSE,
-  ManifestProbe,
-} from '../helpers/data.tsx'
+import { createDataTestProvider } from '../helpers/data_provider.tsx'
+import { test } from '../helpers/test.ts'
 
-test('useManifest gives the state "loading" and no manifest while its request runs', async () => {
-  const server = createTestServer({ '/backlit/manifest': MANIFEST_RESPONSE })
-  server.delayResponses('/backlit/manifest')
-  const { Provider } = createDataTestProvider('/', server)
+test('useManifest gives the state "loading" and no manifest while its request runs', async ({
+  worker,
+}) => {
+  const pendingManifest = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', async () => {
+      await pendingManifest.promise
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    })
+  )
+  onTestFinished(() => {
+    pendingManifest.resolve(undefined)
+  })
+  const { Provider } = createDataTestProvider({ initialPath: '/' })
 
-  await render(<ManifestProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useManifest(), { wrapper: Provider })
 
-  await expect.element(page.getByText('manifest state: loading', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('manifest: none', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.state).toBe('loading')
+  expect(result.current.manifest).toBeNull()
 })
 
-test('useManifest gives the manifest "Acme admin" from "/backlit/manifest" with the state "ready"', async () => {
-  const server = createTestServer({ '/backlit/manifest': MANIFEST_RESPONSE })
-  const { Provider } = createDataTestProvider('/', server)
+test('useManifest gives the manifest "Acme admin" from "/backlit/manifest" with the state "ready"', async ({
+  worker,
+}) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(
+        { ...appManifest, title: 'Acme admin' },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/' })
 
-  await render(<ManifestProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useManifest(), { wrapper: Provider })
 
-  await expect.element(page.getByText('manifest: Acme admin', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('manifest state: ready', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('manifest error: null', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.state).toBe('ready')
+  expect(result.current.manifest?.title).toBe('Acme admin')
+  expect(result.current.error).toBeNull()
 })
 
-test('useManifest passes an AbortSignal to fetch', async () => {
-  const server = createTestServer({ '/backlit/manifest': MANIFEST_RESPONSE })
-  const { Provider } = createDataTestProvider('/', server)
-
-  await render(<ManifestProbe />, { wrapper: Provider })
-
-  await expect
-    .poll(() => server.recordedRequests.map((request) => request.signal instanceof AbortSignal))
-    .toEqual([true])
-})
-
-test('an error response with the status 404 and "No manifest" gives the state "error" with that status and message', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': {
-      status: 404,
-      body: { backlit: '0.4.0', type: 'error', status: 404, message: 'No manifest' },
+test('useManifest passes an AbortSignal to fetch', async ({ worker }) => {
+  const signals: (AbortSignal | null | undefined)[] = []
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    )
+  )
+  const { Provider } = createDataTestProvider({
+    initialPath: '/',
+    fetch: (input, init) => {
+      signals.push(init?.signal)
+      return globalThis.fetch(input, init)
     },
   })
-  const { Provider } = createDataTestProvider('/', server)
 
-  await render(<ManifestProbe />, { wrapper: Provider })
+  await renderHook(() => useManifest(), { wrapper: Provider })
 
-  await expect.element(page.getByText('manifest state: error', { exact: true })).toBeVisible()
-  await expect
-    .element(
-      page.getByText('manifest error: {"status":404,"message":"No manifest"}', { exact: true })
+  await expect.poll(() => signals.map((signal) => signal instanceof AbortSignal)).toEqual([true])
+})
+
+test('an error response with the status 404 and "No manifest" gives the state "error" with that status and message', async ({
+  worker,
+}) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(
+        { ...errorResponse, status: 404, message: 'No manifest' },
+        { status: 404, headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
     )
-    .toBeVisible()
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/' })
+
+  const { result } = await renderHook(() => useManifest(), { wrapper: Provider })
+
+  await expect.poll(() => result.current.state).toBe('error')
+  expect(result.current.error).toEqual({ status: 404, message: 'No manifest' })
 })
 
-test('a manifest response of the type "text/html" with the status 502 gives the state "error" with the status 502 and no message', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': { status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' },
-  })
-  const { Provider } = createDataTestProvider('/', server)
+test('a manifest response of the type "text/html" with the status 502 gives the state "error" with the status 502 and no message', async ({
+  worker,
+}) => {
+  worker.use(
+    http.get(
+      '/backlit/manifest',
+      () =>
+        new HttpResponse('<h1>Bad gateway</h1>', {
+          status: 502,
+          headers: { 'content-type': 'text/html' },
+        })
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/' })
 
-  await render(<ManifestProbe />, { wrapper: Provider })
+  const { result } = await renderHook(() => useManifest(), { wrapper: Provider })
 
-  await expect.element(page.getByText('manifest state: error', { exact: true })).toBeVisible()
-  await expect
-    .element(page.getByText('manifest error: {"status":502}', { exact: true }))
-    .toBeVisible()
+  await expect.poll(() => result.current.state).toBe('error')
+  expect(result.current.error).toEqual({ status: 502 })
 })
 
-test('a failed manifest request is not tried again', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': { status: 502, contentType: 'text/html', body: 'Bad gateway' },
-  })
-  const { Provider } = createDataTestProvider('/', server)
+test('a failed manifest request is not tried again', async ({ worker }) => {
+  const requestedPaths: string[] = []
+  worker.use(
+    http.get('/backlit/manifest', ({ request }) => {
+      requestedPaths.push(new URL(request.url).pathname)
+      return new HttpResponse('Bad gateway', {
+        status: 502,
+        headers: { 'content-type': 'text/html' },
+      })
+    })
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/' })
 
-  await render(<ManifestProbe />, { wrapper: Provider })
-  await expect.element(page.getByText('manifest state: error', { exact: true })).toBeVisible()
+  const { result } = await renderHook(() => useManifest(), { wrapper: Provider })
+  await expect.poll(() => result.current.state).toBe('error')
 
-  expect(server.recordedRequests.map((request) => request.url)).toEqual(['/backlit/manifest'])
+  expect(requestedPaths).toEqual(['/backlit/manifest'])
 })
 
-test('the manifest does not load again when the window gets focus', async () => {
-  const server = createTestServer({ '/backlit/manifest': MANIFEST_RESPONSE })
-  const { Provider } = createDataTestProvider('/', server)
-  await render(<ManifestProbe />, { wrapper: Provider })
-  await expect.element(page.getByText('manifest state: ready', { exact: true })).toBeVisible()
+test('the manifest does not load again when the window gets focus', async ({ worker }) => {
+  const requestedPaths: string[] = []
+  worker.use(
+    http.get('/backlit/manifest', ({ request }) => {
+      requestedPaths.push(new URL(request.url).pathname)
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    })
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/' })
+  const { result } = await renderHook(() => useManifest(), { wrapper: Provider })
+  await expect.poll(() => result.current.state).toBe('ready')
   onTestFinished(() => {
     focusManager.setFocused(undefined)
   })
@@ -103,30 +148,37 @@ test('the manifest does not load again when the window gets focus', async () => 
   focusManager.setFocused(false)
   focusManager.setFocused(true)
 
-  await expect.element(page.getByText('manifest state: ready', { exact: true })).toBeVisible()
-  expect(server.recordedRequests.map((request) => request.url)).toEqual(['/backlit/manifest'])
+  expect(requestedPaths).toEqual(['/backlit/manifest'])
 })
 
-test('useManifest gives slow "yes" when its request runs for 3000ms, and "no" at 2999ms', async () => {
+test('useManifest gives slow true when its request runs for 3000ms, and false at 2999ms', async ({
+  worker,
+}) => {
+  const pendingManifest = Promise.withResolvers<undefined>()
+  worker.use(
+    http.get('/backlit/manifest', async () => {
+      await pendingManifest.promise
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    })
+  )
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
+    pendingManifest.resolve(undefined)
   })
-  const server = createTestServer({ '/backlit/manifest': MANIFEST_RESPONSE })
-  server.delayResponses('/backlit/manifest')
-  const { Provider } = createDataTestProvider('/', server)
-  await render(<ManifestProbe />, { wrapper: Provider })
+  const { Provider } = createDataTestProvider({ initialPath: '/' })
+  const { result } = await renderHook(() => useManifest(), { wrapper: Provider })
 
   await moveClock(2999)
-  await expect.element(page.getByText('manifest slow: no', { exact: true })).toBeVisible()
+  expect(result.current.slow).toBe(false)
   vi.advanceTimersByTime(1)
   vi.useRealTimers()
 
-  await expect.element(page.getByText('manifest slow: yes', { exact: true })).toBeVisible()
+  await expect.poll(() => result.current.slow).toBe(true)
 })
 
 test('useManifest outside a DataProvider throws E_MISSING_DATA_PROVIDER', async () => {
-  const rendering = render(<ManifestProbe />)
+  const rendering = renderHook(() => useManifest())
 
   await expect(rendering).rejects.toThrow(E_MISSING_DATA_PROVIDER)
   await expect(rendering).rejects.toMatchObject({ code: 'E_MISSING_DATA_PROVIDER' })

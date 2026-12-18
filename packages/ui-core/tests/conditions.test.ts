@@ -4,15 +4,23 @@ import type { Condition } from '@usebacklit/protocol'
 import { ConditionCheck } from '../src/main.ts'
 import {
   createFormState,
-  formWithValueStates,
   group,
-  orderForm,
   predicate,
   quantifier,
   type PredicateRow,
 } from './helpers/conditions.ts'
 
 describe('ConditionCheck | value states', () => {
+  const valueStates = {
+    text: 'a',
+    blank: '',
+    zero: 0,
+    off: false,
+    nothing: null,
+    list: [1],
+    none: [],
+  }
+
   test.each<PredicateRow>([
     { path: 'absent', op: 'missing', shouldMatch: true },
     { path: 'nothing', op: 'missing', shouldMatch: false },
@@ -38,12 +46,14 @@ describe('ConditionCheck | value states', () => {
     { path: 'absent', op: 'unfilled', shouldMatch: true },
     { path: 'off', op: 'unfilled', shouldMatch: false },
   ])('$op on "$path" is $shouldMatch', ({ path, op, right, shouldMatch }) => {
-    const form = formWithValueStates()
+    const form = createFormState(valueStates)
     expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
   })
 })
 
 describe('ConditionCheck | equality', () => {
+  const data = { status: 'placed', fallback: 'placed', estimate: 120 }
+
   test.each<PredicateRow>([
     { path: 'status', op: 'eq', right: { value: 'placed' }, shouldMatch: true },
     { path: 'status', op: 'eq', right: { path: 'fallback' }, shouldMatch: true },
@@ -51,12 +61,14 @@ describe('ConditionCheck | equality', () => {
     { path: 'status', op: 'neq', right: { value: 'cancelled' }, shouldMatch: true },
     { path: 'status', op: 'neq', right: { path: 'fallback' }, shouldMatch: false },
   ])('$op on "$path" with $right is $shouldMatch', ({ path, op, right, shouldMatch }) => {
-    const form = orderForm()
+    const form = createFormState(data)
     expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
   })
 })
 
 describe('ConditionCheck | order', () => {
+  const data = { status: 'placed', estimate: 120, budget: 100 }
+
   test.each<PredicateRow>([
     { path: 'estimate', op: 'gt', right: { path: 'budget' }, shouldMatch: true },
     { path: 'status', op: 'gt', right: { value: 'draft' }, shouldMatch: true },
@@ -68,12 +80,12 @@ describe('ConditionCheck | order', () => {
     { path: 'budget', op: 'lte', right: { path: 'estimate' }, shouldMatch: true },
     { path: 'estimate', op: 'lte', right: { path: 'budget' }, shouldMatch: false },
   ])('$op on "$path" with $right is $shouldMatch', ({ path, op, right, shouldMatch }) => {
-    const form = orderForm()
+    const form = createFormState(data)
     expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
   })
 
   test('a number compared with a string reports a defect', () => {
-    const form = orderForm()
+    const form = createFormState({ estimate: 120 })
     new ConditionCheck(predicate('estimate', 'gt', { value: '100' })).evaluate(form)
     expect(form.defects).toEqual([
       {
@@ -85,6 +97,8 @@ describe('ConditionCheck | order', () => {
 })
 
 describe('ConditionCheck | text', () => {
+  const data = { title: 'PO-1 urgent', status: 'placed', estimate: 120 }
+
   test.each<PredicateRow>([
     { path: 'title', op: 'text-contains', right: { value: 'urgent' }, shouldMatch: true },
     { path: 'title', op: 'text-contains', right: { value: 'later' }, shouldMatch: false },
@@ -94,12 +108,12 @@ describe('ConditionCheck | text', () => {
     { path: 'title', op: 'text-ends-with', right: { value: 'urgent' }, shouldMatch: true },
     { path: 'title', op: 'text-ends-with', right: { path: 'status' }, shouldMatch: false },
   ])('$op on "$path" with $right is $shouldMatch', ({ path, op, right, shouldMatch }) => {
-    const form = orderForm()
+    const form = createFormState(data)
     expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
   })
 
   test('a text operation on a number reports a defect', () => {
-    const form = orderForm()
+    const form = createFormState({ estimate: 120 })
     new ConditionCheck(predicate('estimate', 'text-contains', { value: '1' })).evaluate(form)
     expect(form.defects).toEqual([
       {
@@ -111,6 +125,14 @@ describe('ConditionCheck | text', () => {
 })
 
 describe('ConditionCheck | arrays', () => {
+  const data = {
+    country: 'US',
+    blocked: ['CA'],
+    tags: ['priority', 'express'],
+    required: ['priority'],
+    title: 'PO-1 urgent',
+  }
+
   test.each<PredicateRow>([
     { path: 'country', op: 'in', right: { value: ['US', 'CA'] }, shouldMatch: true },
     { path: 'country', op: 'in', right: { path: 'blocked' }, shouldMatch: false },
@@ -136,12 +158,12 @@ describe('ConditionCheck | arrays', () => {
     },
     { path: 'title', op: 'array-contains-all', right: { path: 'required' }, shouldMatch: false },
   ])('$op on "$path" with $right is $shouldMatch', ({ path, op, right, shouldMatch }) => {
-    const form = orderForm()
+    const form = createFormState(data)
     expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
   })
 
   test('in with a string on the right reports a defect', () => {
-    const form = orderForm()
+    const form = createFormState({ country: 'US' })
     new ConditionCheck(predicate('country', 'in', { value: 'US' })).evaluate(form)
     expect(form.defects).toEqual([
       {
@@ -152,7 +174,7 @@ describe('ConditionCheck | arrays', () => {
   })
 
   test('array-contains on a string reports a defect', () => {
-    const form = orderForm()
+    const form = createFormState({ title: 'PO-1 urgent' })
     new ConditionCheck(predicate('title', 'array-contains', { value: 'PO' })).evaluate(form)
     expect(form.defects).toEqual([
       {
@@ -163,7 +185,7 @@ describe('ConditionCheck | arrays', () => {
   })
 
   test('array-contains-all on a string reports a defect', () => {
-    const form = orderForm()
+    const form = createFormState({ title: 'PO-1 urgent', required: ['priority'] })
     new ConditionCheck(predicate('title', 'array-contains-all', { path: 'required' })).evaluate(
       form
     )
@@ -177,6 +199,13 @@ describe('ConditionCheck | arrays', () => {
 })
 
 describe('ConditionCheck | length', () => {
+  const data = {
+    tags: ['priority', 'express'],
+    title: 'PO-1 urgent',
+    limit: 2,
+    estimate: 120,
+  }
+
   test.each<PredicateRow>([
     { path: 'tags', op: 'length-eq', right: { value: 2 }, shouldMatch: true },
     { path: 'estimate', op: 'length-eq', right: { value: 3 }, shouldMatch: false },
@@ -189,12 +218,12 @@ describe('ConditionCheck | length', () => {
     { path: 'tags', op: 'length-lte', right: { value: 2 }, shouldMatch: true },
     { path: 'tags', op: 'length-lte', right: { value: 1 }, shouldMatch: false },
   ])('$op on "$path" with $right is $shouldMatch', ({ path, op, right, shouldMatch }) => {
-    const form = orderForm()
+    const form = createFormState(data)
     expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
   })
 
   test('a length operation on a number reports a defect', () => {
-    const form = orderForm()
+    const form = createFormState({ estimate: 120 })
     new ConditionCheck(predicate('estimate', 'length-eq', { value: 3 })).evaluate(form)
     expect(form.defects).toEqual([
       {
@@ -249,7 +278,7 @@ describe('ConditionCheck | no value', () => {
   test.each<PredicateRow>([
     { path: 'off', op: 'eq', right: { value: false }, shouldMatch: true },
     { path: 'zero', op: 'lt', right: { value: 1 }, shouldMatch: true },
-  ])('$op on "$path" with $right returns $shouldMatch', ({ path, op, right, shouldMatch }) => {
+  ])('$op on "$path" with $right is $shouldMatch', ({ path, op, right, shouldMatch }) => {
     const form = createFormState({ off: false, zero: 0 })
     expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
   })
@@ -288,22 +317,30 @@ describe('ConditionCheck | groups', () => {
     expect(new ConditionCheck(group('none', phoneChannelPredicate)).evaluate(form)).toBe(true)
   })
 
-  test('stops evaluating a group as soon as the result is known', () => {
-    const form = createFormState({ a: 1, b: 1 })
-    const reads: string[] = []
-    const options = {
-      ...form,
-      get: (source: unknown, path: string): unknown => {
-        reads.push(path)
-        return get(source, path)
-      },
+  test.each<{
+    op: 'any' | 'all'
+    first: Condition
+    shouldMatch: boolean
+  }>([
+    { op: 'any', first: aIsOne, shouldMatch: true },
+    { op: 'all', first: predicate('a', 'eq', { value: 2 }), shouldMatch: false },
+  ])(
+    'an $op group stops evaluating after its first decisive member',
+    ({ op, first, shouldMatch }) => {
+      const form = createFormState({ a: 1, b: 1 })
+      const reads: string[] = []
+      const options = {
+        ...form,
+        get: (source: unknown, path: string): unknown => {
+          reads.push(path)
+          return get(source, path)
+        },
+      }
+
+      expect(new ConditionCheck(group(op, first, bIsOne)).evaluate(options)).toBe(shouldMatch)
+      expect(reads).toEqual(['a'])
     }
-    expect(new ConditionCheck(group('any', aIsOne, bIsOne)).evaluate(options)).toBe(true)
-    expect(
-      new ConditionCheck(group('all', predicate('a', 'eq', { value: 2 }), bIsOne)).evaluate(options)
-    ).toBe(false)
-    expect(reads).toEqual(['a', 'a'])
-  })
+  )
 })
 
 describe('ConditionCheck | quantifiers', () => {
@@ -352,33 +389,39 @@ describe('ConditionCheck | quantifiers', () => {
     ).toBe(false)
   })
 
-  test('a nested quantifier reads its array from the current item', () => {
-    const form = createFormState({
-      orders: [{ lines: [{ isGift: false }] }, { lines: [{ isGift: true }] }],
-      lines: [{ isGift: true }],
-    })
-    const anyGiftCondition = quantifier('lines', 'some', giftPredicate)
-    expect(new ConditionCheck(quantifier('orders', 'every', anyGiftCondition)).evaluate(form)).toBe(
-      false
-    )
-    expect(new ConditionCheck(quantifier('orders', 'some', anyGiftCondition)).evaluate(form)).toBe(
-      true
-    )
-  })
-
-  test.each([{ lines: [] }, { lines: null }, { lines: undefined }])(
-    'some and every return false when the value of lines is $lines',
-    (data) => {
-      const form = createFormState(data)
-      expect(new ConditionCheck(quantifier('lines', 'some', giftPredicate)).evaluate(form)).toBe(
-        false
+  test.each<{ op: 'every' | 'some'; shouldMatch: boolean }>([
+    { op: 'every', shouldMatch: false },
+    { op: 'some', shouldMatch: true },
+  ])(
+    'a nested quantifier with $op reads its array from the current item and is $shouldMatch',
+    ({ op, shouldMatch }) => {
+      const form = createFormState({
+        orders: [{ lines: [{ isGift: false }] }, { lines: [{ isGift: true }] }],
+        lines: [{ isGift: true }],
+      })
+      const anyGiftCondition = quantifier('lines', 'some', giftPredicate)
+      expect(new ConditionCheck(quantifier('orders', op, anyGiftCondition)).evaluate(form)).toBe(
+        shouldMatch
       )
-      expect(new ConditionCheck(quantifier('lines', 'every', giftPredicate)).evaluate(form)).toBe(
-        false
-      )
-      expect(form.defects).toEqual([])
     }
   )
+
+  const noValueRows = (['some', 'every'] as const).flatMap((op) => [
+    { op, state: 'an empty array', lines: [] },
+    { op, state: 'null', lines: null },
+    { op, state: 'undefined', lines: undefined },
+  ])
+
+  test.each(noValueRows)('$op returns false when lines is $state', ({ op, lines }) => {
+    const form = createFormState({ lines })
+    expect(new ConditionCheck(quantifier('lines', op, giftPredicate)).evaluate(form)).toBe(false)
+  })
+
+  test.each(noValueRows)('$op reports no defect when lines is $state', ({ op, lines }) => {
+    const form = createFormState({ lines })
+    new ConditionCheck(quantifier('lines', op, giftPredicate)).evaluate(form)
+    expect(form.defects).toEqual([])
+  })
 
   test('a quantifier returns false for a non-array value', () => {
     const form = createFormState({ lines: 'many' })

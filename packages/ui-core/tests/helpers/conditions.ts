@@ -18,36 +18,6 @@ export function createFormState(data: Record<string, unknown>) {
   return { ...options, defects }
 }
 
-/** A form with one value in each value state: text, blank, zero, false, null, a list, and an empty list. */
-export function formWithValueStates() {
-  return createFormState({
-    text: 'a',
-    blank: '',
-    zero: 0,
-    off: false,
-    nothing: null,
-    list: [1],
-    none: [],
-  })
-}
-
-/** An order form with values to compare: text, numbers, arrays, and a null. */
-export function orderForm() {
-  return createFormState({
-    status: 'placed',
-    fallback: 'placed',
-    estimate: 120,
-    budget: 100,
-    title: 'PO-1 urgent',
-    tags: ['priority', 'express'],
-    required: ['priority'],
-    limit: 2,
-    country: 'US',
-    blocked: ['CA'],
-    empty: null,
-  })
-}
-
 /** One row of a table of predicates: the left path, the operation, the right operand and the result. */
 export type PredicateRow = {
   path: string
