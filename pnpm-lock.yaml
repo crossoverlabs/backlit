@@ -759,6 +759,9 @@ importers:
       axe-core:
         specifier: 'catalog:'
         version: 4.14.1
+      msw:
+        specifier: 'catalog:'
+        version: 3.0.11(@types/node@26.6.11)(graphql@17.1.0)(typescript@6.0.3)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       next:
         specifier: 'catalog:'
         version: 16.5.1(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

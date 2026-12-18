@@ -10,7 +10,7 @@ import {
   type IconProps,
   type IconRegistry,
 } from '../../src/main.ts'
-import '../helpers/app_icons.ts'
+import type {} from '../helpers/app_icons.ts'
 
 test('exposes the props that Backlit passes to icons', () => {
   expectTypeOf<IconProps>().toEqualTypeOf<{

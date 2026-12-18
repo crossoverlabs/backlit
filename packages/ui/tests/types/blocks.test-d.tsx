@@ -10,7 +10,7 @@ import {
   type FieldValueProps,
 } from '../../src/main.ts'
 import { createMemoryRouter } from '../../src/routers/memory_router.ts'
-import type {} from '../helpers/blocks.tsx'
+import type {} from '../helpers/blocks.ts'
 
 const router = createMemoryRouter('/')
 

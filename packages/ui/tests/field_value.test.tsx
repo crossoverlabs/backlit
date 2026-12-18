@@ -1,7 +1,7 @@
-import { expect, test } from 'vitest'
+import type { BooleanField, Field, NumberUnit } from '@usebacklit/protocol'
+import { expect, onTestFinished, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import type { BooleanField, Field, NumberUnit } from '@usebacklit/protocol'
 
 import {
   BacklitProvider,
@@ -11,26 +11,21 @@ import {
   type FieldValueProps,
 } from '../src/main.ts'
 import { createMemoryRouter } from '../src/routers/memory_router.ts'
-import { captureClipboardWrites } from './helpers/clipboard.ts'
-import { captureWarnings } from './helpers/console.ts'
-import {
-  booleanField,
-  numberField,
-  createFieldTestProvider,
-  ratingSummaryField,
-  textField,
-} from './helpers/fields.tsx'
-import { elementBySlot } from './helpers/slots.ts'
+import { createBacklitTestProvider } from './helpers/backlit_provider.tsx'
 import type {} from './helpers/icon_variant.ts'
 import type {} from './helpers/print_role.ts'
+import { elementBySlot } from './helpers/slots.ts'
 
 test.each([
   { value: true, name: 'Yes' },
   { value: false, name: 'No' },
 ])('the check variant labels $value as "$name"', async ({ value, name }) => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
-    <FieldValue field={booleanField({ role: 'summary', variant: 'check' })} value={value} />,
+    <FieldValue
+      field={{ kind: 'boolean', name: 'isPaid', label: 'Paid', role: 'summary', variant: 'check' }}
+      value={value}
+    />,
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('img', { name })).toBeVisible()
@@ -39,54 +34,80 @@ test.each([
 test.each(['summary', 'detail'] as const)(
   'a boolean in the %s role with the badge variant shows a badge',
   async (role) => {
-    const { Provider } = createFieldTestProvider()
-    await render(<FieldValue field={booleanField({ role, variant: 'badge' })} value={true} />, {
-      wrapper: Provider,
-    })
-    await expect.element(page.getByText('Yes')).toHaveAttribute('data-slot', 'badge')
+    const { Provider } = createBacklitTestProvider()
+    await render(
+      <FieldValue
+        field={{ kind: 'boolean', name: 'isPaid', label: 'Paid', role, variant: 'badge' }}
+        value={true}
+      />,
+      { wrapper: Provider }
+    )
+    await expect
+      .element(page.getByText('Yes', { exact: true }))
+      .toHaveAttribute('data-slot', 'badge')
   }
 )
 
 test.each(['summary', 'detail'] as const)(
   'a true boolean in the %s role with the badge variant shows a badge in the success tone',
   async (role) => {
-    const { Provider } = createFieldTestProvider()
-    await render(<FieldValue field={booleanField({ role, variant: 'badge' })} value={true} />, {
-      wrapper: Provider,
-    })
-    await expect.element(page.getByText('Yes')).toHaveAttribute('data-tone', 'success')
+    const { Provider } = createBacklitTestProvider()
+    await render(
+      <FieldValue
+        field={{ kind: 'boolean', name: 'isPaid', label: 'Paid', role, variant: 'badge' }}
+        value={true}
+      />,
+      { wrapper: Provider }
+    )
+    await expect
+      .element(page.getByText('Yes', { exact: true }))
+      .toHaveAttribute('data-tone', 'success')
   }
 )
 
 test.each(['summary', 'detail'] as const)(
   'a false boolean in the %s role with the badge variant shows a badge in the neutral tone',
   async (role) => {
-    const { Provider } = createFieldTestProvider()
-    await render(<FieldValue field={booleanField({ role, variant: 'badge' })} value={false} />, {
-      wrapper: Provider,
-    })
-    await expect.element(page.getByText('No')).toHaveAttribute('data-tone', 'neutral')
+    const { Provider } = createBacklitTestProvider()
+    await render(
+      <FieldValue
+        field={{ kind: 'boolean', name: 'isPaid', label: 'Paid', role, variant: 'badge' }}
+        value={false}
+      />,
+      { wrapper: Provider }
+    )
+    await expect
+      .element(page.getByText('No', { exact: true }))
+      .toHaveAttribute('data-tone', 'neutral')
   }
 )
 
 test('a field in the detail role uses the detail component', async () => {
-  const { Provider } = createFieldTestProvider({
-    booleanDetail: () => <span>detail component</span>,
+  const { Provider } = createBacklitTestProvider({
+    components: {
+      booleanDetail: () => <span>detail component</span>,
+    },
   })
   await render(
-    <FieldValue field={booleanField({ role: 'detail', variant: 'check' })} value={true} />,
+    <FieldValue
+      field={{ kind: 'boolean', name: 'isPaid', label: 'Paid', role: 'detail', variant: 'check' }}
+      value={true}
+    />,
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('detail component')).toBeVisible()
+  await expect.element(page.getByText('detail component', { exact: true })).toBeVisible()
 })
 
 test.each(['summary', 'detail'] as const)(
   'a boolean in the %s role with no value shows nothing',
   async (role) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     await render(
       <span data-testid="cell">
-        <FieldValue field={booleanField({ role, variant: 'check' })} value={null} />
+        <FieldValue
+          field={{ kind: 'boolean', name: 'isPaid', label: 'Paid', role, variant: 'check' }}
+          value={null}
+        />
       </span>,
       { wrapper: Provider }
     )
@@ -97,10 +118,13 @@ test.each(['summary', 'detail'] as const)(
 test.each(['summary', 'detail'] as const)(
   'a boolean in the %s role with the variant "stars" that ui does not know shows a check mark',
   async (role) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     // A server on a newer protocol can send a variant that the type refuses.
     const field = {
-      ...booleanField({ role, variant: 'check' }),
+      kind: 'boolean',
+      name: 'isPaid',
+      label: 'Paid',
+      role,
       variant: 'stars',
     } as unknown as Exclude<Field, { role: 'input' }>
     await render(<FieldValue field={field} value={true} />, { wrapper: Provider })
@@ -117,10 +141,13 @@ test.each([
 ] as const)(
   'a number in the $role role with the variant "$variant" and the format $format shows 1240.5 as the plain number "1,240.5"',
   async ({ role, variant, format }) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     // A server on a newer protocol can send a variant or a format that the type refuses.
     const field = {
-      ...numberField({ role, variant: 'plain' }),
+      kind: 'number',
+      name: 'stock',
+      label: 'Stock',
+      role,
       variant,
       ...(format !== undefined && { format }),
     } as unknown as Exclude<Field, { role: 'input' }>
@@ -134,10 +161,13 @@ test.each([
 test.each(['summary', 'detail'] as const)(
   'a text in the %s role with the variant "marquee" that ui does not know shows plain text',
   async (role) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     // A server on a newer protocol can send a variant that the type refuses.
     const field = {
-      ...textField({ role, variant: 'plain' }),
+      kind: 'text',
+      name: 'status',
+      label: 'Status',
+      role,
       variant: 'marquee',
     } as unknown as Exclude<Field, { role: 'input' }>
     await render(<FieldValue field={field} value="Active" />, { wrapper: Provider })
@@ -148,17 +178,31 @@ test.each(['summary', 'detail'] as const)(
 )
 
 test('an app replaces one component and keeps the others', async () => {
-  const { Provider } = createFieldTestProvider({
-    booleanSummary: () => <span>custom summary</span>,
+  const { Provider } = createBacklitTestProvider({
+    components: {
+      booleanSummary: () => <span>custom summary</span>,
+    },
   })
   await render(
     <>
-      <FieldValue field={booleanField({ role: 'summary', variant: 'check' })} value={true} />
-      <FieldValue field={booleanField({ role: 'detail', variant: 'check' })} value={true} />
+      <FieldValue
+        field={{
+          kind: 'boolean',
+          name: 'isPaid',
+          label: 'Paid',
+          role: 'summary',
+          variant: 'check',
+        }}
+        value={true}
+      />
+      <FieldValue
+        field={{ kind: 'boolean', name: 'isPaid', label: 'Paid', role: 'detail', variant: 'check' }}
+        value={true}
+      />
     </>,
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('custom summary')).toBeVisible()
+  await expect.element(page.getByText('custom summary', { exact: true })).toBeVisible()
   await expect.element(page.getByRole('img', { name: 'Yes' })).toBeVisible()
 })
 
@@ -171,32 +215,52 @@ test('an app adds a variant and hands the other variants to the built-in compone
     return <BuiltinBooleanSummary {...props} />
   }
 
-  const { Provider } = createFieldTestProvider({ booleanSummary: BooleanSummary })
+  const { Provider } = createBacklitTestProvider({
+    components: { booleanSummary: BooleanSummary },
+  })
   await render(
     <>
-      <FieldValue field={booleanField({ role: 'summary', variant: 'icon' })} value={true} />
-      <FieldValue field={booleanField({ role: 'summary', variant: 'badge' })} value={true} />
+      <FieldValue
+        field={{ kind: 'boolean', name: 'isPaid', label: 'Paid', role: 'summary', variant: 'icon' }}
+        value={true}
+      />
+      <FieldValue
+        field={{
+          kind: 'boolean',
+          name: 'isPaid',
+          label: 'Paid',
+          role: 'summary',
+          variant: 'badge',
+        }}
+        value={true}
+      />
     </>,
     { wrapper: Provider }
   )
-  await expect.element(page.getByText('paid icon')).toBeVisible()
-  await expect.element(page.getByText('Yes')).toHaveAttribute('data-slot', 'badge')
+  await expect.element(page.getByText('paid icon', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('Yes', { exact: true })).toHaveAttribute('data-slot', 'badge')
 })
 
 test('an unregistered role displays plain text and reports a defect', async () => {
-  const { Provider, defects } = createFieldTestProvider()
-  await render(<FieldValue field={booleanField({ role: 'print' })} value={true} />, {
-    wrapper: Provider,
-  })
-  await expect.element(page.getByText('true')).toBeVisible()
-  expect(defects).toContainEqual({
-    message:
-      'no component for role "print" and field kind "boolean". Using the fallback value component.',
-  })
+  const { Provider, defects } = createBacklitTestProvider()
+  await render(
+    <FieldValue
+      field={{ kind: 'boolean', name: 'isPaid', label: 'Paid', role: 'print' }}
+      value={true}
+    />,
+    { wrapper: Provider }
+  )
+  await expect.element(page.getByText('true', { exact: true })).toBeVisible()
+  expect(defects).toEqual([
+    {
+      message:
+        'no component for role "print" and field kind "boolean". Using the fallback value component.',
+    },
+  ])
 })
 
 test('an unregistered field kind displays plain text and reports a defect', async () => {
-  const { Provider, defects } = createFieldTestProvider()
+  const { Provider, defects } = createBacklitTestProvider()
   const field = {
     kind: 'rating',
     name: 'stars',
@@ -204,33 +268,49 @@ test('an unregistered field kind displays plain text and reports a defect', asyn
     role: 'summary',
   } as unknown as Exclude<Field, { role: 'input' }>
   await render(<FieldValue field={field} value={4} />, { wrapper: Provider })
-  await expect.element(page.getByText('4')).toBeVisible()
-  expect(defects).toContainEqual({
-    message:
-      'no component for role "summary" and field kind "rating". Using the fallback value component.',
-  })
+  await expect.element(page.getByText('4', { exact: true })).toBeVisible()
+  expect(defects).toEqual([
+    {
+      message:
+        'no component for role "summary" and field kind "rating". Using the fallback value component.',
+    },
+  ])
 })
 
 test('fallbackValue handles an unknown field kind', async () => {
-  const { Provider } = createFieldTestProvider({
-    fallbackValue: ({ value }) => <span>{`app fallback for ${String(value)}`}</span>,
+  const { Provider } = createBacklitTestProvider({
+    components: {
+      fallbackValue: ({ value }) => <span>{`app fallback for ${String(value)}`}</span>,
+    },
   })
-  await render(<FieldValue field={ratingSummaryField()} value={4} />, { wrapper: Provider })
+  const ratingField = {
+    kind: 'rating',
+    name: 'stars',
+    label: 'Stars',
+    role: 'summary',
+  } as unknown as Exclude<Field, { role: 'input' }>
+  await render(<FieldValue field={ratingField} value={4} />, { wrapper: Provider })
 
   await expect.element(page.getByText('app fallback for 4', { exact: true })).toBeVisible()
 })
 
 test.each([
-  { value: null, text: '' },
-  { value: 'hello', text: 'hello' },
-  { value: { a: 1 }, text: '{"a":1}' },
+  { label: 'null', value: null, text: '' },
+  { label: '"hello"', value: 'hello', text: 'hello' },
+  { label: '{"a":1}', value: { a: 1 }, text: '{"a":1}' },
 ])(
-  'a kind that ui does not know shows the value $value as the plain text "$text"',
+  'a kind that ui does not know shows the value $label as the plain text "$text"',
   async ({ value, text }) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
+    const ratingField = {
+      kind: 'rating',
+      name: 'stars',
+      label: 'Stars',
+      role: 'summary',
+    } as unknown as Exclude<Field, { role: 'input' }>
     await render(
       <span data-testid="cell">
-        <FieldValue field={ratingSummaryField()} value={value} />
+        <FieldValue field={ratingField} value={value} />
       </span>,
       { wrapper: Provider }
     )
@@ -240,11 +320,24 @@ test.each([
 )
 
 test('the default provider warns only once for an unknown field kind across renders', async () => {
-  const warnings = captureWarnings()
+  const warnings: unknown[] = []
+  const originalWarn = console.warn
+  console.warn = (message: unknown) => {
+    warnings.push(message)
+  }
+  onTestFinished(() => {
+    console.warn = originalWarn
+  })
+  const ratingField = {
+    kind: 'rating',
+    name: 'stars',
+    label: 'Stars',
+    role: 'summary',
+  } as unknown as Exclude<Field, { role: 'input' }>
   const router = createMemoryRouter('/')
   const { rerender } = await render(
     <BacklitProvider router={router} endpoint="/backlit">
-      <FieldValue key="first" field={ratingSummaryField()} value={4} />
+      <FieldValue key="first" field={ratingField} value={4} />
     </BacklitProvider>
   )
   await expect.element(page.getByText('4', { exact: true })).toBeVisible()
@@ -252,7 +345,7 @@ test('the default provider warns only once for an unknown field kind across rend
   // A new key mounts a new field, so only the reporter of the provider can drop the second warning.
   await rerender(
     <BacklitProvider router={router} endpoint="/backlit">
-      <FieldValue key="second" field={ratingSummaryField()} value={5} />
+      <FieldValue key="second" field={ratingField} value={5} />
     </BacklitProvider>
   )
   await expect.element(page.getByText('5', { exact: true })).toBeVisible()
@@ -264,30 +357,47 @@ test('the default provider warns only once for an unknown field kind across rend
 
 test('a field value outside a provider throws', async () => {
   await expect(
-    render(<FieldValue field={booleanField({ role: 'summary', variant: 'check' })} value={true} />)
+    render(
+      <FieldValue
+        field={{
+          kind: 'boolean',
+          name: 'isPaid',
+          label: 'Paid',
+          role: 'summary',
+          variant: 'check',
+        }}
+        value={true}
+      />
+    )
   ).rejects.toThrow(E_MISSING_BACKLIT_PROVIDER)
 })
 
 test('a plain text field in summary keeps the full text in a narrow box', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   const longText = 'A long customer note that stays on one line in a summary view'
   await render(
     <div style={{ width: '120px' }}>
-      <FieldValue field={textField({ role: 'summary', variant: 'plain' })} value={longText} />
+      <FieldValue
+        field={{ kind: 'text', name: 'status', label: 'Status', role: 'summary', variant: 'plain' }}
+        value={longText}
+      />
     </div>,
     { wrapper: Provider }
   )
 
-  const element = page.getByText(longText)
+  const element = page.getByText(longText, { exact: true })
   await expect.element(element).toHaveTextContent(longText)
   await expect.element(element).toHaveClass('cn-text-value-lines-line')
 })
 
 test('a plain text field in detail keeps line breaks', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   const multiline = 'First line\nSecond line'
   await render(
-    <FieldValue field={textField({ role: 'detail', variant: 'plain' })} value={multiline} />,
+    <FieldValue
+      field={{ kind: 'text', name: 'status', label: 'Status', role: 'detail', variant: 'plain' }}
+      value={multiline}
+    />,
     { wrapper: Provider }
   )
 
@@ -297,74 +407,121 @@ test('a plain text field in detail keeps line breaks', async () => {
 })
 
 test('a text badge uses the record tone over the field tone', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={textField({ role: 'summary', variant: 'badge', tone: 'info' })}
+      field={{
+        kind: 'text',
+        name: 'status',
+        label: 'Status',
+        role: 'summary',
+        variant: 'badge',
+        tone: 'info',
+      }}
       value={{ value: 'Overdue', tone: 'danger' }}
     />,
     { wrapper: Provider }
   )
 
-  const badge = page.getByText('Overdue')
+  const badge = page.getByText('Overdue', { exact: true })
   await expect.element(badge).toHaveAttribute('data-slot', 'badge')
   await expect.element(badge).toHaveAttribute('data-tone', 'danger')
 })
 
 test('a text badge defaults to the field tone or neutral', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <>
       <FieldValue
-        field={textField({ role: 'summary', variant: 'badge', tone: 'success' })}
+        field={{
+          kind: 'text',
+          name: 'status',
+          label: 'Status',
+          role: 'summary',
+          variant: 'badge',
+          tone: 'success',
+        }}
         value="Active"
       />
-      <FieldValue field={textField({ role: 'detail', variant: 'badge' })} value="Draft" />
+      <FieldValue
+        field={{ kind: 'text', name: 'status', label: 'Status', role: 'detail', variant: 'badge' }}
+        value="Draft"
+      />
     </>,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByText('Active')).toHaveAttribute('data-tone', 'success')
-  await expect.element(page.getByText('Draft')).toHaveAttribute('data-tone', 'neutral')
+  await expect
+    .element(page.getByText('Active', { exact: true }))
+    .toHaveAttribute('data-tone', 'success')
+  await expect
+    .element(page.getByText('Draft', { exact: true }))
+    .toHaveAttribute('data-tone', 'neutral')
 })
 
 test('a text indicator uses the record tone over the field tone', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={textField({ role: 'summary', variant: 'indicator', tone: 'info' })}
+      field={{
+        kind: 'text',
+        name: 'status',
+        label: 'Status',
+        role: 'summary',
+        variant: 'indicator',
+        tone: 'info',
+      }}
       value={{ value: 'Failed', tone: 'danger' }}
     />,
     { wrapper: Provider }
   )
 
   // beacon-allow ui/testing.md: an indicator has no role and no name for a locator of `page`, and `data-slot` is its stable hook (decision 0005)
-  const root = page.getByText('Failed').element().closest<HTMLElement>('[data-slot="indicator"]')
+  const root = page
+    .getByText('Failed', { exact: true })
+    .element()
+    .closest<HTMLElement>('[data-slot="indicator"]')
   await expect.element(root).toHaveAttribute('data-slot', 'indicator')
   await expect.element(root).toHaveAttribute('data-tone', 'danger')
 })
 
 test('a text indicator defaults to the field tone or neutral', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <>
       <FieldValue
-        field={textField({ role: 'summary', variant: 'indicator', tone: 'warning' })}
+        field={{
+          kind: 'text',
+          name: 'status',
+          label: 'Status',
+          role: 'summary',
+          variant: 'indicator',
+          tone: 'warning',
+        }}
         value="Pending"
       />
-      <FieldValue field={textField({ role: 'detail', variant: 'indicator' })} value="Queued" />
+      <FieldValue
+        field={{
+          kind: 'text',
+          name: 'status',
+          label: 'Status',
+          role: 'detail',
+          variant: 'indicator',
+        }}
+        value="Queued"
+      />
     </>,
     { wrapper: Provider }
   )
 
   // beacon-allow ui/testing.md: an indicator has no role and no name for a locator of `page`, and `data-slot` is its stable hook (decision 0005)
   const pendingRoot = page
-    .getByText('Pending')
+    .getByText('Pending', { exact: true })
     .element()
     .closest<HTMLElement>('[data-slot="indicator"]')
   // beacon-allow ui/testing.md: an indicator has no role and no name for a locator of `page`, and `data-slot` is its stable hook (decision 0005)
   const queuedRoot = page
-    .getByText('Queued')
+    .getByText('Queued', { exact: true })
     .element()
     .closest<HTMLElement>('[data-slot="indicator"]')
   await expect.element(pendingRoot).toHaveAttribute('data-tone', 'warning')
@@ -372,10 +529,13 @@ test('a text indicator defaults to the field tone or neutral', async () => {
 })
 
 test('a text field with no value shows nothing', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <span data-testid="cell">
-      <FieldValue field={textField({ role: 'summary', variant: 'badge' })} value={null} />
+      <FieldValue
+        field={{ kind: 'text', name: 'status', label: 'Status', role: 'summary', variant: 'badge' }}
+        value={null}
+      />
     </span>,
     { wrapper: Provider }
   )
@@ -383,23 +543,46 @@ test('a text field with no value shows nothing', async () => {
 })
 
 test.each([
-  { role: 'summary', value: 1240.5, text: '1,240.5' },
-  { role: 'detail', value: -3, text: '-3' },
-  { role: 'summary', value: 0, text: '0' },
-] as const)('a number in the $role role shows $value as "$text"', async ({ role, value, text }) => {
-  const { Provider } = createFieldTestProvider()
-  await render(<FieldValue field={numberField({ role, variant: 'plain' })} value={value} />, {
-    wrapper: Provider,
-  })
+  {
+    role: 'summary',
+    field: { kind: 'number', name: 'stock', label: 'Stock', role: 'summary', variant: 'plain' },
+    value: 1240.5,
+    text: '1,240.5',
+  },
+  {
+    role: 'detail',
+    field: { kind: 'number', name: 'stock', label: 'Stock', role: 'detail', variant: 'plain' },
+    value: -3,
+    text: '-3',
+  },
+  {
+    role: 'summary',
+    field: { kind: 'number', name: 'stock', label: 'Stock', role: 'summary', variant: 'plain' },
+    value: 0,
+    text: '0',
+  },
+] as const)(
+  'a number in the $role role shows $value as "$text"',
+  async ({ field, value, text }) => {
+    const { Provider } = createBacklitTestProvider()
+    await render(<FieldValue field={field} value={value} />, { wrapper: Provider })
 
-  await expect.element(page.getByText(text, { exact: true })).toBeVisible()
-})
+    await expect.element(page.getByText(text, { exact: true })).toBeVisible()
+  }
+)
 
 test('a number with decimals on the field fixes its fraction digits', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'plain', decimals: 2 })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'summary',
+        variant: 'plain',
+        decimals: 2,
+      }}
       value={3}
     />,
     { wrapper: Provider }
@@ -409,10 +592,17 @@ test('a number with decimals on the field fixes its fraction digits', async () =
 })
 
 test('record-specific decimals override the field setting', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'detail', variant: 'plain', decimals: 0 })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'detail',
+        variant: 'plain',
+        decimals: 0,
+      }}
       value={{ value: 1.5, decimals: 2 }}
     />,
     { wrapper: Provider }
@@ -424,9 +614,19 @@ test('record-specific decimals override the field setting', async () => {
 test.each(['summary', 'detail'] as const)(
   'an integer in the %s role shows 3.7 rounded as "4"',
   async (role) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     await render(
-      <FieldValue field={numberField({ role, variant: 'plain', format: 'integer' })} value={3.7} />,
+      <FieldValue
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
+          role,
+          variant: 'plain',
+          format: 'integer',
+        }}
+        value={3.7}
+      />,
       { wrapper: Provider }
     )
 
@@ -435,9 +635,12 @@ test.each(['summary', 'detail'] as const)(
 )
 
 test('a number with no value shows a dash', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
-    <FieldValue field={numberField({ role: 'summary', variant: 'plain' })} value={null} />,
+    <FieldValue
+      field={{ kind: 'number', name: 'stock', label: 'Stock', role: 'summary', variant: 'plain' }}
+      value={null}
+    />,
     { wrapper: Provider }
   )
 
@@ -447,10 +650,17 @@ test('a number with no value shows a dash', async () => {
 test.each(['summary', 'detail'] as const)(
   'an identifier in the %s role shows 104213 as a chip with no group separators',
   async (role) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     await render(
       <FieldValue
-        field={numberField({ role, variant: 'plain', format: 'identifier' })}
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
+          role,
+          variant: 'plain',
+          format: 'identifier',
+        }}
         value={104213}
       />,
       { wrapper: Provider }
@@ -461,10 +671,17 @@ test.each(['summary', 'detail'] as const)(
 )
 
 test('an identifier with no value shows a dash', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'plain', format: 'identifier' })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'summary',
+        variant: 'plain',
+        format: 'identifier',
+      }}
       value={null}
     />,
     { wrapper: Provider }
@@ -483,10 +700,18 @@ test.each([
 ] as const)(
   'money in the $role role shows $value $currency as "$text"',
   async ({ role, value, currency, text }) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     await render(
       <FieldValue
-        field={numberField({ role, variant: 'plain', format: 'currency', currency })}
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
+          role,
+          variant: 'plain',
+          format: 'currency',
+          currency,
+        }}
         value={value}
       />,
       { wrapper: Provider }
@@ -497,16 +722,19 @@ test.each([
 )
 
 test('a USD field with minorUnits displays 120050 cents as "$1,200.50"', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
         role: 'summary',
         variant: 'plain',
         format: 'currency',
         currency: 'USD',
         minorUnits: true,
-      })}
+      }}
       value={120050}
     />,
     { wrapper: Provider }
@@ -516,15 +744,18 @@ test('a USD field with minorUnits displays 120050 cents as "$1,200.50"', async (
 })
 
 test('the record currency overrides the field currency', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
         role: 'detail',
         variant: 'plain',
         format: 'currency',
         currency: 'USD',
-      })}
+      }}
       value={{ value: 940, currency: 'EUR' }}
     />,
     { wrapper: Provider }
@@ -534,16 +765,19 @@ test('the record currency overrides the field currency', async () => {
 })
 
 test('money with decimals fixes its fraction digits', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
         role: 'summary',
         variant: 'plain',
         format: 'currency',
         currency: 'USD',
         decimals: 0,
-      })}
+      }}
       value={1200.4}
     />,
     { wrapper: Provider }
@@ -555,24 +789,29 @@ test('money with decimals fixes its fraction digits', async () => {
 test.each([{ currency: undefined }, { currency: 'US' }])(
   'money with the currency $currency shows a dash and reports a defect',
   async ({ currency }) => {
-    const { Provider, defects } = createFieldTestProvider()
+    const { Provider, defects } = createBacklitTestProvider()
     await render(
       <FieldValue
-        field={numberField({
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
           role: 'summary',
           variant: 'plain',
           format: 'currency',
           ...(currency !== undefined && { currency }),
-        })}
+        }}
         value={1200}
       />,
       { wrapper: Provider }
     )
 
     await expect.element(page.getByText('—', { exact: true })).toBeVisible()
-    expect(defects).toContainEqual({
-      message: 'field "stock" requires a three-letter currency code. Showing "—".',
-    })
+    expect(defects).toEqual([
+      {
+        message: 'field "stock" requires a three-letter currency code. Showing "—".',
+      },
+    ])
   }
 )
 
@@ -584,15 +823,18 @@ test.each([
 ] as const)(
   'a percentage in the $role role with decimals $decimals shows $value as "$text"',
   async ({ role, decimals, value, text }) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     await render(
       <FieldValue
-        field={numberField({
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
           role,
           variant: 'plain',
           format: 'percent',
           ...(decimals !== undefined && { decimals }),
-        })}
+        }}
         value={value}
       />,
       { wrapper: Provider }
@@ -610,10 +852,18 @@ test.each([
 ] as const)(
   'a measurement in the $role role shows $value $unit as "$text"',
   async ({ role, value, unit, text }) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     await render(
       <FieldValue
-        field={numberField({ role, variant: 'plain', format: 'unit', unit })}
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
+          role,
+          variant: 'plain',
+          format: 'unit',
+          unit,
+        }}
         value={value}
       />,
       { wrapper: Provider }
@@ -624,10 +874,18 @@ test.each([
 )
 
 test('the record unit overrides the field unit', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'plain', format: 'unit', unit: 'kilogram' })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'summary',
+        variant: 'plain',
+        format: 'unit',
+        unit: 'kilogram',
+      }}
       value={{ value: 5, unit: 'pound' }}
     />,
     { wrapper: Provider }
@@ -637,16 +895,19 @@ test('the record unit overrides the field unit', async () => {
 })
 
 test('a measurement with decimals fixes its fraction digits', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
         role: 'detail',
         variant: 'plain',
         format: 'unit',
         unit: 'kilogram',
         decimals: 2,
-      })}
+      }}
       value={2.4}
     />,
     { wrapper: Provider }
@@ -658,25 +919,30 @@ test('a measurement with decimals fixes its fraction digits', async () => {
 test.each([{ unit: undefined }, { unit: 'kgs' }])(
   'a measurement with the unit $unit shows a dash and reports a defect',
   async ({ unit }) => {
-    const { Provider, defects } = createFieldTestProvider()
+    const { Provider, defects } = createBacklitTestProvider()
     await render(
       <FieldValue
-        field={numberField({
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
           role: 'summary',
           variant: 'plain',
           format: 'unit',
           // A node from another server can give any name.
           ...(unit !== undefined && { unit: unit as NumberUnit }),
-        })}
+        }}
         value={2.4}
       />,
       { wrapper: Provider }
     )
 
     await expect.element(page.getByText('—', { exact: true })).toBeVisible()
-    expect(defects).toContainEqual({
-      message: 'field "stock" requires a unit supported by Intl.NumberFormat. Showing "—".',
-    })
+    expect(defects).toEqual([
+      {
+        message: 'field "stock" requires a unit supported by Intl.NumberFormat. Showing "—".',
+      },
+    ])
   }
 )
 
@@ -692,10 +958,17 @@ test.each([
 ] as const)(
   'a file size in the $role role shows $value as "$text"',
   async ({ role, value, text }) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     await render(
       <FieldValue
-        field={numberField({ role, variant: 'plain', format: 'fileSize' })}
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
+          role,
+          variant: 'plain',
+          format: 'fileSize',
+        }}
         value={value}
       />,
       { wrapper: Provider }
@@ -712,15 +985,18 @@ test.each([
 ])(
   'a file size with decimals $decimals shows $value as "$text"',
   async ({ decimals, value, text }) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     await render(
       <FieldValue
-        field={numberField({
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
           role: 'summary',
           variant: 'plain',
           format: 'fileSize',
           ...(decimals !== undefined && { decimals }),
-        })}
+        }}
         value={value}
       />,
       { wrapper: Provider }
@@ -734,10 +1010,18 @@ test.each([
   { value: 2450000, text: '2.34 MB' },
   { value: 1024000, text: '0.977 MB' },
 ])('a binary file size shows $value as "$text"', async ({ value, text }) => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'plain', format: 'fileSize', binary: true })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'summary',
+        variant: 'plain',
+        format: 'fileSize',
+        binary: true,
+      }}
       value={value}
     />,
     { wrapper: Provider }
@@ -747,10 +1031,17 @@ test.each([
 })
 
 test('a file size uses the record’s binary setting', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'plain', format: 'fileSize' })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'summary',
+        variant: 'plain',
+        format: 'fileSize',
+      }}
       value={{ value: 2450000, binary: true }}
     />,
     { wrapper: Provider }
@@ -760,16 +1051,19 @@ test('a file size uses the record’s binary setting', async () => {
 })
 
 test('a summary bar shows only the meter until its tooltip reveals the percentage and count', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
         role: 'summary',
         variant: 'bar',
         format: 'currency',
         currency: 'USD',
         max: 10000,
-      })}
+      }}
       value={4200}
     />,
     { wrapper: Provider }
@@ -785,16 +1079,19 @@ test('a summary bar shows only the meter until its tooltip reveals the percentag
 })
 
 test('a bar in the summary role shows its tooltip "42% · $4,200.00 / $10,000.00" on keyboard focus', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
         role: 'summary',
         variant: 'bar',
         format: 'currency',
         currency: 'USD',
         max: 10000,
-      })}
+      }}
       value={4200}
     />,
     { wrapper: Provider }
@@ -807,16 +1104,19 @@ test('a bar in the summary role shows its tooltip "42% · $4,200.00 / $10,000.00
 })
 
 test('a bar in the detail role shows the percentage and the count', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
         role: 'detail',
         variant: 'bar',
         format: 'currency',
         currency: 'USD',
         max: 10000,
-      })}
+      }}
       value={4200}
     />,
     { wrapper: Provider }
@@ -824,14 +1124,21 @@ test('a bar in the detail role shows the percentage and the count', async () => 
 
   await expect.element(page.getByRole('meter', { name: 'Stock' })).toBeVisible()
   await expect.element(page.getByText('42%', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('$4,200.00 / $10,000.00')).toBeVisible()
+  await expect.element(page.getByText('$4,200.00 / $10,000.00', { exact: true })).toBeVisible()
 })
 
 test('a value above max fills the meter without clipping the displayed numbers', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'detail', variant: 'bar', max: 12480 })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'detail',
+        variant: 'bar',
+        max: 12480,
+      }}
       value={13100}
     />,
     { wrapper: Provider }
@@ -841,13 +1148,23 @@ test('a value above max fills the meter without clipping the displayed numbers',
     .element(page.getByRole('meter', { name: 'Stock' }))
     .toHaveAttribute('aria-valuetext', '100%')
   await expect.element(page.getByText('105%', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('13,100 / 12,480')).toBeVisible()
+  await expect.element(page.getByText('13,100 / 12,480', { exact: true })).toBeVisible()
 })
 
 test('a negative value leaves the meter empty without clipping the displayed numbers', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
-    <FieldValue field={numberField({ role: 'detail', variant: 'bar', max: 10000 })} value={-500} />,
+    <FieldValue
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'detail',
+        variant: 'bar',
+        max: 10000,
+      }}
+      value={-500}
+    />,
     { wrapper: Provider }
   )
 
@@ -855,7 +1172,7 @@ test('a negative value leaves the meter empty without clipping the displayed num
     .element(page.getByRole('meter', { name: 'Stock' }))
     .toHaveAttribute('aria-valuetext', '0%')
   await expect.element(page.getByText('-5%', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('-500 / 10,000')).toBeVisible()
+  await expect.element(page.getByText('-500 / 10,000', { exact: true })).toBeVisible()
 })
 
 test.each([
@@ -864,10 +1181,17 @@ test.each([
 ])(
   'a bar in the detail role with max $max leaves the meter empty, and the text shows only "$count"',
   async ({ max, count }) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     await render(
       <FieldValue
-        field={numberField({ role: 'detail', variant: 'bar', ...(max !== undefined && { max }) })}
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
+          role: 'detail',
+          variant: 'bar',
+          ...(max !== undefined && { max }),
+        }}
         value={4200}
       />,
       { wrapper: Provider }
@@ -887,10 +1211,17 @@ test.each([
 ])(
   'a bar in the summary role with max $max leaves the meter empty, and its tooltip shows only "$count"',
   async ({ max, count }) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     await render(
       <FieldValue
-        field={numberField({ role: 'summary', variant: 'bar', ...(max !== undefined && { max }) })}
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
+          role: 'summary',
+          variant: 'bar',
+          ...(max !== undefined && { max }),
+        }}
         value={4200}
       />,
       { wrapper: Provider }
@@ -906,57 +1237,107 @@ test.each([
 )
 
 test('a bar with decimals set to 2 shows 33% and a count of 1.00 / 3.00', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'detail', variant: 'bar', max: 3, decimals: 2 })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'detail',
+        variant: 'bar',
+        max: 3,
+        decimals: 2,
+      }}
       value={1}
     />,
     { wrapper: Provider }
   )
 
   await expect.element(page.getByText('33%', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('1.00 / 3.00')).toBeVisible()
+  await expect.element(page.getByText('1.00 / 3.00', { exact: true })).toBeVisible()
 })
 
-test.each(['summary', 'detail'] as const)(
-  'a percentage in a bar in the %s role shows the percentage alone',
-  async (role) => {
-    const { Provider } = createFieldTestProvider()
-    await render(
-      <FieldValue
-        field={numberField({ role, variant: 'bar', format: 'percent', max: 1 })}
-        value={0.42}
-      />,
-      { wrapper: Provider }
-    )
-
-    await userEvent.hover(page.getByRole('meter', { name: 'Stock' }))
-
-    await expect.element(page.getByText('42%', { exact: true })).toBeVisible()
-    await expect.element(page.getByText('/')).not.toBeInTheDocument()
-  }
-)
-
-test('the record maximum overrides the field maximum', async () => {
-  const { Provider } = createFieldTestProvider()
+test('a percentage in a bar in the summary role shows the percentage alone in its tooltip', async () => {
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'detail', variant: 'bar', max: 1000 })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'summary',
+        variant: 'bar',
+        format: 'percent',
+        max: 1,
+      }}
+      value={0.42}
+    />,
+    { wrapper: Provider }
+  )
+
+  await userEvent.hover(page.getByRole('meter', { name: 'Stock' }))
+
+  await expect.element(page.getByText('42%', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('/')).not.toBeInTheDocument()
+})
+
+test('a percentage in a bar in the detail role shows the percentage alone', async () => {
+  const { Provider } = createBacklitTestProvider()
+  await render(
+    <FieldValue
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'detail',
+        variant: 'bar',
+        format: 'percent',
+        max: 1,
+      }}
+      value={0.42}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('42%', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('/')).not.toBeInTheDocument()
+})
+
+test('the record maximum overrides the field maximum', async () => {
+  const { Provider } = createBacklitTestProvider()
+  await render(
+    <FieldValue
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'detail',
+        variant: 'bar',
+        max: 1000,
+      }}
       value={{ value: 42, max: 100 }}
     />,
     { wrapper: Provider }
   )
 
   await expect.element(page.getByText('42%', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('42 / 100')).toBeVisible()
+  await expect.element(page.getByText('42 / 100', { exact: true })).toBeVisible()
 })
 
 test('a file size bar formats the count as a file size', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'detail', variant: 'bar', format: 'fileSize', max: 5000000 })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'detail',
+        variant: 'bar',
+        format: 'fileSize',
+        max: 5000000,
+      }}
       value={2340000}
     />,
     { wrapper: Provider }
@@ -964,13 +1345,23 @@ test('a file size bar formats the count as a file size', async () => {
 
   await expect.element(page.getByRole('meter', { name: 'Stock' })).toBeVisible()
   await expect.element(page.getByText('47%', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('2.34 MB / 5 MB')).toBeVisible()
+  await expect.element(page.getByText('2.34 MB / 5 MB', { exact: true })).toBeVisible()
 })
 
 test('a bar with no value shows a dash and no meter', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
-    <FieldValue field={numberField({ role: 'summary', variant: 'bar', max: 10 })} value={null} />,
+    <FieldValue
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'summary',
+        variant: 'bar',
+        max: 10,
+      }}
+      value={null}
+    />,
     { wrapper: Provider }
   )
 
@@ -988,10 +1379,17 @@ test.each([
 ] as const)(
   'a duration in the $role role shows $value as "$text"',
   async ({ role, value, text }) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     await render(
       <FieldValue
-        field={numberField({ role, variant: 'plain', format: 'duration' })}
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
+          role,
+          variant: 'plain',
+          format: 'duration',
+        }}
         value={value}
       />,
       { wrapper: Provider }
@@ -1007,15 +1405,18 @@ test.each([
   { value: 187_450_000, text: '2d 4h 4m 10s' },
   { value: 0, text: '0s' },
 ])('a duration with storedUnit millisecond shows $value as "$text"', async ({ value, text }) => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
         role: 'summary',
         variant: 'plain',
         format: 'duration',
         storedUnit: 'millisecond',
-      })}
+      }}
       value={value}
     />,
     { wrapper: Provider }
@@ -1025,10 +1426,17 @@ test.each([
 })
 
 test('a duration in seconds shows no milliseconds', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'plain', format: 'duration' })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'summary',
+        variant: 'plain',
+        format: 'duration',
+      }}
       value={1.4}
     />,
     { wrapper: Provider }
@@ -1038,10 +1446,17 @@ test('a duration in seconds shows no milliseconds', async () => {
 })
 
 test('a duration uses the record’s storedUnit', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'detail', variant: 'plain', format: 'duration' })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'detail',
+        variant: 'plain',
+        format: 'duration',
+      }}
       value={{ value: 1500, storedUnit: 'millisecond' }}
     />,
     { wrapper: Provider }
@@ -1051,10 +1466,17 @@ test('a duration uses the record’s storedUnit', async () => {
 })
 
 test('a duration with no value shows a dash', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'plain', format: 'duration' })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'summary',
+        variant: 'plain',
+        format: 'duration',
+      }}
       value={null}
     />,
     { wrapper: Provider }
@@ -1071,15 +1493,18 @@ test.each([
 ] as const)(
   'a compact $format number in the summary role shows $value as "$text"',
   async ({ value, format, currency, text }) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     await render(
       <FieldValue
-        field={numberField({
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
           role: 'summary',
           variant: 'compact',
           ...(format !== undefined && { format }),
           ...(currency !== undefined && { currency }),
-        })}
+        }}
         value={value}
       />,
       { wrapper: Provider }
@@ -1095,36 +1520,42 @@ test.each([
 ] as const)(
   'a compact number in the summary role shows its full value $full in a tooltip on hover',
   async ({ value, format, currency, text, full }) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     await render(
       <FieldValue
-        field={numberField({
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
           role: 'summary',
           variant: 'compact',
           ...(format !== undefined && { format }),
           ...(currency !== undefined && { currency }),
-        })}
+        }}
         value={value}
       />,
       { wrapper: Provider }
     )
 
-    await userEvent.hover(page.getByText(text))
+    await userEvent.hover(page.getByText(text, { exact: true }))
 
-    await expect.element(page.getByText(full)).toBeVisible()
+    await expect.element(page.getByText(full, { exact: true })).toBeVisible()
   }
 )
 
 test('a compact number in the summary role shows $12.50 in full', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
         role: 'summary',
         variant: 'compact',
         format: 'currency',
         currency: 'USD',
-      })}
+      }}
       value={12.5}
     />,
     { wrapper: Provider }
@@ -1134,18 +1565,25 @@ test('a compact number in the summary role shows $12.50 in full', async () => {
 })
 
 test('a compact number with decimals applies them only to the full value', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'compact', decimals: 2 })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'summary',
+        variant: 'compact',
+        decimals: 2,
+      }}
       value={12480}
     />,
     { wrapper: Provider }
   )
 
-  await userEvent.hover(page.getByText('12.5K'))
+  await userEvent.hover(page.getByText('12.5K', { exact: true }))
 
-  await expect.element(page.getByText('12,480.00')).toBeVisible()
+  await expect.element(page.getByText('12,480.00', { exact: true })).toBeVisible()
 })
 
 test.each([
@@ -1155,10 +1593,17 @@ test.each([
 ] as const)(
   'a compact $format in the summary role shows $value in full',
   async ({ format, value, text }) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     await render(
       <FieldValue
-        field={numberField({ role: 'summary', variant: 'compact', format })}
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
+          role: 'summary',
+          variant: 'compact',
+          format,
+        }}
         value={value}
       />,
       { wrapper: Provider }
@@ -1169,9 +1614,12 @@ test.each([
 )
 
 test('a number in the detail role shows 1248930 in full', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
-    <FieldValue field={numberField({ role: 'detail', variant: 'plain' })} value={1248930} />,
+    <FieldValue
+      field={{ kind: 'number', name: 'stock', label: 'Stock', role: 'detail', variant: 'plain' }}
+      value={1248930}
+    />,
     { wrapper: Provider }
   )
 
@@ -1179,10 +1627,10 @@ test('a number in the detail role shows 1248930 in full', async () => {
 })
 
 test('a summary number uses the record’s warning tone', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'plain' })}
+      field={{ kind: 'number', name: 'stock', label: 'Stock', role: 'summary', variant: 'plain' }}
       value={{ value: 8, tone: 'warning' }}
     />,
     { wrapper: Provider }
@@ -1192,10 +1640,17 @@ test('a summary number uses the record’s warning tone', async () => {
 })
 
 test('a detail number uses the field’s fixed tone', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'detail', variant: 'plain', tone: 'success' })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'detail',
+        variant: 'plain',
+        tone: 'success',
+      }}
       value={312}
     />,
     { wrapper: Provider }
@@ -1207,10 +1662,10 @@ test('a detail number uses the field’s fixed tone', async () => {
 })
 
 test('a neutral number omits the data-tone attribute', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'plain' })}
+      field={{ kind: 'number', name: 'stock', label: 'Stock', role: 'summary', variant: 'plain' }}
       value={{ value: 1240, tone: 'neutral' }}
     />,
     { wrapper: Provider }
@@ -1229,10 +1684,18 @@ test.each([
 ] as const)(
   'a number with the $format format shows the danger tone of its record',
   async ({ format, options, value, text }) => {
-    const { Provider } = createFieldTestProvider()
+    const { Provider } = createBacklitTestProvider()
     await render(
       <FieldValue
-        field={numberField({ role: 'summary', variant: 'plain', format, ...options })}
+        field={{
+          kind: 'number',
+          name: 'stock',
+          label: 'Stock',
+          role: 'summary',
+          variant: 'plain',
+          format,
+          ...options,
+        }}
         value={{ value, tone: 'danger' }}
       />,
       { wrapper: Provider }
@@ -1245,23 +1708,32 @@ test.each([
 )
 
 test('a compact summary number uses the record’s tone', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'compact' })}
+      field={{ kind: 'number', name: 'stock', label: 'Stock', role: 'summary', variant: 'compact' }}
       value={{ value: 12480, tone: 'warning' }}
     />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByText('12.5K')).toHaveAttribute('data-tone', 'warning')
+  await expect
+    .element(page.getByText('12.5K', { exact: true }))
+    .toHaveAttribute('data-tone', 'warning')
 })
 
 test('a detail bar applies the tone only to its fill', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'detail', variant: 'bar', max: 100 })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'detail',
+        variant: 'bar',
+        max: 100,
+      }}
       value={{ value: 95, tone: 'danger' }}
     />,
     { wrapper: Provider }
@@ -1278,10 +1750,18 @@ test('a detail bar applies the tone only to its fill', async () => {
 })
 
 test('a summary bar uses the field tone for its fill', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'bar', max: 100, tone: 'warning' })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'summary',
+        variant: 'bar',
+        max: 100,
+        tone: 'warning',
+      }}
       value={60}
     />,
     { wrapper: Provider }
@@ -1295,16 +1775,19 @@ test('a summary bar uses the field tone for its fill', async () => {
 })
 
 test('money with the suffix "/ month" in the summary role shows "$49.00 / month"', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
         role: 'summary',
         variant: 'plain',
         format: 'currency',
         currency: 'USD',
         suffix: '/ month',
-      })}
+      }}
       value={49}
     />,
     { wrapper: Provider }
@@ -1314,10 +1797,18 @@ test('money with the suffix "/ month" in the summary role shows "$49.00 / month"
 })
 
 test('a number with a prefix and a suffix in the detail role shows "approx. 12 sets"', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'detail', variant: 'plain', prefix: 'approx.', suffix: 'sets' })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'detail',
+        variant: 'plain',
+        prefix: 'approx.',
+        suffix: 'sets',
+      }}
       value={12}
     />,
     { wrapper: Provider }
@@ -1327,10 +1818,17 @@ test('a number with a prefix and a suffix in the detail role shows "approx. 12 s
 })
 
 test('a number with no value and a suffix shows "—" alone', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'plain', suffix: 'sets' })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'summary',
+        variant: 'plain',
+        suffix: 'sets',
+      }}
       value={null}
     />,
     { wrapper: Provider }
@@ -1340,10 +1838,17 @@ test('a number with no value and a suffix shows "—" alone', async () => {
 })
 
 test('the record suffix "set" overrides the field suffix "sets"', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'plain', suffix: 'sets' })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'summary',
+        variant: 'plain',
+        suffix: 'sets',
+      }}
       value={{ value: 1, suffix: 'set' }}
     />,
     { wrapper: Provider }
@@ -1353,10 +1858,18 @@ test('the record suffix "set" overrides the field suffix "sets"', async () => {
 })
 
 test('an identifier with the prefix "#" shows "#104213" in its chip', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'detail', variant: 'plain', format: 'identifier', prefix: '#' })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'detail',
+        variant: 'plain',
+        format: 'identifier',
+        prefix: '#',
+      }}
       value={104213}
     />,
     { wrapper: Provider }
@@ -1366,11 +1879,31 @@ test('an identifier with the prefix "#" shows "#104213" in its chip', async () =
 })
 
 test('clicking the identifier chip copies "104213" without the "#" prefix', async () => {
-  const clipboardWrites = captureClipboardWrites()
-  const { Provider } = createFieldTestProvider()
+  const clipboardWrites: string[] = []
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: {
+      writeText: (text: string) => {
+        clipboardWrites.push(text)
+        return Promise.resolve()
+      },
+    },
+  })
+  onTestFinished(() => {
+    Reflect.deleteProperty(navigator, 'clipboard')
+  })
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'detail', variant: 'plain', format: 'identifier', prefix: '#' })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'detail',
+        variant: 'plain',
+        format: 'identifier',
+        prefix: '#',
+      }}
       value={104213}
     />,
     { wrapper: Provider }
@@ -1382,10 +1915,17 @@ test('clicking the identifier chip copies "104213" without the "#" prefix', asyn
 })
 
 test('a compact number with the suffix "views" shows "12.5K views", and "12,480 views" on hover', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'compact', suffix: 'views' })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'summary',
+        variant: 'compact',
+        suffix: 'views',
+      }}
       value={12480}
     />,
     { wrapper: Provider }
@@ -1397,16 +1937,19 @@ test('a compact number with the suffix "views" shows "12.5K views", and "12,480 
 })
 
 test('a detail bar wraps the count in affixes once and leaves the percentage unchanged', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
         role: 'detail',
         variant: 'bar',
         max: 10000,
         prefix: 'approx.',
         suffix: 'sets',
-      })}
+      }}
       value={4200}
     />,
     { wrapper: Provider }
@@ -1417,16 +1960,19 @@ test('a detail bar wraps the count in affixes once and leaves the percentage unc
 })
 
 test('a summary bar tooltip wraps the count in affixes once', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
         role: 'summary',
         variant: 'bar',
         max: 10000,
         prefix: 'approx.',
         suffix: 'sets',
-      })}
+      }}
       value={4200}
     />,
     { wrapper: Provider }
@@ -1438,10 +1984,17 @@ test('a summary bar tooltip wraps the count in affixes once', async () => {
 })
 
 test('a number’s suffix inherits the record tone', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({ role: 'summary', variant: 'plain', suffix: 'sets' })}
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
+        role: 'summary',
+        variant: 'plain',
+        suffix: 'sets',
+      }}
       value={{ value: 8, tone: 'warning' }}
     />,
     { wrapper: Provider }
@@ -1453,16 +2006,19 @@ test('a number’s suffix inherits the record tone', async () => {
 })
 
 test('a bar with a prefix, a suffix and a tone keeps the tone off its count', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = createBacklitTestProvider()
   await render(
     <FieldValue
-      field={numberField({
+      field={{
+        kind: 'number',
+        name: 'stock',
+        label: 'Stock',
         role: 'detail',
         variant: 'bar',
         max: 10000,
         prefix: 'approx.',
         suffix: 'sets',
-      })}
+      }}
       value={{ value: 4200, tone: 'danger' }}
     />,
     { wrapper: Provider }

@@ -5,8 +5,6 @@ import tailwindcss from '@tailwindcss/vite'
 import { playwright } from '@vitest/browser-playwright'
 import { configDefaults, defineConfig } from 'vitest/config'
 
-import { createTestManifestPlugin } from './tests/helpers/test_manifest_plugin.ts'
-
 /** Tests that run with the `de-DE` browser locale, such as `field_input.de_de.test.tsx`. */
 const germanTests = ['tests/**/*.de_de.test.tsx']
 
@@ -17,7 +15,7 @@ const frenchTests = ['tests/**/*.fr.test.tsx']
 const swahiliTests = ['tests/**/*.sw.test.tsx']
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), createTestManifestPlugin()],
+  plugins: [react(), tailwindcss()],
   resolve: {
     alias: [
       {
