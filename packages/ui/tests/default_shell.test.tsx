@@ -3,7 +3,7 @@ import { expect, onTestFinished, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
-import { BacklitView, DefaultShell, type RouterAdapterContract } from '../src/main.ts'
+import { BacklitView, DefaultShell, useRouter, type RouterAdapterContract } from '../src/main.ts'
 import { createMemoryRouter } from '../src/routers/memory_router.ts'
 import {
   appManifest,
@@ -13,7 +13,7 @@ import {
 } from './fixtures/responses.ts'
 import { axeViolations } from './helpers/axe.ts'
 import { createBacklitTestProvider } from './helpers/backlit_provider.tsx'
-import { NavLinkBlock, NoteBlock } from './helpers/blocks.tsx'
+import type {} from './helpers/blocks.ts'
 import { elementBySlot, elementsBySlot } from './helpers/slots.ts'
 import { test } from './helpers/test.ts'
 
@@ -261,7 +261,9 @@ test('DefaultShell moves aria-current="page" to the clicked sidebar navigation e
       )
     )
   )
-  const { Provider } = createBacklitTestProvider({ components: { note: NoteBlock } })
+  const { Provider } = createBacklitTestProvider({
+    components: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
 
   await render(
     <DefaultShell>
@@ -317,7 +319,9 @@ test('DefaultShell updates the breadcrumb label when navigating to another sideb
       )
     )
   )
-  const { Provider } = createBacklitTestProvider({ components: { note: NoteBlock } })
+  const { Provider } = createBacklitTestProvider({
+    components: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
 
   await render(
     <DefaultShell>
@@ -599,7 +603,7 @@ test('DefaultShell writes nothing to browser storage when toggling the sidebar',
 test('DefaultShell keeps an uncontrolled sidebar closed across a navigation', async ({
   worker,
 }) => {
-  worker.use(
+  worker.resetHandlers(
     http.get('/backlit/manifest', () =>
       HttpResponse.json(
         { ...appManifest, home: { resource: 'invoices', view: 'index' } },
@@ -625,8 +629,15 @@ test('DefaultShell keeps an uncontrolled sidebar closed across a navigation', as
       )
     )
   )
+  function NavLink({ node }: { node: { to: string; label: string } }) {
+    const { Link } = useRouter()
+    return <Link to={node.to}>{node.label}</Link>
+  }
   const { Provider } = createBacklitTestProvider({
-    components: { note: NoteBlock, navLink: NavLinkBlock },
+    components: {
+      note: ({ node }) => <h2>{node.title}</h2>,
+      navLink: NavLink,
+    },
   })
 
   await render(
@@ -1019,7 +1030,9 @@ test('DefaultShell activates the progress bar while a Backlit view request is pe
       )
     })
   )
-  const { Provider } = createBacklitTestProvider({ components: { note: NoteBlock } })
+  const { Provider } = createBacklitTestProvider({
+    components: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
 
   await render(
     <DefaultShell>
@@ -1067,7 +1080,9 @@ test('DefaultShell sets aria-busy="true" on the content panel while a Backlit vi
       )
     })
   )
-  const { Provider } = createBacklitTestProvider({ components: { note: NoteBlock } })
+  const { Provider } = createBacklitTestProvider({
+    components: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
 
   await render(
     <DefaultShell>

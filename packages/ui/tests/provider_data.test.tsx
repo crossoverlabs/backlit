@@ -13,7 +13,7 @@ import {
 } from '../src/main.ts'
 import { appManifest, BACKLIT_MEDIA_TYPE, successResponse } from './fixtures/responses.ts'
 import { createBacklitTestProvider } from './helpers/backlit_provider.tsx'
-import type {} from './helpers/blocks.tsx'
+import type {} from './helpers/blocks.ts'
 import { moveClock } from './helpers/clock.ts'
 import { test } from './helpers/test.ts'
 
