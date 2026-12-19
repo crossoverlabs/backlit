@@ -8,6 +8,7 @@
  */
 
 import type React from 'react'
+import { Meter } from '@usebacklit/design-system'
 import type { NumberField, NumberPlainOptions } from '@usebacklit/protocol'
 
 import { BarTooltip } from './bar_tooltip.tsx'
@@ -23,10 +24,17 @@ export function PercentBarSummary({
 }): React.ReactNode {
   const { tone }: NumberPlainOptions = field
   const share = new Share(value, field.max)
+  const percentage = share.percentage()
+
+  if (percentage === undefined) {
+    return (
+      <Meter {...share.toMeter()} aria-label={field.label} tone={tone} className="w-32 shrink-0" />
+    )
+  }
 
   return (
     <BarTooltip share={share} label={field.label} tone={tone}>
-      {share.percentage()}
+      {percentage}
     </BarTooltip>
   )
 }

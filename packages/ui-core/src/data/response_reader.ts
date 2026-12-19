@@ -67,11 +67,26 @@ export class ResponseReader {
   }
 
   /** The JSON of the body. A response that is not a Backlit response fails the call. */
-  async #readBody(): Promise<unknown> {
+  async #readBody(): Promise<Record<string, unknown>> {
     const [mediaType = ''] = (this.#response.headers.get('content-type') ?? '').split(';')
     if (mediaType.trim().toLowerCase() !== BACKLIT_MEDIA_TYPE) {
       throw new E_CALL_FAILED(this.#response.status)
     }
-    return this.#response.json()
+
+    let body: unknown
+    try {
+      body = await this.#response.json()
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        throw new E_CALL_FAILED(this.#response.status)
+      }
+      throw error
+    }
+
+    if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+      throw new E_CALL_FAILED(this.#response.status)
+    }
+
+    return body as Record<string, unknown>
   }
 }

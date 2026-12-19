@@ -29,8 +29,8 @@ export function FieldValue({
 }): React.ReactElement {
   const { components } = useBacklit()
   const registry = components as Record<string, React.ComponentType<FieldValueProps> | undefined>
-  const Component =
-    registry[`${field.kind}${field.role.charAt(0).toUpperCase()}${field.role.slice(1)}`]
+  const key = `${field.kind}${field.role.charAt(0).toUpperCase()}${field.role.slice(1)}`
+  const Component = Object.hasOwn(registry, key) ? registry[key] : undefined
 
   useReportDefect(
     Component === undefined

@@ -41,11 +41,23 @@ export type TextInputVariant = TextInputVariants[keyof TextInputVariants]
 
 /**
  * The open registry of text formats. Each format adds itself here by
- * declaration merging without breaking existing text fields.
+ * declaration merging without breaking existing text fields. Map each format
+ * name to its options object.
  */
 export interface TextFormats {}
 
-export type TextFormat = TextFormats[keyof TextFormats]
+/** The name of a text format registered in `TextFormats`. */
+export type TextFormat = Extract<keyof TextFormats, string>
+
+/**
+ * Match each text format to its allowed options. Without a format, no
+ * format-specific options are added.
+ */
+export type TextFormatAndOptions =
+  | { format?: never }
+  | {
+      [Format in TextFormat]: Prettify<{ format: Format } & TextFormats[Format]>
+    }[TextFormat]
 
 /**
  * A text value with a record-specific tone for a badge or indicator. Without an
@@ -62,5 +74,6 @@ export type TextField = Prettify<
     kind: 'text'
     /** The fixed tone of the field, present only for `badge` and `indicator`. */
     tone?: Tone
-  } & GetFieldRoleAndVariantFor<'text'>
+  } & TextFormatAndOptions &
+    GetFieldRoleAndVariantFor<'text'>
 >

@@ -89,6 +89,16 @@ class NextNavigations {
 }
 
 const navigations = new NextNavigations()
+const INACTIVE_BLOCKER = {
+  blocked: false,
+  proceed: navigations.proceed,
+  reset: navigations.reset,
+}
+const ACTIVE_BLOCKER = {
+  blocked: true,
+  proceed: navigations.proceed,
+  reset: navigations.reset,
+}
 
 /**
  * Return a function that navigates in a React transition. Track the transition
@@ -175,6 +185,6 @@ export const nextRouter: RouterAdapterContract = {
       navigations.isNavigationBlocked,
       () => false
     )
-    return { blocked: isNavigationBlocked, proceed: navigations.proceed, reset: navigations.reset }
+    return when && isNavigationBlocked ? ACTIVE_BLOCKER : INACTIVE_BLOCKER
   },
 }

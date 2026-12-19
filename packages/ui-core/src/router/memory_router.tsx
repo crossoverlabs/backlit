@@ -113,7 +113,7 @@ export function createMemoryRouter(path: string): RouterAdapterContract {
       )
     },
     useLocation() {
-      const current = useSyncExternalStore(history.subscribe, history.path)
+      const current = useSyncExternalStore(history.subscribe, history.path, history.path)
       return useMemo(() => {
         const url = new URL(current, MEMORY_ORIGIN)
         return { pathname: url.pathname, search: url.searchParams }
@@ -138,9 +138,14 @@ export function createMemoryRouter(path: string): RouterAdapterContract {
       }, [when])
       const isNavigationBlocked = useSyncExternalStore(
         history.subscribe,
+        history.isNavigationBlocked,
         history.isNavigationBlocked
       )
-      return { blocked: isNavigationBlocked, proceed: history.proceed, reset: history.reset }
+      return {
+        blocked: when && isNavigationBlocked,
+        proceed: history.proceed,
+        reset: history.reset,
+      }
     },
   }
 }

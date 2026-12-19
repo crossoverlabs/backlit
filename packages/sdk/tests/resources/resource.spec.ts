@@ -10,9 +10,8 @@
 import { InvalidArgumentsException } from '@poppinss/exception'
 import { test } from '@japa/runner'
 
-import { App, defineResource } from '../../src/main.ts'
+import { defineApp, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('Resource | definitions', () => {
@@ -116,8 +115,12 @@ test.group('Resource | access', () => {
   test('deny guests access to a private view', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('index').use(() => ({ kind: 'note', title: 'Invoices' }))
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.renderView(new ContextFactory().merge({ kind: 'view' }).create(), {
       resource: 'invoices',
@@ -147,8 +150,12 @@ test.group('Resource | access', () => {
       .action('subscribe')
       .public()
       .use(() => undefined)
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const view = await app.renderView(new ContextFactory().merge({ kind: 'view' }).create(), {
       resource: 'invoices',
@@ -176,8 +183,12 @@ test.group('Resource | access', () => {
   }) => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => ({ kind: 'note', title: ctx.params.id }))
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),

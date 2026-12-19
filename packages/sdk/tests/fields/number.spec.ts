@@ -213,21 +213,48 @@ test.group('Field | number | node', () => {
       })
     })
 
-  test('include custom format variants on the node', ({ assert }) => {
-    const node = fields
-      .number('rank', { format: 'rank', summaryVariant: 'compact', detailVariant: 'plain' })
+  test('omit custom format variant options and input tone from the node', ({ assert }) => {
+    const summaryNode = fields
+      .number('rank', {
+        format: 'rank',
+        summaryVariant: 'compact',
+        detailVariant: 'plain',
+        tone: 'info',
+      })
       [NODE_FOR]({ role: 'summary' })
+    const inputNode = fields
+      .number('rank', { format: 'rank', summaryVariant: 'compact', tone: 'info' })
+      [NODE_FOR]({ role: 'input' })
 
-    assert.deepEqual(node, {
+    assert.deepEqual(summaryNode, {
       kind: 'number',
       name: 'rank',
       label: '',
       format: 'rank',
-      summaryVariant: 'compact',
-      detailVariant: 'plain',
+      tone: 'info',
       role: 'summary',
       variant: 'compact',
     })
+    assert.deepEqual(inputNode, {
+      kind: 'number',
+      name: 'rank',
+      label: '',
+      format: 'rank',
+      role: 'input',
+      variant: 'input',
+    })
+  })
+
+  test('drop previous record callbacks when switching formats', ({ assert }) => {
+    const field = fields
+      .number('amount', { format: 'currency', currency: 'USD' })
+      .configure(() => ({ currency: 'EUR' }))
+      .configure({ format: 'integer' })
+    const node = field[NODE_FOR]({ role: 'summary' })
+    const { report, reasons } = collectDefects()
+
+    assert.equal(field[VALUE_FOR]({ amount: 42 }, node, report), 42)
+    assert.deepEqual(reasons, [])
   })
 
   test('include only plain number options for the {format} format')

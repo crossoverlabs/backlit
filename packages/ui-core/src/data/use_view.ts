@@ -9,6 +9,7 @@
 
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
 import type { Slot, ViewTargetAddress } from '@usebacklit/protocol'
+import { useState } from 'react'
 
 import type { ContentResult } from '../types.ts'
 import { useData } from './data_provider.tsx'
@@ -30,16 +31,18 @@ const NO_CONTENT: Slot = []
  */
 export function useView(address: ViewTargetAddress | null): ContentResult {
   const { endpoint, fetch, client, zones } = useData()
+  const [fetchGeneration, setFetchGeneration] = useState(0)
   const key =
     address === null ? ['view'] : ['view', address.resource, address.view, ...(address.args ?? [])]
   const query = useQuery(
     {
       queryKey: key,
-      placeholderData: keepPreviousData,
+      ...(address !== null && { placeholderData: keepPreviousData }),
       queryFn:
         address === null
           ? skipToken
           : async ({ signal }) => {
+              setFetchGeneration((generation) => generation + 1)
               const startedAtMilliseconds = await zones.cancelChildZoneRequests(
                 client.getQueryData<Slot>(key)
               )
@@ -56,7 +59,7 @@ export function useView(address: ViewTargetAddress | null): ContentResult {
   return {
     content: query.data ?? NO_CONTENT,
     state: status.state(),
-    slow: useIsRequestSlow(query.isFetching ? JSON.stringify(key) : null),
+    slow: useIsRequestSlow(query.isFetching ? JSON.stringify(key) : null, fetchGeneration),
     error: status.error(),
   }
 }

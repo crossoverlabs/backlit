@@ -11,8 +11,7 @@ import { test } from '@japa/runner'
 import { RuntimeException } from '@poppinss/exception'
 
 import { startAdonisJsApp } from '../helpers/adonisjs.ts'
-import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
-import { App, defineResource, type Context, type Middleware } from '../../src/main.ts'
+import { defineApp, defineResource, type Context, type Middleware } from '../../src/main.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('AdonisJS adapter | resources', () => {
@@ -23,7 +22,12 @@ test.group('AdonisJS adapter | resources', () => {
       .public()
       .use(() => ({ kind: 'note', title: 'Invoices' }))
     const { url } = await startAdonisJsApp(
-      new App(new ResourceResolver({ invoices: async () => ({ default: invoices }) }))
+      defineApp({
+        title: 'Test',
+        resources: { invoices: async () => ({ default: invoices }) },
+        home: { resource: 'invoices', view: 'index' },
+        navigation: [],
+      })
     )
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
@@ -44,7 +48,12 @@ test.group('AdonisJS adapter | resources', () => {
     const invoices = defineResource('invoices')
     invoices.view('index').public()
     const { url } = await startAdonisJsApp(
-      new App(new ResourceResolver({ invoices: async () => ({ default: invoices }) })),
+      defineApp({
+        title: 'Test',
+        resources: { invoices: async () => ({ default: invoices }) },
+        home: { resource: 'invoices', view: 'index' },
+        navigation: [],
+      }),
       {
         onError: (reportedError, ctx) => void reported.push({ error: reportedError, ctx }),
       }
@@ -79,7 +88,12 @@ test.group('AdonisJS adapter | resources', () => {
         return undefined
       })
     const { url } = await startAdonisJsApp(
-      new App(new ResourceResolver({ invoices: async () => ({ default: invoices }) })),
+      defineApp({
+        title: 'Test',
+        resources: { invoices: async () => ({ default: invoices }) },
+        home: { resource: 'invoices', view: 'index' },
+        navigation: [],
+      }),
       { middleware: [rejectBillingRequest] }
     )
 

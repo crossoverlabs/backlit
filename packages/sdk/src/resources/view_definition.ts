@@ -11,6 +11,7 @@ import { RuntimeException } from '@poppinss/exception'
 import type { Handler } from '@usebacklit/foundation/types'
 import type { BacklitResponse } from '@usebacklit/protocol'
 
+import './responses.ts'
 import debug from '../debug.ts'
 import type { ContentHandler, HandlerContext, ContentHandlerResult } from '../types/resources.ts'
 

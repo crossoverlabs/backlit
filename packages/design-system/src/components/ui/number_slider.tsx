@@ -25,23 +25,26 @@ function NumberSlider({
   value,
   min,
   max,
-  step,
-  disabled,
-  name,
   onValueChange,
-  onBlur,
   valueText,
   inputRef,
   className,
-}: {
+  ...props
+}: Omit<
+  SliderPrimitive.Root.Props<number>,
+  | 'children'
+  | 'className'
+  | 'defaultValue'
+  | 'value'
+  | 'min'
+  | 'max'
+  | 'onValueChange'
+  | 'thumbAlignment'
+> & {
   value: number | null
   min: number
   max: number
-  step?: number | undefined
-  disabled?: boolean | undefined
-  name?: string | undefined
   onValueChange?: ((value: number) => void) | undefined
-  onBlur?: React.FocusEventHandler<HTMLDivElement> | undefined
   valueText?: React.ReactNode
   inputRef?: React.Ref<HTMLInputElement> | undefined
   className?: string | undefined
@@ -59,12 +62,9 @@ function NumberSlider({
       value={thumbPosition}
       min={min}
       max={max}
-      step={step}
-      disabled={disabled}
-      name={name}
       thumbAlignment="edge"
       onValueChange={(next) => onValueChange?.(next)}
-      onBlur={onBlur}
+      {...props}
     >
       <span
         data-slot="number-slider-value"

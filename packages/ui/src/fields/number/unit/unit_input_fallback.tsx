@@ -23,6 +23,7 @@ export function UnitInputFallback(
   useReportDefect(
     `field "${props.field.name}" requires a unit supported by Intl.NumberFormat. Using the plain number format.`
   )
+  const { format: _format, ...plainField } = props.field
 
-  return <PlainNumberInput {...props} />
+  return <PlainNumberInput {...props} field={plainField} />
 }

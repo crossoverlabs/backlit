@@ -11,9 +11,8 @@ import { test } from '@japa/runner'
 import { RuntimeException } from '@poppinss/exception'
 import * as z from 'zod'
 
-import { App, defineResource } from '../../src/main.ts'
+import { defineApp, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ActionDefinition', () => {
@@ -24,8 +23,12 @@ test.group('ActionDefinition', () => {
       inputs.push(input)
       return undefined
     })
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
@@ -52,8 +55,12 @@ test.group('ActionDefinition', () => {
         handlerCalls.push('handler')
         return undefined
       })
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
@@ -87,8 +94,12 @@ test.group('ActionDefinition', () => {
       },
     }
     invoices.action('approve', [], schema).use(() => undefined)
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
@@ -118,8 +129,12 @@ test.group('ActionDefinition', () => {
         })
       )
       .use(() => undefined)
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
@@ -140,8 +155,12 @@ test.group('ActionDefinition', () => {
     invoices
       .action('approve', [], z.object({ note: z.string() }, 'Send an object'))
       .use(() => undefined)
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
@@ -164,8 +183,12 @@ test.group('ActionDefinition', () => {
       inputs.push(input)
       return undefined
     })
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
@@ -179,8 +202,12 @@ test.group('ActionDefinition', () => {
   test('return success when the handler returns nothing', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.action('archive', ['id']).use(async () => undefined)
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
@@ -195,8 +222,12 @@ test.group('ActionDefinition', () => {
     const invoices = defineResource('invoices')
     const show = invoices.view('show', ['id'])
     invoices.action('approve', ['id']).use((ctx) => ctx.redirect(show, [ctx.params.id]))
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
@@ -215,8 +246,12 @@ test.group('ActionDefinition', () => {
   test('throw RuntimeException for an action with no handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.action('approve')
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     await assert.rejects(
       () =>
@@ -228,5 +263,36 @@ test.group('ActionDefinition', () => {
       RuntimeException,
       'The action "invoices.approve" has no handler. Register a handler with .use()'
     )
+  })
+
+  test('group validation errors on prototype-colliding field names safely', async ({ assert }) => {
+    const invoices = defineResource('invoices')
+    invoices
+      .action(
+        'update',
+        [],
+        z.object({
+          toString: z.string(),
+          constructor: z.string(),
+        })
+      )
+      .use(() => undefined)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    const response = await app.invokeAction(
+      new ContextFactory().merge({ kind: 'action', user: {} }).create(),
+      { resource: 'invoices', action: 'update', args: [] },
+      { toString: 123, constructor: 456 }
+    )
+
+    assert.equal((response as { status: number }).status, 422)
+    const fields = (response as { fields: Record<string, string[]> }).fields
+    assert.isArray(fields.toString)
+    assert.isArray(fields.constructor)
   })
 })

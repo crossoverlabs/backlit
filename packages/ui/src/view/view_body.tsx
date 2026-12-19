@@ -7,12 +7,10 @@
  * file that was distributed with this source code.
  */
 
-import type { Slot as SlotNodes } from '@usebacklit/protocol'
 import type { RequestError } from '@usebacklit/ui-core'
 import type React from 'react'
 
 import { SlowViewLoad } from './slow_view_load.tsx'
-import { ViewContent } from './view_content.tsx'
 import { ViewError } from './view_error.tsx'
 
 /**
@@ -23,23 +21,13 @@ import { ViewError } from './view_error.tsx'
 export function ViewBody({
   firstLoadError,
   isFirstLoadSlow,
-  content,
-  hasViewFailed,
-  failedZoneCount,
-  isViewSlow,
-  hasSlowZone,
   onRetryView,
-  onRetryZones,
+  children,
 }: {
   firstLoadError: RequestError | null
   isFirstLoadSlow: boolean
-  content: SlotNodes
-  hasViewFailed: boolean
-  failedZoneCount: number
-  isViewSlow: boolean
-  hasSlowZone: boolean
   onRetryView: () => void
-  onRetryZones: () => void
+  children: React.ReactElement
 }): React.ReactElement {
   if (firstLoadError !== null) {
     return <ViewError error={firstLoadError} onRetry={onRetryView} />
@@ -47,15 +35,5 @@ export function ViewBody({
   if (isFirstLoadSlow) {
     return <SlowViewLoad />
   }
-  return (
-    <ViewContent
-      content={content}
-      hasViewFailed={hasViewFailed}
-      failedZoneCount={failedZoneCount}
-      isViewSlow={isViewSlow}
-      hasSlowZone={hasSlowZone}
-      onRetryView={onRetryView}
-      onRetryZones={onRetryZones}
-    />
-  )
+  return children
 }

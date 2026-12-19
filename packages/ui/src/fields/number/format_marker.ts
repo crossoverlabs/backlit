@@ -15,12 +15,13 @@ import type { NumberMarkers } from './affixes.ts'
  */
 export class FormatMarker {
   #format: Intl.NumberFormatOptions
-  #markerType: 'currency' | 'unit'
+  #markerType: 'currency' | 'unit' | 'percentSign'
 
   /**
-   * Use `markerType` to select currency or unit parts from `formatToParts`.
+   * Use `markerType` to select currency, unit, or percent sign parts from
+   * `formatToParts`.
    */
-  constructor(format: Intl.NumberFormatOptions, markerType: 'currency' | 'unit') {
+  constructor(format: Intl.NumberFormatOptions, markerType: 'currency' | 'unit' | 'percentSign') {
     this.#format = format
     this.#markerType = markerType
   }

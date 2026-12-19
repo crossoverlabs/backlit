@@ -55,3 +55,20 @@ test('the Base UI field label identifies the textarea', async () => {
 
   await expect.element(page.getByRole('textbox', { name: 'Delivery notes' })).toBeVisible()
 })
+
+test('a textarea merges aria-describedby with Base UI field description', async () => {
+  await render(
+    <>
+      <span id="extra-hint">Extra hint</span>
+      <Field.Root>
+        <Field.Label>Delivery notes</Field.Label>
+        <Field.Description>Leave with concierge</Field.Description>
+        <Textarea aria-describedby="extra-hint" />
+      </Field.Root>
+    </>
+  )
+  const textarea = page.getByRole('textbox', { name: 'Delivery notes' })
+
+  await expect.element(textarea).toHaveAccessibleDescription(/Leave with concierge/)
+  await expect.element(textarea).toHaveAccessibleDescription(/Extra hint/)
+})

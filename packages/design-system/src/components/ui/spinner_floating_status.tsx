@@ -27,6 +27,14 @@ function SpinnerFloatingStatus({
   description?: React.ReactNode
   action?: React.ReactNode
 }) {
+  const hasDescription =
+    description !== undefined &&
+    description !== null &&
+    typeof description !== 'boolean' &&
+    description !== ''
+  const hasAction =
+    action !== undefined && action !== null && typeof action !== 'boolean' && action !== ''
+
   return (
     <div
       data-slot="floating-status"
@@ -62,7 +70,7 @@ function SpinnerFloatingStatus({
         >
           {title}
         </p>
-        {description !== undefined && description !== null && (
+        {hasDescription && (
           <p
             data-slot="floating-status-description"
             className={cn(
@@ -74,7 +82,7 @@ function SpinnerFloatingStatus({
           </p>
         )}
       </div>
-      {action !== undefined && action !== null && (
+      {hasAction && (
         <div
           data-slot="floating-status-action"
           className={cn(actionClasses, getVariantClasses('cn-floating-status-action', {}))}

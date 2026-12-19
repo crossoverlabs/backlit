@@ -93,7 +93,11 @@ test('BlockShape accepts blocks and zones and requires only a kind', () => {
   expectTypeOf<NoteBlock>().toExtend<BlockShape>()
   expectTypeOf<ZoneNode>().toExtend<BlockShape>()
   expectTypeOf<{ kind: 'chart' }>().toExtend<BlockShape>()
-  expectTypeOf<BlockShape>().toEqualTypeOf<{ kind: string; slots?: Record<string, Slot> }>()
+  expectTypeOf<{ kind: 'card'; slots: { header?: Slot; body: Slot } }>().toExtend<BlockShape>()
+  expectTypeOf<BlockShape>().toEqualTypeOf<{
+    kind: string
+    slots?: Partial<Record<string, Slot>>
+  }>()
 })
 
 test('refuses a BlockShape with no kind', () => {

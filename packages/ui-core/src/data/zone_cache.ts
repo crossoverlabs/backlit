@@ -85,12 +85,7 @@ export class ZoneCache {
    */
   getFailedZoneIds(content: Slot): string[] {
     const failedZoneIds: string[] = []
-    const visitedZoneIds = new Set<string>()
     this.#visitAllZones(content, (zone) => {
-      if (visitedZoneIds.has(zone.id)) {
-        return
-      }
-      visitedZoneIds.add(zone.id)
       const state = this.#client.getQueryState(this.keyOf(zone.id))
       if (state !== undefined && state.status === 'error' && state.fetchStatus !== 'fetching') {
         failedZoneIds.push(zone.id)
@@ -121,13 +116,13 @@ export class ZoneCache {
   }
 
   /**
-   * Cancel requests for zones that the new response will replace.
-   * Stop at each zone boundary. Return the parent request’s start time
-   * in milliseconds so we can detect newer zone data.
+   * Cancel requests for zones at any depth that the new response will replace.
+   * Return the parent request’s start time in milliseconds so we can detect
+   * newer zone data.
    */
   async cancelChildZoneRequests(content: Slot | undefined): Promise<number> {
     const cancellationPromises: Promise<void>[] = []
-    this.#visitDirectZones(content ?? [], (zone) => {
+    this.#visitAllZones(content ?? [], (zone) => {
       cancellationPromises.push(this.#client.cancelQueries({ queryKey: this.keyOf(zone.id) }))
     })
     await Promise.all(cancellationPromises)
@@ -161,11 +156,19 @@ export class ZoneCache {
   }
 
   /** Walks every zone inside `slot` and inside each zone's cached or inline content, at any depth. */
-  #visitAllZones(slot: Slot, visit: (zone: ZoneNode) => void): void {
+  #visitAllZones(
+    slot: Slot,
+    visit: (zone: ZoneNode) => void,
+    visitedZoneIds = new Set<string>()
+  ): void {
     this.#visitDirectZones(slot, (zone) => {
+      if (visitedZoneIds.has(zone.id)) {
+        return
+      }
+      visitedZoneIds.add(zone.id)
       visit(zone)
       const nested = this.#client.getQueryData<Slot>(this.keyOf(zone.id)) ?? zone.slots.content
-      this.#visitAllZones(nested, visit)
+      this.#visitAllZones(nested, visit, visitedZoneIds)
     })
   }
 
@@ -179,7 +182,9 @@ export class ZoneCache {
       }
       const block: BlockShape = node
       for (const nested of Object.values(block.slots ?? {})) {
-        this.#visitDirectZones(nested, visit)
+        if (nested !== undefined) {
+          this.#visitDirectZones(nested, visit)
+        }
       }
     }
   }

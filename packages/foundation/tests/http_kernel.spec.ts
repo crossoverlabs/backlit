@@ -1527,4 +1527,167 @@ test.group('HttpKernel | tracing', (group) => {
     assert.equal(reply.status, 200)
     assert.deepEqual(events, [])
   })
+
+  test('throw InvalidArgumentsException when options is not an object', ({ assert }) => {
+    const app = new App(new InMemoryResolver())
+
+    assert.throws(
+      // @ts-expect-error runtime guard for untyped callers
+      () => new HttpKernel(app, null),
+      'Invalid HttpKernel options. The options must be an object'
+    )
+    assert.throws(
+      // @ts-expect-error runtime guard for untyped callers
+      () => new HttpKernel(app),
+      'Invalid HttpKernel options. The options must be an object'
+    )
+  })
+
+  test('report non-serializable single responses to onError and return 500', async ({ assert }) => {
+    const reported: unknown[] = []
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      {
+        isPublic: true,
+        params: [],
+        call: async () => ({ ...successResponse, count: 1n }) as unknown as typeof successResponse,
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (error) => {
+        reported.push(error)
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+
+    assert.equal(reply.status, 500)
+    assert.lengthOf(reported, 1)
+    assert.instanceOf(reported[0], TypeError)
+  })
+
+  test('close the stream span when cancelled before the first read', async ({ assert }) => {
+    const events = recordTraces()
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', action: 'import' },
+      {
+        isPublic: true,
+        params: [],
+        async *call() {
+          yield { ...successResponse }
+        },
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'import',
+      args: [],
+    })
+    if (typeof reply.body === 'string') {
+      return assert.fail('Expected an event stream')
+    }
+    const iterator = reply.body[Symbol.asyncIterator]()
+    await iterator.return?.()
+
+    assert.deepEqual(
+      events.map(({ event }) => event),
+      ['start', 'end', 'asyncStart', 'asyncEnd']
+    )
+    assert.equal(events[3]?.data.status, 200)
+  })
+
+  test('publish reporter error and close the span when onError throws during a stream', async ({
+    assert,
+  }) => {
+    const events = recordTraces()
+    const streamFailure = new RangeError('Stream broke')
+    const reporterFailure = new RangeError('Error tracker down')
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', action: 'import' },
+      {
+        isPublic: true,
+        params: [],
+        async *call() {
+          yield { ...successResponse }
+          throw streamFailure
+        },
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: () => {
+        throw reporterFailure
+      },
+    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'import',
+      args: [],
+    })
+    if (typeof reply.body === 'string') {
+      return assert.fail('Expected an event stream')
+    }
+    const iterator = reply.body[Symbol.asyncIterator]()
+    await iterator.next()
+    await assert.rejects(() => iterator.next(), 'Error tracker down')
+
+    assert.deepEqual(
+      events.map(({ event }) => event),
+      ['start', 'end', 'error', 'error', 'asyncStart', 'asyncEnd']
+    )
+    assert.strictEqual(events[2]?.data.error, streamFailure)
+    assert.strictEqual(events[3]?.data.error, reporterFailure)
+  })
+
+  test('close the stream span even if middleware replaces ctx.http', async ({ assert }) => {
+    const events = recordTraces()
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', action: 'import' },
+      {
+        isPublic: true,
+        params: [],
+        async *call() {
+          yield { ...successResponse }
+        },
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), {
+      middleware: [
+        (ctx, next) => {
+          ctx.http = new HttpDataFactory().create()
+          return next()
+        },
+      ],
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'import',
+      args: [],
+    })
+    if (typeof reply.body === 'string') {
+      return assert.fail('Expected an event stream')
+    }
+    for await (const _event of reply.body) {
+      // consume stream
+    }
+
+    assert.deepEqual(
+      events.map(({ event }) => event),
+      ['start', 'end', 'asyncStart', 'asyncEnd']
+    )
+  })
 })

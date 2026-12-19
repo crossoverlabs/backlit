@@ -26,7 +26,8 @@ export function FieldInput({
 }: FieldInputProps<Extract<Field, { role: 'input' }>>): React.ReactNode {
   const { components } = useBacklit()
   const registry = components as Record<string, React.ComponentType<FieldInputProps> | undefined>
-  const Component = registry[`${field.kind}Input`]
+  const key = `${field.kind}Input`
+  const Component = Object.hasOwn(registry, key) ? registry[key] : undefined
 
   useReportDefect(
     Component === undefined

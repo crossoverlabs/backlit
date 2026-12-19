@@ -18,7 +18,7 @@ import type {
 
 import debug from '../debug.ts'
 import type { ResourceLoaders } from '../types/resources.ts'
-import type { Resource } from './resource.ts'
+import { Resource } from './resource.ts'
 
 /**
  * `defineApp` creates this resolver to load resources on demand. Concurrent
@@ -124,11 +124,20 @@ export class ResourceResolver implements ResolverContract {
     /**
      * The module does not export its resource as default
      */
-    const resource: Resource | undefined = resourceModule?.default
+    const resource: unknown = resourceModule?.default
     const isResourceMissing = resource === undefined || resource === null
     if (isResourceMissing) {
       throw new RuntimeException(
         `The module registered as "${name}" has no default export. Set the default export to defineResource('${name}')`
+      )
+    }
+
+    /**
+     * The default export must be a `Resource` created with `defineResource()`.
+     */
+    if (!(resource instanceof Resource)) {
+      throw new RuntimeException(
+        `The module registered as "${name}" does not export a Resource. Set the default export to defineResource('${name}')`
       )
     }
 

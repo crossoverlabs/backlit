@@ -16,9 +16,12 @@ import { useData } from './data_provider.tsx'
  * Pass `null` when idle. Each new request gets a distinct object so it
  * starts with a fresh timer even if it reuses the previous request’s key.
  */
-export function useIsRequestSlow(requestKey: string | null): boolean {
+export function useIsRequestSlow(requestKey: string | null, generation = 0): boolean {
   const { slowAfterMilliseconds } = useData()
-  const currentRequest = useMemo(() => (requestKey === null ? null : { requestKey }), [requestKey])
+  const currentRequest = useMemo(
+    () => (requestKey === null ? null : { requestKey, generation }),
+    [requestKey, generation]
+  )
   const [slowRequest, setSlowRequest] = useState<object | null>(null)
 
   useEffect(() => {

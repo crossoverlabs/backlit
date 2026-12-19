@@ -16,6 +16,14 @@ function MeterText({
   percentage?: React.ReactNode
   count?: React.ReactNode
 }) {
+  const hasPercentage =
+    percentage !== undefined &&
+    percentage !== null &&
+    typeof percentage !== 'boolean' &&
+    percentage !== ''
+  const hasCount =
+    count !== undefined && count !== null && typeof count !== 'boolean' && count !== ''
+
   return (
     <span
       data-slot="meter-text"
@@ -26,12 +34,12 @@ function MeterText({
       )}
       {...props}
     >
-      {percentage !== undefined && (
+      {hasPercentage && (
         <span data-slot="meter-percentage" className={getVariantClasses('cn-meter-percentage', {})}>
           {percentage}
         </span>
       )}
-      {count !== undefined && (
+      {hasCount && (
         <span
           data-slot="meter-count"
           className={cn('text-muted-foreground', getVariantClasses('cn-meter-count', {}))}

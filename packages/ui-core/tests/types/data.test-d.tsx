@@ -5,6 +5,7 @@ import { expectTypeOf, test } from 'vitest'
 import {
   DataProvider,
   type E_MISSING_DATA_PROVIDER,
+  useHomePath,
   useManifest,
   useNavigation,
   useIsBacklitBusy,
@@ -58,6 +59,16 @@ test('DataProvider rejects a string for slowAfterMilliseconds', () => {
   ;<DataProvider endpoint="/backlit" fetch={globalThis.fetch} slowAfterMilliseconds="3s">
     {null}
   </DataProvider>
+})
+
+test('useHomePath takes no arguments and returns a string', () => {
+  expectTypeOf(useHomePath).parameters.toEqualTypeOf<[]>()
+  expectTypeOf(useHomePath).returns.toEqualTypeOf<string>()
+  function useCheck() {
+    // @ts-expect-error useHomePath takes no arguments
+    return useHomePath('/admin')
+  }
+  expectTypeOf(useCheck).returns.toEqualTypeOf<string>()
 })
 
 test('useManifest gives the manifest or null, the state, slow and the error', () => {

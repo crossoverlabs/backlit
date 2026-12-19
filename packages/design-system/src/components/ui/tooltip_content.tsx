@@ -22,6 +22,12 @@ function TooltipContent({
   ...props
 }: TooltipPrimitive.Popup.Props &
   Pick<TooltipPrimitive.Positioner.Props, 'align' | 'alignOffset' | 'side' | 'sideOffset'>) {
+  const variantClasses = getVariantClasses('cn-tooltip-content', {})
+  const classes: TooltipPrimitive.Popup.Props['className'] =
+    typeof className === 'function'
+      ? (state) => cn(contentClasses, className(state), variantClasses)
+      : cn(contentClasses, className, variantClasses)
+
   return (
     <TooltipPrimitive.Portal data-slot="tooltip-portal">
       <TooltipPrimitive.Positioner
@@ -32,11 +38,7 @@ function TooltipContent({
         sideOffset={sideOffset}
         className="isolate z-50"
       >
-        <TooltipPrimitive.Popup
-          data-slot="tooltip-content"
-          className={cn(contentClasses, className, getVariantClasses('cn-tooltip-content', {}))}
-          {...props}
-        />
+        <TooltipPrimitive.Popup data-slot="tooltip-content" className={classes} {...props} />
       </TooltipPrimitive.Positioner>
     </TooltipPrimitive.Portal>
   )

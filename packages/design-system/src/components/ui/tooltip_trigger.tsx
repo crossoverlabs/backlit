@@ -5,13 +5,13 @@ import { cn } from '../../lib/utils.ts'
 
 /** The control that opens the tooltip. */
 function TooltipTrigger({ className, ...props }: TooltipPrimitive.Trigger.Props) {
-  return (
-    <TooltipPrimitive.Trigger
-      data-slot="tooltip-trigger"
-      className={cn(className, getVariantClasses('cn-tooltip-trigger', {}))}
-      {...props}
-    />
-  )
+  const variantClasses = getVariantClasses('cn-tooltip-trigger', {})
+  const classes: TooltipPrimitive.Trigger.Props['className'] =
+    typeof className === 'function'
+      ? (state) => cn(className(state), variantClasses)
+      : cn(className, variantClasses)
+
+  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" className={classes} {...props} />
 }
 
 export { TooltipTrigger }

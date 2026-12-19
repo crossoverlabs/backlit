@@ -35,6 +35,16 @@ function ErrorState({
   meta?: React.ReactNode
   action?: React.ReactNode
 }) {
+  const hasIcon = icon !== undefined && icon !== null && typeof icon !== 'boolean' && icon !== ''
+  const hasDescription =
+    description !== undefined &&
+    description !== null &&
+    typeof description !== 'boolean' &&
+    description !== ''
+  const hasMeta = meta !== undefined && meta !== null && typeof meta !== 'boolean' && meta !== ''
+  const hasAction =
+    action !== undefined && action !== null && typeof action !== 'boolean' && action !== ''
+
   return (
     <div
       data-slot="error-state"
@@ -46,7 +56,7 @@ function ErrorState({
       )}
       {...props}
     >
-      {icon !== undefined && icon !== null && (
+      {hasIcon && (
         <div
           data-slot="error-state-icon"
           aria-hidden
@@ -67,7 +77,7 @@ function ErrorState({
       >
         {title}
       </h2>
-      {description !== undefined && description !== null && (
+      {hasDescription && (
         <p
           data-slot="error-state-description"
           className={cn(
@@ -78,7 +88,7 @@ function ErrorState({
           {description}
         </p>
       )}
-      {meta !== undefined && meta !== null && (
+      {hasMeta && (
         <p
           data-slot="error-state-meta"
           className={cn(
@@ -89,7 +99,7 @@ function ErrorState({
           {meta}
         </p>
       )}
-      {action !== undefined && action !== null && (
+      {hasAction && (
         <div
           data-slot="error-state-action"
           className={cn(actionClasses, getVariantClasses('cn-error-state-action', {}))}

@@ -1,5 +1,5 @@
 import type * as React from 'react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
@@ -24,6 +24,32 @@ const DEFAULT_LABELS: CopyChipLabels = { copy: 'Copy', copied: 'Copied', failed:
 
 /** How long "Copied" and "Copy failed" show, in milliseconds. */
 const STATUS_DURATION_MS = 1000
+
+/** Track temporary copy feedback and cancel any pending reset timer on unmount. */
+function useCopyStatus() {
+  const [status, setStatus] = useState<CopyStatus>('idle')
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const isMountedRef = useRef(true)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      clearTimeout(timerRef.current)
+    }
+  }, [])
+
+  function showStatus(next: Exclude<CopyStatus, 'idle'>) {
+    if (!isMountedRef.current) {
+      return
+    }
+    setStatus(next)
+    clearTimeout(timerRef.current)
+    timerRef.current = setTimeout(() => setStatus('idle'), STATUS_DURATION_MS)
+  }
+
+  return { status, showStatus }
+}
 
 /*
  * Keep the chip width stable by changing its background on hover instead of
@@ -56,18 +82,7 @@ function CopyChip({
   labels?: CopyChipLabels | undefined
 }) {
   const [isTooltipRequested, setIsTooltipRequested] = useState(false)
-  const [status, setStatus] = useState<CopyStatus>('idle')
-  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-
-  /**
-   * Show the result for `STATUS_DURATION_MS` milliseconds. Restart the
-   * timer when the next copy succeeds or fails.
-   */
-  function showStatus(next: Exclude<CopyStatus, 'idle'>) {
-    setStatus(next)
-    clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(() => setStatus('idle'), STATUS_DURATION_MS)
-  }
+  const { status, showStatus } = useCopyStatus()
 
   function handleClick(event: React.MouseEvent<HTMLButtonElement>) {
     event.stopPropagation()
