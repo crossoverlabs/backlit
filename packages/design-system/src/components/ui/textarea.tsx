@@ -25,6 +25,7 @@ function Textarea({
   disabled,
   value,
   defaultValue,
+  'aria-describedby': ariaDescribedBy,
   ...props
 }: React.ComponentProps<'textarea'>) {
   const variantClasses = getVariantClasses('cn-textarea', {})
@@ -37,6 +38,7 @@ function Textarea({
       {...(disabled !== undefined && { disabled })}
       {...(value !== undefined && { value })}
       {...(defaultValue !== undefined && { defaultValue })}
+      {...(ariaDescribedBy !== undefined && { 'aria-describedby': ariaDescribedBy })}
       className={cn(textareaClasses, className, variantClasses)}
       render={<textarea {...props} />}
     />

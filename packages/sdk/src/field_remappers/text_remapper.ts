@@ -92,8 +92,21 @@ export class TextRemapper {
       return String(value)
     }
 
-    const rendered =
-      typeof value === 'number' ? String(value) : (JSON.stringify(value) ?? String(value))
-    return report(`expected a string, got ${rendered}`)
+    return report(`expected a string, got ${this.#renderValue(value)}`)
+  }
+
+  #renderValue(value: unknown): string {
+    if (typeof value === 'number' || typeof value === 'symbol') {
+      return String(value)
+    }
+
+    try {
+      return JSON.stringify(value) ?? String(value)
+    } catch (error) {
+      if (error instanceof TypeError) {
+        return String(value)
+      }
+      throw error
+    }
   }
 }

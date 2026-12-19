@@ -153,8 +153,21 @@ export class NumberRemapper {
    * bigints, and JSON for other values.
    */
   #reportNotNumber(value: unknown, report: ReportDefect): undefined {
-    const isNumeric = typeof value === 'number' || typeof value === 'bigint'
-    const rendered = isNumeric ? String(value) : (JSON.stringify(value) ?? String(value))
-    return report(`expected a number, got ${rendered}`)
+    return report(`expected a number, got ${this.#renderValue(value)}`)
+  }
+
+  #renderValue(value: unknown): string {
+    if (typeof value === 'number' || typeof value === 'bigint' || typeof value === 'symbol') {
+      return String(value)
+    }
+
+    try {
+      return JSON.stringify(value) ?? String(value)
+    } catch (error) {
+      if (error instanceof TypeError) {
+        return String(value)
+      }
+      throw error
+    }
   }
 }

@@ -13,10 +13,11 @@ import type {
   NumberField,
   NumberFormatAndOptions,
   NumberPlainOptions,
-  NumberSimpleUnit,
 } from '@usebacklit/protocol'
 
+import { CurrencyCode } from './currency_code.ts'
 import { FieldBuilder } from './field_builder.ts'
+import { MeasurementUnit } from './measurement_unit.ts'
 import { remappers } from '../field_remappers/main.ts'
 import { RecordOptions } from '../record_options/record_options.ts'
 import { FIELD_NAME, NODE_FOR, VALUE_FOR } from '../symbols.ts'
@@ -31,65 +32,6 @@ import type {
   NumberFieldRecordOptions,
   ReportDefect,
 } from '../types/main.ts'
-
-/**
- * Check for three letters before passing the currency code to
- * `Intl.NumberFormat`, which throws `RangeError` for malformed codes.
- */
-const CURRENCY_CODE = /^[A-Za-z]{3}$/
-
-/**
- * Simple units supported by `Intl.NumberFormat` under ECMA-402. The protocol
- * package exports only types, so the SDK needs this list to validate units at
- * runtime.
- */
-const SIMPLE_UNITS: ReadonlySet<string> = new Set<NumberSimpleUnit>([
-  'acre',
-  'bit',
-  'byte',
-  'celsius',
-  'centimeter',
-  'day',
-  'degree',
-  'fahrenheit',
-  'fluid-ounce',
-  'foot',
-  'gallon',
-  'gigabit',
-  'gigabyte',
-  'gram',
-  'hectare',
-  'hour',
-  'inch',
-  'kilobit',
-  'kilobyte',
-  'kilogram',
-  'kilometer',
-  'liter',
-  'megabit',
-  'megabyte',
-  'meter',
-  'microsecond',
-  'mile',
-  'mile-scandinavian',
-  'milliliter',
-  'millimeter',
-  'millisecond',
-  'minute',
-  'month',
-  'nanosecond',
-  'ounce',
-  'percent',
-  'petabyte',
-  'pound',
-  'second',
-  'stone',
-  'terabit',
-  'terabyte',
-  'week',
-  'yard',
-  'year',
-])
 
 /**
  * Build a number field such as stock or score. Field options appear on the
@@ -158,12 +100,12 @@ export class NumberFieldBuilder<
    */
   constructor(
     name: Name,
-    options: NumberFieldOptions = {},
+    options?: { format?: Format } & NumberFieldOptions<NoInfer<Format>>,
     recordOptions = new RecordOptions<Row, NumberFieldRecordOptions>()
   ) {
     super()
     this.#name = name
-    this.#options = options
+    this.#options = options ?? {}
     this.#recordOptions = recordOptions
   }
 
@@ -216,9 +158,9 @@ export class NumberFieldBuilder<
    * const score = fields.number('score').configure({ format: 'percent', decimals: 1 })
    * ```
    */
-  configure<NextRow = Row, NextFormat extends NumberFieldFormat = Format>(
+  configure<NextFormat extends NumberFieldFormat = Format>(
     options: { format?: NextFormat } & NumberFieldOptions<NoInfer<NextFormat>>
-  ): NumberFieldBuilder<Name, NextRow, NextFormat>
+  ): NumberFieldBuilder<Name, Row, NextFormat>
   configure<NextRow = Row>(
     optionsOrCallback: NumberFieldOptions | NumberFieldConfigureCallback<NextRow>
   ): NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat> {
@@ -233,12 +175,13 @@ export class NumberFieldBuilder<
       )
     }
 
+    const isSameFormat = this.#isSameFormat(optionsOrCallback)
     return new NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat>(
       this.#name,
-      this.#isSameFormat(optionsOrCallback)
+      isSameFormat
         ? { ...this.#options, ...optionsOrCallback }
         : { ...this.#getLabelOptions(), ...optionsOrCallback },
-      this.#recordOptions.clone()
+      isSameFormat ? this.#recordOptions.clone() : new RecordOptions()
     )
   }
 
@@ -273,7 +216,7 @@ export class NumberFieldBuilder<
   clone(): NumberFieldBuilder<Name, Row, Format> {
     return new NumberFieldBuilder<Name, Row, Format>(
       this.#name,
-      { ...this.#options },
+      { ...this.#options } as { format?: Format } & NumberFieldOptions<NoInfer<Format>>,
       this.#recordOptions.clone()
     )
   }
@@ -436,8 +379,17 @@ export class NumberFieldBuilder<
         }
       }
       default: {
-        const { label: _label, description: _description, ...options } = fieldOptions
-        return options
+        return Object.fromEntries(
+          Object.entries(fieldOptions).filter(([key, value]) => {
+            if (value === undefined || key === 'label' || key === 'description') {
+              return false
+            }
+            if (key.endsWith('Variant')) {
+              return false
+            }
+            return key !== 'tone' || this.#canHaveTone(role)
+          })
+        ) as NumberFormatAndOptions
       }
     }
   }
@@ -497,21 +449,7 @@ export class NumberFieldBuilder<
     const currency =
       ('currency' in recordOptions ? recordOptions.currency : undefined) ?? node.currency
 
-    const isCurrencyCode = typeof currency === 'string' && CURRENCY_CODE.test(currency)
-
-    /**
-     * Report a missing currency separately from an invalid code.
-     */
-    if (currency === undefined) {
-      report('missing currency code')
-      return null
-    }
-
-    /**
-     * A currency code must contain three letters.
-     */
-    if (!isCurrencyCode) {
-      report(`expected a three-letter currency code, got ${JSON.stringify(currency)}`)
+    if (!new CurrencyCode(currency).validate(report)) {
       return null
     }
 
@@ -531,38 +469,10 @@ export class NumberFieldBuilder<
   ): unknown {
     const unit = ('unit' in recordOptions ? recordOptions.unit : undefined) ?? node.unit
 
-    /**
-     * Neither the record nor the field specifies a unit.
-     */
-    if (unit === undefined) {
-      report('missing measurement unit')
-      return null
-    }
-
-    /**
-     * Reject units that `Intl.NumberFormat` cannot format.
-     */
-    if (!this.#isUnit(unit)) {
-      report(`expected a unit supported by Intl.NumberFormat, got ${JSON.stringify(unit)}`)
+    if (!new MeasurementUnit(unit).validate(report)) {
       return null
     }
 
     return this.#applyRecordOptions(value, recordOptions)
-  }
-
-  /**
-   * Accept a simple unit or two simple units joined by `-per-`, such as
-   * `kilometer-per-hour`.
-   */
-  #isUnit(name: unknown): boolean {
-    /**
-     * Only a string can name a unit
-     */
-    if (typeof name !== 'string') {
-      return false
-    }
-
-    const parts = name.split('-per-')
-    return parts.length <= 2 && parts.every((part) => SIMPLE_UNITS.has(part))
   }
 }

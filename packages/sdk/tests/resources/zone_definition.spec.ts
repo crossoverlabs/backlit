@@ -10,9 +10,8 @@
 import { test } from '@japa/runner'
 import { RuntimeException } from '@poppinss/exception'
 
-import { App, defineResource } from '../../src/main.ts'
+import { defineApp, defineResource } from '../../src/main.ts'
 import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
-import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ZoneDefinition', () => {
@@ -21,8 +20,12 @@ test.group('ZoneDefinition', () => {
     invoices
       .zone('payments', ['id', 'year'])
       .use((ctx) => ({ kind: 'note', title: `Paid ${ctx.params.id} ${ctx.params.year}` }))
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.renderZone(
       new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
@@ -54,8 +57,12 @@ test.group('ZoneDefinition', () => {
       { kind: 'note', title: 'Paid' },
       { kind: 'note', title: 'Due' },
     ])
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.renderZone(
       new ContextFactory()
@@ -93,8 +100,12 @@ test.group('ZoneDefinition', () => {
   test('fall back to the default ID when x-backlit-zone-id is empty', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.zone('totals').use(() => ({ kind: 'note', title: 'Total' }))
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.renderZone(
       new ContextFactory()
@@ -115,8 +126,12 @@ test.group('ZoneDefinition', () => {
   test('preserve the response returned by the handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.zone('payments', ['id']).use((ctx) => ctx.fail('Payments are offline', 503))
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.renderZone(
       new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
@@ -144,8 +159,12 @@ test.group('ZoneDefinition', () => {
   test('throw RuntimeException for a zone with no handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.zone('totals')
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     await assert.rejects(
       () =>

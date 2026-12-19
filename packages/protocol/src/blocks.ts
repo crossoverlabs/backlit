@@ -36,7 +36,7 @@ export type Block = Blocks[keyof Blocks]
 export type BlockShape = {
   kind: string
   /** Named lists of child nodes. */
-  slots?: Record<string, Slot>
+  slots?: Partial<Record<string, Slot>>
 }
 
 /**

@@ -1,6 +1,5 @@
 import type * as React from 'react'
 
-import { FormattedDuration } from '../../duration/formatted_duration.ts'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { joinAffixes } from '../../lib/join_affixes.ts'
 import { cn } from '../../lib/utils.ts'
@@ -23,7 +22,7 @@ function FilledDurationValue({
   suffix?: string | undefined
 }) {
   const textTone = new TextTone(tone)
-  const duration = new FormattedDuration(value, format)
+  const durationText = new Intl.DurationFormat(undefined, format).format(value)
 
   return (
     <span
@@ -37,7 +36,7 @@ function FilledDurationValue({
       )}
       {...props}
     >
-      {joinAffixes(duration.toText(), prefix, suffix)}
+      {joinAffixes(durationText, prefix, suffix)}
     </span>
   )
 }

@@ -27,7 +27,20 @@
   }
 
   /* A zone inside content that already fades does not fade a second time. */
-  [data-slot='view'][data-state='refreshing'] [data-slot='zone'][data-state='refreshing'] > * {
+  [data-slot='view'][data-state='refreshing'] [data-slot='zone'][data-state='refreshing'] > *,
+  [data-slot='view'][data-state='refreshing']
+    [data-slot='zone'][data-state='refreshing']
+    > [data-slot='zone']
+    > *,
+  [data-slot='zone'][data-state='refreshing']
+    > :not([data-slot='zone'])
+    [data-slot='zone'][data-state='refreshing']
+    > *,
+  [data-slot='zone'][data-state='refreshing']
+    > :not([data-slot='zone'])
+    [data-slot='zone'][data-state='refreshing']
+    > [data-slot='zone']
+    > * {
     opacity: 1;
   }
 }

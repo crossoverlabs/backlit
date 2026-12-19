@@ -116,6 +116,17 @@ export class HttpKernel {
    */
   #assertOptions(options: HttpKernelOptions): void {
     /**
+     * Reject null, arrays and primitive values.
+     */
+    const isOptionsObject =
+      typeof options === 'object' && options !== null && !Array.isArray(options)
+    if (!isOptionsObject) {
+      throw new InvalidArgumentsException(
+        'Invalid HttpKernel options. The options must be an object'
+      )
+    }
+
+    /**
      * `onError` is required, and the kernel calls it
      */
     if (typeof options.onError !== 'function') {
@@ -197,8 +208,8 @@ export class HttpKernel {
    * ```
    */
   async handle(http: HttpData, address: HttpAddress): Promise<HttpReply> {
-    return this.#traceHttpRequest(http, address, async () => {
-      const addressResult = await this.#resolveAddressOrReply(http, address)
+    return this.#traceHttpRequest(http, address, async (tracingData) => {
+      const addressResult = await this.#resolveAddressOrReply(http, address, tracingData)
 
       /**
        * Stop before reading the body if address resolution failed.
@@ -208,7 +219,7 @@ export class HttpKernel {
       }
 
       const ctx = this.#createContext(http, address, addressResult.resolution.isPublic)
-      const inputResult = await this.#readInput(http, ctx, address)
+      const inputResult = await this.#readInput(http, ctx, address, tracingData)
 
       /**
        * Skip middleware if the body parser failed.
@@ -218,7 +229,7 @@ export class HttpKernel {
       }
 
       const result = await this.#runMiddleware(ctx, address, inputResult.input)
-      return this.#toReply(result, ctx)
+      return this.#toReply(result, ctx, tracingData)
     })
   }
 
@@ -234,13 +245,13 @@ export class HttpKernel {
   async #traceHttpRequest(
     http: HttpData,
     address: HttpAddress,
-    handleRequest: () => Promise<HttpReply>
+    handleRequest: (tracingData: HttpHandleTracingData | undefined) => Promise<HttpReply>
   ): Promise<HttpReply> {
     /**
      * Skip tracing when no one is listening.
      */
     if (!httpHandle.hasSubscribers) {
-      return handleRequest()
+      return handleRequest(undefined)
     }
 
     const tracingData: HttpHandleTracingData = {
@@ -254,7 +265,7 @@ export class HttpKernel {
     try {
       reply = await httpHandle.start.runStores(tracingData, () => {
         try {
-          return handleRequest()
+          return handleRequest(tracingData)
         } finally {
           httpHandle.end.publish(tracingData)
         }
@@ -269,6 +280,8 @@ export class HttpKernel {
       httpHandle.asyncStart.publish(tracingData)
       httpHandle.asyncEnd.publish(tracingData)
       throw error
+    } finally {
+      this.#tracingData.delete(http)
     }
 
     /**
@@ -290,7 +303,8 @@ export class HttpKernel {
    */
   async #resolveAddressOrReply(
     http: HttpData,
-    address: HttpAddress
+    address: HttpAddress,
+    tracingData: HttpHandleTracingData | undefined
   ): Promise<{ resolution: Resolution } | { reply: HttpReply }> {
     let resolution: Resolution
     try {
@@ -310,7 +324,8 @@ export class HttpKernel {
       const reply = await this.#serverError(
         'the resolver',
         error,
-        this.#createContext(http, address, false)
+        this.#createContext(http, address, false),
+        tracingData
       )
       return { reply }
     }
@@ -351,7 +366,8 @@ export class HttpKernel {
   async #readInput(
     http: HttpData,
     ctx: Context,
-    address: HttpAddress
+    address: HttpAddress,
+    tracingData: HttpHandleTracingData | undefined
   ): Promise<{ input: unknown } | { reply: HttpReply }> {
     /**
      * Skip the body for views and zones. Like `#resolveAddress` and
@@ -386,7 +402,7 @@ export class HttpKernel {
         return { reply: this.#createJsonReply(this.#createErrorResponse(400, 'Bad request')) }
       }
 
-      return { reply: await this.#serverError('the body', error, ctx) }
+      return { reply: await this.#serverError('the body', error, ctx, tracingData) }
     }
   }
 
@@ -420,20 +436,29 @@ export class HttpKernel {
    * Serialize a single response as JSON or send a stream as server-sent
    * events with status 200.
    */
-  #toReply(result: HandlerResult, ctx: Context): HttpReply {
-    /**
-     * Send each response as a separate event.
-     */
-    if (isStream(result)) {
-      debug('streaming %s "%s.%s" (200)', ctx.kind, ctx.resource, ctx.name)
-      return {
-        status: 200,
-        contentType: 'text/event-stream',
-        body: this.#encodeEvents(result, ctx),
+  async #toReply(
+    result: HandlerResult,
+    ctx: Context,
+    tracingData: HttpHandleTracingData | undefined
+  ): Promise<HttpReply> {
+    try {
+      /**
+       * Send each response as a separate event.
+       */
+      if (isStream(result)) {
+        debug('streaming %s "%s.%s" (200)', ctx.kind, ctx.resource, ctx.name)
+        return {
+          status: 200,
+          contentType: 'text/event-stream',
+          body: this.#encodeEvents(result, ctx, tracingData),
+        }
       }
-    }
 
-    return this.#createJsonReply(result)
+      return this.#createJsonReply(result)
+      /* oxlint-disable-next-line backlit/catch-rethrows -- Decision 0061 maps response serialization errors to a 500 response. */
+    } catch (error) {
+      return this.#serverError('the response', error, ctx, tracingData)
+    }
   }
 
   /**
@@ -473,11 +498,12 @@ export class HttpKernel {
    * Report the error to `onError` and return a 500 response.
    */
   async #serverError(
-    step: 'the resolver' | 'the body',
+    step: 'the resolver' | 'the body' | 'the response',
     error: unknown,
-    ctx: Context
+    ctx: Context,
+    tracingData: HttpHandleTracingData | undefined
   ): Promise<HttpReply> {
-    await this.#reportError(step, error, ctx)
+    await this.#reportError(step, error, ctx, tracingData)
     return this.#createJsonReply(this.#createErrorResponse(500, 'Server error'))
   }
 
@@ -485,9 +511,10 @@ export class HttpKernel {
    * Log the error, publish it to the active trace and pass it to `onError`.
    */
   async #reportError(
-    step: 'the resolver' | 'the body' | 'the middleware chain' | 'the stream',
+    step: 'the resolver' | 'the body' | 'the middleware chain' | 'the response' | 'the stream',
     error: unknown,
-    ctx: Context
+    ctx: Context,
+    tracingData: HttpHandleTracingData | undefined = this.#tracingDataOf(ctx)
   ): Promise<void> {
     /**
      * Log only the error class and message because other properties can
@@ -509,7 +536,6 @@ export class HttpKernel {
     /**
      * Record the error on the active span.
      */
-    const tracingData = this.#tracingDataOf(ctx)
     if (tracingData !== undefined) {
       tracingData.error = error
       httpHandle.error.publish(tracingData)
@@ -537,29 +563,70 @@ export class HttpKernel {
    * send a final event with status 500. End the span when the stream
    * finishes, fails or is cancelled.
    */
-  async *#encodeEvents(
+  #encodeEvents(
     stream: AsyncIterable<BacklitResponse>,
-    ctx: Context
+    ctx: Context,
+    tracingData: HttpHandleTracingData | undefined
   ): AsyncIterable<string> {
-    try {
-      for await (const response of stream) {
-        yield `data: ${JSON.stringify(response)}\n\n`
+    let hasEnded = false
+    const endTrace = () => {
+      if (hasEnded) {
+        return
       }
-      /* oxlint-disable-next-line backlit/catch-rethrows -- The headers have already been sent. Report the stream failure in the last event. */
-    } catch (error) {
-      await this.#reportError('the stream', error, ctx)
-      yield `data: ${JSON.stringify(this.#createErrorResponse(500, 'Server error'))}\n\n`
-    } finally {
-      this.#endStreamTrace(ctx)
+      hasEnded = true
+      this.#endStreamTrace(tracingData)
+    }
+
+    const encode = async function* (self: HttpKernel): AsyncGenerator<string, void, unknown> {
+      try {
+        for await (const response of stream) {
+          yield `data: ${JSON.stringify(response)}\n\n`
+        }
+        /* oxlint-disable-next-line backlit/catch-rethrows -- The headers have already been sent. Report the stream failure in the last event. */
+      } catch (error) {
+        try {
+          await self.#reportError('the stream', error, ctx, tracingData)
+        } catch (reporterError) {
+          if (tracingData !== undefined) {
+            tracingData.error = reporterError
+            httpHandle.error.publish(tracingData)
+          }
+          throw reporterError
+        }
+        yield `data: ${JSON.stringify(self.#createErrorResponse(500, 'Server error'))}\n\n`
+      } finally {
+        endTrace()
+      }
+    }
+
+    return {
+      [Symbol.asyncIterator]: () => {
+        const iterator = encode(this)
+        return {
+          next: () => iterator.next(),
+          return: async () => {
+            try {
+              return await iterator.return()
+            } finally {
+              endTrace()
+            }
+          },
+          throw: async (error?: unknown) => {
+            try {
+              return await iterator.throw(error)
+            } finally {
+              endTrace()
+            }
+          },
+        }
+      },
     }
   }
 
   /**
    * Close the stream’s span with the HTTP status sent in its headers.
    */
-  #endStreamTrace(ctx: Context): void {
-    const tracingData = this.#tracingDataOf(ctx)
-
+  #endStreamTrace(tracingData: HttpHandleTracingData | undefined): void {
     /**
      * No trace was recorded for this request.
      */

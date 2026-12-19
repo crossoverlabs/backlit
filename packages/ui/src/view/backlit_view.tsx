@@ -11,6 +11,8 @@ import { useRefresh, useView, useViewAddress, useZoneRequestStatus } from '@useb
 import type React from 'react'
 
 import { ViewBody } from './view_body.tsx'
+import { ViewContent } from './view_content.tsx'
+import { ViewOverlay } from './view_overlay.tsx'
 import { ViewStateContext, ZoneStateContext } from './view_state.ts'
 
 export { useViewState, useZoneState } from './view_state.ts'
@@ -52,14 +54,22 @@ export function BacklitView(): React.ReactElement {
           <ViewBody
             firstLoadError={hasViewFailed && !hasContent ? view.error : null}
             isFirstLoadSlow={!hasContent && view.state === 'loading' && view.slow}
-            content={view.content}
-            hasViewFailed={hasViewFailed}
-            failedZoneCount={failedZoneIds.length}
-            isViewSlow={view.slow}
-            hasSlowZone={hasSlowZone}
             onRetryView={retryView}
-            onRetryZones={retryFailedZones}
-          />
+          >
+            <ViewContent
+              content={view.content}
+              overlay={
+                <ViewOverlay
+                  hasViewFailed={hasViewFailed}
+                  failedZoneCount={failedZoneIds.length}
+                  isViewSlow={view.slow}
+                  hasSlowZone={hasSlowZone}
+                  onRetryView={retryView}
+                  onRetryZones={retryFailedZones}
+                />
+              }
+            />
+          </ViewBody>
         </div>
       </ZoneStateContext>
     </ViewStateContext>

@@ -51,7 +51,6 @@ export function DefaultShell({
 
   const isManifestLoading = manifest === null && manifestState === 'loading'
   const activeEntry = entries.find((entry) => entry.active)
-  const crumbs = activeEntry === undefined ? [] : [activeEntry.label]
   const appTitle = manifest?.title ?? ''
   const appInitial = appTitle.at(0) ?? ''
 
@@ -110,25 +109,16 @@ export function DefaultShell({
           className="flex min-w-0 flex-1 items-center text-sm text-muted-foreground"
         >
           <ol className="flex min-w-0 items-center gap-2.5">
-            {crumbs.map((label, index) => (
-              <li key={label} data-slot="shell-breadcrumb" className="flex items-center gap-2.5">
-                {index > 0 ? (
-                  <span
-                    data-slot="shell-breadcrumb-separator"
-                    aria-hidden="true"
-                    className="text-muted-foreground"
-                  >
-                    /
-                  </span>
-                ) : null}
+            {activeEntry !== undefined && (
+              <li data-slot="shell-breadcrumb" className="flex items-center gap-2.5">
                 <span
                   aria-current="page"
                   className="truncate font-medium text-shell-header-foreground"
                 >
-                  {label}
+                  {activeEntry.label}
                 </span>
               </li>
-            ))}
+            )}
           </ol>
         </nav>
       </header>

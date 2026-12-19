@@ -386,10 +386,9 @@ test.group('Types | fields | number', () => {
     fields.number('discount', { format: 'percent', decimals: 1, min: 0, max: 1, step: 5 })
   })
 
-  test('exclude tone and suffix from identifier options', ({ expectTypeOf }) => {
+  test('exclude decimals, tone and suffix from identifier options', ({ expectTypeOf }) => {
     expectTypeOf<NumberOptionsFor<'identifier'>>().toEqualTypeOf<NumberIdentifierOptions>()
     expectTypeOf<NumberOptionsFor<'identifier'>>().toEqualTypeOf<{
-      decimals?: number
       min?: number
       max?: number
       step?: number

@@ -2031,3 +2031,45 @@ test('a bar with a prefix, a suffix and a tone keeps the tone off its count', as
     .element(page.getByText('10,000 sets', { exact: true }))
     .not.toHaveAttribute('data-tone')
 })
+
+test('a field whose kind and role match an Object.prototype key uses the fallback value', async () => {
+  const { Provider, defects } = createBacklitTestProvider()
+  const field = {
+    kind: 'to',
+    name: 'legacy',
+    label: 'Legacy',
+    role: 'string',
+    variant: 'plain',
+  } as unknown as Exclude<Field, { role: 'input' }>
+
+  await render(<FieldValue field={field} value="hello" />, { wrapper: Provider })
+
+  await expect.element(page.getByText('hello', { exact: true })).toBeVisible()
+  expect(defects).toEqual([
+    {
+      message:
+        'no component for role "string" and field kind "to". Using the fallback value component.',
+    },
+  ])
+})
+
+test('a summary percent bar with nonpositive max renders without a tooltip trigger', async () => {
+  const { Provider } = createBacklitTestProvider()
+  await render(
+    <FieldValue
+      field={{
+        kind: 'number',
+        name: 'rate',
+        label: 'Rate',
+        format: 'percent',
+        role: 'summary',
+        variant: 'bar',
+        max: 0,
+      }}
+      value={0.5}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('meter', { name: 'Rate' })).not.toHaveAttribute('tabindex')
+})

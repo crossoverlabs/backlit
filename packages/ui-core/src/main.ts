@@ -1,5 +1,6 @@
 export { ConditionCheck } from './conditions/condition_check.ts'
 export { DataProvider } from './data/data_provider.tsx'
+export { useHomePath } from './data/use_home_path.ts'
 export { useManifest } from './data/use_manifest.ts'
 export { useNavigation } from './data/use_navigation.ts'
 export { useIsBacklitBusy } from './data/use_is_backlit_busy.ts'

@@ -417,6 +417,52 @@ test('useView with the address null, outside the base path, sends no request and
   expect(result.current.state).toBe('loading')
 })
 
+test('useView clears previous view content when the address changes to null', async ({
+  worker,
+}) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              kind: 'zone',
+              id: 'invoices.totals:42',
+              address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+              slots: { content: [] },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  const { Provider } = createDataTestProvider({
+    initialPath: '/admin/invoices/show/42',
+    basePath: '/admin',
+  })
+  const { result, act } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      navigate: useRouter().useNavigate(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect.poll(() => result.current.view.state).toBe('ready')
+  expect(result.current.view.content).toHaveLength(1)
+
+  await act(() => {
+    result.current.navigate('/outside')
+  })
+
+  await expect.poll(() => result.current.view.state).toBe('loading')
+  expect(result.current.view.content).toEqual([])
+})
+
 test.for([
   { contentType: 'application/vnd.backlit+json; charset=utf-8' },
   { contentType: 'Application/Vnd.Backlit+JSON' },

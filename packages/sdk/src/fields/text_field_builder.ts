@@ -129,7 +129,7 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
    * const status = fields.text('status').configure({ summaryVariant: 'badge' })
    * ```
    */
-  configure<NextRow = Row>(options: TextFieldOptions): TextFieldBuilder<Name, NextRow>
+  configure(options: TextFieldOptions): TextFieldBuilder<Name, Row>
   configure<NextRow = Row>(
     optionsOrCallback: TextFieldOptions | TextFieldConfigureCallback<NextRow>
   ): TextFieldBuilder<Name, Row & NextRow> {

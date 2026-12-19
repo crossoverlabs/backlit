@@ -89,10 +89,29 @@ export class BooleanRemapper {
      * Reject other types before parsing strings.
      */
     if (typeof value !== 'string') {
-      return report(`expected a boolean, got ${JSON.stringify(value)}`)
+      return report(`expected a boolean, got ${this.#renderValue(value)}`)
     }
 
     return this.#readText(value, report)
+  }
+
+  /**
+   * Render an invalid value for defect messages without throwing on bigints,
+   * symbols or circular objects.
+   */
+  #renderValue(value: unknown): string {
+    if (typeof value === 'number' || typeof value === 'bigint' || typeof value === 'symbol') {
+      return String(value)
+    }
+
+    try {
+      return JSON.stringify(value) ?? String(value)
+    } catch (error) {
+      if (error instanceof TypeError) {
+        return String(value)
+      }
+      throw error
+    }
   }
 
   /**

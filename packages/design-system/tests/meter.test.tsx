@@ -78,6 +78,14 @@ test('meter text with no percentage shows the count alone', async () => {
   await expect.element(page.getByText(/%/)).not.toBeInTheDocument()
 })
 
+test('meter text omits empty slot spans for false, null and empty string', async () => {
+  await render(<MeterText percentage={null} count={false} />)
+  // beacon-allow ui-design-tests: checking that no empty slot wrapper renders for non-rendering ReactNode values
+  const meterText = page.elementLocator(elementBySlot('meter-text'))
+
+  await expect.element(meterText).toBeEmptyDOMElement()
+})
+
 test('meter text exposes its slots for theming', async () => {
   await render(<MeterText percentage="42%" count="4,200 / 10,000" />)
 

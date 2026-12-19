@@ -10,9 +10,8 @@
 import { test } from '@japa/runner'
 import { RuntimeException } from '@poppinss/exception'
 
-import { App, defineResource } from '../../src/main.ts'
+import { defineApp, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { ResourceResolver } from '../../src/resources/resource_resolver.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ViewDefinition', () => {
@@ -21,8 +20,12 @@ test.group('ViewDefinition', () => {
     invoices
       .view('show', ['id'])
       .use((ctx) => ({ kind: 'note', title: `Invoice ${ctx.params.id}` }))
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
@@ -47,8 +50,12 @@ test.group('ViewDefinition', () => {
       { kind: 'note', title: 'Paid' },
       { kind: 'note', title: 'Due' },
     ])
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
@@ -73,8 +80,12 @@ test.group('ViewDefinition', () => {
   test('preserve the response returned by the handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => ctx.notFound(`No invoice ${ctx.params.id}`))
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
@@ -99,8 +110,12 @@ test.group('ViewDefinition', () => {
       .view('index')
       .use(() => ({ kind: 'note', title: 'First' }))
       .use(() => ({ kind: 'note', title: 'Second' }))
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     const response = await app.renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
@@ -122,8 +137,12 @@ test.group('ViewDefinition', () => {
   test('throw RuntimeException for a view with no handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('index')
-    const resolver = new ResourceResolver({ invoices: async () => ({ default: invoices }) })
-    const app = new App(resolver)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
     await assert.rejects(
       () =>

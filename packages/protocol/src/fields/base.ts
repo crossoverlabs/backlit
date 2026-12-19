@@ -10,8 +10,6 @@
 import type { Conditioned } from '../conditions.ts'
 import type { LinkTargetAddress } from '../targets.ts'
 
-export type Cardinality = 'one' | 'many'
-
 export type FieldBase = Conditioned & {
   /** The field's name — the key its value travels under in data and initial values. */
   name: string

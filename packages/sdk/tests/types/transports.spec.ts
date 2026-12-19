@@ -8,20 +8,18 @@
  */
 
 import { test } from '@japa/runner'
-import type { BacklitResponse as ProtocolBacklitResponse, Manifest } from '@usebacklit/protocol'
+import type { BacklitResponse as ProtocolBacklitResponse } from '@usebacklit/protocol'
 
-import {
-  App,
-  Context,
-  HttpData,
-  isStream,
-  type BacklitResponse,
-  type Handler,
-  type Middleware,
-  type Next,
-  type ResolverContract,
-  type User,
-} from '../../src/main.ts'
+import { App, Context, HttpData, isStream } from '../../src/main.ts'
+import type {
+  BacklitResponse,
+  Handler,
+  Manifest,
+  Middleware,
+  Next,
+  ResolverContract,
+  User,
+} from '../../src/types/main.ts'
 
 test.group('Types | macros on the context', () => {
   test('expose methods and getters declared through the SDK', ({ expectTypeOf }) => {

@@ -9,6 +9,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import type { ZoneNode } from '@usebacklit/protocol'
+import { useState } from 'react'
 
 import type { ContentResult } from '../types.ts'
 import { useData } from './data_provider.tsx'
@@ -29,6 +30,7 @@ const ZONE_ID_HEADER = 'x-backlit-zone-id'
  */
 export function useZone(node: ZoneNode): ContentResult {
   const { endpoint, fetch, client, zones } = useData()
+  const [fetchGeneration, setFetchGeneration] = useState(0)
   const key = zones.keyOf(node.id)
   const query = useQuery(
     {
@@ -36,6 +38,7 @@ export function useZone(node: ZoneNode): ContentResult {
       initialData: node.slots.content,
       staleTime: Infinity,
       queryFn: async ({ signal }) => {
+        setFetchGeneration((generation) => generation + 1)
         const finishZoneFetch = zones.startFetch(node.id)
         try {
           const startedAtMilliseconds = await zones.cancelChildZoneRequests(
@@ -63,7 +66,7 @@ export function useZone(node: ZoneNode): ContentResult {
   return {
     content: query.data,
     state: status.state(),
-    slow: useIsRequestSlow(query.isFetching ? node.id : null),
+    slow: useIsRequestSlow(query.isFetching ? node.id : null, fetchGeneration),
     error: status.error(),
   }
 }

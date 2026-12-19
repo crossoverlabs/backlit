@@ -11,6 +11,7 @@ import { RuntimeException } from '@poppinss/exception'
 import type { Handler } from '@usebacklit/foundation/types'
 import type { BacklitResponse, ZoneNode } from '@usebacklit/protocol'
 
+import './responses.ts'
 import { ZONE_ID_HEADER } from '../constants.ts'
 import debug from '../debug.ts'
 import type {

@@ -297,6 +297,31 @@ test.group('defineApp', () => {
     )
   })
 
+  test('throw RuntimeException on first access if the default export is not a Resource', async ({
+    assert,
+  }) => {
+    const app = defineApp({
+      title: 'Acme admin',
+      resources: {
+        /** @ts-expect-error -- testing a non-Resource default export at runtime */
+        invoices: async () => ({ default: { name: 'invoices' } }),
+      },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    await assert.rejects(
+      () =>
+        app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
+          resource: 'invoices',
+          view: 'index',
+          args: [],
+        }),
+      RuntimeException,
+      `The module registered as "invoices" does not export a Resource. Set the default export to defineResource('invoices')`
+    )
+  })
+
   test('propagate the original resource import error', async ({ assert }) => {
     const importError = new Error('The disk is busy')
     const app = defineApp({

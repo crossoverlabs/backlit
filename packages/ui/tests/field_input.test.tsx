@@ -1955,3 +1955,65 @@ test.each([
     await expect.element(page.getByTestId('values')).toHaveTextContent(JSON.stringify(values))
   }
 )
+
+test('a currency slider with an invalid currency code falls back to plain number formatting with one defect', async () => {
+  const { Provider, defects } = createBacklitTestProvider()
+  await render(
+    <TestForm defaultValues={{ price: 25 }}>
+      <FieldInput
+        field={{
+          kind: 'number',
+          name: 'price',
+          label: 'Price',
+          format: 'currency',
+          currency: 'INVALID',
+          role: 'input',
+          variant: 'slider',
+          min: 0,
+          max: 100,
+        }}
+        name="price"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('25', { exact: true })).toBeVisible()
+  expect(defects).toEqual([
+    {
+      message:
+        'field "price" requires a three-letter currency code. Using the plain number format.',
+    },
+  ])
+})
+
+test('a unit slider with an unsupported unit falls back to plain number formatting with one defect', async () => {
+  const { Provider, defects } = createBacklitTestProvider()
+  await render(
+    <TestForm defaultValues={{ weight: 40 }}>
+      <FieldInput
+        field={{
+          kind: 'number',
+          name: 'weight',
+          label: 'Weight',
+          format: 'unit',
+          unit: 'furlong' as unknown as 'kilogram',
+          role: 'input',
+          variant: 'slider',
+          min: 0,
+          max: 100,
+        }}
+        name="weight"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('40', { exact: true })).toBeVisible()
+  expect(defects).toEqual([
+    {
+      message:
+        'field "weight" requires a unit supported by Intl.NumberFormat. Using the plain number format.',
+    },
+  ])
+})

@@ -78,7 +78,7 @@ export type NumberIntegerOptions = Omit<NumberPlainOptions, 'decimals'>
  * An identifier names a record. It has no tone, and the copy chip supports only
  * a prefix.
  */
-export type NumberIdentifierOptions = Omit<NumberPlainOptions, 'tone' | 'suffix'>
+export type NumberIdentifierOptions = Omit<NumberIntegerOptions, 'tone' | 'suffix'>
 
 /** Store the value and limits as ratios. Specify the step in percentage points. */
 export type NumberPercentOptions = NumberPlainOptions

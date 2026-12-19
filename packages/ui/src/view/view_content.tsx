@@ -11,7 +11,6 @@ import type { Slot as SlotNodes } from '@usebacklit/protocol'
 import type React from 'react'
 
 import { Slot } from '../blocks/slot.tsx'
-import { ViewOverlay } from './view_overlay.tsx'
 
 /**
  * Renders the server content of a view alongside its sibling floating status
@@ -20,34 +19,17 @@ import { ViewOverlay } from './view_overlay.tsx'
  */
 export function ViewContent({
   content,
-  hasViewFailed,
-  failedZoneCount,
-  isViewSlow,
-  hasSlowZone,
-  onRetryView,
-  onRetryZones,
+  overlay,
 }: {
   content: SlotNodes
-  hasViewFailed: boolean
-  failedZoneCount: number
-  isViewSlow: boolean
-  hasSlowZone: boolean
-  onRetryView: () => void
-  onRetryZones: () => void
+  overlay: React.ReactNode
 }): React.ReactElement {
   return (
     <>
       <div data-slot="view-content">
         <Slot nodes={content} />
       </div>
-      <ViewOverlay
-        hasViewFailed={hasViewFailed}
-        failedZoneCount={failedZoneCount}
-        isViewSlow={isViewSlow}
-        hasSlowZone={hasSlowZone}
-        onRetryView={onRetryView}
-        onRetryZones={onRetryZones}
-      />
+      {overlay}
     </>
   )
 }

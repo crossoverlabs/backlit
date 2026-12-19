@@ -24,6 +24,7 @@ export function CurrencyInputFallback(
   useReportDefect(
     `field "${props.field.name}" requires a three-letter currency code. Using the plain number format.`
   )
+  const { format: _format, ...plainField } = props.field
 
-  return <PlainNumberInput {...props} />
+  return <PlainNumberInput {...props} field={plainField} />
 }

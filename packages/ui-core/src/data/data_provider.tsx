@@ -9,7 +9,7 @@
 
 import { QueryClient } from '@tanstack/react-query'
 import type React from 'react'
-import { createContext, use, useMemo, useState } from 'react'
+import { createContext, use, useEffect, useMemo, useState } from 'react'
 
 import { E_MISSING_DATA_PROVIDER } from '../errors.ts'
 import type { DataProviderProps } from '../types.ts'
@@ -28,6 +28,16 @@ type DataConfig = {
 }
 
 const DataContext = createContext<DataConfig | null>(null)
+
+/** Mount the provider’s TanStack Query client while mounted and unmount on cleanup. */
+function useMountedQueryClient(client: QueryClient): void {
+  useEffect(() => {
+    client.mount()
+    return () => {
+      client.unmount()
+    }
+  }, [client])
+}
 
 /**
  * Gives the hooks below it the server of Backlit: `useManifest`, `useView`,
@@ -52,8 +62,15 @@ export function DataProvider({
     })
     return { client, zones: new ZoneCache(client) }
   })
+  useMountedQueryClient(cache.client)
   const config = useMemo(
-    () => ({ endpoint, fetch, slowAfterMilliseconds, viewPaths: new ViewPath(basePath), ...cache }),
+    () => ({
+      endpoint: endpoint.replace(/\/+$/, ''),
+      fetch,
+      slowAfterMilliseconds,
+      viewPaths: new ViewPath(basePath),
+      ...cache,
+    }),
     [endpoint, fetch, slowAfterMilliseconds, basePath, cache]
   )
 

@@ -12,6 +12,7 @@ import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Handler } from '@usebacklit/foundation/types'
 import type { BacklitResponse, ErrorResponse } from '@usebacklit/protocol'
 
+import './responses.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 import debug from '../debug.ts'
 import type { ActionHandler, HandlerContext } from '../types/resources.ts'
@@ -223,16 +224,21 @@ export class ActionDefinition<
    * the empty string for errors that apply to the entire input.
    */
   #createValidationError(issues: ReadonlyArray<StandardSchemaV1.Issue>): ErrorResponse {
-    const fields: Record<string, string[]> = {}
+    const grouped = new Map<string, string[]>()
     issues.forEach((issue) => {
       const segments = (issue.path ?? []).map((segment) =>
         typeof segment === 'object' ? String(segment.key) : String(segment)
       )
       const fieldPath = segments.join('.')
-      const messages = fields[fieldPath] ?? []
+      const messages = grouped.get(fieldPath) ?? []
       messages.push(issue.message)
-      fields[fieldPath] = messages
+      grouped.set(fieldPath, messages)
     })
-    return { backlit: packageJson.version, type: 'error', status: 422, fields }
+    return {
+      backlit: packageJson.version,
+      type: 'error',
+      status: 422,
+      fields: Object.fromEntries(grouped),
+    }
   }
 }

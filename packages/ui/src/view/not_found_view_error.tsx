@@ -8,11 +8,8 @@
  */
 
 import { ErrorState, Icon } from '@usebacklit/design-system'
-import { useManifest, useRouter } from '@usebacklit/ui-core'
+import { useHomePath, useRouter } from '@usebacklit/ui-core'
 import type React from 'react'
-import { use } from 'react'
-
-import { BasePathContext } from '../context.ts'
 
 /** Full-area 404 error state with a link back to the manifest's home view. */
 export function NotFoundViewError({
@@ -21,19 +18,7 @@ export function NotFoundViewError({
   message: string | undefined
 }): React.ReactElement {
   const { Link } = useRouter()
-  const { manifest } = useManifest()
-  const basePath = use(BasePathContext)
-  const base = basePath.replace(/\/+$/, '')
-  const homePath =
-    manifest === null
-      ? base === ''
-        ? '/'
-        : base
-      : [
-          base,
-          encodeURIComponent(manifest.home.resource),
-          encodeURIComponent(manifest.home.view),
-        ].join('/')
+  const homePath = useHomePath()
 
   return (
     <ErrorState

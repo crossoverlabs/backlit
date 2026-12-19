@@ -280,8 +280,12 @@ test('when one of two forms saves its changes, the leave warning of the other st
     )
   }
   function SecondForm({ hasUnsavedChanges }: { hasUnsavedChanges: boolean }) {
-    useLeaveWarning(hasUnsavedChanges)
-    return null
+    const blocker = useLeaveWarning(hasUnsavedChanges)
+    return blocker.blocked ? (
+      <div role="alertdialog" aria-label="Second leave dialog">
+        Second leave dialog
+      </div>
+    ) : null
   }
 
   const router = createMemoryRouter('/')
@@ -301,6 +305,9 @@ test('when one of two forms saves its changes, the leave warning of the other st
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
 
   await expect.element(page.getByRole('alertdialog', { name: 'Leave this page?' })).toBeVisible()
+  await expect
+    .element(page.getByRole('alertdialog', { name: 'Second leave dialog' }))
+    .not.toBeInTheDocument()
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
 })
 

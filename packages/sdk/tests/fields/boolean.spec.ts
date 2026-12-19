@@ -137,6 +137,10 @@ test.group('Field | boolean | value', () => {
     .with([
       { raw: 'yes', reason: 'expected a boolean, got "yes"' },
       { raw: 2, reason: 'expected a boolean, got 2' },
+      { raw: 2n, reason: 'expected a boolean, got 2' },
+      { raw: Number.NaN, reason: 'expected a boolean, got NaN' },
+      { raw: Number.POSITIVE_INFINITY, reason: 'expected a boolean, got Infinity' },
+      { raw: Symbol('flag'), reason: 'expected a boolean, got Symbol(flag)' },
     ])
     .run(({ assert }, { raw, reason }) => {
       const field = fields.boolean('isPaid')

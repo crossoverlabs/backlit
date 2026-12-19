@@ -11,6 +11,7 @@ import type React from 'react'
 import type { NumberField } from '@usebacklit/protocol'
 
 import { Affixes } from '../affixes.ts'
+import { FormatMarker } from '../format_marker.ts'
 import { FractionDigits } from '../fraction_digits.ts'
 import { NumberControl } from '../number_control.tsx'
 import { PercentScale } from './percent_scale.ts'
@@ -28,7 +29,9 @@ export function PercentInput(
       {...props}
       format={new FractionDigits(props.field.decimals).toFormat()}
       scale={new PercentScale(props.field.decimals)}
-      {...Affixes.fromField(props.field).wrapMarkers({ suffix: '%' })}
+      {...Affixes.fromField(props.field).wrapMarkers(
+        new FormatMarker({ style: 'percent' }, 'percentSign').toMarkers()
+      )}
     />
   )
 }

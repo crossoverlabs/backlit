@@ -3,8 +3,19 @@ import { http, HttpResponse } from 'msw'
 import { expect, onTestFinished, vi } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
 
-import { E_MISSING_DATA_PROVIDER, useManifest } from '../../src/main.ts'
-import { appManifest, BACKLIT_MEDIA_TYPE, errorResponse } from '../fixtures/responses.ts'
+import {
+  DataProvider,
+  E_MISSING_DATA_PROVIDER,
+  useHomePath,
+  useManifest,
+  useView,
+} from '../../src/main.ts'
+import {
+  appManifest,
+  BACKLIT_MEDIA_TYPE,
+  errorResponse,
+  successResponse,
+} from '../fixtures/responses.ts'
 import { moveClock } from '../helpers/clock.ts'
 import { createDataTestProvider } from '../helpers/data_provider.tsx'
 import { test } from '../helpers/test.ts'
@@ -129,16 +140,21 @@ test('a failed manifest request is not tried again', async ({ worker }) => {
   expect(requestedPaths).toEqual(['/backlit/manifest'])
 })
 
-test('the manifest does not load again when the window gets focus', async ({ worker }) => {
+test('a stale view does not load again when the window gets focus', async ({ worker }) => {
   const requestedPaths: string[] = []
   worker.use(
-    http.get('/backlit/manifest', ({ request }) => {
+    http.get('/backlit/views/invoices/index', ({ request }) => {
       requestedPaths.push(new URL(request.url).pathname)
-      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+      return HttpResponse.json(
+        { ...successResponse, content: [] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
     })
   )
   const { Provider } = createDataTestProvider({ initialPath: '/' })
-  const { result } = await renderHook(() => useManifest(), { wrapper: Provider })
+  const { result } = await renderHook(() => useView({ resource: 'invoices', view: 'index' }), {
+    wrapper: Provider,
+  })
   await expect.poll(() => result.current.state).toBe('ready')
   onTestFinished(() => {
     focusManager.setFocused(undefined)
@@ -147,8 +163,65 @@ test('the manifest does not load again when the window gets focus', async ({ wor
   // beacon-allow ui-design-tests: the browser of the tests cannot take the focus away from its page and give it back, so the test tells TanStack Query that the window lost the focus and got it again, as its listener of the window does.
   focusManager.setFocused(false)
   focusManager.setFocused(true)
+  await Promise.resolve()
+  await new Promise<void>((resolve) => queueMicrotask(resolve))
 
+  expect(requestedPaths).toEqual(['/backlit/views/invoices/index'])
+})
+
+test('a malformed or primitive Backlit JSON body reports the HTTP status instead of status 0', async ({
+  worker,
+}) => {
+  worker.use(
+    http.get(
+      '/backlit/manifest',
+      () =>
+        new HttpResponse('', {
+          status: 502,
+          headers: { 'content-type': BACKLIT_MEDIA_TYPE },
+        })
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/' })
+
+  const { result } = await renderHook(() => useManifest(), { wrapper: Provider })
+
+  await expect.poll(() => result.current.state).toBe('error')
+  expect(result.current.error).toEqual({ status: 502 })
+})
+
+test('DataProvider strips trailing slashes from endpoint', async ({ worker }) => {
+  const requestedPaths: string[] = []
+  worker.use(
+    http.get('/backlit/manifest', ({ request }) => {
+      requestedPaths.push(new URL(request.url).pathname)
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    })
+  )
+
+  const { result } = await renderHook(() => useManifest(), {
+    wrapper: ({ children }) => (
+      <DataProvider endpoint="/backlit/" fetch={globalThis.fetch}>
+        {children}
+      </DataProvider>
+    ),
+  })
+
+  await expect.poll(() => result.current.state).toBe('ready')
   expect(requestedPaths).toEqual(['/backlit/manifest'])
+})
+
+test('useHomePath returns the manifest home path under basePath', async ({ worker }) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    )
+  )
+  const { Provider } = createDataTestProvider({ initialPath: '/admin', basePath: '/admin/' })
+
+  const { result } = await renderHook(() => useHomePath(), { wrapper: Provider })
+
+  await expect.poll(() => result.current).toBe('/admin/invoices/index')
 })
 
 test('useManifest gives slow true when its request runs for 3000ms, and false at 2999ms', async ({

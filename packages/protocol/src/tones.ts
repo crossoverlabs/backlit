@@ -44,4 +44,4 @@ export interface Tones {
 }
 
 /** The name of one tone of the `Tones` registry. */
-export type Tone = keyof Tones
+export type Tone = Tones[keyof Tones]

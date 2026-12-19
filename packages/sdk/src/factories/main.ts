@@ -7,6 +7,8 @@
  * file that was distributed with this source code.
  */
 
+import '../resources/responses.ts'
+
 export {
   ContextFactory,
   HttpDataFactory,

@@ -60,10 +60,15 @@ function NumberInputWithoutSteppers({
     inputRef.current?.focus()
   }
 
+  const rootClasses: React.ComponentProps<typeof NumberFieldPrimitive.Root>['className'] =
+    typeof className === 'function'
+      ? (state) => cn('w-full', className(state), variantClasses)
+      : cn('w-full', className, variantClasses)
+
   return (
     <NumberFieldPrimitive.Root
       data-slot="number-input"
-      className={cn('w-full', className, variantClasses)}
+      className={rootClasses}
       format={format}
       locale={locale}
       {...props}

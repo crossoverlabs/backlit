@@ -28,6 +28,13 @@ function Meter({
   tone?: string | undefined
 }) {
   const share = new MeterShare(value, max)
+  const baseClasses =
+    'w-full rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
+  const variantClasses = getVariantClasses('cn-meter', {})
+  const classes: MeterPrimitive.Root.Props['className'] =
+    typeof className === 'function'
+      ? (state) => cn(baseClasses, className(state), variantClasses)
+      : cn(baseClasses, className, variantClasses)
 
   return (
     <MeterPrimitive.Root
@@ -36,11 +43,7 @@ function Meter({
       min={0}
       max={max}
       getAriaValueText={() => share.toPercentText()}
-      className={cn(
-        'w-full rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-        className,
-        getVariantClasses('cn-meter', {})
-      )}
+      className={classes}
       {...props}
     >
       <MeterPrimitive.Track
