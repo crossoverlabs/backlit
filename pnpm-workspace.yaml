@@ -62,7 +62,7 @@ catalog:
   vitest: 5.1.2
   vitest-browser-react: 2.3.0
   workerd: 1.20261207.1
-  wrangler: 4.173.1
+  wrangler: 4.174.0
   zod: 4.6.7
 
 # The peer dependency ranges of the published packages. The default catalog
