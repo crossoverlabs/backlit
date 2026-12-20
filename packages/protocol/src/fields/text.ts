@@ -7,11 +7,11 @@
  * file that was distributed with this source code.
  */
 
-import type { Prettify } from '@poppinss/types'
-
 import type { Tone } from '../tones.ts'
 import type { FieldBase } from './base.ts'
 import type { GetFieldRoleAndVariantFor } from './roles.ts'
+
+type Prettify<T> = { [K in keyof T]: T[K] } & {}
 
 /** The Summary role variants of a text field. The default is `plain`. */
 export interface TextSummaryVariants {

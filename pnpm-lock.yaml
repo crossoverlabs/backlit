@@ -590,10 +590,6 @@ importers:
         version: 6.0.3
 
   packages/protocol:
-    dependencies:
-      '@poppinss/types':
-        specifier: 'catalog:'
-        version: 1.2.1
     devDependencies:
       '@usebacklit/oxlint-config':
         specifier: workspace:*

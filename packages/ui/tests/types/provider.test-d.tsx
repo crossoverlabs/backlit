@@ -1,6 +1,6 @@
 import type React from 'react'
 import { expectTypeOf, test } from 'vitest'
-import type { BooleanField, TextField, ViewTargetAddress } from '@usebacklit/protocol'
+import type { BooleanField, TextField, ViewAddress } from '@usebacklit/protocol'
 
 import {
   BacklitProvider,
@@ -118,7 +118,7 @@ test('gives the app-facing data hooks of ui-core', () => {
 })
 
 test('useRefresh accepts no target, zones by ID, or a view address, and refuses other targets', () => {
-  expectTypeOf<RefreshTarget>().toEqualTypeOf<ViewTargetAddress | { zones: string[] }>()
+  expectTypeOf<RefreshTarget>().toEqualTypeOf<ViewAddress | { zones: string[] }>()
   const refresh = useRefresh()
 
   expectTypeOf(refresh()).toEqualTypeOf<Promise<void>>()

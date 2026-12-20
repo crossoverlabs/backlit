@@ -8,36 +8,31 @@
  */
 
 /**
- * If you omit `mode`, the view replaces the current page. A modal or drawer
- * opens over the current view and has its own URL. Loading that URL directly
- * opens the view as a page.
+ * How a link opens its view. Omitting `mode` replaces the current page. A
+ * modal or drawer opens over the current view and has its own URL. Loading
+ * that URL directly opens the view as a page.
  */
-export type TargetMode = 'page' | 'modal' | 'drawer'
+export type LinkMode = 'page' | 'modal' | 'drawer'
 
-/** The address fields shared by links and standalone visit controls. */
-export type ViewTargetAddress = {
+/**
+ * Request this address to render a view. Omit `args` for a view without
+ * parameters.
+ *
+ * ```json
+ * { "resource": "invoices", "view": "show", "args": ["42"] }
+ * ```
+ */
+export type ViewAddress = {
   resource: string
   view: string
   /** View arguments in parameter order. */
   args?: string[]
-  mode?: TargetMode
 }
 
-/** A navigation address attached to existing content. */
-export type LinkTargetAddress = ViewTargetAddress & {
-  kind: 'link'
-}
-
-/**
- * A view address without arguments, suitable for the manifest.
- *
- * ```json
- * { "resource": "invoices", "view": "index" }
- * ```
- */
-export type ViewEntryAddress = {
-  resource: string
-  view: string
+/** A link to a view, with an optional display mode. */
+export type Link = {
+  to: ViewAddress
+  mode?: LinkMode
 }
 
 /**
@@ -48,7 +43,7 @@ export type ViewEntryAddress = {
  * { "resource": "invoices", "zone": "totals", "args": ["42"] }
  * ```
  */
-export type ZoneTargetAddress = {
+export type ZoneAddress = {
   resource: string
   zone: string
   /** Zone arguments in parameter order. */
@@ -63,7 +58,7 @@ export type ZoneTargetAddress = {
  * { "resource": "invoices", "action": "approve", "args": ["42"] }
  * ```
  */
-export type ActionTargetAddress = {
+export type ActionAddress = {
   resource: string
   action: string
   /** Action arguments in parameter order. */

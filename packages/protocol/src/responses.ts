@@ -8,14 +8,14 @@
  */
 
 import type { Slot } from './blocks.ts'
-import type { ViewTargetAddress } from './targets.ts'
+import type { ViewAddress } from './addresses.ts'
 
 /**
  * The call succeeded. Keep the user on the current page.
  *
  * ```json
- * { "backlit": "0.3.0", "type": "success", "status": 200 }
- * { "backlit": "0.3.0", "type": "success", "status": 200, "content": [{ "kind": "note", "title": "Paid" }] }
+ * { "backlit": "0.4.0", "type": "success", "status": 200 }
+ * { "backlit": "0.4.0", "type": "success", "status": 200, "content": [{ "kind": "note", "title": "Paid" }] }
  * ```
  */
 export type SuccessResponse = {
@@ -32,8 +32,8 @@ export type SuccessResponse = {
  * The action succeeded. Refresh the listed zones or reload the view.
  *
  * ```json
- * { "backlit": "0.3.0", "type": "refresh", "status": 200 }
- * { "backlit": "0.3.0", "type": "refresh", "status": 200, "zones": ["invoices.totals:42"] }
+ * { "backlit": "0.4.0", "type": "refresh", "status": 200 }
+ * { "backlit": "0.4.0", "type": "refresh", "status": 200, "zones": ["invoices_totals_42"] }
  * ```
  */
 export type RefreshResponse = {
@@ -50,8 +50,8 @@ export type RefreshResponse = {
  * Navigate to a Backlit view or URL.
  *
  * ```json
- * { "backlit": "0.3.0", "type": "redirect", "status": 200, "to": { "resource": "invoices", "view": "show" } }
- * { "backlit": "0.3.0", "type": "redirect", "status": 200, "to": { "url": "https://example.com" } }
+ * { "backlit": "0.4.0", "type": "redirect", "status": 200, "to": { "resource": "invoices", "view": "show" } }
+ * { "backlit": "0.4.0", "type": "redirect", "status": 200, "to": { "url": "https://example.com" } }
  * ```
  */
 export type RedirectResponse = {
@@ -61,15 +61,15 @@ export type RedirectResponse = {
   /** The HTTP status code for this response. */
   status: number
   /** The address of a Backlit view, or a URL. */
-  to: ViewTargetAddress | { url: string }
+  to: ViewAddress | { url: string }
 }
 
 /**
  * The call failed.
  *
  * ```json
- * { "backlit": "0.3.0", "type": "error", "status": 404, "message": "Invoice not found" }
- * { "backlit": "0.3.0", "type": "error", "status": 422, "fields": { "email": ["The email is not valid"] } }
+ * { "backlit": "0.4.0", "type": "error", "status": 404, "message": "Invoice not found" }
+ * { "backlit": "0.4.0", "type": "error", "status": 422, "fields": { "email": ["The email is not valid"] } }
  * ```
  */
 export type ErrorResponse = {
