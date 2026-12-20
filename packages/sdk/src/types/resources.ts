@@ -84,7 +84,7 @@ export type ContentHandler<Params extends readonly string[]> = (
 export type ActionHandler<Params extends readonly string[], Input> = (
   ctx: HandlerContext<Params>,
   input: Input
-) => BacklitResponse | undefined | Promise<BacklitResponse | undefined>
+) => BacklitResponse | void | Promise<BacklitResponse | void>
 
 /**
  * The schema’s output type, or `unknown` when the action has no schema.
@@ -101,11 +101,6 @@ export type InferActionInput<Schema extends StandardSchemaV1 | undefined> =
  * ```
  */
 export type RedirectUrl = { url: string }
-
-/**
- * Resource definition kind. Each resource can define views, zones and actions.
- */
-export type DefinitionKind = 'view' | 'zone' | 'action'
 
 /**
  * A module that exports the result of `defineResource` as its default export.

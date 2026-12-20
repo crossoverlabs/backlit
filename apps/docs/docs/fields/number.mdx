@@ -18,7 +18,7 @@ This guide covers the number field. You will learn how to:
 
 A number field represents a numeric value, such as a product's stock, an order number, a discount rate, a price, a shipping weight, a file size, or a call duration. You declare the field once on the server. By default, the UI displays the value as locale-formatted text in tables and on a record's show page, and renders an editable number input in forms.
 
-When a number has a specific meaning, set the `format` option on the field. The format controls how the UI displays the value, how the input edits and scales it, which variants are allowed, and which options TypeScript accepts on the field and in `configure` callbacks.
+When a number has a specific meaning, set the `format` option on the field. The format controls how the UI displays the value, how the input edits and scales it, and which formatting options TypeScript accepts on the field and in `configure` callbacks.
 
 ## Defining a number field
 
@@ -86,7 +86,7 @@ When you omit the `format` option, the SDK and UI treat the value as a plain dec
 | `fileSize`   | File or storage sizes                     | Whole bytes                            |
 | `duration`   | Lengths of time, such as calls or latency | Seconds, or milliseconds if configured |
 
-You can set `format` on `fields.number` or switch it statically with `configure({ format })`, but you cannot return `format` from a per-record `configure` callback. A field's format determines how the column, the input, the allowed variants, and the remaining options behave, so every record in that field shares the same format.
+Set `format` when you create the field with `fields.number`. You cannot change `format` in `configure` or return it from a per-record callback, because every record in that field shares the same format and formatting options.
 
 ### Whole numbers (`integer`)
 
@@ -131,7 +131,7 @@ Hover over the chip to see "Copy". After a click, the tooltip shows "Copied" or 
 
 In the `input` role, the UI hides the step buttons, disables arrow-key stepping (because stepping from `104213` to `104214` refers to a different record), omits thousands separators, and refuses the decimal separator key.
 
-Because an identifier names a record rather than measuring a quantity, TypeScript rejects the `bar` Summary role variant and Detail role variant, the `compact` Summary role variant, the `slider` Input role variant, and the `tone` and `suffix` options whenever `format: 'identifier'` is set, both on `fields.number` and in `configure` callbacks.
+Because an identifier names a record rather than measuring a quantity, TypeScript rejects the `tone` and `suffix` options whenever `format: 'identifier'` is set, both on `fields.number` and in `configure` callbacks.
 
 In the following examples, `orderNumber` uses `format: 'identifier'` in the `summary` and `input` roles.
 
@@ -557,7 +557,7 @@ Use the `slider` Input role variant for a value with a known range, such as week
 
 The UI shows the formatted value above the track, including any prefix or suffix. Each arrow key press changes the value by `step` in the input unit. The form supplies the field label.
 
-All number formats except `identifier` support sliders. Set `min` and `max` on `fields.number` or supply either limit per record in a `configure` callback. For `format: 'percent'`, the SDK defaults a missing minimum to `0` and a missing maximum to `1`.
+Set `min` and `max` on `fields.number` or supply either limit per record in a `configure` callback. For `format: 'percent'`, the SDK defaults a missing minimum to `0` and a missing maximum to `1`.
 
 TypeScript allows you to omit limits because a callback can supply them later. The SDK checks both limits when it builds the value for each record. If either is still missing, the SDK throws `InvalidArgumentsException`. See [Data inconsistencies](/explanations/inconsistencies#a-slider-without-min-and-max).
 
@@ -747,7 +747,7 @@ You can call `configure` on a number field builder in two ways: pass an options 
 
 ### Overriding options on a field
 
-When you call `configure` with an options object and omit `format` (or pass the same `format`), `configure` merges your new options over the existing field options. TypeScript checks that every option you pass belongs to the field's format.
+When you call `configure` with an options object, `configure` merges your new options over the existing field options. Because `format` is fixed when you create the field, TypeScript rejects `format` in `configure` and checks that every option you pass belongs to the field's format.
 
 In the following example, you reuse a shared `price` field and change its Summary role variant to `compact` without mutating the original field:
 
@@ -762,34 +762,6 @@ const compactPrice = price.configure({
   summaryVariant: 'compact', // [!code highlight]
 })
 ```
-
-:::warning
-When you change `format` with `configure`, the SDK retains the label, description and per-record callbacks. It resets all other static options, including variants, limits, precision, tone, affixes and currency. Use `format: undefined` to switch back to a plain number.
-
-Dropping previous options prevents format-specific options or disallowed variants (such as `inputUnit: 'hour'` from a `duration` field, or `summaryVariant: 'bar'` on an `identifier` field) from leaking onto a format that does not support them.
-
-Pass every option and variant you want on the new format in the same `configure` call (or chain another `configure` call after it). In the following example, switching `size` from `duration` to `fileSize` keeps `label` and `description`, drops `inputUnit: 'hour'`, `summaryVariant: 'bar'`, and `max: 10`, and sets the `fileSize` options explicitly:
-
-```ts title="src/resources/uploads.ts"
-const baseField = fields.number('size', {
-  label: 'Upload size',
-  description: 'Total size of the uploaded archive',
-  format: 'duration',
-  inputUnit: 'hour',
-  summaryVariant: 'bar',
-  max: 10,
-})
-
-// Keeps label and description; drops inputUnit, summaryVariant, and max
-const uploadSize = baseField.configure({
-  format: 'fileSize', // [!code highlight]
-  inputUnit: 'gigabyte', // [!code highlight]
-  summaryVariant: 'bar', // [!code highlight]
-  max: 5_000_000_000, // [!code highlight]
-})
-```
-
-:::
 
 ### Overriding options per record
 

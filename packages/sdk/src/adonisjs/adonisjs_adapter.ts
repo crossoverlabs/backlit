@@ -7,8 +7,8 @@
  * file that was distributed with this source code.
  */
 
+import { Readable } from 'node:stream'
 import type { HttpContext, Router } from '@adonisjs/core/http'
-import { InvalidArgumentsException } from '@poppinss/exception'
 import { type App, HttpKernel } from '@usebacklit/foundation'
 import type {
   AdapterContract,
@@ -57,8 +57,7 @@ export class AdonisJsAdapter implements AdapterContract {
 
   /**
    * By default, the adapter mounts routes under `/backlit`, runs no Backlit
-   * middleware and logs errors with the request logger. An empty route prefix
-   * throws `InvalidArgumentsException`.
+   * middleware and logs errors with the request logger.
    *
    * @param router - The router of the AdonisJS app
    * @param options - The options of the adapter
@@ -78,23 +77,12 @@ export class AdonisJsAdapter implements AdapterContract {
   }
 
   /**
-   * Add a leading slash if needed and remove trailing slashes. Reject an
-   * empty result to keep Backlit routes off the root path.
+   * Add a leading slash if needed and remove trailing slashes. `''` and `'/'`
+   * normalize to `''` so routes mount cleanly at `/manifest`, `/views/...`, etc.
    */
   #normalizePrefix(prefix: string): string {
     const withLeadingSlash = prefix.startsWith('/') ? prefix : `/${prefix}`
-    const normalized = withLeadingSlash.replace(/\/+$/, '')
-
-    /**
-     * An empty prefix would put the routes of Backlit at the root of the app
-     */
-    if (normalized === '') {
-      throw new InvalidArgumentsException(
-        'Invalid AdonisJS adapter options. "prefix" must not be empty'
-      )
-    }
-
-    return normalized
+    return withLeadingSlash.replace(/\/+$/, '')
   }
 
   /**
@@ -122,15 +110,15 @@ export class AdonisJsAdapter implements AdapterContract {
 
     debug(
       'mounting AdonisJS routes under "%s" (middleware count: %d, onError: %s)',
-      this.#config.prefix,
+      this.#config.prefix || '/',
       this.#config.middleware.length,
       this.#config.onError === this.#logError ? 'default' : 'app'
     )
 
     this.#addManifestRoute(kernel)
-    this.#addCallRoutes(kernel, 'get', 'view')
-    this.#addCallRoutes(kernel, 'get', 'zone')
-    this.#addCallRoutes(kernel, 'post', 'action')
+    this.#addHandlerRoutes(kernel, 'get', 'view')
+    this.#addHandlerRoutes(kernel, 'get', 'zone')
+    this.#addHandlerRoutes(kernel, 'post', 'action')
   }
 
   /**
@@ -148,7 +136,7 @@ export class AdonisJsAdapter implements AdapterContract {
    * Register both the base path and a wildcard route. AdonisJS only matches
    * the wildcard when at least one argument follows the handler name.
    */
-  #addCallRoutes(kernel: HttpKernel, method: 'get' | 'post', kind: HandlerKind): void {
+  #addHandlerRoutes(kernel: HttpKernel, method: 'get' | 'post', kind: HandlerKind): void {
     const pattern = `${this.#config.prefix}/${kind}s/:resource/:${kind}`
     const handler = (ctx: HttpContext) =>
       this.#handleRequest(kernel, ctx, {
@@ -219,52 +207,23 @@ export class AdonisJsAdapter implements AdapterContract {
   }
 
   /**
-   * Use a web `Response` for server-sent events so AdonisJS copies the status
-   * and headers and streams the body.
+   * Write the reply status, headers and body. For server-sent events, stream
+   * directly through AdonisJS so client disconnects destroy the readable and
+   * close the underlying async iterator.
    */
   #sendReply(response: HttpContext['response'], reply: HttpReply, label: string): void {
-    /**
-     * Send events as they arrive and prevent caching.
-     */
+    response.status(reply.status)
+    response.header('content-type', reply.contentType)
+
     if (reply.contentType === 'text/event-stream') {
       debug('replying to %s with a stream, status %d', label, reply.status)
-      response.send(
-        new Response(this.#createEventStream(reply.body), {
-          status: reply.status,
-          headers: { 'content-type': reply.contentType, 'cache-control': 'no-cache' },
-        })
-      )
+      response.header('cache-control', 'no-cache')
+      response.stream(Readable.from(reply.body, { objectMode: false }))
       return
     }
 
     debug('replying to %s with status %d', label, reply.status)
-    response.status(reply.status)
-    response.header('content-type', reply.contentType)
     response.send(reply.body)
-  }
-
-  /**
-   * Encode one event per read. When the client disconnects, AdonisJS cancels
-   * the stream and we close the source iterator.
-   */
-  #createEventStream(events: AsyncIterable<string>): ReadableStream<Uint8Array> {
-    const iterator = events[Symbol.asyncIterator]()
-    const encoder = new TextEncoder()
-    return new ReadableStream<Uint8Array>({
-      /** Encode the next event or close the stream when the iterator ends. */
-      async pull(controller) {
-        const event = await iterator.next()
-        if (event.done === true) {
-          controller.close()
-        } else {
-          controller.enqueue(encoder.encode(event.value))
-        }
-      },
-      /** Ask the source iterator to stop when the reader cancels the stream. */
-      async cancel() {
-        await iterator.return?.()
-      },
-    })
   }
 
   /**
@@ -272,24 +231,15 @@ export class AdonisJsAdapter implements AdapterContract {
    */
   #copyRequestHeaders(ctx: HttpContext): Headers {
     const headers = new Headers()
-    Object.entries(ctx.request.headers()).forEach(([name, value]) => {
-      /**
-       * Append every value of a repeated header.
-       */
+    for (const [name, value] of Object.entries(ctx.request.headers())) {
       if (Array.isArray(value)) {
-        value.forEach((item) => headers.append(name, item))
-        return
+        for (const item of value) {
+          headers.append(name, item)
+        }
+      } else if (value !== undefined) {
+        headers.set(name, value)
       }
-
-      /**
-       * Skip headers without a value.
-       */
-      if (value === undefined) {
-        return
-      }
-
-      headers.set(name, value)
-    })
+    }
     return headers
   }
 }

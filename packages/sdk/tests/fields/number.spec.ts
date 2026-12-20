@@ -112,68 +112,6 @@ test.group('Field | number | node', () => {
     assert.equal(node.max, 50)
   })
 
-  test('retain only the label and description when switching formats', ({ assert }) => {
-    const node = fields
-      .number('size', {
-        label: 'Size',
-        description: 'The size of the upload',
-        format: 'duration',
-        inputUnit: 'hour',
-        summaryVariant: 'bar',
-        max: 10,
-      })
-      .configure({ format: 'fileSize' })
-      [NODE_FOR]({ role: 'summary' })
-
-    assert.deepEqual(node, {
-      kind: 'number',
-      name: 'size',
-      label: 'Size',
-      description: 'The size of the upload',
-      format: 'fileSize',
-      role: 'summary',
-      variant: 'plain',
-    })
-  })
-
-  test('discard format-specific options when switching to a plain number', ({ assert }) => {
-    const node = fields
-      .number('callLength', {
-        label: 'Call length',
-        format: 'duration',
-        inputUnit: 'hour',
-        summaryVariant: 'bar',
-        max: 10,
-      })
-      .configure({ format: undefined })
-      [NODE_FOR]({ role: 'summary' })
-
-    assert.deepEqual(node, {
-      kind: 'number',
-      name: 'callLength',
-      label: 'Call length',
-      role: 'summary',
-      variant: 'plain',
-    })
-  })
-
-  test('override the label when switching formats', ({ assert }) => {
-    const node = fields
-      .number('size', { label: 'Call length', format: 'duration', inputUnit: 'hour' })
-      .configure({ format: 'fileSize', label: 'Size', inputUnit: 'gigabyte' })
-      [NODE_FOR]({ role: 'input' })
-
-    assert.deepEqual(node, {
-      kind: 'number',
-      name: 'size',
-      label: 'Size',
-      format: 'fileSize',
-      inputUnit: 'gigabyte',
-      role: 'input',
-      variant: 'input',
-    })
-  })
-
   test('default to the {variant} variant in the {role} role')
     .with([
       { role: 'summary', variant: 'plain' },
@@ -245,18 +183,6 @@ test.group('Field | number | node', () => {
     })
   })
 
-  test('drop previous record callbacks when switching formats', ({ assert }) => {
-    const field = fields
-      .number('amount', { format: 'currency', currency: 'USD' })
-      .configure(() => ({ currency: 'EUR' }))
-      .configure({ format: 'integer' })
-    const node = field[NODE_FOR]({ role: 'summary' })
-    const { report, reasons } = collectDefects()
-
-    assert.equal(field[VALUE_FOR]({ amount: 42 }, node, report), 42)
-    assert.deepEqual(reasons, [])
-  })
-
   test('include only plain number options for the {format} format')
     .with(['integer', 'identifier', 'percent'] as const)
     .run(({ assert }, format) => {
@@ -285,6 +211,8 @@ test.group('Field | number | value', () => {
       { label: 'safe bigint', raw: 9007199254740991n, expected: 9007199254740991, role: 'summary' },
       { label: 'string of a number', raw: '12.75', expected: 12.75, role: 'detail' },
       { label: 'string of a number', raw: ' 8 ', expected: 8, role: 'input' },
+      { label: 'negative zero string', raw: '-0', expected: 0, role: 'summary' },
+      { label: 'positive signed string', raw: '+42', expected: 42, role: 'summary' },
       { label: 'null', raw: null, expected: null, role: 'summary' },
       { label: 'null', raw: null, expected: null, role: 'input' },
       { label: 'undefined', raw: undefined, expected: null, role: 'input' },
@@ -304,6 +232,8 @@ test.group('Field | number | value', () => {
     .with([
       { raw: 9007199254740993n, reason: 'expected a number, got 9007199254740993' },
       { raw: 'many', reason: 'expected a number, got "many"' },
+      { raw: '0x10', reason: 'expected a number, got "0x10"' },
+      { raw: '1e20', reason: 'expected a number, got "1e20"' },
       { raw: '', reason: 'expected a number, got ""' },
       { raw: true, reason: 'expected a number, got true' },
       { raw: { amount: 1 }, reason: 'expected a number, got {"amount":1}' },
@@ -344,6 +274,29 @@ test.group('Field | number | value', () => {
         role: 'detail',
         reason:
           'converting "000123" to a number changes it to 123. ' + 'Use fields.text for this value',
+      },
+      {
+        raw: '+000123',
+        format: 'identifier',
+        role: 'summary',
+        reason:
+          'converting "+000123" to a number changes it to 123. ' + 'Use fields.text for this value',
+      },
+      {
+        raw: '000123.0',
+        format: undefined,
+        role: 'summary',
+        reason:
+          'converting "000123.0" to a number changes it to 123. ' +
+          'Use fields.text for this value',
+      },
+      {
+        raw: '+9007199254740993',
+        format: 'identifier',
+        role: 'summary',
+        reason:
+          '"+9007199254740993" is outside the safe integer range ' +
+          '(±9007199254740991). Use fields.text for this value',
       },
       {
         raw: '1234567890123456789',
@@ -405,6 +358,22 @@ test.group('Field | number | value', () => {
       assert.isUndefined(field[VALUE_FOR]({}, field[NODE_FOR]({ role }), report))
       assert.deepEqual(reasons, ['the field is missing from the record'])
     })
+
+  test('read a value from a prototype getter in display roles', ({ assert }) => {
+    class Product {
+      get stock() {
+        return 12
+      }
+    }
+    const field = fields.number('stock')
+    const { report, reasons } = collectDefects()
+
+    assert.strictEqual(
+      field[VALUE_FOR](new Product(), field[NODE_FOR]({ role: 'summary' }), report),
+      12
+    )
+    assert.deepEqual(reasons, [])
+  })
 
   test('normalize a missing key to null in the input role', ({ assert }) => {
     const field = fields.number('stock')

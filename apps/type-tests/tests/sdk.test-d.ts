@@ -18,7 +18,6 @@ import {
   type FieldRemapperEntry,
   type FieldRemapperMap,
   type GetFieldRoleOptionsFor,
-  type NumberVariantOptions,
 } from '@usebacklit/sdk'
 import { NODE_FOR } from '@usebacklit/sdk/symbols'
 
@@ -197,17 +196,8 @@ test('rank fields and record values accept ordinal, and rank values reject decim
   void withDecimals
 })
 
-test('rejects the bar variant for identifiers in the print role', () => {
-  expectTypeOf<NumberVariantOptions<'identifier'>>().toEqualTypeOf<{
-    summaryVariant?: 'plain'
-    detailVariant?: 'plain'
-    inputVariant?: 'input'
-    printVariant?: 'plain'
-  }>()
-
+test('allows any registered variant independently of number format', () => {
   fields.number('orderId', { format: 'identifier', printVariant: 'plain' })
-  // @ts-expect-error the identifier format excludes the bar variant in every role
   fields.number('orderId', { format: 'identifier', printVariant: 'bar', max: 500 })
-  // @ts-expect-error the identifier format excludes the bar variant in every role
   fields.number('orderId', { format: 'identifier' }).configure({ printVariant: 'bar', max: 500 })
 })

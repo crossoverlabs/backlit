@@ -7,7 +7,6 @@
  * file that was distributed with this source code.
  */
 
-import type { Prettify } from '@poppinss/types'
 import type {
   Field,
   FieldRole,
@@ -22,7 +21,12 @@ import type {
 
 import type { FieldLabelOptions, ReportDefect } from './common.ts'
 import type { FieldRemappers } from '../field_remappers/main.ts'
-import type { FIELD_NAME, FIELD_ROW, FIELD_VALUE, NODE_FOR, VALUE_FOR } from '../symbols.ts'
+import type { FIELD_NAME, FIELD_VALUE, NODE_FOR, VALUE_FOR } from '../symbols.ts'
+
+/**
+ * Flatten intersections so IDE hover previews show one object type.
+ */
+type Prettify<T> = { [K in keyof T]: T[K] } & {}
 
 /**
  * A block requests a role and can supply a fallback. The builder uses the
@@ -76,13 +80,6 @@ export interface FieldBuilderContract<
    * checking.
    */
   readonly [FIELD_VALUE]?: Value
-
-  /**
-   * Model the row type as a function parameter so TypeScript accepts a field
-   * that needs only a subset of the row’s properties and rejects incompatible
-   * rows. This member has no runtime value.
-   */
-  readonly [FIELD_ROW]?: (row: Row) => void
 
   /**
    * Build the node with the selected role and variant. Throw `RuntimeException`
@@ -267,49 +264,9 @@ export type NumberOptionsFor<Format extends NumberFieldFormat> = Format extends 
   : NumberPlainOptions
 
 /**
- * Identifiers need every digit. File sizes and durations already choose display
- * units. None of these formats supports compact notation.
- */
-type NumberFormatWithNoCompact = 'identifier' | 'fileSize' | 'duration'
-
-/**
- * Exclude bars and sliders for identifiers because IDs have no meaningful total
- * or range. Also exclude compact summaries for identifiers, file sizes and
- * durations.
- */
-type NumberRefusedVariants<Format extends NumberFieldFormat, Option extends PropertyKey> =
-  | (Format extends 'identifier' ? 'bar' | 'slider' : never)
-  | (Option extends 'summaryVariant'
-      ? Format extends NumberFormatWithNoCompact
-        ? 'compact'
-        : never
-      : never)
-
-/**
- * Limit the variant options for each role, including custom roles, to those
- * supported by the format. Identifiers cannot use bars or sliders. Identifiers,
- * file sizes and durations cannot use compact summaries.
- *
- * @example
- * ```ts
- * const orderId: NumberVariantOptions<'identifier'> = { summaryVariant: 'plain' }
- * const sent: NumberVariantOptions<undefined> = { summaryVariant: 'bar' }
- * const visits: NumberVariantOptions<'integer'> = { summaryVariant: 'compact' }
- * ```
- */
-export type NumberVariantOptions<Format extends NumberFieldFormat> = Format extends unknown
-  ? {
-      [Option in keyof GetFieldRoleOptionsFor<'number'>]?: Exclude<
-        GetFieldRoleOptionsFor<'number'>[Option],
-        NumberRefusedVariants<Format, Option> | undefined
-      >
-    }
-  : never
-
-/**
- * Combine labels, formatting options and supported variants for each number
- * format. The format determines which options are available regardless of the
- * selected variant.
+ * Combine labels, formatting options and role variants for a number field. The
+ * format determines which formatting options are available, while variants
+ * stay independent so custom formats and custom variants compose freely.
  *
  * @example
  * ```ts
@@ -329,8 +286,18 @@ export type NumberFieldOptions<Format extends NumberFieldFormat = NumberFieldFor
            */
           format?: Format
         } & NumberOptionsFor<Format> &
-          NumberVariantOptions<Format>
+          GetFieldRoleOptionsFor<'number'>
       >
+    : never
+
+/**
+ * Static options accepted by `configure` on a number field. The format is fixed
+ * when the field is created, so `configure` updates only the label, formatting
+ * options for that format, and role variants.
+ */
+export type NumberFieldConfigureOptions<Format extends NumberFieldFormat = NumberFieldFormat> =
+  Format extends unknown
+    ? Prettify<FieldLabelOptions & NumberOptionsFor<Format> & GetFieldRoleOptionsFor<'number'>>
     : never
 
 /**

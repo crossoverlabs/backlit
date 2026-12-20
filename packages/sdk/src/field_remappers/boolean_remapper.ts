@@ -19,16 +19,6 @@ export class BooleanRemapper {
   /**
    * Normalize a boolean for the Summary or Detail role. Report a defect if the
    * record lacks the field.
-   *
-   * @param value - The raw value of the field in the record
-   * @param field - Field node
-   * @param record - Full record to distinguish a missing key from a null value
-   * @param report - Receives the defect when the value cannot be converted
-   *
-   * @example
-   * ```ts
-   * const isPaid = new BooleanRemapper().remapForDisplay(record.isPaid, node, record, report)
-   * ```
    */
   remapForDisplay(
     value: unknown,
@@ -38,9 +28,11 @@ export class BooleanRemapper {
   ): boolean | null | undefined {
     /**
      * A missing key indicates incomplete data, even when the field allows null.
+     * Use `in` so class instances and ORM models with prototype getters work.
      */
-    if (!Object.hasOwn(record, field.name)) {
-      return report('the field is missing from the record')
+    if (!(field.name in record)) {
+      report('the field is missing from the record')
+      return undefined
     }
 
     return this.normalizeValue(value, report)
@@ -50,46 +42,23 @@ export class BooleanRemapper {
    * Accept booleans, the numbers 1 and 0, and their string equivalents. Ignore
    * case and surrounding spaces in strings. Map `null` and `undefined` to
    * `null` and report other values as defects.
-   *
-   * The Input role calls this method directly because a new form may have no
-   * record.
-   *
-   * @param value - The raw value to read
-   * @param report - Receives a defect if the remapper cannot normalize the value
-   *
-   * @example
-   * ```ts
-   * const isPaid = new BooleanRemapper().normalizeValue('TRUE', report)
-   * ```
    */
   normalizeValue(value: unknown, report: ReportDefect): boolean | null | undefined {
-    /**
-     * Treat null and undefined as missing values.
-     */
     if (value === null || value === undefined) {
       return null
     }
 
-    /**
-     * Return the value without conversion.
-     */
     if (typeof value === 'boolean') {
       return value
     }
 
-    /**
-     * Some databases store booleans as 1 and 0.
-     */
-    const isBinaryNumber = value === 0 || value === 1
-    if (isBinaryNumber) {
+    if (value === 0 || value === 1) {
       return value === 1
     }
 
-    /**
-     * Reject other types before parsing strings.
-     */
     if (typeof value !== 'string') {
-      return report(`expected a boolean, got ${this.#renderValue(value)}`)
+      report(`expected a boolean, got ${this.#renderValue(value)}`)
+      return undefined
     }
 
     return this.#readText(value, report)
@@ -118,24 +87,16 @@ export class BooleanRemapper {
    * Trim whitespace and ignore case. Accept only "true", "false", "1" and "0".
    */
   #readText(value: string, report: ReportDefect): boolean | undefined {
-    const normalized = value.trim().toLowerCase()
-    const isTrueText = normalized === 'true' || normalized === '1'
-    const isFalseText = normalized === 'false' || normalized === '0'
-
-    /**
-     * Accept "true" and "1".
-     */
-    if (isTrueText) {
-      return true
+    switch (value.trim().toLowerCase()) {
+      case 'true':
+      case '1':
+        return true
+      case 'false':
+      case '0':
+        return false
+      default:
+        report(`expected a boolean, got ${JSON.stringify(value)}`)
+        return undefined
     }
-
-    /**
-     * Accept "false" and "0".
-     */
-    if (isFalseText) {
-      return false
-    }
-
-    return report(`expected a boolean, got ${JSON.stringify(value)}`)
   }
 }

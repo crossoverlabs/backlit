@@ -58,8 +58,6 @@ The first request for a view, zone or action loads its resource. Later requests 
 3. Backlit checks that the module exports a default resource and that its name matches the key in `resources`. A successful import stays cached for the lifetime of the app.
 4. If the import or validation fails, Backlit removes the promise so the next request can retry. For HTTP requests, the kernel passes the original error to `onError` and returns 500.
 
-`defineApp` checks the map itself at startup. It throws `InvalidArgumentsException` if `resources` is not an object or if any entry is not a function.
-
 :::warning
 If the module lacks a default export or the name passed to `defineResource` differs from the map key, the resolver throws `RuntimeException` on the first request.
 

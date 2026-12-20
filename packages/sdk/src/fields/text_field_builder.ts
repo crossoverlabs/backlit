@@ -13,7 +13,7 @@ import { FieldBuilder } from './field_builder.ts'
 import { remappers } from '../field_remappers/main.ts'
 import { RecordOptions } from '../record_options/record_options.ts'
 import { FIELD_NAME, NODE_FOR, VALUE_FOR } from '../symbols.ts'
-import type { FIELD_ROW, FIELD_VALUE } from '../symbols.ts'
+import type { FIELD_VALUE } from '../symbols.ts'
 import type {
   FieldBuilderContract,
   FieldNodeOptions,
@@ -55,17 +55,6 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
    * ```
    */
   declare readonly [FIELD_VALUE]?: string
-
-  /**
-   * Type of the record this field reads. This member exists only for type
-   * checking.
-   *
-   * @example
-   * ```ts
-   * type Row = Parameters<NonNullable<TextFieldBuilder[typeof FIELD_ROW]>>[0]
-   * ```
-   */
-  declare readonly [FIELD_ROW]?: (row: Row) => void
 
   /**
    * @param name - Record key that holds the field value
@@ -204,8 +193,7 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
    * ```
    */
   [VALUE_FOR](row: Row, node: TextField, report: ReportDefect): unknown {
-    const record = row as Record<string, unknown>
-    const remapped = remappers.remapField(node, record, record[this.#name], report)
+    const remapped = remappers.remapField(node, row as Record<string, unknown>, report)
 
     const { tone } = this.#recordOptions.forRow(row)
     const canHaveTone = this.#canHaveTone(node.role, 'variant' in node ? node.variant : undefined)

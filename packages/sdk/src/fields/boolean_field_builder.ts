@@ -12,7 +12,7 @@ import type { BooleanField } from '@usebacklit/protocol'
 import { FieldBuilder } from './field_builder.ts'
 import { remappers } from '../field_remappers/main.ts'
 import { FIELD_NAME, NODE_FOR, VALUE_FOR } from '../symbols.ts'
-import type { FIELD_ROW, FIELD_VALUE } from '../symbols.ts'
+import type { FIELD_VALUE } from '../symbols.ts'
 import type {
   BooleanFieldOptions,
   FieldBuilderContract,
@@ -47,17 +47,6 @@ export class BooleanFieldBuilder<Name extends string = string, Row = unknown>
    * ```
    */
   declare readonly [FIELD_VALUE]?: boolean
-
-  /**
-   * Type of the record this field reads. This member exists only for type
-   * checking.
-   *
-   * @example
-   * ```ts
-   * type Row = Parameters<NonNullable<BooleanFieldBuilder[typeof FIELD_ROW]>>[0]
-   * ```
-   */
-  declare readonly [FIELD_ROW]?: (row: Row) => void
 
   /**
    * @param name - Record key that holds the field value
@@ -149,7 +138,6 @@ export class BooleanFieldBuilder<Name extends string = string, Row = unknown>
    * ```
    */
   [VALUE_FOR](row: Row, node: BooleanField, report: ReportDefect): unknown {
-    const record = row as Record<string, unknown>
-    return remappers.remapField(node, record, record[this.#name], report)
+    return remappers.remapField(node, row as Record<string, unknown>, report)
   }
 }

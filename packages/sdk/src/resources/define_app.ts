@@ -7,12 +7,11 @@
  * file that was distributed with this source code.
  */
 
-import { InvalidArgumentsException } from '@poppinss/exception'
 import { App } from '@usebacklit/foundation'
 
+import packageJson from '../../package.json' with { type: 'json' }
 import debug from '../debug.ts'
 import type { AppConfig, ResourceLoaders } from '../types/resources.ts'
-import { AppManifest } from './app_manifest.ts'
 import { ResourceResolver } from './resource_resolver.ts'
 
 /**
@@ -21,11 +20,8 @@ import { ResourceResolver } from './resource_resolver.ts'
  *
  * Each resource entry imports a module whose default export is the result of
  * `defineResource(name)`. Building the manifest loads no modules. The first
- * request loads the resource and subsequent requests reuse it.
- *
- * Invalid options throw `InvalidArgumentsException` with the key path. Examples
- * include an empty title, a resource entry that is not a function or an unknown
- * `home.resource`. A missing view returns 404 when requested.
+ * request loads the resource and subsequent requests reuse it. A missing view
+ * returns 404 when requested.
  *
  * @param config - Application title, resources, home view and navigation
  *
@@ -43,19 +39,18 @@ import { ResourceResolver } from './resource_resolver.ts'
 export function defineApp<const Resources extends ResourceLoaders>(
   config: AppConfig<Resources>
 ): App {
-  /**
-   * Validate the config before reading its properties.
-   */
-  const isObject = typeof config === 'object' && config !== null && !Array.isArray(config)
-  if (!isObject) {
-    throw new InvalidArgumentsException('Invalid defineApp options. The options must be an object')
-  }
-
   const resolver = new ResourceResolver(config.resources)
-  const manifest = new AppManifest(config)
+
   if (debug.enabled) {
     debug('app "%s" defines %d resources', config.title, Object.keys(config.resources).length)
   }
 
-  return new App(resolver, { manifest: manifest.toJSON() })
+  return new App(resolver, {
+    manifest: {
+      backlit: packageJson.version,
+      title: config.title,
+      home: config.home,
+      navigation: config.navigation,
+    },
+  })
 }

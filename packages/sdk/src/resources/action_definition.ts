@@ -204,7 +204,7 @@ export class ActionDefinition<
    * Use a success response when the handler returns nothing.
    */
   #defaultToSuccess(
-    response: BacklitResponse | undefined,
+    response: BacklitResponse | void,
     ctx: HandlerContext<Params>
   ): BacklitResponse {
     /**

@@ -315,12 +315,12 @@ The view "invoices.show" has no handler. Register a handler with .use()
 
 To fix this error, attach a handler with `.use()` before exporting the resource. See [Resources, views, zones, and actions](/server/resources).
 
-### An invalid resource module or `resources` map in `defineApp`
+### An invalid resource module in `defineApp`
 
-`defineApp` checks that `resources` is an object and each entry is an import function. Invalid entries cause an immediate `InvalidArgumentsException`. On the first request, the SDK imports the module and checks its default export. A missing export or a resource name that differs from the map key causes a `RuntimeException`.
+On the first request, the SDK imports the module registered in `resources` and checks its default export. A missing default export, a non-`Resource` export, or a resource name that differs from the map key causes a `RuntimeException`.
 
 ```txt
-The module registered as "invoices" has no default export. Set the default export to defineResource('invoices')
+The module registered as "invoices" must export a Resource as its default export. Set the default export to defineResource('invoices')
 ```
 
 ```txt
@@ -328,16 +328,6 @@ The module registered as "invoices" defines the resource "bills". Use the same n
 ```
 
 To fix this error, export the resource instance returned by `defineResource` as the module's default export and match its name to the key in `defineApp`'s `resources` map. See [Defining your app](/server/app).
-
-### An empty `prefix` in the AdonisJS adapter
-
-`adonisjs(router, options)` throws `InvalidArgumentsException` when `prefix` normalizes to an empty string (such as `''` or `'/'`), because Backlit routes must stay scoped under a path prefix instead of taking over the root of your application:
-
-```txt
-Invalid AdonisJS adapter options. "prefix" must not be empty
-```
-
-To fix this error, omit `prefix` (which defaults to `'/backlit'`) or pass a non-empty path such as `'/admin'`. See [AdonisJS adapter](/adapters/adonisjs).
 
 ### `E_MISSING_BACKLIT_PROVIDER`
 

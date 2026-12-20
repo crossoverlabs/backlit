@@ -163,12 +163,7 @@ test.group('Types | remappers | registry', () => {
 
   test('remap a field node of any kind', ({ expectTypeOf }) => {
     expectTypeOf(remappers.remapField).toEqualTypeOf<
-      (
-        field: Field,
-        record: Record<string, unknown>,
-        value: unknown,
-        report: ReportDefect
-      ) => unknown
+      (field: Field, record: Record<string, unknown>, report: ReportDefect) => unknown
     >()
   })
 })

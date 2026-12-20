@@ -52,7 +52,6 @@ test.group('Types | root entry | symbols', () => {
     expectTypeOf(symbols.VALUE_FOR).toBeSymbol()
     expectTypeOf(symbols.FIELD_NAME).toBeSymbol()
     expectTypeOf(symbols.FIELD_VALUE).toBeSymbol()
-    expectTypeOf(symbols.FIELD_ROW).toBeSymbol()
   })
 
   test('exclude symbols from the SDK root', ({ expectTypeOf }) => {
@@ -60,7 +59,6 @@ test.group('Types | root entry | symbols', () => {
     expectTypeOf(sdk).not.toHaveProperty('VALUE_FOR')
     expectTypeOf(sdk).not.toHaveProperty('FIELD_NAME')
     expectTypeOf(sdk).not.toHaveProperty('FIELD_VALUE')
-    expectTypeOf(sdk).not.toHaveProperty('FIELD_ROW')
   })
 })
 

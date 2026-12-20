@@ -9,9 +9,10 @@
 
 import { InvalidArgumentsException } from '@poppinss/exception'
 import type { StandardSchemaV1 } from '@standard-schema/spec'
+import type { HandlerKind } from '@usebacklit/foundation/types'
 
 import debug from '../debug.ts'
-import type { DefinitionKind, InferActionInput } from '../types/resources.ts'
+import type { InferActionInput } from '../types/resources.ts'
 import { ActionDefinition } from './action_definition.ts'
 import { ViewDefinition } from './view_definition.ts'
 import { ZoneDefinition } from './zone_definition.ts'
@@ -76,7 +77,7 @@ export class Resource<Name extends string = string> {
    * Throw `InvalidArgumentsException` for a duplicate name within the same kind
    * of definition.
    */
-  #assertNewName(kind: DefinitionKind, definitions: Map<string, unknown>, name: string): void {
+  #assertNewName(kind: HandlerKind, definitions: Map<string, unknown>, name: string): void {
     if (definitions.has(name)) {
       throw new InvalidArgumentsException(
         `Cannot define the ${kind} "${name}" twice in the resource "${this.name}". Choose a unique name for each ${kind} in this resource`
@@ -185,28 +186,6 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Return the named view or throw `InvalidArgumentsException` if it is
-   * missing.
-   *
-   * @param name - The name of the view in the resource
-   *
-   * @example
-   * ```ts
-   * const show = invoices.findViewOrFail('show')
-   * ```
-   */
-  findViewOrFail(name: string): ViewDefinition {
-    const view = this.findView(name)
-    if (view === null) {
-      throw new InvalidArgumentsException(
-        `Cannot find the view "${name}" in the resource "${this.name}". Define it with ".view()"`
-      )
-    }
-
-    return view
-  }
-
-  /**
    * Return the named zone definition, or `null` if the zone is missing.
    *
    * @param name - The name of the zone in the resource
@@ -221,28 +200,6 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Return the named zone or throw `InvalidArgumentsException` if it is
-   * missing.
-   *
-   * @param name - The name of the zone in the resource
-   *
-   * @example
-   * ```ts
-   * const payments = invoices.findZoneOrFail('payments')
-   * ```
-   */
-  findZoneOrFail(name: string): ZoneDefinition {
-    const zone = this.findZone(name)
-    if (zone === null) {
-      throw new InvalidArgumentsException(
-        `Cannot find the zone "${name}" in the resource "${this.name}". Define it with ".zone()"`
-      )
-    }
-
-    return zone
-  }
-
-  /**
    * Return the named action definition, or `null` if the action is missing.
    *
    * @param name - The name of the action in the resource
@@ -254,28 +211,6 @@ export class Resource<Name extends string = string> {
    */
   findAction(name: string): ActionDefinition | null {
     return this.#actions.get(name) ?? null
-  }
-
-  /**
-   * Return the named action or throw `InvalidArgumentsException` if it is
-   * missing.
-   *
-   * @param name - The name of the action in the resource
-   *
-   * @example
-   * ```ts
-   * const approve = invoices.findActionOrFail('approve')
-   * ```
-   */
-  findActionOrFail(name: string): ActionDefinition {
-    const action = this.findAction(name)
-    if (action === null) {
-      throw new InvalidArgumentsException(
-        `Cannot find the action "${name}" in the resource "${this.name}". Define it with ".action()"`
-      )
-    }
-
-    return action
   }
 }
 

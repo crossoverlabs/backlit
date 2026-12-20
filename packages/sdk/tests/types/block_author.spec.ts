@@ -19,7 +19,7 @@ import {
   type GetFieldRoleAndVariantFor,
   type ReportDefect,
 } from '../../src/main.ts'
-import { FIELD_NAME, FIELD_ROW, NODE_FOR, VALUE_FOR } from '../../src/symbols.ts'
+import { FIELD_NAME, NODE_FOR, VALUE_FOR } from '../../src/symbols.ts'
 
 test.group('Types | block author | NODE_FOR', () => {
   test('specify a requested role and a fallback role', ({ expectTypeOf }) => {
@@ -62,7 +62,7 @@ test.group('Types | block author | VALUE_FOR', () => {
     expectTypeOf<
       FieldBuilderContract<string, unknown, { isPaid: boolean }>[typeof VALUE_FOR]
     >().toEqualTypeOf<(record: { isPaid: boolean }, node: Field, report: ReportDefect) => unknown>()
-    expectTypeOf<ReportDefect>().toEqualTypeOf<(reason: string) => undefined>()
+    expectTypeOf<ReportDefect>().toEqualTypeOf<(reason: string) => void>()
   })
 
   test('restrict the builder to compatible records', () => {
@@ -71,22 +71,12 @@ test.group('Types | block author | VALUE_FOR', () => {
       .text('status', { summaryVariant: 'badge' })
       .configure((row: Order) => ({ tone: row.status === 'paid' ? 'success' : 'neutral' }))
     const node = field[NODE_FOR]({ role: 'summary' })
-    const report: ReportDefect = () => undefined
+    const report: ReportDefect = () => {}
 
     field[VALUE_FOR]({ status: 'paid' }, node, report)
     void (() => {
       // @ts-expect-error a customer is not the row of this field
       field[VALUE_FOR]({ name: 'Ada' }, node, report)
-    })
-  })
-
-  test('require the reporter to return undefined', () => {
-    const field = fields.boolean('isPaid')
-    const node = field[NODE_FOR]({ role: 'summary' })
-
-    void (() => {
-      // @ts-expect-error remappers rely on the reporter returning undefined
-      field[VALUE_FOR]({ isPaid: true }, node, (reason: string) => reason)
     })
   })
 })
@@ -113,33 +103,6 @@ test.group('Types | block author | fields of a block', () => {
     const field = fields.number('plan').configure((row: Customer) => ({ max: row.plan }))
 
     expectTypeOf(field).not.toExtend<FieldBuilderContract<string, unknown, Order>>()
-  })
-
-  test('infer FIELD_ROW from the configure callback', ({ expectTypeOf }) => {
-    type Order = { status: string }
-    const field = fields
-      .text('status')
-      .configure((row: Order) => ({ tone: row.status === 'paid' ? 'success' : undefined }))
-
-    expectTypeOf(field[FIELD_ROW]).toEqualTypeOf<((row: Order) => void) | undefined>()
-  })
-
-  test('default the FIELD_ROW parameter type to unknown when no callback specifies a row type', ({
-    expectTypeOf,
-  }) => {
-    expectTypeOf(fields.boolean('isPaid')[FIELD_ROW]).toEqualTypeOf<
-      ((row: unknown) => void) | undefined
-    >()
-  })
-
-  test('reject an incompatible row type for FIELD_ROW', () => {
-    type Order = { status: string }
-    type Customer = { plan: number }
-    const field = fields.number('plan').configure((row: Customer) => ({ max: row.plan }))
-
-    // @ts-expect-error the field reads customers, so it cannot read an order
-    const readOrder: ((row: Order) => void) | undefined = field[FIELD_ROW]
-    void readOrder
   })
 
   test('preserve the field kind’s value type in FieldBuilderContract', ({ expectTypeOf }) => {

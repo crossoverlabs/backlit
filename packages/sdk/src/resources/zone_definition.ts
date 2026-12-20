@@ -176,7 +176,8 @@ export class ZoneDefinition<Params extends readonly string[] = readonly string[]
     /**
      * Forward explicit Backlit responses unchanged.
      */
-    const isResponse = typeof result === 'object' && !Array.isArray(result) && 'backlit' in result
+    const isResponse =
+      typeof result === 'object' && result !== null && !Array.isArray(result) && 'backlit' in result
     if (isResponse) {
       debug('zone "%s.%s" returned the handler’s response unchanged', this.resource, this.name)
       return result

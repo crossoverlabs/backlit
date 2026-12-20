@@ -28,7 +28,6 @@ import {
   type FieldLabelOptions,
   type GetFieldRoleOptionsFor,
   type NumberOptionsFor,
-  type NumberVariantOptions,
   type NumberFieldBuilder,
   type NumberFieldFormat,
   type NumberFieldOptions,
@@ -693,20 +692,13 @@ test.group('Types | fields | number', () => {
     fields.number('done', { format: 'percent', detailVariant: 'bar' })
   })
 
-  test('reject the bar variant for identifiers', ({ expectTypeOf }) => {
-    expectTypeOf<NumberVariantOptions<'identifier'>>().toEqualTypeOf<{
-      summaryVariant?: 'plain'
-      detailVariant?: 'plain'
-      inputVariant?: 'input'
-    }>()
-
-    fields.number('orderId', { format: 'identifier', summaryVariant: 'plain' })
-    void (() => {
-      // @ts-expect-error identifier fields do not support bars
-      fields.number('orderId', { format: 'identifier', summaryVariant: 'bar', max: 500 })
-      // @ts-expect-error identifier fields do not support bars
-      fields.number('orderId', { format: 'identifier', detailVariant: 'bar', max: 500 })
-    })
+  test('allow number variants independently of format', () => {
+    fields.number('orderId', { format: 'identifier', summaryVariant: 'bar', max: 500 })
+    fields.number('orderId', { format: 'identifier', detailVariant: 'bar', max: 500 })
+    fields.number('orderId', { format: 'identifier', inputVariant: 'slider', min: 0, max: 9 })
+    fields.number('orderNumber', { format: 'identifier', summaryVariant: 'compact' })
+    fields.number('upload', { format: 'fileSize', summaryVariant: 'compact' })
+    fields.number('call', { format: 'duration', summaryVariant: 'compact' })
   })
 
   test('accept sliders with both limits', () => {
@@ -745,15 +737,7 @@ test.group('Types | fields | number', () => {
     fields.number('discount', { format: 'percent' }).configure({ inputVariant: 'slider' })
   })
 
-  test('reject the slider variant for identifiers', () => {
-    fields.number('orderId', { format: 'identifier', inputVariant: 'input' })
-    void (() => {
-      // @ts-expect-error identifier fields do not support sliders
-      fields.number('orderId', { format: 'identifier', inputVariant: 'slider', min: 0, max: 9 })
-    })
-  })
-
-  test('accept the compact summary variant with each format that has a short form', () => {
+  test('accept the compact summary variant with each format', () => {
     fields.number('visits', { summaryVariant: 'compact' })
     fields.number('seats', { format: 'integer', summaryVariant: 'compact' })
     fields.number('discount', { format: 'percent', summaryVariant: 'compact' })
@@ -761,29 +745,6 @@ test.group('Types | fields | number', () => {
     fields.number('weight', { format: 'unit', unit: 'kilogram', summaryVariant: 'compact' })
     fields.number('revenue', { format: 'currency', currency: 'USD' }).configure({
       summaryVariant: 'compact',
-    })
-  })
-
-  test('reject compact summaries for identifiers, file sizes and durations', ({ expectTypeOf }) => {
-    expectTypeOf<NumberVariantOptions<'fileSize'>>().toEqualTypeOf<{
-      summaryVariant?: 'plain' | 'bar'
-      detailVariant?: 'plain' | 'bar'
-      inputVariant?: 'input' | 'slider'
-    }>()
-
-    void (() => {
-      // @ts-expect-error an identifier has no short form
-      fields.number('orderNumber', { format: 'identifier', summaryVariant: 'compact' })
-      // @ts-expect-error a file size has no short form
-      fields.number('upload', { format: 'fileSize', summaryVariant: 'compact' })
-      // @ts-expect-error a duration has no short form
-      fields.number('call', { format: 'duration', summaryVariant: 'compact' })
-      fields
-        .number('orderNumber', { format: 'identifier' })
-        // @ts-expect-error an identifier has no short form
-        .configure({ summaryVariant: 'compact' })
-      // @ts-expect-error a file size has no short form
-      fields.number('visits').configure({ format: 'fileSize', summaryVariant: 'compact' })
     })
   })
 

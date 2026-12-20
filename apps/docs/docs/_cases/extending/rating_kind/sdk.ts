@@ -47,7 +47,7 @@ export class RatingFieldBuilder<Name extends string>
   }
 
   [VALUE_FOR](record: Record<string, unknown>, node: RatingField, report: ReportDefect): unknown {
-    return remappers.remapField(node, record, record[this.#name], report)
+    return remappers.remapField(node, record, report)
   }
 }
 
@@ -73,7 +73,8 @@ function normalizeRating(
   const max = field.max ?? 5
   const rating = typeof value === 'string' ? Number(value.trim()) : value
   if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 0 || rating > max) {
-    return report(`expected a whole number from 0 to ${max}, got ${JSON.stringify(value)}`)
+    report(`expected a whole number from 0 to ${max}, got ${JSON.stringify(value)}`)
+    return undefined
   }
   return rating
 }

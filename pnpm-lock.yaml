@@ -622,9 +622,6 @@ importers:
       '@poppinss/macroable':
         specifier: 'catalog:'
         version: 1.1.2
-      '@poppinss/types':
-        specifier: 'catalog:'
-        version: 1.2.1
       '@standard-schema/spec':
         specifier: 'catalog:'
         version: 1.1.0

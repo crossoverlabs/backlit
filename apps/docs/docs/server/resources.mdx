@@ -287,10 +287,9 @@ export default invoices
 
 ## Looking up definitions on a resource
 
-When you build a custom resolver or inspect a resource in scripts and tests, a resource instance provides six lookup methods:
+When you build a custom resolver or inspect a resource in scripts and tests, a resource instance provides three lookup methods:
 
 - `findView(name)`, `findZone(name)`, and `findAction(name)` return the matching `ViewDefinition`, `ZoneDefinition`, or `ActionDefinition`, or `null` if the resource does not define that name.
-- `findViewOrFail(name)`, `findZoneOrFail(name)`, and `findActionOrFail(name)` return the matching definition, and throw `InvalidArgumentsException` if the name is not defined.
 
 In the following example, a custom resolver delegates lookups to the `invoices` resource instance:
 

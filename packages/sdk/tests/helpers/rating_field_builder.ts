@@ -10,7 +10,7 @@
 import type { Field } from '@usebacklit/protocol'
 
 import { FIELD_NAME, NODE_FOR, VALUE_FOR } from '../../src/symbols.ts'
-import type { FIELD_ROW, FIELD_VALUE } from '../../src/symbols.ts'
+import type { FIELD_VALUE } from '../../src/symbols.ts'
 import type { FieldBuilderContract, FieldNodeOptions, ReportDefect } from '../../src/main.ts'
 
 /**
@@ -35,7 +35,6 @@ export class RatingFieldBuilder<
   #options: RatingFieldOptions
 
   declare readonly [FIELD_VALUE]?: number
-  declare readonly [FIELD_ROW]?: (row: Row) => void
 
   constructor(name: Name, options: RatingFieldOptions = {}) {
     this.#name = name
@@ -60,7 +59,8 @@ export class RatingFieldBuilder<
   [VALUE_FOR](record: Row, _node: Field, report: ReportDefect): unknown {
     const value = (record as Record<string, unknown>)[this.#name]
     if (typeof value !== 'number') {
-      return report(`The rating "${this.#name}" is not a number`)
+      report(`The rating "${this.#name}" is not a number`)
+      return undefined
     }
 
     return Math.round(value)

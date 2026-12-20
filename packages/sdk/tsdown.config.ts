@@ -39,6 +39,7 @@ export default defineConfig({
       /^@usebacklit\/protocol(\/|$)/,
       /^@usebacklit\/foundation(\/|$)/,
       /^@adonisjs\/core(\/|$)/,
+      /^node:/,
     ],
   },
 })

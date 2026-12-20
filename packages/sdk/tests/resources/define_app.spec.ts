@@ -8,7 +8,7 @@
  */
 
 import { test } from '@japa/runner'
-import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
+import { RuntimeException } from '@poppinss/exception'
 
 import { ContextFactory } from '../../src/factories/main.ts'
 import { ResourceLoadersFactory } from '../factories/resource_loaders_factory.ts'
@@ -25,10 +25,6 @@ test.group('defineApp', () => {
     resources: appResources,
     home: { resource: 'invoices', view: 'index' },
     navigation: [],
-  } satisfies AppConfig<typeof appResources>
-  const appConfigWithNavigation = {
-    ...appConfig,
-    navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
   } satisfies AppConfig<typeof appResources>
 
   test('return a Foundation App instance', ({ assert }) => {
@@ -274,7 +270,7 @@ test.group('defineApp', () => {
     await assert.rejects(
       () => app.resolve({ kind: 'view', resource: 'invoices', name: 'index', args: [] }),
       RuntimeException,
-      `The module registered as "invoices" has no default export. Set the default export to defineResource('invoices')`
+      `The module registered as "invoices" must export a Resource as its default export. Set the default export to defineResource('invoices')`
     )
   })
 
@@ -294,7 +290,7 @@ test.group('defineApp', () => {
     await assert.rejects(
       () => app.resolve({ kind: 'view', resource: 'invoices', name: 'index', args: [] }),
       RuntimeException,
-      `The module registered as "invoices" does not export a Resource. Set the default export to defineResource('invoices')`
+      `The module registered as "invoices" must export a Resource as its default export. Set the default export to defineResource('invoices')`
     )
   })
 
@@ -352,17 +348,6 @@ test.group('defineApp', () => {
     assert.deepEqual(importAttempts, ['invoices', 'invoices'])
   })
 
-  test('throw InvalidArgumentsException for a non-function resource entry', ({ assert }) => {
-    const definition = { ...appConfigWithNavigation, resources: { invoices: '#backlit/invoices' } }
-
-    assert.throws(
-      /** @ts-expect-error -- JavaScript callers can pass a string instead of a resource loader */
-      () => defineApp(definition),
-      InvalidArgumentsException,
-      `Invalid defineApp options. The "resources.invoices" option must be a function that imports the resource module, such as "() => import('#backlit/invoices')"`
-    )
-  })
-
   test('accept an unknown view name without loading the resource', ({ assert }) => {
     const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
 
@@ -376,177 +361,4 @@ test.group('defineApp', () => {
     assert.deepEqual(app.getManifest()?.home, { resource: 'invoices', view: 'archive' })
     assert.deepEqual(importAttempts, [])
   })
-
-  test('throw InvalidArgumentsException when the options are {label}')
-    .with([
-      { label: 'null', definition: null },
-      { label: 'undefined', definition: undefined },
-      { label: 'an array', definition: [] },
-      { label: 'a string', definition: 'Acme admin' },
-    ])
-    .run(({ assert }, { definition }) => {
-      assert.throws(
-        /** @ts-expect-error -- JavaScript callers can pass a value that is not an options object */
-        () => defineApp(definition),
-        InvalidArgumentsException,
-        'Invalid defineApp options. The options must be an object'
-      )
-    })
-
-  test('throw InvalidArgumentsException when resources is {label}')
-    .with([
-      { label: 'null', resources: null },
-      { label: 'an array', resources: [] },
-      { label: 'a string', resources: '#backlit' },
-    ])
-    .run(({ assert }, { resources }) => {
-      const definition = { ...appConfigWithNavigation, resources }
-
-      assert.throws(
-        /** @ts-expect-error -- JavaScript callers can pass an invalid resource map */
-        () => defineApp(definition),
-        InvalidArgumentsException,
-        'Invalid defineApp options. The "resources" option must be an object'
-      )
-    })
-
-  test('throw InvalidArgumentsException when title is {label}')
-    .with([
-      { label: 'missing', title: undefined },
-      { label: 'empty', title: '' },
-      { label: 'a number', title: 42 },
-    ])
-    .run(({ assert }, { title }) => {
-      const definition = { ...appConfigWithNavigation, title }
-
-      assert.throws(
-        /** @ts-expect-error -- JavaScript callers can pass a missing or numeric title */
-        () => defineApp(definition),
-        InvalidArgumentsException,
-        'Invalid defineApp options. The "title" option must be a non-empty string'
-      )
-    })
-
-  test('throw InvalidArgumentsException when home.resource is {label}')
-    .with([
-      { label: 'not in the map', home: { resource: 'payments', view: 'index' } },
-      { label: '"constructor"', home: { resource: 'constructor', view: 'index' } },
-      { label: '"__proto__"', home: { resource: '__proto__', view: 'index' } },
-      { label: 'a number', home: { resource: 7, view: 'index' } },
-      { label: 'missing', home: { view: 'index' } },
-      { label: 'in a home that is missing', home: undefined },
-    ])
-    .run(({ assert }, { home }) => {
-      const definition = { ...appConfigWithNavigation, home }
-
-      assert.throws(
-        /** @ts-expect-error -- JavaScript callers can pass a missing home or an unknown resource */
-        () => defineApp(definition),
-        InvalidArgumentsException,
-        'Invalid defineApp options. The "home.resource" option must be a key of "resources"'
-      )
-    })
-
-  test('throw InvalidArgumentsException when home.view is {label}')
-    .with([
-      { label: 'missing', view: undefined },
-      { label: 'empty', view: '' },
-      { label: 'a number', view: 1 },
-    ])
-    .run(({ assert }, { view }) => {
-      const definition = {
-        ...appConfigWithNavigation,
-        home: { ...appConfigWithNavigation.home, view },
-      }
-
-      assert.throws(
-        /** @ts-expect-error -- JavaScript callers can pass a missing or numeric home view */
-        () => defineApp(definition),
-        InvalidArgumentsException,
-        'Invalid defineApp options. The "home.view" option must be a non-empty string'
-      )
-    })
-
-  test('throw InvalidArgumentsException when navigation is {label}')
-    .with([
-      { label: 'missing', navigation: undefined },
-      { label: 'an object', navigation: {} },
-      { label: 'a string', navigation: 'Invoices' },
-    ])
-    .run(({ assert }, { navigation }) => {
-      const definition = { ...appConfigWithNavigation, navigation }
-
-      assert.throws(
-        /** @ts-expect-error -- JavaScript callers can pass a non-array navigation value */
-        () => defineApp(definition),
-        InvalidArgumentsException,
-        'Invalid defineApp options. The "navigation" option must be an array'
-      )
-    })
-
-  test('throw InvalidArgumentsException when the label of a navigation entry is {label}')
-    .with([
-      { label: 'missing', entry: { to: { resource: 'customers', view: 'index' } } },
-      { label: 'empty', entry: { label: '', to: { resource: 'customers', view: 'index' } } },
-      { label: 'a number', entry: { label: 3, to: { resource: 'customers', view: 'index' } } },
-      { label: 'in an entry that is null', entry: null },
-    ])
-    .run(({ assert }, { entry }) => {
-      const definition = {
-        ...appConfigWithNavigation,
-        navigation: [...appConfigWithNavigation.navigation, entry],
-      }
-
-      assert.throws(
-        /** @ts-expect-error -- JavaScript callers can pass a null entry or an invalid label */
-        () => defineApp(definition),
-        InvalidArgumentsException,
-        'Invalid defineApp options. The "navigation[1].label" option must be a non-empty string'
-      )
-    })
-
-  test('throw InvalidArgumentsException when the resource of a navigation entry is {label}')
-    .with([
-      { label: 'not in the map', to: { resource: 'payments', view: 'index' } },
-      { label: '"constructor"', to: { resource: 'constructor', view: 'index' } },
-      { label: '"__proto__"', to: { resource: '__proto__', view: 'index' } },
-      { label: 'missing', to: { view: 'index' } },
-      { label: 'in a "to" that is missing', to: undefined },
-    ])
-    .run(({ assert }, { to }) => {
-      const definition = {
-        ...appConfigWithNavigation,
-        navigation: [...appConfigWithNavigation.navigation, { label: 'Customers', to }],
-      }
-
-      assert.throws(
-        /** @ts-expect-error -- JavaScript callers can pass a missing or unknown navigation target */
-        () => defineApp(definition),
-        InvalidArgumentsException,
-        'Invalid defineApp options. The "navigation[1].to.resource" option must be a key of "resources"'
-      )
-    })
-
-  test('throw InvalidArgumentsException when the view of a navigation entry is {label}')
-    .with([
-      { label: 'missing', view: undefined },
-      { label: 'empty', view: '' },
-      { label: 'a number', view: 1 },
-    ])
-    .run(({ assert }, { view }) => {
-      const definition = {
-        ...appConfigWithNavigation,
-        navigation: [
-          ...appConfigWithNavigation.navigation,
-          { label: 'Customers', to: { resource: 'customers', view } },
-        ],
-      }
-
-      assert.throws(
-        /** @ts-expect-error -- JavaScript callers can pass a missing or numeric navigation view */
-        () => defineApp(definition),
-        InvalidArgumentsException,
-        'Invalid defineApp options. The "navigation[1].to.view" option must be a non-empty string'
-      )
-    })
 })

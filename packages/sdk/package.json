@@ -54,7 +54,6 @@
     "@usebacklit/protocol": "workspace:*",
     "@poppinss/exception": "catalog:",
     "@poppinss/macroable": "catalog:",
-    "@poppinss/types": "catalog:",
     "@standard-schema/spec": "catalog:",
     "obug": "catalog:"
   },

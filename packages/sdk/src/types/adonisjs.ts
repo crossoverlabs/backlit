@@ -16,8 +16,8 @@ export type AdonisJsOptions = {
   /**
    * Route prefix for the manifest, views, zones and actions. Defaults to
    * `/backlit`. The adapter adds a missing leading slash and removes trailing
-   * slashes. An empty prefix or a prefix containing only slashes throws
-   * `InvalidArgumentsException`.
+   * slashes. Passing `''` or `'/'` mounts routes directly at `/` (or at the
+   * enclosing AdonisJS route group’s prefix).
    */
   prefix?: string
 
