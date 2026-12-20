@@ -3,15 +3,16 @@ import { expectTypeOf, test } from 'vitest'
 
 import {
   createMemoryRouter,
+  type E_MISSING_ROUTER_PROVIDER,
   RouterProvider,
-  useLeaveWarning,
+  useNavigationBlocker,
   useRouter,
-  type Blocker,
   type LinkProps,
+  type NavigationBlocker,
   type RouterAdapterContract,
 } from '../../src/main.ts'
 
-test('a router adapter has Link, useLocation, useNavigate, usePending and useBlocker', () => {
+test('a router adapter has Link, useLocation, useNavigate, useIsNavigating and useNavigationBlocker', () => {
   expectTypeOf<RouterAdapterContract['Link']>().toEqualTypeOf<React.ComponentType<LinkProps>>()
   expectTypeOf<ReturnType<RouterAdapterContract['useLocation']>>().toEqualTypeOf<{
     pathname: string
@@ -20,9 +21,13 @@ test('a router adapter has Link, useLocation, useNavigate, usePending and useBlo
   expectTypeOf<ReturnType<RouterAdapterContract['useNavigate']>>().toEqualTypeOf<
     (to: string, options?: { replace?: boolean }) => void
   >()
-  expectTypeOf<ReturnType<RouterAdapterContract['usePending']>>().toEqualTypeOf<boolean>()
-  expectTypeOf<RouterAdapterContract['useBlocker']>().parameters.toEqualTypeOf<[when: boolean]>()
-  expectTypeOf<ReturnType<RouterAdapterContract['useBlocker']>>().toEqualTypeOf<Blocker>()
+  expectTypeOf<ReturnType<RouterAdapterContract['useIsNavigating']>>().toEqualTypeOf<boolean>()
+  expectTypeOf<RouterAdapterContract['useNavigationBlocker']>().parameters.toEqualTypeOf<
+    [shouldBlock: boolean]
+  >()
+  expectTypeOf<
+    ReturnType<RouterAdapterContract['useNavigationBlocker']>
+  >().toEqualTypeOf<NavigationBlocker>()
 })
 
 test('a Link takes to, children, className, style and aria-current', () => {
@@ -53,16 +58,18 @@ test('a Link refuses an aria-current other than "page"', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('a blocker gives blocked, proceed and reset', () => {
-  expectTypeOf<Blocker>().toEqualTypeOf<{
-    blocked: boolean
+test('a navigation blocker gives isBlocked, proceed and cancel', () => {
+  expectTypeOf<NavigationBlocker>().toEqualTypeOf<{
+    isBlocked: boolean
     proceed(): void
-    reset(): void
+    cancel(): void
   }>()
 })
 
-test('an adapter with no useBlocker is not a router adapter', () => {
-  expectTypeOf<Omit<RouterAdapterContract, 'useBlocker'>>().not.toExtend<RouterAdapterContract>()
+test('an adapter with no useNavigationBlocker is not a router adapter', () => {
+  expectTypeOf<
+    Omit<RouterAdapterContract, 'useNavigationBlocker'>
+  >().not.toExtend<RouterAdapterContract>()
 })
 
 test('an adapter that gives search as a string is not a router adapter', () => {
@@ -72,9 +79,10 @@ test('an adapter that gives search as a string is not a router adapter', () => {
   expectTypeOf<StringSearch>().not.toExtend<RouterAdapterContract>()
 })
 
-test('the provider takes the router of the app and its children', () => {
+test('the provider takes the router of the app, an optional basePath, and its children', () => {
   expectTypeOf<React.ComponentProps<typeof RouterProvider>>().toEqualTypeOf<{
     router: RouterAdapterContract
+    basePath?: string
     children: React.ReactNode
   }>()
   expectTypeOf(RouterProvider).returns.toEqualTypeOf<React.ReactElement>()
@@ -91,14 +99,20 @@ test('useRouter gives the router adapter', () => {
   expectTypeOf(useRouter).returns.toEqualTypeOf<RouterAdapterContract>()
 })
 
-test('useLeaveWarning takes when, and gives a blocker', () => {
-  expectTypeOf(useLeaveWarning).parameters.toEqualTypeOf<[when: boolean]>()
-  expectTypeOf(useLeaveWarning).returns.toEqualTypeOf<Blocker>()
+test('E_MISSING_ROUTER_PROVIDER is an error with a code', () => {
+  expectTypeOf<InstanceType<typeof E_MISSING_ROUTER_PROVIDER>>().toExtend<
+    Error & { code: string }
+  >()
 })
 
-test('useLeaveWarning refuses a when that is not a boolean', () => {
-  // @ts-expect-error `when` is true or false
-  expectTypeOf(useLeaveWarning).toBeCallableWith('dirty')
+test('useNavigationBlocker takes shouldBlock, and gives a NavigationBlocker', () => {
+  expectTypeOf(useNavigationBlocker).parameters.toEqualTypeOf<[shouldBlock: boolean]>()
+  expectTypeOf(useNavigationBlocker).returns.toEqualTypeOf<NavigationBlocker>()
+})
+
+test('useNavigationBlocker refuses a shouldBlock that is not a boolean', () => {
+  // @ts-expect-error `shouldBlock` is true or false
+  expectTypeOf(useNavigationBlocker).toBeCallableWith('dirty')
 })
 
 test('createMemoryRouter takes a path, and gives a router adapter', () => {

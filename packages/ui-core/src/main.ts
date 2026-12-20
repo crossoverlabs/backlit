@@ -1,36 +1,37 @@
-export { ConditionCheck } from './conditions/condition_check.ts'
-export { DataProvider } from './data/data_provider.tsx'
-export { useHomePath } from './data/use_home_path.ts'
-export { useManifest } from './data/use_manifest.ts'
-export { useNavigation } from './data/use_navigation.ts'
-export { useIsBacklitBusy } from './data/use_is_backlit_busy.ts'
-export { useRefresh } from './data/use_refresh.ts'
-export { useView } from './data/use_view.ts'
-export { useViewAddress } from './data/use_view_address.ts'
-export { useZone } from './data/use_zone.ts'
-export { useZoneRequestStatus } from './data/use_zone_request_status.ts'
+export { ConditionCheck } from './condition_check.ts'
+export { createDefectReporter } from './defects/defect_reporter.ts'
+export { DefectsProvider, useReportDefect } from './defects/defects_provider.tsx'
 export {
-  createDefectReporter,
-  type Defect,
-  type DefectReporter,
-} from './defects/defect_reporters.ts'
-export { DefectsProvider, useReportDefect } from './defects/defects.tsx'
-export { E_MISSING_DATA_PROVIDER, E_MISSING_DEFECTS_PROVIDER } from './errors.ts'
-export { RecordValue } from './fields/record_value.ts'
+  E_MISSING_DATA_PROVIDER,
+  E_MISSING_DEFECTS_PROVIDER,
+  E_MISSING_ROUTER_PROVIDER,
+} from './errors.ts'
+export { useHomePath } from './navigation/use_home_path.ts'
+export { useNavigation } from './navigation/use_navigation.ts'
+export { useViewAddress } from './navigation/use_view_address.ts'
+export { DataProvider } from './queries/data_provider.tsx'
+export { useIsBacklitBusy } from './queries/use_is_backlit_busy.ts'
+export { useManifest } from './queries/use_manifest.ts'
+export { useRefresh } from './queries/use_refresh.ts'
+export { useView } from './queries/use_view.ts'
+export { useZone } from './queries/use_zone.ts'
+export { RecordValue } from './record_value.ts'
 export { createMemoryRouter } from './router/memory_router.tsx'
-export { RouterProvider, useLeaveWarning, useRouter } from './router/router.tsx'
+export { RouterProvider, useNavigationBlocker, useRouter } from './router/router_provider.tsx'
+export { ZoneScope } from './zone_scope.tsx'
 export type {
-  Blocker,
   ConditionCheckOptions,
   ContentResult,
   DataProviderProps,
+  Defect,
+  DefectReporter,
   LinkProps,
   ManifestResult,
+  NavigationBlocker,
   NavigationEntry,
   RefreshTarget,
   RequestError,
   RequestState,
   RouterAdapterContract,
   ShellNavigationEntry,
-  ZoneRequestStatus,
 } from './types.ts'

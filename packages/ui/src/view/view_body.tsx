@@ -10,30 +10,23 @@
 import type { RequestError } from '@usebacklit/ui-core'
 import type React from 'react'
 
-import { SlowViewLoad } from './slow_view_load.tsx'
 import { ViewError } from './view_error.tsx'
 
 /**
- * Chooses what renders inside `BacklitView`: the full-area first-load error,
- * the centred first-load slow status, or the server content with its sibling
- * floating status overlay.
+ * Chooses what renders inside `BacklitView`: the full-area first-load error
+ * or the server content with its sibling refresh alert.
  */
 export function ViewBody({
   firstLoadError,
-  isFirstLoadSlow,
   onRetryView,
   children,
 }: {
   firstLoadError: RequestError | null
-  isFirstLoadSlow: boolean
   onRetryView: () => void
   children: React.ReactElement
 }): React.ReactElement {
   if (firstLoadError !== null) {
     return <ViewError error={firstLoadError} onRetry={onRetryView} />
-  }
-  if (isFirstLoadSlow) {
-    return <SlowViewLoad />
   }
   return children
 }

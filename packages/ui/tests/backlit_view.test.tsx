@@ -1,7 +1,7 @@
 import type { Blocks, ZoneNode } from '@usebacklit/protocol'
 import { http, HttpResponse } from 'msw'
 import { useState } from 'react'
-import { expect, onTestFinished, vi } from 'vitest'
+import { expect, onTestFinished } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
@@ -23,7 +23,6 @@ import {
 import { axeViolations } from './helpers/axe.ts'
 import { createBacklitTestProvider } from './helpers/backlit_provider.tsx'
 import type {} from './helpers/blocks.ts'
-import { moveClock } from './helpers/clock.ts'
 import { elementBySlot, elementByZoneId } from './helpers/slots.ts'
 import { test } from './helpers/test.ts'
 
@@ -1085,7 +1084,7 @@ test('a failed nested zone keeps its old content and data-state="error" and show
   const alert = page.getByRole('alert')
   await expect.element(alert).toBeVisible()
   await expect
-    .element(alert.getByText('Part of this page did not refresh.', { exact: true }))
+    .element(alert.getByText('This section did not refresh.', { exact: true }))
     .toBeVisible()
   await expect
     .element(alert.getByText('It shows the data from before.', { exact: true }))
@@ -1172,88 +1171,7 @@ test('clicking "Try again" on a single failed zone alert reloads only that zone'
   expect(retryRequests).toEqual(['/backlit/zones/invoices/activity/42'])
 })
 
-test('two failed zones show one alert with their count and keep data-state="error"', async ({
-  worker,
-}) => {
-  const manifestRequested = Promise.withResolvers<undefined>()
-  const activityZone: ZoneNode = {
-    kind: 'zone',
-    id: 'invoices.activity:42',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
-  }
-  const notesZone: ZoneNode = {
-    kind: 'zone',
-    id: 'invoices.notes:42',
-    address: { resource: 'invoices', zone: 'notes', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Notes v1' }] },
-  }
-  worker.resetHandlers(
-    http.get('/backlit/manifest', () => {
-      manifestRequested.resolve(undefined)
-      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-    }),
-    http.get('/backlit/views/invoices/show/42', () =>
-      HttpResponse.json(
-        { ...successResponse, content: [activityZone, notesZone] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    ),
-    http.get('/backlit/zones/invoices/activity/42', () =>
-      HttpResponse.json(errorResponse, {
-        status: 500,
-        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
-      })
-    ),
-    http.get('/backlit/zones/invoices/notes/42', () =>
-      HttpResponse.json(
-        { ...errorResponse, status: 503 },
-        { status: 503, headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    )
-  )
-  function Page() {
-    const refresh = useRefresh()
-    return (
-      <>
-        <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.activity:42'] })}>
-          Refresh activity
-        </button>
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.notes:42'] })}>
-          Refresh notes
-        </button>
-      </>
-    )
-  }
-  const { Provider } = createBacklitTestProvider({
-    initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
-  })
-  await render(<Page />, { wrapper: Provider })
-  await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
-
-  await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
-  await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
-
-  const alert = page.getByRole('alert')
-  await expect.element(alert).toBeVisible()
-  await expect
-    .element(alert.getByText('2 parts of this page did not refresh.', { exact: true }))
-    .toBeVisible()
-  await expect
-    .element(alert.getByText('It shows the data from before.', { exact: true }))
-    .toBeVisible()
-  await expect
-    .element(page.elementLocator(elementByZoneId('invoices.activity:42')))
-    .toHaveAttribute('data-state', 'error')
-  await expect
-    .element(page.elementLocator(elementByZoneId('invoices.notes:42')))
-    .toHaveAttribute('data-state', 'error')
-  await manifestRequested.promise
-})
-
-test('clicking "Try again" with two failed zones reloads only those two failed zones', async ({
+test('two failed zones each show their own alert and retrying one reloads only that zone', async ({
   worker,
 }) => {
   const manifestRequested = Promise.withResolvers<undefined>()
@@ -1318,10 +1236,12 @@ test('clicking "Try again" with two failed zones reloads only those two failed z
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
   await expect
-    .element(
-      page.getByRole('alert').getByText('2 parts of this page did not refresh.', { exact: true })
-    )
-    .toBeVisible()
+    .poll(() => elementByZoneId('invoices.activity:42').getAttribute('data-state'))
+    .toBe('error')
+  await expect
+    .poll(() => elementByZoneId('invoices.notes:42').getAttribute('data-state'))
+    .toBe('error')
+  await expect.poll(() => page.getByRole('alert').elements().length).toBe(2)
 
   worker.resetHandlers(
     http.get('/backlit/zones/invoices/activity/42', ({ request }) => {
@@ -1335,200 +1255,13 @@ test('clicking "Try again" with two failed zones reloads only those two failed z
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
-    }),
-    http.get('/backlit/zones/invoices/notes/42', ({ request }) => {
-      retryRequests.push(new URL(request.url).pathname)
-      return HttpResponse.json(
-        {
-          ...successResponse,
-          content: [{ ...notesZone, slots: { content: [{ kind: 'note', title: 'Notes v2' }] } }],
-        },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    }),
-    http.get('/backlit/views/invoices/show/42', ({ request }) => {
-      retryRequests.push(new URL(request.url).pathname)
-      return HttpResponse.json(
-        { ...successResponse, content: [activityZone, notesZone] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
     })
   )
-  await userEvent.click(page.getByRole('button', { name: 'Try again' }))
+  await userEvent.click(page.getByRole('button', { name: 'Try again' }).first())
 
   await expect.element(page.getByRole('heading', { name: 'Activity v2' })).toBeVisible()
-  await expect.element(page.getByRole('heading', { name: 'Notes v2' })).toBeVisible()
-  await expect.element(page.getByRole('alert')).not.toBeInTheDocument()
-  expect(retryRequests.toSorted()).toEqual([
-    '/backlit/zones/invoices/activity/42',
-    '/backlit/zones/invoices/notes/42',
-  ])
-})
-
-test('a failed view refresh replaces a failed zone alert with "This page did not refresh."', async ({
-  worker,
-}) => {
-  const manifestRequested = Promise.withResolvers<undefined>()
-  const notesZone: ZoneNode = {
-    kind: 'zone',
-    id: 'invoices.notes:42',
-    address: { resource: 'invoices', zone: 'notes', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Notes v1' }] },
-  }
-  const manifestHandler = http.get('/backlit/manifest', () => {
-    manifestRequested.resolve(undefined)
-    return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-  })
-  const notesErrorHandler = http.get('/backlit/zones/invoices/notes/42', () =>
-    HttpResponse.json(errorResponse, {
-      status: 500,
-      headers: { 'content-type': BACKLIT_MEDIA_TYPE },
-    })
-  )
-  worker.resetHandlers(
-    manifestHandler,
-    http.get('/backlit/views/invoices/show/42', () =>
-      HttpResponse.json(
-        { ...successResponse, content: [notesZone] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    ),
-    notesErrorHandler
-  )
-  function Page() {
-    const refresh = useRefresh()
-    return (
-      <>
-        <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.notes:42'] })}>
-          Refresh notes
-        </button>
-        <button type="button" onClick={() => void refresh()}>
-          Refresh view
-        </button>
-      </>
-    )
-  }
-  const { Provider } = createBacklitTestProvider({
-    initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
-  })
-  await render(<Page />, { wrapper: Provider })
-  await expect.element(page.getByRole('heading', { name: 'Notes v1' })).toBeVisible()
-  await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
-  await expect
-    .element(
-      page.getByRole('alert').getByText('Part of this page did not refresh.', { exact: true })
-    )
-    .toBeVisible()
-
-  worker.resetHandlers(
-    manifestHandler,
-    notesErrorHandler,
-    http.get('/backlit/views/invoices/show/42', () =>
-      HttpResponse.json(errorResponse, {
-        status: 500,
-        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
-      })
-    )
-  )
-  await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
-
-  const alert = page.getByRole('alert')
-  await expect.element(alert).toBeVisible()
-  await expect.element(alert.getByText('This page did not refresh.', { exact: true })).toBeVisible()
-  await expect
-    .element(page.getByText('Part of this page did not refresh.', { exact: true }))
-    .not.toBeInTheDocument()
-  await manifestRequested.promise
-})
-
-test('clicking "Try again" when both a zone and the view failed reloads only the view', async ({
-  worker,
-}) => {
-  const manifestRequested = Promise.withResolvers<undefined>()
-  const retryRequests: string[] = []
-  const notesZone: ZoneNode = {
-    kind: 'zone',
-    id: 'invoices.notes:42',
-    address: { resource: 'invoices', zone: 'notes', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Notes v1' }] },
-  }
-  const manifestHandler = http.get('/backlit/manifest', () => {
-    manifestRequested.resolve(undefined)
-    return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-  })
-  const notesErrorHandler = http.get('/backlit/zones/invoices/notes/42', () =>
-    HttpResponse.json(errorResponse, {
-      status: 500,
-      headers: { 'content-type': BACKLIT_MEDIA_TYPE },
-    })
-  )
-  worker.resetHandlers(
-    manifestHandler,
-    http.get('/backlit/views/invoices/show/42', () =>
-      HttpResponse.json(
-        { ...successResponse, content: [notesZone] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    ),
-    notesErrorHandler
-  )
-  function Page() {
-    const refresh = useRefresh()
-    return (
-      <>
-        <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.notes:42'] })}>
-          Refresh notes
-        </button>
-        <button type="button" onClick={() => void refresh()}>
-          Refresh view
-        </button>
-      </>
-    )
-  }
-  const { Provider } = createBacklitTestProvider({
-    initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
-  })
-  await render(<Page />, { wrapper: Provider })
-  await expect.element(page.getByRole('heading', { name: 'Notes v1' })).toBeVisible()
-  await manifestRequested.promise
-  await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
-  await expect
-    .element(
-      page.getByRole('alert').getByText('Part of this page did not refresh.', { exact: true })
-    )
-    .toBeVisible()
-  worker.resetHandlers(
-    manifestHandler,
-    notesErrorHandler,
-    http.get('/backlit/views/invoices/show/42', () =>
-      HttpResponse.json(errorResponse, {
-        status: 500,
-        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
-      })
-    )
-  )
-  await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
-  const alert = page.getByRole('alert')
-  await expect.element(alert).toBeVisible()
-  await expect.element(alert.getByText('This page did not refresh.', { exact: true })).toBeVisible()
-
-  worker.resetHandlers(
-    http.get('/backlit/*', ({ request }) => {
-      retryRequests.push(new URL(request.url).pathname)
-      return HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', title: 'Invoice 42 restored' }] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  await userEvent.click(alert.getByRole('button', { name: 'Try again' }))
-
-  await expect.element(page.getByRole('heading', { name: 'Invoice 42 restored' })).toBeVisible()
-  expect(retryRequests).toEqual(['/backlit/views/invoices/show/42'])
+  await expect.poll(() => page.getByRole('alert').elements().length).toBe(1)
+  expect(retryRequests).toEqual(['/backlit/zones/invoices/activity/42'])
 })
 
 test('blocks and zones keep their DOM nodes and unsaved text when the alert appears', async ({
@@ -1621,11 +1354,8 @@ test('blocks and zones keep their DOM nodes and unsaved text when the alert appe
   const notesNodeBefore = elementByZoneId('invoices.notes:42')
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
-  await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
   await expect
-    .element(
-      page.getByRole('alert').getByText('2 parts of this page did not refresh.', { exact: true })
-    )
+    .element(page.getByRole('alert').getByText('This section did not refresh.', { exact: true }))
     .toBeVisible()
 
   expect(customer.element()).toBe(inputElementBefore)
@@ -1733,11 +1463,8 @@ test('blocks and zones keep their DOM nodes, unsaved text, and focus when the al
   const notesNodeBefore = elementByZoneId('invoices.notes:42')
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
-  await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
   await expect
-    .element(
-      page.getByRole('alert').getByText('2 parts of this page did not refresh.', { exact: true })
-    )
+    .element(page.getByRole('alert').getByText('This section did not refresh.', { exact: true }))
     .toBeVisible()
 
   worker.resetHandlers(
@@ -1754,16 +1481,6 @@ test('blocks and zones keep their DOM nodes, unsaved text, and focus when the al
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
-    }),
-    http.get('/backlit/zones/invoices/notes/42', async () => {
-      await pendingNotes.promise
-      return HttpResponse.json(
-        {
-          ...successResponse,
-          content: [{ ...notesZone, slots: { content: [{ kind: 'note', title: 'Notes v2' }] } }],
-        },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
     })
   )
   await userEvent.click(page.getByRole('button', { name: 'Try again' }))
@@ -1771,7 +1488,6 @@ test('blocks and zones keep their DOM nodes, unsaved text, and focus when the al
   await expect.element(customer).toHaveFocus()
 
   pendingActivity.resolve(undefined)
-  pendingNotes.resolve(undefined)
   await expect.element(page.getByRole('heading', { name: 'Activity v2' })).toBeVisible()
   await expect.element(page.getByRole('alert')).not.toBeInTheDocument()
 
@@ -1862,485 +1578,6 @@ test('BacklitView does not remount blocks when the view content refreshes', asyn
   expect(customer.element()).toBe(inputNodeBefore)
   await expect.element(customer).toHaveValue('Unsaved draft')
   await manifestRequested.promise
-})
-
-test('the initial load shows "This page is taking longer than usual" with role="status" at the configured threshold', async ({
-  worker,
-}) => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-  const manifestRequested = Promise.withResolvers<undefined>()
-  const viewRequested = Promise.withResolvers<undefined>()
-  const pendingView = Promise.withResolvers<undefined>()
-  onTestFinished(() => {
-    pendingView.resolve(undefined)
-    vi.useRealTimers()
-  })
-  worker.resetHandlers(
-    http.get('/backlit/manifest', () => {
-      manifestRequested.resolve(undefined)
-      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-    }),
-    http.get('/backlit/views/invoices/show/42', async () => {
-      viewRequested.resolve(undefined)
-      await pendingView.promise
-      return HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', title: 'Invoice 42' }] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  const { Provider } = createBacklitTestProvider({
-    initialPath: '/invoices/show/42',
-    slowAfterMilliseconds: 1000,
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
-  })
-  await render(<BacklitView />, { wrapper: Provider })
-  await Promise.all([manifestRequested.promise, viewRequested.promise])
-
-  await moveClock(999)
-  // beacon-allow ui/testing.md: fake timers are active before the +1 ms step; expect.element would retry on failure while the fake clock is active (decision 0072)
-  expect(page.getByRole('status').query()).toBeNull()
-  vi.advanceTimersByTime(1)
-  vi.useRealTimers()
-
-  const status = page.getByRole('status')
-  await expect.element(status).toBeVisible()
-  await expect.element(status).toHaveTextContent('This page is taking longer than usual')
-})
-
-test('a slow view refresh shows "This page is taking longer than usual" over the kept content', async ({
-  worker,
-}) => {
-  const manifestRequested = Promise.withResolvers<undefined>()
-  const refreshRequested = Promise.withResolvers<undefined>()
-  const pendingRefresh = Promise.withResolvers<undefined>()
-  let refreshStartedAt = 0
-  onTestFinished(() => {
-    pendingRefresh.resolve(undefined)
-    vi.useRealTimers()
-  })
-  const manifestHandler = http.get('/backlit/manifest', () => {
-    manifestRequested.resolve(undefined)
-    return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-  })
-  worker.resetHandlers(
-    manifestHandler,
-    http.get('/backlit/views/invoices/show/42', () =>
-      HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', title: 'Invoice 42' }] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    )
-  )
-  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- vi.useFakeTimers is a Vitest timer API, not a React hook
-  function Page() {
-    const refresh = useRefresh()
-    return (
-      <>
-        <BacklitView />
-        <button
-          type="button"
-          onClick={() => {
-            refreshStartedAt = Date.now()
-            void refresh()
-          }}
-        >
-          Refresh view
-        </button>
-      </>
-    )
-  }
-  const { Provider } = createBacklitTestProvider({
-    initialPath: '/invoices/show/42',
-    slowAfterMilliseconds: 1000,
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
-  })
-  await render(<Page />, { wrapper: Provider })
-  await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
-  await manifestRequested.promise
-  worker.resetHandlers(
-    manifestHandler,
-    http.get('/backlit/views/invoices/show/42', async () => {
-      refreshRequested.resolve(undefined)
-      await pendingRefresh.promise
-      return HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', title: 'Invoice 42' }] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-
-  await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
-  await refreshRequested.promise
-
-  await moveClock(refreshStartedAt + 1000 - Date.now() - 1)
-  // beacon-allow ui/testing.md: fake timers are active before the +1 ms step; expect.element would retry on failure while the fake clock is active (decision 0072)
-  expect(page.getByRole('status').query()).toBeNull()
-  vi.advanceTimersByTime(1)
-  vi.useRealTimers()
-
-  const status = page.getByRole('status')
-  await expect.element(status).toBeVisible()
-  await expect.element(status).toHaveTextContent('This page is taking longer than usual')
-  await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
-})
-
-test('a slow nested zone refresh shows "Part of this page is taking longer than usual" with role="status"', async ({
-  worker,
-}) => {
-  const manifestRequested = Promise.withResolvers<undefined>()
-  const refreshRequested = Promise.withResolvers<undefined>()
-  const pendingRefresh = Promise.withResolvers<undefined>()
-  let refreshStartedAt = 0
-  onTestFinished(() => {
-    pendingRefresh.resolve(undefined)
-    vi.useRealTimers()
-  })
-  const activityZone: ZoneNode = {
-    kind: 'zone',
-    id: 'invoices.activity:42',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
-  }
-  worker.resetHandlers(
-    http.get('/backlit/manifest', () => {
-      manifestRequested.resolve(undefined)
-      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-    }),
-    http.get('/backlit/views/invoices/show/42', () =>
-      HttpResponse.json(
-        {
-          ...successResponse,
-          content: [
-            {
-              kind: 'zone',
-              id: 'invoices.payments:42',
-              address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-              slots: { content: [activityZone] },
-            },
-          ],
-        },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    ),
-    http.get('/backlit/zones/invoices/activity/42', async () => {
-      refreshRequested.resolve(undefined)
-      await pendingRefresh.promise
-      return HttpResponse.json(
-        { ...successResponse, content: [activityZone] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- vi.useFakeTimers is a Vitest timer API, not a React hook
-  function Page() {
-    const refresh = useRefresh()
-    return (
-      <>
-        <BacklitView />
-        <button
-          type="button"
-          onClick={() => {
-            refreshStartedAt = Date.now()
-            void refresh({ zones: ['invoices.activity:42'] })
-          }}
-        >
-          Refresh activity
-        </button>
-      </>
-    )
-  }
-  const { Provider } = createBacklitTestProvider({
-    initialPath: '/invoices/show/42',
-    slowAfterMilliseconds: 1000,
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
-  })
-  await render(<Page />, { wrapper: Provider })
-  await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
-  await manifestRequested.promise
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-
-  await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
-  await refreshRequested.promise
-
-  await moveClock(refreshStartedAt + 1000 - Date.now() - 1)
-  // beacon-allow ui/testing.md: fake timers are active before the +1 ms step; expect.element would retry on failure while the fake clock is active (decision 0072)
-  expect(page.getByRole('status').query()).toBeNull()
-  vi.advanceTimersByTime(1)
-  vi.useRealTimers()
-
-  const status = page.getByRole('status')
-  await expect.element(status).toBeVisible()
-  await expect.element(status).toHaveTextContent('Part of this page is taking longer than usual')
-})
-
-test('a slow view status takes precedence over a slow zone status', async ({ worker }) => {
-  const manifestRequested = Promise.withResolvers<undefined>()
-  const viewRefreshRequested = Promise.withResolvers<undefined>()
-  const zoneRefreshRequested = Promise.withResolvers<undefined>()
-  const pendingView = Promise.withResolvers<undefined>()
-  const pendingZone = Promise.withResolvers<undefined>()
-  onTestFinished(() => {
-    pendingView.resolve(undefined)
-    pendingZone.resolve(undefined)
-    vi.useRealTimers()
-  })
-  const activityZone: ZoneNode = {
-    kind: 'zone',
-    id: 'invoices.activity:42',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
-  }
-  const manifestHandler = http.get('/backlit/manifest', () => {
-    manifestRequested.resolve(undefined)
-    return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-  })
-  const activityHandler = http.get('/backlit/zones/invoices/activity/42', async () => {
-    zoneRefreshRequested.resolve(undefined)
-    await pendingZone.promise
-    return HttpResponse.json(
-      { ...successResponse, content: [activityZone] },
-      { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-    )
-  })
-  worker.resetHandlers(
-    manifestHandler,
-    http.get('/backlit/views/invoices/show/42', () =>
-      HttpResponse.json(
-        { ...successResponse, content: [activityZone] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    ),
-    activityHandler
-  )
-  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- vi.useFakeTimers is a Vitest timer API, not a React hook
-  function Page() {
-    const refresh = useRefresh()
-    return (
-      <>
-        <BacklitView />
-        <button type="button" onClick={() => void refresh()}>
-          Refresh view
-        </button>
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.activity:42'] })}>
-          Refresh activity
-        </button>
-      </>
-    )
-  }
-  const { Provider } = createBacklitTestProvider({
-    initialPath: '/invoices/show/42',
-    slowAfterMilliseconds: 1000,
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
-  })
-  await render(<Page />, { wrapper: Provider })
-  await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
-  await manifestRequested.promise
-  worker.resetHandlers(
-    manifestHandler,
-    activityHandler,
-    http.get('/backlit/views/invoices/show/42', async () => {
-      viewRefreshRequested.resolve(undefined)
-      await pendingView.promise
-      return HttpResponse.json(
-        { ...successResponse, content: [activityZone] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  vi.useFakeTimers()
-
-  await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
-  await viewRefreshRequested.promise
-  await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
-  await zoneRefreshRequested.promise
-  await moveClock(1000)
-  vi.useRealTimers()
-
-  await expect
-    .element(page.getByRole('status'))
-    .toHaveTextContent('This page is taking longer than usual')
-})
-
-test('a zone refresh alert wins over a slow zone status', async ({ worker }) => {
-  const manifestRequested = Promise.withResolvers<undefined>()
-  const activityRequested = Promise.withResolvers<undefined>()
-  const pendingActivity = Promise.withResolvers<undefined>()
-  onTestFinished(() => {
-    pendingActivity.resolve(undefined)
-    vi.useRealTimers()
-  })
-  const activityZone: ZoneNode = {
-    kind: 'zone',
-    id: 'invoices.activity:42',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
-  }
-  const notesZone: ZoneNode = {
-    kind: 'zone',
-    id: 'invoices.notes:42',
-    address: { resource: 'invoices', zone: 'notes', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Notes v1' }] },
-  }
-  worker.resetHandlers(
-    http.get('/backlit/manifest', () => {
-      manifestRequested.resolve(undefined)
-      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-    }),
-    http.get('/backlit/views/invoices/show/42', () =>
-      HttpResponse.json(
-        { ...successResponse, content: [activityZone, notesZone] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    ),
-    http.get('/backlit/zones/invoices/notes/42', () =>
-      HttpResponse.json(errorResponse, {
-        status: 500,
-        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
-      })
-    ),
-    http.get('/backlit/zones/invoices/activity/42', async () => {
-      activityRequested.resolve(undefined)
-      await pendingActivity.promise
-      return HttpResponse.json(
-        { ...successResponse, content: [activityZone] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- vi.useFakeTimers is a Vitest timer API, not a React hook
-  function Page() {
-    const refresh = useRefresh()
-    return (
-      <>
-        <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.notes:42'] })}>
-          Refresh notes
-        </button>
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.activity:42'] })}>
-          Refresh activity
-        </button>
-      </>
-    )
-  }
-  const { Provider } = createBacklitTestProvider({
-    initialPath: '/invoices/show/42',
-    slowAfterMilliseconds: 1000,
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
-  })
-  await render(<Page />, { wrapper: Provider })
-  await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
-  await manifestRequested.promise
-  await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
-  await expect
-    .element(
-      page.getByRole('alert').getByText('Part of this page did not refresh.', { exact: true })
-    )
-    .toBeVisible()
-
-  vi.useFakeTimers()
-  await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
-  await activityRequested.promise
-  await moveClock(1000)
-  vi.useRealTimers()
-
-  await expect
-    .element(
-      page.getByRole('alert').getByText('Part of this page did not refresh.', { exact: true })
-    )
-    .toBeVisible()
-  await expect.element(page.getByRole('status')).not.toBeInTheDocument()
-})
-
-test('a zone refresh alert wins over a slow view refresh status', async ({ worker }) => {
-  const manifestRequested = Promise.withResolvers<undefined>()
-  const viewRefreshRequested = Promise.withResolvers<undefined>()
-  const pendingView = Promise.withResolvers<undefined>()
-  onTestFinished(() => {
-    pendingView.resolve(undefined)
-    vi.useRealTimers()
-  })
-  const notesZone: ZoneNode = {
-    kind: 'zone',
-    id: 'invoices.notes:42',
-    address: { resource: 'invoices', zone: 'notes', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Notes v1' }] },
-  }
-  const manifestHandler = http.get('/backlit/manifest', () => {
-    manifestRequested.resolve(undefined)
-    return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-  })
-  const notesErrorHandler = http.get('/backlit/zones/invoices/notes/42', () =>
-    HttpResponse.json(errorResponse, {
-      status: 500,
-      headers: { 'content-type': BACKLIT_MEDIA_TYPE },
-    })
-  )
-  worker.resetHandlers(
-    manifestHandler,
-    http.get('/backlit/views/invoices/show/42', () =>
-      HttpResponse.json(
-        { ...successResponse, content: [notesZone] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    ),
-    notesErrorHandler
-  )
-  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- vi.useFakeTimers is a Vitest timer API, not a React hook
-  function Page() {
-    const refresh = useRefresh()
-    return (
-      <>
-        <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.notes:42'] })}>
-          Refresh notes
-        </button>
-        <button type="button" onClick={() => void refresh()}>
-          Refresh view
-        </button>
-      </>
-    )
-  }
-  const { Provider } = createBacklitTestProvider({
-    initialPath: '/invoices/show/42',
-    slowAfterMilliseconds: 1000,
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
-  })
-  await render(<Page />, { wrapper: Provider })
-  await expect.element(page.getByRole('heading', { name: 'Notes v1' })).toBeVisible()
-  await manifestRequested.promise
-  await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
-  await expect
-    .element(
-      page.getByRole('alert').getByText('Part of this page did not refresh.', { exact: true })
-    )
-    .toBeVisible()
-
-  worker.resetHandlers(
-    manifestHandler,
-    notesErrorHandler,
-    http.get('/backlit/views/invoices/show/42', async () => {
-      viewRefreshRequested.resolve(undefined)
-      await pendingView.promise
-      return HttpResponse.json(
-        { ...successResponse, content: [notesZone] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  vi.useFakeTimers()
-  await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
-  await viewRefreshRequested.promise
-  await moveClock(1000)
-  vi.useRealTimers()
-
-  await expect
-    .element(
-      page.getByRole('alert').getByText('Part of this page did not refresh.', { exact: true })
-    )
-    .toBeVisible()
-  await expect.element(page.getByRole('status')).not.toBeInTheDocument()
 })
 
 test('a block outside any zone reads useViewState() and receives null from useZoneState()', async ({
@@ -3041,105 +2278,4 @@ test('floating refresh alert over server content has no axe-core violations', as
 
   expect(await axeViolations()).toEqual([])
   await manifestRequested.promise
-})
-
-test('first-load slow status has no axe-core violations', async ({ worker }) => {
-  vi.useFakeTimers()
-  const manifestRequested = Promise.withResolvers<undefined>()
-  const viewRequested = Promise.withResolvers<undefined>()
-  const pendingView = Promise.withResolvers<undefined>()
-  onTestFinished(() => {
-    pendingView.resolve(undefined)
-    vi.useRealTimers()
-  })
-  worker.resetHandlers(
-    http.get('/backlit/manifest', () => {
-      manifestRequested.resolve(undefined)
-      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-    }),
-    http.get('/backlit/views/invoices/show/42', async () => {
-      viewRequested.resolve(undefined)
-      await pendingView.promise
-      return HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', title: 'Invoice 42' }] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  const { Provider } = createBacklitTestProvider({
-    initialPath: '/invoices/show/42',
-    slowAfterMilliseconds: 1000,
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
-  })
-  await render(<BacklitView />, { wrapper: Provider })
-  await Promise.all([manifestRequested.promise, viewRequested.promise])
-  await moveClock(1000)
-  vi.useRealTimers()
-  await expect.element(page.getByRole('status')).toBeVisible()
-
-  expect(await axeViolations()).toEqual([])
-})
-
-test('floating slow status over server content has no axe-core violations', async ({ worker }) => {
-  const manifestRequested = Promise.withResolvers<undefined>()
-  const activityRequested = Promise.withResolvers<undefined>()
-  const pendingActivity = Promise.withResolvers<undefined>()
-  onTestFinished(() => {
-    pendingActivity.resolve(undefined)
-    vi.useRealTimers()
-  })
-  const activityZone: ZoneNode = {
-    kind: 'zone',
-    id: 'invoices.activity:42',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
-  }
-  worker.resetHandlers(
-    http.get('/backlit/manifest', () => {
-      manifestRequested.resolve(undefined)
-      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-    }),
-    http.get('/backlit/views/invoices/show/42', () =>
-      HttpResponse.json(
-        { ...successResponse, content: [activityZone] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    ),
-    http.get('/backlit/zones/invoices/activity/42', async () => {
-      activityRequested.resolve(undefined)
-      await pendingActivity.promise
-      return HttpResponse.json(
-        { ...successResponse, content: [activityZone] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- vi.useFakeTimers is a Vitest timer API, not a React hook
-  function Page() {
-    const refresh = useRefresh()
-    return (
-      <>
-        <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.activity:42'] })}>
-          Refresh activity
-        </button>
-      </>
-    )
-  }
-  const { Provider } = createBacklitTestProvider({
-    initialPath: '/invoices/show/42',
-    slowAfterMilliseconds: 1000,
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
-  })
-  await render(<Page />, { wrapper: Provider })
-  await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
-  await manifestRequested.promise
-  vi.useFakeTimers()
-  await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
-  await activityRequested.promise
-  await moveClock(1000)
-  vi.useRealTimers()
-  await expect.element(page.getByRole('status')).toBeVisible()
-
-  expect(await axeViolations()).toEqual([])
 })

@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
-import { useLeaveWarning, useRouter } from '../src/main.ts'
+import { useNavigationBlocker, useRouter } from '../src/main.ts'
 import { TanStackAppFactory } from './factories/tanstack_app_factory.tsx'
 
 test('unsaved changes block browser Back navigation', async () => {
@@ -11,15 +11,15 @@ test('unsaved changes block browser Back navigation', async () => {
     const { Link, useLocation } = useRouter()
     const { pathname } = useLocation()
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
-    const blocker = useLeaveWarning(hasUnsavedChanges)
+    const blocker = useNavigationBlocker(hasUnsavedChanges)
     return (
       <>
         <Link to="/invoices">Invoices</Link>
         <button type="button" onClick={() => setHasUnsavedChanges(true)}>
           Edit
         </button>
-        {blocker.blocked && (
-          <button type="button" onClick={blocker.reset}>
+        {blocker.isBlocked && (
+          <button type="button" onClick={blocker.cancel}>
             Stay
           </button>
         )}
@@ -49,14 +49,14 @@ test('proceed resumes Back navigation', async () => {
     const { Link, useLocation } = useRouter()
     const { pathname } = useLocation()
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
-    const blocker = useLeaveWarning(hasUnsavedChanges)
+    const blocker = useNavigationBlocker(hasUnsavedChanges)
     return (
       <>
         <Link to="/invoices">Invoices</Link>
         <button type="button" onClick={() => setHasUnsavedChanges(true)}>
           Edit
         </button>
-        {blocker.blocked && (
+        {blocker.isBlocked && (
           <button type="button" onClick={blocker.proceed}>
             Leave
           </button>
@@ -85,15 +85,15 @@ test('unsaved changes block browser Forward navigation', async () => {
     const { Link, useLocation } = useRouter()
     const { pathname } = useLocation()
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
-    const blocker = useLeaveWarning(hasUnsavedChanges)
+    const blocker = useNavigationBlocker(hasUnsavedChanges)
     return (
       <>
         <Link to="/invoices">Invoices</Link>
         <button type="button" onClick={() => setHasUnsavedChanges(true)}>
           Edit
         </button>
-        {blocker.blocked && (
-          <button type="button" onClick={blocker.reset}>
+        {blocker.isBlocked && (
+          <button type="button" onClick={blocker.cancel}>
             Stay
           </button>
         )}
@@ -152,7 +152,7 @@ test('Back skips the history entry replaced by navigate', async () => {
 
 test('unsaved changes prevent unloading', async () => {
   function Editor() {
-    useLeaveWarning(true)
+    useNavigationBlocker(true)
     return <p>Editing</p>
   }
 
@@ -171,7 +171,7 @@ test('unsaved changes prevent unloading', async () => {
 
 test('a clean page allows unloading', async () => {
   function Editor() {
-    useLeaveWarning(false)
+    useNavigationBlocker(false)
     return <p>Editing</p>
   }
 
@@ -191,7 +191,7 @@ test('a clean page allows unloading', async () => {
 test('saving changes allows unloading', async () => {
   function Editor() {
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(true)
-    useLeaveWarning(hasUnsavedChanges)
+    useNavigationBlocker(hasUnsavedChanges)
     return (
       <button type="button" onClick={() => setHasUnsavedChanges(false)}>
         Save

@@ -2,7 +2,13 @@ import { http, HttpResponse } from 'msw'
 import { expect, onTestFinished } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
 
-import { E_MISSING_DATA_PROVIDER, useNavigation, useRouter } from '../../src/main.ts'
+import {
+  createMemoryRouter,
+  E_MISSING_DATA_PROVIDER,
+  RouterProvider,
+  useNavigation,
+  useRouter,
+} from '../../src/main.ts'
 import { appManifest, BACKLIT_MEDIA_TYPE } from '../fixtures/responses.ts'
 import { createDataTestProvider } from '../helpers/data_provider.tsx'
 import { test } from '../helpers/test.ts'
@@ -371,7 +377,10 @@ test('useNavigation marks no entry active on an unmatched non-view path', async 
 })
 
 test('useNavigation outside a DataProvider throws E_MISSING_DATA_PROVIDER', async () => {
-  const rendering = renderHook(() => useNavigation())
+  const router = createMemoryRouter('/')
+  const rendering = renderHook(() => useNavigation(), {
+    wrapper: ({ children }) => <RouterProvider router={router}>{children}</RouterProvider>,
+  })
 
   await expect(rendering).rejects.toThrow(E_MISSING_DATA_PROVIDER)
   await expect(rendering).rejects.toMatchObject({ code: 'E_MISSING_DATA_PROVIDER' })

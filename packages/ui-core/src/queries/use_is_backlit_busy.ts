@@ -9,17 +9,17 @@
 
 import { useIsFetching, useIsMutating } from '@tanstack/react-query'
 
-import { useRouter } from '../router/router.tsx'
+import { useRouter } from '../router/router_provider.tsx'
 import { useData } from './data_provider.tsx'
 
 /**
  * Return true while a query, mutation or navigation is in progress.
  */
 export function useIsBacklitBusy(): boolean {
-  const { client } = useData()
-  const fetchingQueryCount = useIsFetching(undefined, client)
-  const pendingMutationCount = useIsMutating(undefined, client)
-  const isNavigationPending = useRouter().usePending()
+  const { queryClient } = useData()
+  const fetchingQueryCount = useIsFetching(undefined, queryClient)
+  const pendingMutationCount = useIsMutating(undefined, queryClient)
+  const isNavigating = useRouter().useIsNavigating()
 
-  return fetchingQueryCount + pendingMutationCount > 0 || isNavigationPending
+  return fetchingQueryCount + pendingMutationCount > 0 || isNavigating
 }

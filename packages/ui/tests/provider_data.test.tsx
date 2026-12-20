@@ -1,6 +1,6 @@
 import type { ZoneNode } from '@usebacklit/protocol'
 import { http, HttpResponse } from 'msw'
-import { expect, onTestFinished, vi } from 'vitest'
+import { expect } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
 
 import {
@@ -14,7 +14,6 @@ import {
 import { appManifest, BACKLIT_MEDIA_TYPE, successResponse } from './fixtures/responses.ts'
 import { createBacklitTestProvider } from './helpers/backlit_provider.tsx'
 import type {} from './helpers/blocks.ts'
-import { moveClock } from './helpers/clock.ts'
 import { test } from './helpers/test.ts'
 
 test('with the endpoint "/api/admin", useManifest requests "/api/admin/manifest" through the fetch of the app, and gives "Acme admin"', async ({
@@ -63,64 +62,6 @@ test('with no fetch, useManifest requests "/backlit/manifest" of the server thro
 
   await expect.poll(() => result.current.state).toBe('ready')
   expect(result.current.manifest?.title).toBe('Acme admin')
-})
-
-test('a custom threshold marks the manifest request as slow at 500 ms and not at 499 ms', async ({
-  worker,
-}) => {
-  vi.useFakeTimers()
-  const manifestRequested = Promise.withResolvers<undefined>()
-  const pendingManifest = Promise.withResolvers<undefined>()
-  onTestFinished(() => {
-    pendingManifest.resolve(undefined)
-    vi.useRealTimers()
-  })
-  worker.use(
-    http.get('/backlit/manifest', async () => {
-      manifestRequested.resolve(undefined)
-      await pendingManifest.promise
-      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-    })
-  )
-  const { Provider } = createBacklitTestProvider({ slowAfterMilliseconds: 500 })
-  const { result } = await renderHook(() => useManifest(), { wrapper: Provider })
-  await manifestRequested.promise
-
-  await moveClock(499)
-  expect(result.current.slow).toBe(false)
-  vi.advanceTimersByTime(1)
-  vi.useRealTimers()
-
-  await expect.poll(() => result.current.slow).toBe(true)
-})
-
-test('the default threshold marks the manifest request as slow at 3000 ms and not at 2999 ms', async ({
-  worker,
-}) => {
-  vi.useFakeTimers()
-  const manifestRequested = Promise.withResolvers<undefined>()
-  const pendingManifest = Promise.withResolvers<undefined>()
-  onTestFinished(() => {
-    pendingManifest.resolve(undefined)
-    vi.useRealTimers()
-  })
-  worker.use(
-    http.get('/backlit/manifest', async () => {
-      manifestRequested.resolve(undefined)
-      await pendingManifest.promise
-      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-    })
-  )
-  const { Provider } = createBacklitTestProvider()
-  const { result } = await renderHook(() => useManifest(), { wrapper: Provider })
-  await manifestRequested.promise
-
-  await moveClock(2999)
-  expect(result.current.slow).toBe(false)
-  vi.advanceTimersByTime(1)
-  vi.useRealTimers()
-
-  await expect.poll(() => result.current.slow).toBe(true)
 })
 
 test.for([

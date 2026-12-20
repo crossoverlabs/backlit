@@ -9,10 +9,9 @@
 
 import { useMemo } from 'react'
 
-import { useRouter } from '../router/router.tsx'
+import { useManifest } from '../queries/use_manifest.ts'
+import { useBrowserUrls, useRouter } from '../router/router_provider.tsx'
 import type { NavigationEntry, ShellNavigationEntry } from '../types.ts'
-import { useData } from './data_provider.tsx'
-import { useManifest } from './use_manifest.ts'
 import { useViewAddress } from './use_view_address.ts'
 
 /**
@@ -28,7 +27,7 @@ import { useViewAddress } from './use_view_address.ts'
 export function useNavigation(
   transformNavigation?: (entries: NavigationEntry[]) => NavigationEntry[]
 ): ShellNavigationEntry[] {
-  const { viewPaths } = useData()
+  const urls = useBrowserUrls()
   const { pathname } = useRouter().useLocation()
   const { manifest } = useManifest()
   const current = useViewAddress()
@@ -37,7 +36,7 @@ export function useNavigation(
     const manifestEntries = manifest === null ? [] : manifest.navigation
     const resourceByPath = new Map<string, string>()
     const fromManifest: NavigationEntry[] = manifestEntries.map((entry) => {
-      const to = viewPaths.pathOf(entry.to)
+      const to = urls.viewPath(entry.to)
       resourceByPath.set(to, entry.to.resource)
       return { label: entry.label, to }
     })
@@ -45,7 +44,7 @@ export function useNavigation(
     const entries =
       transformNavigation === undefined ? fromManifest : transformNavigation(fromManifest)
     const hasExactPathMatch = entries.some((entry) => entry.to === pathname)
-    const currentViewPath = current === null ? null : viewPaths.pathOf(current)
+    const currentViewPath = current === null ? null : urls.viewPath(current)
     const hasExactViewMatch =
       !hasExactPathMatch &&
       currentViewPath !== null &&
@@ -62,5 +61,5 @@ export function useNavigation(
       }
       return { label: entry.label, to: entry.to, active }
     })
-  }, [viewPaths, pathname, manifest, current, transformNavigation])
+  }, [urls, pathname, manifest, current, transformNavigation])
 }

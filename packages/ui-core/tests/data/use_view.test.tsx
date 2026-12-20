@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import { expect, onTestFinished, vi } from 'vitest'
+import { expect, onTestFinished } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
 
 import { useRouter, useView, useViewAddress } from '../../src/main.ts'
@@ -9,7 +9,6 @@ import {
   errorResponse,
   successResponse,
 } from '../fixtures/responses.ts'
-import { moveClock } from '../helpers/clock.ts'
 import { createDataTestProvider } from '../helpers/data_provider.tsx'
 import { test } from '../helpers/test.ts'
 
@@ -329,69 +328,6 @@ test('a failed view request is not tried again', async ({ worker }) => {
   expect(requestCount).toBe(1)
 })
 
-test('useView gives slow true when its request runs for 3000ms, and false at 2999ms', async ({
-  worker,
-}) => {
-  const pendingView = Promise.withResolvers<undefined>()
-  worker.use(
-    http.get('/backlit/manifest', () =>
-      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-    ),
-    http.get('/backlit/views/invoices/show/42', async () => {
-      await pendingView.promise
-      return HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  vi.useFakeTimers()
-  onTestFinished(() => {
-    vi.useRealTimers()
-    pendingView.resolve(undefined)
-  })
-  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
-  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
-
-  await moveClock(2999)
-  expect(result.current.slow).toBe(false)
-  vi.advanceTimersByTime(1)
-  vi.useRealTimers()
-
-  await expect.poll(() => result.current.slow).toBe(true)
-})
-
-test('useView gives slow false again when its slow request ends', async ({ worker }) => {
-  const pendingView = Promise.withResolvers<undefined>()
-  worker.use(
-    http.get('/backlit/manifest', () =>
-      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-    ),
-    http.get('/backlit/views/invoices/show/42', async () => {
-      await pendingView.promise
-      return HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  vi.useFakeTimers()
-  onTestFinished(() => {
-    vi.useRealTimers()
-    pendingView.resolve(undefined)
-  })
-  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
-  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
-  vi.advanceTimersByTime(3000)
-  vi.useRealTimers()
-  await expect.poll(() => result.current.slow).toBe(true)
-
-  pendingView.resolve(undefined)
-
-  await expect.poll(() => result.current.state).toBe('ready')
-  expect(result.current.slow).toBe(false)
-})
-
 test('useView with the address null, outside the base path, sends no request and gives the state "loading"', async ({
   worker,
 }) => {
@@ -534,89 +470,4 @@ test.for([
 
   await expect.poll(() => result.current.view.content).toEqual([])
   expect(result.current.view.state).toBe('ready')
-})
-
-test('useView marks a request as slow at the configured threshold of 500 ms', async ({
-  worker,
-}) => {
-  const pendingView = Promise.withResolvers<undefined>()
-  worker.use(
-    http.get('/backlit/manifest', () =>
-      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-    ),
-    http.get('/backlit/views/invoices/show/42', async () => {
-      await pendingView.promise
-      return HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  vi.useFakeTimers()
-  onTestFinished(() => {
-    vi.useRealTimers()
-    pendingView.resolve(undefined)
-  })
-  const { Provider } = createDataTestProvider({
-    initialPath: '/invoices/show/42',
-    slowAfterMilliseconds: 500,
-  })
-  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
-
-  await moveClock(499)
-  expect(result.current.slow).toBe(false)
-  vi.advanceTimersByTime(1)
-  vi.useRealTimers()
-
-  await expect.poll(() => result.current.slow).toBe(true)
-})
-
-test('a navigation while the request is slow starts the new request not slow', async ({
-  worker,
-}) => {
-  const pendingInvoice = Promise.withResolvers<undefined>()
-  const pendingCustomers = Promise.withResolvers<undefined>()
-  let customersRequestCount = 0
-  worker.use(
-    http.get('/backlit/manifest', () =>
-      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-    ),
-    http.get('/backlit/views/invoices/show/42', async () => {
-      await pendingInvoice.promise
-      return HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    }),
-    http.get('/backlit/views/customers/index', async () => {
-      customersRequestCount += 1
-      await pendingCustomers.promise
-      return HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', text: 'Northwind' }] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  vi.useFakeTimers()
-  onTestFinished(() => {
-    vi.useRealTimers()
-    pendingInvoice.resolve(undefined)
-    pendingCustomers.resolve(undefined)
-  })
-  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
-  const { result } = await renderHook(
-    () => ({
-      view: useView(useViewAddress()),
-      navigate: useRouter().useNavigate(),
-    }),
-    { wrapper: Provider }
-  )
-  vi.advanceTimersByTime(3000)
-  vi.useRealTimers()
-  await expect.poll(() => result.current.view.slow).toBe(true)
-
-  result.current.navigate('/customers/index')
-
-  await expect.poll(() => customersRequestCount).toBe(1)
-  await expect.poll(() => result.current.view.slow).toBe(false)
 })

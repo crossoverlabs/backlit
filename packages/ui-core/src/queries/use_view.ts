@@ -9,14 +9,10 @@
 
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
 import type { Slot, ViewTargetAddress } from '@usebacklit/protocol'
-import { useState } from 'react'
 
 import type { ContentResult } from '../types.ts'
 import { useData } from './data_provider.tsx'
-import { RequestStatus } from './request_status.ts'
-import { ResponseReader } from './response_reader.ts'
-import { useIsRequestSlow } from './use_is_request_slow.ts'
-import { ViewPath } from './view_path.ts'
+import { QueryStatus } from './query_status.ts'
 
 /** The content of a view before its first response. */
 const NO_CONTENT: Slot = []
@@ -26,12 +22,11 @@ const NO_CONTENT: Slot = []
  * Keep the previous content visible while the new view loads. Leaving the
  * view cancels its pending request.
  *
- * The new response updates nested zones unless they are still loading or
- * received newer data after the view request started.
+ * Starting a view fetch cancels any in-flight zone requests, and a successful
+ * response resets zone query overrides so zones render the new parent tree.
  */
 export function useView(address: ViewTargetAddress | null): ContentResult {
-  const { endpoint, fetch, client, zones } = useData()
-  const [fetchGeneration, setFetchGeneration] = useState(0)
+  const { backlitClient, queryClient } = useData()
   const key =
     address === null ? ['view'] : ['view', address.resource, address.view, ...(address.args ?? [])]
   const query = useQuery(
@@ -42,24 +37,19 @@ export function useView(address: ViewTargetAddress | null): ContentResult {
         address === null
           ? skipToken
           : async ({ signal }) => {
-              setFetchGeneration((generation) => generation + 1)
-              const startedAtMilliseconds = await zones.cancelChildZoneRequests(
-                client.getQueryData<Slot>(key)
-              )
-              const url = new ViewPath(`${endpoint}/views`).pathOf(address)
-              const content = await new ResponseReader(await fetch(url, { signal })).viewContent()
-              zones.cacheNestedZones(content, startedAtMilliseconds)
+              await queryClient.cancelQueries({ queryKey: ['zone'] })
+              const content = await backlitClient.getView(address, signal)
+              queryClient.setQueriesData({ queryKey: ['zone'] }, null)
               return content
             },
     },
-    client
+    queryClient
   )
-  const status = new RequestStatus(query)
+  const status = new QueryStatus(query)
 
   return {
     content: query.data ?? NO_CONTENT,
     state: status.state(),
-    slow: useIsRequestSlow(query.isFetching ? JSON.stringify(key) : null, fetchGeneration),
     error: status.error(),
   }
 }

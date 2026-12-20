@@ -35,7 +35,7 @@ class MissingDefectsProviderError extends BacklitError {
 export const E_MISSING_DEFECTS_PROVIDER = MissingDefectsProviderError
 
 /**
- * Thrown when a hook of the data, such as `useView`, runs outside a
+ * Thrown when a data hook, such as `useView`, runs outside a
  * `DataProvider`. This is always a mistake in how the app is put together,
  * so it throws rather than degrading.
  */
@@ -46,6 +46,19 @@ class MissingDataProviderError extends BacklitError {
 }
 
 export const E_MISSING_DATA_PROVIDER = MissingDataProviderError
+
+/**
+ * Thrown when `useRouter` or `useNavigationBlocker` runs outside a
+ * `RouterProvider`. This is always a mistake in how the app is put together,
+ * so it throws rather than degrading.
+ */
+class MissingRouterProviderError extends BacklitError {
+  constructor() {
+    super('E_MISSING_ROUTER_PROVIDER', 'No router adapter. Wrap the tree in <RouterProvider>.')
+  }
+}
+
+export const E_MISSING_ROUTER_PROVIDER = MissingRouterProviderError
 
 /**
  * Thrown inside the request of the manifest, a view or a zone when the call

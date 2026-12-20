@@ -13,7 +13,7 @@ import {
   useView,
   useViewAddress,
   useZone,
-  useZoneRequestStatus,
+  ZoneScope,
   type ContentResult,
   type DataProviderProps,
   type ManifestResult,
@@ -22,7 +22,6 @@ import {
   type RequestError,
   type RequestState,
   type ShellNavigationEntry,
-  type ZoneRequestStatus,
 } from '../../src/main.ts'
 
 test('a request state is "loading", "refreshing", "ready" or "error"', () => {
@@ -33,12 +32,10 @@ test('a request error has a status and an optional message', () => {
   expectTypeOf<RequestError>().toEqualTypeOf<{ status: number; message?: string }>()
 })
 
-test('DataProvider requires endpoint and fetch and accepts optional slowAfterMilliseconds and basePath props', () => {
+test('DataProvider requires endpoint and fetch', () => {
   expectTypeOf<DataProviderProps>().toEqualTypeOf<{
     endpoint: string
     fetch: typeof globalThis.fetch
-    slowAfterMilliseconds?: number
-    basePath?: string
     children: React.ReactNode
   }>()
   expectTypeOf(DataProvider).returns.toEqualTypeOf<React.ReactElement>()
@@ -54,13 +51,6 @@ test('DataProvider refuses no fetch', () => {
   ;<DataProvider endpoint="/backlit">{null}</DataProvider>
 })
 
-test('DataProvider rejects a string for slowAfterMilliseconds', () => {
-  // @ts-expect-error slowAfterMilliseconds is a number of milliseconds
-  ;<DataProvider endpoint="/backlit" fetch={globalThis.fetch} slowAfterMilliseconds="3s">
-    {null}
-  </DataProvider>
-})
-
 test('useHomePath takes no arguments and returns a string', () => {
   expectTypeOf(useHomePath).parameters.toEqualTypeOf<[]>()
   expectTypeOf(useHomePath).returns.toEqualTypeOf<string>()
@@ -71,24 +61,22 @@ test('useHomePath takes no arguments and returns a string', () => {
   expectTypeOf(useCheck).returns.toEqualTypeOf<string>()
 })
 
-test('useManifest gives the manifest or null, the state, slow and the error', () => {
+test('useManifest gives the manifest or null, the state and the error', () => {
   expectTypeOf(useManifest).parameters.toEqualTypeOf<[]>()
   expectTypeOf(useManifest).returns.toEqualTypeOf<ManifestResult>()
   expectTypeOf<ManifestResult>().toEqualTypeOf<{
     manifest: Manifest | null
     state: RequestState
-    slow: boolean
     error: RequestError | null
   }>()
 })
 
-test('useView and useZone give the content, the state, slow and the error', () => {
+test('useView and useZone give the content, the state and the error', () => {
   expectTypeOf(useView).returns.toEqualTypeOf<ContentResult>()
   expectTypeOf(useZone).returns.toEqualTypeOf<ContentResult>()
   expectTypeOf<ContentResult>().toEqualTypeOf<{
     content: Slot
     state: RequestState
-    slow: boolean
     error: RequestError | null
   }>()
 })
@@ -111,6 +99,19 @@ test('useZone refuses a zone address in place of its node', () => {
   useZone({ resource: 'invoices', zone: 'payments' })
 })
 
+test('ZoneScope takes id and children', () => {
+  expectTypeOf<React.ComponentProps<typeof ZoneScope>>().toEqualTypeOf<{
+    id: string
+    children: React.ReactNode
+  }>()
+  expectTypeOf(ZoneScope).returns.toEqualTypeOf<React.ReactElement>()
+})
+
+test('ZoneScope refuses a missing id', () => {
+  // @ts-expect-error ZoneScope requires the parent zone ID
+  ;<ZoneScope>{null}</ZoneScope>
+})
+
 test('useViewAddress gives a view address or null', () => {
   expectTypeOf(useViewAddress).parameters.toEqualTypeOf<[]>()
   expectTypeOf(useViewAddress).returns.toEqualTypeOf<ViewTargetAddress | null>()
@@ -129,7 +130,7 @@ test('useRefresh gives a function that takes an optional refresh target and retu
 test('useRefresh accepts no target, zones by ID, or a view address', () => {
   const refresh = useRefresh()
   expectTypeOf(refresh()).toEqualTypeOf<Promise<void>>()
-  expectTypeOf(refresh({ zones: ['payments'] })).toEqualTypeOf<Promise<void>>()
+  expectTypeOf(refresh({ zones: ['zone-1'] })).toEqualTypeOf<Promise<void>>()
   expectTypeOf(refresh({ resource: 'customers', view: 'index' })).toEqualTypeOf<Promise<void>>()
   expectTypeOf(refresh({ resource: 'invoices', view: 'show', args: ['42'] })).toEqualTypeOf<
     Promise<void>
@@ -145,7 +146,7 @@ test('useRefresh refuses a zone address', () => {
 test('useRefresh refuses zones as a string', () => {
   const refresh = useRefresh()
   // @ts-expect-error zones is an array of zone IDs
-  void refresh({ zones: 'payments' })
+  void refresh({ zones: 'zone-1' })
 })
 
 test('useRefresh refuses a path string', () => {
@@ -158,21 +159,6 @@ test('useRefresh refuses a wrapped view key', () => {
   const refresh = useRefresh()
   // @ts-expect-error the view address is passed directly, without a `view` wrapper
   void refresh({ view: { resource: 'customers', view: 'index' } })
-})
-
-test('useZoneRequestStatus returns failed zone IDs and a slow request flag for a slot', () => {
-  expectTypeOf(useZoneRequestStatus).parameters.toEqualTypeOf<[content: Slot]>()
-  expectTypeOf(useZoneRequestStatus).returns.toEqualTypeOf<ZoneRequestStatus>()
-  expectTypeOf<ZoneRequestStatus>().toEqualTypeOf<{
-    failedZoneIds: string[]
-    hasSlowZone: boolean
-  }>()
-})
-
-test('useZoneRequestStatus refuses a single zone node in place of a slot', () => {
-  const node = {} as ZoneNode
-  // @ts-expect-error useZoneRequestStatus takes a Slot array, not one ZoneNode
-  useZoneRequestStatus(node)
 })
 
 test('NavigationEntry has label and to, and ShellNavigationEntry adds active', () => {

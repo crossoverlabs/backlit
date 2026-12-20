@@ -21,7 +21,7 @@ const MEMORY_ORIGIN = 'http://memory.invalid'
  */
 class MemoryHistory {
   #path: string
-  /** The path of the navigation that waits for `proceed` or `reset`. */
+  /** The path of the navigation waiting for `proceed` or `cancel`. */
   #blockedPath: string | null = null
   #blockerCount = 0
   #listeners = new Set<() => void>()
@@ -57,7 +57,7 @@ class MemoryHistory {
     return () => {
       this.#blockerCount -= 1
       if (this.#blockerCount === 0) {
-        this.reset()
+        this.cancel()
       }
     }
   }
@@ -73,7 +73,7 @@ class MemoryHistory {
   }
 
   /** Cancel the blocked navigation and keep the current path. */
-  reset = (): void => {
+  cancel = (): void => {
     this.#blockedPath = null
     this.#notify()
   }
@@ -124,27 +124,27 @@ export function createMemoryRouter(path: string): RouterAdapterContract {
         history.navigate(to)
       }, [])
     },
-    // beacon-allow ui-component-design: the rule gives the `use` prefix only to a function that calls a hook, but the `RouterAdapterContract` interface names this member `usePending`, and each adapter must give it.
-    // oxlint-disable-next-line @eslint-react/no-unnecessary-use-prefix -- the adapter names this member `usePending`, and a router in memory has no page to load.
-    usePending() {
+    // beacon-allow ui-component-design: the rule gives the `use` prefix only to a function that calls a hook, but the `RouterAdapterContract` interface names this member `useIsNavigating`, and each adapter must give it.
+    // oxlint-disable-next-line @eslint-react/no-unnecessary-use-prefix -- the adapter names this member `useIsNavigating`, and a router in memory has no page to load.
+    useIsNavigating() {
       return false
     },
-    useBlocker(when) {
+    useNavigationBlocker(shouldBlock) {
       useEffect(() => {
-        if (!when) {
+        if (!shouldBlock) {
           return
         }
         return history.addBlocker()
-      }, [when])
+      }, [shouldBlock])
       const isNavigationBlocked = useSyncExternalStore(
         history.subscribe,
         history.isNavigationBlocked,
         history.isNavigationBlocked
       )
       return {
-        blocked: when && isNavigationBlocked,
+        isBlocked: shouldBlock && isNavigationBlocked,
         proceed: history.proceed,
-        reset: history.reset,
+        cancel: history.cancel,
       }
     },
   }

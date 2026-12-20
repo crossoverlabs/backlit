@@ -12,7 +12,7 @@
 import NextLink from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useSyncExternalStore, useTransition } from 'react'
-import type { RouterAdapterContract } from '@usebacklit/ui-core'
+import type { NavigationBlocker, RouterAdapterContract } from '@usebacklit/ui-core'
 
 /**
  * Track pending transitions and the navigation blocked by unsaved changes.
@@ -63,7 +63,7 @@ class NextNavigations {
     return () => {
       this.#blockerCount -= 1
       if (this.#blockerCount === 0) {
-        this.reset()
+        this.cancel()
       }
     }
   }
@@ -71,12 +71,12 @@ class NextNavigations {
   /** Resume the blocked navigation. */
   proceed = (): void => {
     const performNavigation = this.#blockedNavigation
-    this.reset()
+    this.cancel()
     performNavigation?.()
   }
 
   /** Cancel the blocked navigation and stay on the current page. */
-  reset = (): void => {
+  cancel = (): void => {
     this.#blockedNavigation = null
     this.#notify()
   }
@@ -89,15 +89,15 @@ class NextNavigations {
 }
 
 const navigations = new NextNavigations()
-const INACTIVE_BLOCKER = {
-  blocked: false,
+const INACTIVE_BLOCKER: NavigationBlocker = {
+  isBlocked: false,
   proceed: navigations.proceed,
-  reset: navigations.reset,
+  cancel: navigations.cancel,
 }
-const ACTIVE_BLOCKER = {
-  blocked: true,
+const ACTIVE_BLOCKER: NavigationBlocker = {
+  isBlocked: true,
   proceed: navigations.proceed,
-  reset: navigations.reset,
+  cancel: navigations.cancel,
 }
 
 /**
@@ -133,7 +133,7 @@ function useNavigationInTransition(): (to: string, options?: { replace?: boolean
 
 /**
  * Pass this adapter to `BacklitProvider` in a Next.js client component.
- * `usePending` tracks transitions started by the adapter’s `Link` and `navigate`.
+ * `useIsNavigating` tracks transitions started by the adapter’s `Link` and `navigate`.
  *
  * A blocker intercepts these navigations and requests a browser warning
  * before the user leaves the page. The App Router cannot block the browser’s
@@ -162,12 +162,12 @@ export const nextRouter: RouterAdapterContract = {
     )
   },
   useNavigate: useNavigationInTransition,
-  usePending() {
+  useIsNavigating() {
     return useSyncExternalStore(navigations.subscribe, navigations.isPending, () => false)
   },
-  useBlocker(when) {
+  useNavigationBlocker(shouldBlock) {
     useEffect(() => {
-      if (!when) {
+      if (!shouldBlock) {
         return
       }
       const removeBlocker = navigations.addBlocker()
@@ -179,12 +179,12 @@ export const nextRouter: RouterAdapterContract = {
         window.removeEventListener('beforeunload', handleBeforeUnload)
         removeBlocker()
       }
-    }, [when])
+    }, [shouldBlock])
     const isNavigationBlocked = useSyncExternalStore(
       navigations.subscribe,
       navigations.isNavigationBlocked,
       () => false
     )
-    return when && isNavigationBlocked ? ACTIVE_BLOCKER : INACTIVE_BLOCKER
+    return shouldBlock && isNavigationBlocked ? ACTIVE_BLOCKER : INACTIVE_BLOCKER
   },
 }

@@ -7,16 +7,17 @@
  * file that was distributed with this source code.
  */
 
-import type {
-  ConditionOperand,
-  ConditionPredicate,
-  Manifest,
-  Slot,
-  ViewTargetAddress,
-} from '@usebacklit/protocol'
+import type { Manifest, Slot, ViewTargetAddress } from '@usebacklit/protocol'
 import type React from 'react'
 
-import type { DefectReporter } from './defects/defect_reporters.ts'
+/** A problem in the data or setup that the client can report without stopping. */
+export interface Defect {
+  /** What went wrong, written by the code that found it. */
+  message: string
+}
+
+/** The app can log each defect, collect it or throw an error. */
+export type DefectReporter = (defect: Defect) => void
 
 /** What `ConditionCheck.evaluate` needs from its caller. */
 export type ConditionCheckOptions = {
@@ -31,15 +32,6 @@ export type ConditionCheckOptions = {
   onDefect: DefectReporter
 }
 
-/** A predicate that reads a right operand. */
-export type BinaryPredicate = Extract<ConditionPredicate, { right: ConditionOperand }>
-
-/** A predicate that reads only the state of its left path. */
-export type ValueStatePredicate = Exclude<ConditionPredicate, BinaryPredicate>
-
-/** Report why the current predicate could not compare its operands. */
-export type ReportPredicateDefect = (detail: string) => void
-
 /** The props of the `Link` of a router adapter. */
 export type LinkProps = {
   /** The path to go to, such as `/invoices/42`. */
@@ -51,17 +43,17 @@ export type LinkProps = {
 }
 
 /**
- * When `blocked` is true, call `proceed` to resume navigation or `reset`
- * to cancel it and stay on the current page.
+ * When `isBlocked` is true, call `proceed` to resume navigation or `cancel`
+ * to discard it and stay on the current page.
  */
-export type Blocker = {
-  blocked: boolean
+export type NavigationBlocker = {
+  isBlocked: boolean
   proceed(): void
-  reset(): void
+  cancel(): void
 }
 
 /**
- * The only way Backlit learns the location and changes it. The app gives an
+ * The only way Backlit reads and changes the location. The app gives an
  * adapter for its router, and no part of Backlit reads `window`, `document`
  * or the address bar. Any router can implement it.
  */
@@ -73,12 +65,12 @@ export interface RouterAdapterContract {
   /** Gives a function that goes to a path. `replace` replaces the current entry of the history. */
   useNavigate(): (to: string, options?: { replace?: boolean }) => void
   /** True while the router loads the next page. */
-  usePending(): boolean
+  useIsNavigating(): boolean
   /**
-   * While `when` is true, block links and programmatic navigation. Browser
-   * adapters also request a warning before the user leaves the page.
+   * While `shouldBlock` is true, intercept links and programmatic navigation.
+   * Browser adapters also request a warning before the user leaves the page.
    */
-  useBlocker(when: boolean): Blocker
+  useNavigationBlocker(shouldBlock: boolean): NavigationBlocker
 }
 
 /**
@@ -108,8 +100,6 @@ export type ManifestResult = {
   /** The manifest, or `null` until it comes. */
   manifest: Manifest | null
   state: RequestState
-  /** True once the request reaches the configured slow request threshold. */
-  slow: boolean
   error: RequestError | null
 }
 
@@ -118,8 +108,6 @@ export type ContentResult = {
   /** The content of the view or the zone. It is empty until the first content comes. */
   content: Slot
   state: RequestState
-  /** True once the request reaches the configured slow request threshold. */
-  slow: boolean
   error: RequestError | null
 }
 
@@ -129,10 +117,6 @@ export type DataProviderProps = {
   endpoint: string
   /** Sends each request. It has the shape of `fetch`. */
   fetch: typeof globalThis.fetch
-  /** After this many milliseconds, a request is slow. 3000 by default. */
-  slowAfterMilliseconds?: number
-  /** The path under which the app shows Backlit, such as `'/admin'`. `''` by default. */
-  basePath?: string
   children: React.ReactNode
 }
 
@@ -141,16 +125,6 @@ export type DataProviderProps = {
  * IDs.
  */
 export type RefreshTarget = ViewTargetAddress | { zones: string[] }
-
-/**
- * Request status for all zones in a slot, including nested zones.
- */
-export type ZoneRequestStatus = {
-  /** IDs of failed zones, excluding those currently retrying. */
-  failedZoneIds: string[]
-  /** True while at least one zone request has reached the slow request threshold. */
-  hasSlowZone: boolean
-}
 
 /** One entry of the navigation, with its label and the path it links to. */
 export type NavigationEntry = {
