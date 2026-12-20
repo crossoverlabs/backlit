@@ -7,10 +7,9 @@
  * file that was distributed with this source code.
  */
 
+import type { Prettify } from '../common.ts'
 import type { FieldBase } from './base.ts'
 import type { GetFieldRoleAndVariantFor } from './roles.ts'
-
-type Prettify<T> = { [K in keyof T]: T[K] } & {}
 
 /** The Summary role variants of a boolean field. The default is `check`. */
 export interface BooleanSummaryVariants {
