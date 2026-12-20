@@ -27,13 +27,14 @@ test.group('ViewDefinition', () => {
       navigation: [],
     })
 
-    const response = await app.renderView(
-      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
-      {
-        resource: 'invoices',
-        view: 'show',
-        args: ['7'],
-      }
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'show',
+      args: ['7'],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create()
     )
 
     assert.deepEqual(response, {
@@ -57,13 +58,14 @@ test.group('ViewDefinition', () => {
       navigation: [],
     })
 
-    const response = await app.renderView(
-      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
-      {
-        resource: 'invoices',
-        view: 'index',
-        args: [],
-      }
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create()
     )
 
     assert.deepEqual(response, {
@@ -87,13 +89,14 @@ test.group('ViewDefinition', () => {
       navigation: [],
     })
 
-    const response = await app.renderView(
-      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
-      {
-        resource: 'invoices',
-        view: 'show',
-        args: ['9'],
-      }
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'show',
+      args: ['9'],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create()
     )
 
     assert.deepEqual(response, {
@@ -117,13 +120,14 @@ test.group('ViewDefinition', () => {
       navigation: [],
     })
 
-    const response = await app.renderView(
-      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
-      {
-        resource: 'invoices',
-        view: 'index',
-        args: [],
-      }
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create()
     )
 
     assert.deepEqual(response, {
@@ -144,13 +148,15 @@ test.group('ViewDefinition', () => {
       navigation: [],
     })
 
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
     await assert.rejects(
-      () =>
-        app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
-          resource: 'invoices',
-          view: 'index',
-          args: [],
-        }),
+      async () =>
+        resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create()),
       RuntimeException,
       'The view "invoices.index" has no handler. Register a handler with .use()'
     )

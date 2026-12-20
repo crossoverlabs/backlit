@@ -29,13 +29,13 @@ test.group('Context | macros', () => {
 
   test('read the locale from a custom getter', ({ assert, cleanup }) => {
     Context.getter('locale', function (this: Context) {
-      return this.protocol === 'backlit' ? 'en' : 'fr'
+      return this.http?.headers.get('accept-language') ?? 'en'
     })
     cleanup(() => {
       Reflect.deleteProperty(Context.prototype, 'locale')
     })
 
-    const ctx = new ContextFactory().merge({ protocol: 'backlit' }).create()
+    const ctx = new ContextFactory().create()
 
     assert.equal(ctx.locale, 'en')
   })

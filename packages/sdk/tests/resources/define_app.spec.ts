@@ -66,11 +66,13 @@ test.group('defineApp', () => {
     const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
     const app = defineApp({ ...appConfig, resources })
 
-    await app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
+    const resolved = await app.resolve({
+      kind: 'view',
       resource: 'invoices',
-      view: 'index',
+      name: 'index',
       args: [],
     })
+    await resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create())
 
     assert.deepEqual(importAttempts, ['invoices'])
   })
@@ -79,26 +81,29 @@ test.group('defineApp', () => {
     const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
     const app = defineApp({ ...appConfig, resources })
 
-    await Promise.all([
-      app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
-        resource: 'invoices',
-        view: 'index',
-        args: [],
-      }),
-      app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
-        resource: 'invoices',
-        view: 'index',
-        args: [],
-      }),
+    const [firstView, secondView] = await Promise.all([
+      app.resolve({ kind: 'view', resource: 'invoices', name: 'index', args: [] }),
+      app.resolve({ kind: 'view', resource: 'invoices', name: 'index', args: [] }),
     ])
-    await app.renderZone(new ContextFactory().merge({ kind: 'zone', user: {} }).create(), {
+    await firstView?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create())
+    await secondView?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create())
+
+    const zone = await app.resolve({
+      kind: 'zone',
       resource: 'invoices',
-      zone: 'payments',
+      name: 'payments',
       args: ['7'],
     })
-    await app.invokeAction(
+    await zone?.execute(new ContextFactory().merge({ kind: 'zone', user: {} }).create())
+
+    const action = await app.resolve({
+      kind: 'action',
+      resource: 'invoices',
+      name: 'approve',
+      args: ['7'],
+    })
+    await action?.execute(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
-      { resource: 'invoices', action: 'approve', args: ['7'] },
       undefined
     )
 
@@ -108,13 +113,14 @@ test.group('defineApp', () => {
   test('render a registered view', async ({ assert }) => {
     const app = defineApp(appConfig)
 
-    const result = await app.renderView(
-      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
-      {
-        resource: 'invoices',
-        view: 'index',
-        args: [],
-      }
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+    const result = await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create()
     )
 
     assert.deepEqual(result, {
@@ -128,13 +134,14 @@ test.group('defineApp', () => {
   test('render a registered zone', async ({ assert }) => {
     const app = defineApp(appConfig)
 
-    const result = await app.renderZone(
-      new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
-      {
-        resource: 'invoices',
-        zone: 'payments',
-        args: ['7'],
-      }
+    const resolved = await app.resolve({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'payments',
+      args: ['7'],
+    })
+    const result = await resolved?.execute(
+      new ContextFactory().merge({ kind: 'zone', args: ['7'], user: {} }).create()
     )
 
     assert.deepEqual(result, {
@@ -155,97 +162,81 @@ test.group('defineApp', () => {
   test('invoke a registered action', async ({ assert }) => {
     const app = defineApp(appConfig)
 
-    const result = await app.invokeAction(
+    const resolved = await app.resolve({
+      kind: 'action',
+      resource: 'invoices',
+      name: 'approve',
+      args: ['7'],
+    })
+    const result = await resolved?.execute(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
-      { resource: 'invoices', action: 'approve', args: ['7'] },
       undefined
     )
 
     assert.deepEqual(result, { backlit: packageJson.version, type: 'refresh', status: 200 })
   })
 
-  test('return 404 for a view on the unregistered resource "{resource}"')
+  test('return null for a view on the unregistered resource "{resource}"')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
       const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
       const app = defineApp({ ...appConfig, resources })
 
-      const result = await app.renderView(
-        new ContextFactory().merge({ kind: 'view', user: {} }).create(),
-        { resource, view: 'index', args: [] }
-      )
+      const resolved = await app.resolve({ kind: 'view', resource, name: 'index', args: [] })
 
-      assert.deepEqual(result, {
-        backlit: packageJson.version,
-        type: 'error',
-        status: 404,
-        message: `Unknown view "${resource}.index"`,
-      })
+      assert.isNull(resolved)
       assert.deepEqual(importAttempts, [])
     })
 
-  test('return 404 for a zone on the unregistered resource "{resource}"')
+  test('return null for a zone on the unregistered resource "{resource}"')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
       const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
       const app = defineApp({ ...appConfig, resources })
 
-      const result = await app.renderZone(
-        new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
-        {
-          resource,
-          zone: 'payments',
-          args: ['7'],
-        }
-      )
+      const resolved = await app.resolve({ kind: 'zone', resource, name: 'payments', args: ['7'] })
 
-      assert.deepEqual(result, {
-        backlit: packageJson.version,
-        type: 'error',
-        status: 404,
-        message: `Unknown zone "${resource}.payments"`,
-      })
+      assert.isNull(resolved)
       assert.deepEqual(importAttempts, [])
     })
 
-  test('return 404 for an action on the unregistered resource "{resource}"')
+  test('return null for an action on the unregistered resource "{resource}"')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
       const { resources, importAttempts } = new ResourceLoadersFactory(appResources).create()
       const app = defineApp({ ...appConfig, resources })
 
-      const result = await app.invokeAction(
-        new ContextFactory().merge({ kind: 'action', user: {} }).create(),
-        { resource, action: 'approve', args: ['7'] },
-        undefined
-      )
-
-      assert.deepEqual(result, {
-        backlit: packageJson.version,
-        type: 'error',
-        status: 404,
-        message: `Unknown action "${resource}.approve"`,
+      const resolved = await app.resolve({
+        kind: 'action',
+        resource,
+        name: 'approve',
+        args: ['7'],
       })
+
+      assert.isNull(resolved)
       assert.deepEqual(importAttempts, [])
     })
 
-  test('return 404 for unknown views, zones and actions on a registered resource', async ({
+  test('return null for unknown views, zones and actions on a registered resource', async ({
     assert,
   }) => {
     const app = defineApp(appConfig)
 
-    const view = await app.resolve('view', { resource: 'invoices', view: 'archive', args: [] })
-    const zone = await app.resolve('zone', { resource: 'invoices', zone: 'notes', args: [] })
-    const action = await app.resolve('action', { resource: 'invoices', action: 'void', args: [] })
+    const view = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'archive',
+      args: [],
+    })
+    const zone = await app.resolve({ kind: 'zone', resource: 'invoices', name: 'notes', args: [] })
+    const action = await app.resolve({
+      kind: 'action',
+      resource: 'invoices',
+      name: 'void',
+      args: [],
+    })
 
-    assert.deepEqual(
-      [view, zone, action],
-      [
-        { isFound: false, isPublic: false },
-        { isFound: false, isPublic: false },
-        { isFound: false, isPublic: false },
-      ]
-    )
+    assert.deepEqual([view, zone, action], [null, null, null])
   })
 
   test('throw RuntimeException on first access if the resource name differs from its map key', async ({
@@ -261,12 +252,7 @@ test.group('defineApp', () => {
     })
 
     await assert.rejects(
-      () =>
-        app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
-          resource: 'customers',
-          view: 'index',
-          args: [],
-        }),
+      () => app.resolve({ kind: 'view', resource: 'customers', name: 'index', args: [] }),
       RuntimeException,
       'The module registered as "customers" defines the resource "clients". Use the same name in the resource map and defineResource()'
     )
@@ -286,12 +272,7 @@ test.group('defineApp', () => {
     })
 
     await assert.rejects(
-      () =>
-        app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
-          resource: 'invoices',
-          view: 'index',
-          args: [],
-        }),
+      () => app.resolve({ kind: 'view', resource: 'invoices', name: 'index', args: [] }),
       RuntimeException,
       `The module registered as "invoices" has no default export. Set the default export to defineResource('invoices')`
     )
@@ -311,12 +292,7 @@ test.group('defineApp', () => {
     })
 
     await assert.rejects(
-      () =>
-        app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
-          resource: 'invoices',
-          view: 'index',
-          args: [],
-        }),
+      () => app.resolve({ kind: 'view', resource: 'invoices', name: 'index', args: [] }),
       RuntimeException,
       `The module registered as "invoices" does not export a Resource. Set the default export to defineResource('invoices')`
     )
@@ -333,17 +309,15 @@ test.group('defineApp', () => {
       navigation: [],
     })
 
-    const renderPromise = app.renderView(
-      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
-      {
-        resource: 'invoices',
-        view: 'index',
-        args: [],
-      }
-    )
+    const resolvePromise = app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
 
-    await assert.rejects(() => renderPromise, 'The disk is busy')
-    assert.strictEqual(await renderPromise.catch((error: unknown) => error), importError)
+    await assert.rejects(() => resolvePromise, 'The disk is busy')
+    assert.strictEqual(await resolvePromise.catch((error: unknown) => error), importError)
   })
 
   test('retry a failed resource import on the next lookup', async ({ assert }) => {
@@ -355,22 +329,18 @@ test.group('defineApp', () => {
 
     const app = defineApp({ ...appConfig, resources })
     await assert.rejects(
-      () =>
-        app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
-          resource: 'invoices',
-          view: 'index',
-          args: [],
-        }),
+      () => app.resolve({ kind: 'view', resource: 'invoices', name: 'index', args: [] }),
       'The disk is busy'
     )
 
-    const result = await app.renderView(
-      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
-      {
-        resource: 'invoices',
-        view: 'index',
-        args: [],
-      }
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+    const result = await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create()
     )
 
     assert.deepEqual(result, {

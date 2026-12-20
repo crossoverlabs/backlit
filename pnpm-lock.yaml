@@ -496,9 +496,6 @@ importers:
 
   packages/foundation:
     dependencies:
-      '@poppinss/exception':
-        specifier: 'catalog:'
-        version: 1.2.3
       '@poppinss/macroable':
         specifier: 'catalog:'
         version: 1.1.2

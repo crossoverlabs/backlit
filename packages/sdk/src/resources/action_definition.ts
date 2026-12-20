@@ -9,7 +9,6 @@
 
 import { RuntimeException } from '@poppinss/exception'
 import type { StandardSchemaV1 } from '@standard-schema/spec'
-import type { Handler } from '@usebacklit/foundation/types'
 import type { BacklitResponse, ErrorResponse } from '@usebacklit/protocol'
 
 import './responses.ts'
@@ -39,7 +38,7 @@ import type { ActionHandler, HandlerContext } from '../types/resources.ts'
 export class ActionDefinition<
   Params extends readonly string[] = readonly string[],
   Input = unknown,
-> implements Handler<Params> {
+> {
   /**
    * The resource name.
    *
@@ -160,10 +159,10 @@ export class ActionDefinition<
    *
    * @example
    * ```ts
-   * const response = await approve.call(ctx, { note: 'Paid' })
+   * const response = await approve.execute(ctx, { note: 'Paid' })
    * ```
    */
-  async call(ctx: HandlerContext<Params>, rawInput: unknown): Promise<BacklitResponse> {
+  async execute(ctx: HandlerContext<Params>, rawInput: unknown): Promise<BacklitResponse> {
     const handler = this.#handler
 
     /**

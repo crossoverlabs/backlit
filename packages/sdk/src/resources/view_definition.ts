@@ -8,7 +8,6 @@
  */
 
 import { RuntimeException } from '@poppinss/exception'
-import type { Handler } from '@usebacklit/foundation/types'
 import type { BacklitResponse } from '@usebacklit/protocol'
 
 import './responses.ts'
@@ -35,9 +34,7 @@ import type { ContentHandler, HandlerContext, ContentHandlerResult } from '../ty
  * })
  * ```
  */
-export class ViewDefinition<
-  Params extends readonly string[] = readonly string[],
-> implements Handler<Params> {
+export class ViewDefinition<Params extends readonly string[] = readonly string[]> {
   /**
    * Resource name.
    *
@@ -140,10 +137,10 @@ export class ViewDefinition<
    *
    * @example
    * ```ts
-   * const response = await show.call(ctx)
+   * const response = await show.execute(ctx)
    * ```
    */
-  async call(ctx: HandlerContext<Params>): Promise<BacklitResponse> {
+  async execute(ctx: HandlerContext<Params>): Promise<BacklitResponse> {
     const handler = this.#handler
 
     /**

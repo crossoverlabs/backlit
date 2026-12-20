@@ -27,13 +27,14 @@ test.group('ZoneDefinition', () => {
       navigation: [],
     })
 
-    const response = await app.renderZone(
-      new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
-      {
-        resource: 'invoices',
-        zone: 'payments',
-        args: ['7', '2026'],
-      }
+    const resolved = await app.resolve({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'payments',
+      args: ['7', '2026'],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory().merge({ kind: 'zone', args: ['7', '2026'], user: {} }).create()
     )
 
     assert.deepEqual(response, {
@@ -64,17 +65,23 @@ test.group('ZoneDefinition', () => {
       navigation: [],
     })
 
-    const response = await app.renderZone(
+    const resolved = await app.resolve({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'payments',
+      args: ['7'],
+    })
+    const response = await resolved?.execute(
       new ContextFactory()
         .merge({
           kind: 'zone',
+          args: ['7'],
           user: {},
           http: new HttpDataFactory()
             .merge({ headers: new Headers({ 'x-backlit-zone-id': 'sidebar-payments' }) })
             .create(),
         })
-        .create(),
-      { resource: 'invoices', zone: 'payments', args: ['7'] }
+        .create()
     )
 
     assert.deepEqual(response, {
@@ -107,7 +114,13 @@ test.group('ZoneDefinition', () => {
       navigation: [],
     })
 
-    const response = await app.renderZone(
+    const resolved = await app.resolve({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      args: [],
+    })
+    const response = await resolved?.execute(
       new ContextFactory()
         .merge({
           kind: 'zone',
@@ -116,8 +129,7 @@ test.group('ZoneDefinition', () => {
             .merge({ headers: new Headers({ 'x-backlit-zone-id': '' }) })
             .create(),
         })
-        .create(),
-      { resource: 'invoices', zone: 'totals', args: [] }
+        .create()
     )
 
     assert.equal((response as { content: { id: string }[] }).content[0]?.id, 'invoices_totals')
@@ -133,13 +145,14 @@ test.group('ZoneDefinition', () => {
       navigation: [],
     })
 
-    const response = await app.renderZone(
-      new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
-      {
-        resource: 'invoices',
-        zone: 'payments',
-        args: ['7'],
-      }
+    const resolved = await app.resolve({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'payments',
+      args: ['7'],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory().merge({ kind: 'zone', args: ['7', '2026'], user: {} }).create()
     )
 
     assert.deepEqual(response, {
@@ -166,13 +179,15 @@ test.group('ZoneDefinition', () => {
       navigation: [],
     })
 
+    const resolved = await app.resolve({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      args: [],
+    })
     await assert.rejects(
-      () =>
-        app.renderZone(new ContextFactory().merge({ kind: 'zone', user: {} }).create(), {
-          resource: 'invoices',
-          zone: 'totals',
-          args: [],
-        }),
+      async () =>
+        resolved?.execute(new ContextFactory().merge({ kind: 'zone', user: {} }).create()),
       RuntimeException,
       'The zone "invoices.totals" has no handler. Register a handler with .use()'
     )

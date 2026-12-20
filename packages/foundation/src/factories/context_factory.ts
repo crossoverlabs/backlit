@@ -32,13 +32,6 @@ export class ContextFactory {
   /**
    * Overrides the defaults for subsequent calls to `create()`. If you
    * override the same key twice, the last value wins.
-   *
-   * @param values - Options to pass to the `Context` constructor
-   *
-   * @example
-   * ```ts
-   * const factory = new ContextFactory().merge({ resource: 'invoices', isPublic: true })
-   * ```
    */
   merge(values: Partial<ConstructorParameters<typeof Context>[0]>): this {
     this.#overrides = { ...this.#overrides, ...values }
@@ -47,26 +40,14 @@ export class ContextFactory {
 
   /**
    * Creates a new `Context` with the configured overrides.
-   *
-   * @example
-   * ```ts
-   * const ctx = new ContextFactory().create()
-   * ```
    */
   create(): Context {
-    /**
-     * Skip the default HTTP request for calls over stdio.
-     */
-    const defaultTransport =
-      this.#overrides.stdio === undefined ? { http: new HttpDataFactory().create() } : {}
-
     return new Context({
-      protocol: 'backlit',
       kind: 'view',
       resource: 'posts',
       name: 'index',
       isPublic: false,
-      ...defaultTransport,
+      http: new HttpDataFactory().create(),
       ...this.#overrides,
     })
   }

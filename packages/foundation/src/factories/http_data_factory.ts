@@ -7,8 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import { HttpData } from '../http/http_data.ts'
-import { InMemoryCookies } from './in_memory_cookies.ts'
+import type { CookiesContract, HttpData } from '../types.ts'
 
 /**
  * Builds HTTP request data for tests. The default request is a GET to
@@ -20,7 +19,7 @@ import { InMemoryCookies } from './in_memory_cookies.ts'
  * import { HttpDataFactory } from '@usebacklit/sdk/factories'
  *
  * const http = new HttpDataFactory()
- *   .merge({ method: 'POST', bodyparser: { body: async () => ({ amount: 10 }) } })
+ *   .merge({ method: 'POST', body: async () => ({ amount: 10 }) })
  *   .create()
  * ```
  */
@@ -28,46 +27,46 @@ export class HttpDataFactory {
   /**
    * Overrides to apply to each new instance.
    */
-  #overrides: Partial<ConstructorParameters<typeof HttpData>[0]> = {}
+  #overrides: Partial<HttpData> = {}
 
   /**
    * Overrides the defaults for subsequent calls to `create()`. If you
    * override the same key twice, the last value wins.
-   *
-   * @param values - Options to pass to the `HttpData` constructor
-   *
-   * @example
-   * ```ts
-   * const factory = new HttpDataFactory().merge({
-   *   method: 'POST',
-   *   headers: new Headers({ accept: 'application/json' }),
-   * })
-   * ```
    */
-  merge(values: Partial<ConstructorParameters<typeof HttpData>[0]>): this {
+  merge(values: Partial<HttpData>): this {
     this.#overrides = { ...this.#overrides, ...values }
     return this
   }
 
   /**
-   * Creates a new `HttpData` with the configured overrides.
-   *
-   * @example
-   * ```ts
-   * const http = new HttpDataFactory().create()
-   * http.cookies.set('session', 'abc')
-   * ```
+   * Creates a new `HttpData` object with the configured overrides.
    */
   create(): HttpData {
-    return new HttpData({
+    return {
       method: 'GET',
       url: new URL('https://example.com/'),
       headers: new Headers(),
       ip: undefined,
-      cookies: new InMemoryCookies(),
-      bodyparser: { body: async () => undefined },
+      cookies: this.#createDefaultCookies(),
+      body: async () => undefined,
       raw: undefined,
       ...this.#overrides,
-    })
+    }
+  }
+
+  /**
+   * Create a fresh in-memory cookie store for one test request.
+   */
+  #createDefaultCookies(): CookiesContract {
+    const stored = new Map<string, string>()
+    return {
+      get: (name) => stored.get(name) ?? null,
+      set: (name, value) => {
+        stored.set(name, value)
+      },
+      delete: (name) => {
+        stored.delete(name)
+      },
+    }
   }
 }

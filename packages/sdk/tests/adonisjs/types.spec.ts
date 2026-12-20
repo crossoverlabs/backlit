@@ -32,11 +32,7 @@ test.group('Types | adonisjs', () => {
   })
 
   test('return an adapter compatible with App.mount', ({ expectTypeOf }) => {
-    const app = new App({
-      view: async () => null,
-      zone: async () => null,
-      action: async () => null,
-    })
+    const app = new App({ resolve: async () => null })
     expectTypeOf(app.mount).toBeCallableWith(adonisjs({} as Router))
   })
 

@@ -7,31 +7,48 @@
  * file that was distributed with this source code.
  */
 
-import type {
-  ActionTargetAddress,
-  BacklitResponse,
-  Manifest,
-  ViewTargetAddress,
-  ZoneTargetAddress,
-} from '@usebacklit/protocol'
+import type { BacklitResponse, Manifest } from '@usebacklit/protocol'
 
 import type { App } from './app.ts'
 import type { Context } from './context.ts'
 
 /**
- * Import the type of `ctx.http` from the same module as the adapter
- * contracts.
+ * HTTP request data exposed through `ctx.http`.
  */
-export type { HttpData } from './http/http_data.ts'
+export type HttpData = {
+  /** The method of the request, such as `GET` or `POST`. */
+  method: string
+
+  /** The URL of the request. */
+  url: URL
+
+  /** Request headers. Header names are case-insensitive. */
+  headers: Headers
+
+  /** The client IP address resolved by the framework using its trusted proxy settings. */
+  ip: string | undefined
+
+  /** Request cookies. The framework handles signing and defaults. */
+  cookies: CookiesContract
+
+  /**
+   * Return the parsed request body. Reject with a `SyntaxError` for invalid
+   * JSON and a `TypeError` for invalid form data, following the Fetch API.
+   */
+  body: () => Promise<unknown>
+
+  /** The original framework request or context. */
+  raw: unknown
+}
 
 /**
- * Use these protocol types for middleware results, error responses and the
- * app manifest without importing the protocol package directly.
+ * Use these protocol types for middleware results and the app manifest
+ * without importing the protocol package directly.
  */
 export type { BacklitResponse, Manifest } from '@usebacklit/protocol'
 
 /**
- * The authenticated user for this call. Declare the properties your
+ * The authenticated user for this request. Declare the properties your
  * application adds to `ctx.user` through module augmentation.
  *
  * ```ts
@@ -91,102 +108,69 @@ export type DeleteCookieOptions = {
 export interface CookiesContract {
   /**
    * Return the cookie value or `null` if the request has no such cookie.
-   *
-   * @param name - The name of the cookie
-   *
-   * @example
-   * ```ts
-   * const cookies: CookiesContract = {
-   *   get: (name) => request.cookie(name) ?? null,
-   *   set,
-   *   delete: remove,
-   * }
-   * ```
    */
   get(name: string): string | null
 
   /**
    * Set the cookie using the supplied options and the framework’s defaults.
-   *
-   * @param name - The name of the cookie
-   * @param value - The value of the cookie
-   * @param options - Cookie options supplied by the caller
-   *
-   * @example
-   * ```ts
-   * const cookies: CookiesContract = {
-   *   get,
-   *   set: (name, value, options) => response.cookie(name, value, options),
-   *   delete: remove,
-   * }
-   * ```
    */
-  set(name: string, value: string, options: CookieOptions): void
+  set(name: string, value: string, options?: CookieOptions): void
 
   /**
    * Delete the cookie at its original path and domain.
-   *
-   * @param name - The name of the cookie
-   * @param options - Original cookie path and domain
-   *
-   * @example
-   * ```ts
-   * const cookies: CookiesContract = {
-   *   get,
-   *   set,
-   *   delete: (name, options) => response.clearCookie(name, options),
-   * }
-   * ```
    */
-  delete(name: string, options: DeleteCookieOptions): void
+  delete(name: string, options?: DeleteCookieOptions): void
 }
 
 /**
- * Expose the request body parsed by the framework.
+ * Whether a handler renders a view, renders a zone or invokes an action.
  */
-export interface BodyparserContract {
-  /**
-   * Return the parsed body so handlers can use the same code for JSON and
-   * form data. Follow the Fetch API by rejecting invalid JSON with a
-   * `SyntaxError` and invalid form data with a `TypeError`.
-   *
-   * @example
-   * ```ts
-   * const bodyparser: BodyparserContract = { body: async () => request.body() }
-   * ```
-   */
-  body(): Promise<unknown>
-}
+export type HandlerKind = 'view' | 'zone' | 'action'
 
 /**
- * An HTTP adapter reads `name` from the route’s `:view`, `:zone` or `:action`
- * parameter. The remaining path segments become `args`.
+ * Identify a view, zone or action handler and its path arguments.
+ *
+ * @example
+ * ```ts
+ * const address: HandlerAddress = { kind: 'view', resource: 'invoices', name: 'show', args: ['7'] }
+ * ```
  */
-export type HttpAddress = CallAddress
-
-/**
- * Events on `backlit.foundation.http.handle` identify the handler by kind,
- * resource and name. The kernel sets the HTTP status when the reply is ready
- * or, for a stream, when it ends. The kernel does not attach request data
- * as separate fields. The original error can contain sensitive request data.
- */
-export type HttpHandleTracingData = {
-  /** Whether the call renders a view, renders a zone or invokes an action. */
-  kind: HttpAddress['kind']
+export type HandlerAddress = {
+  /** Whether the handler renders a view, renders a zone or invokes an action. */
+  kind: HandlerKind
 
   /** Resource name. */
   resource: string
 
-  /** The name of the view, the zone or the action. */
+  /** The name of the view, the zone or the action in the resource. */
+  name: string
+
+  /** Arguments in path order. */
+  args: string[]
+}
+
+/**
+ * Events on `backlit.foundation.http.handle` identify the handler by kind,
+ * resource and name. The kernel sets the HTTP status when `HttpKernel.handle`
+ * returns the reply. The kernel does not attach request data as separate
+ * fields.
+ */
+export type HttpHandleTracingData = {
+  /** Whether the request renders a view, renders a zone or invokes an action. */
+  kind: HandlerKind
+
+  /** Resource name. */
+  resource: string
+
+  /** The name of the view, the zone or the action in the resource. */
   name: string
 
   /**
-   * Final HTTP status. Streams use 200 even if a later event reports an
-   * error.
+   * HTTP status of the reply returned by `HttpKernel.handle`. Streams use 200.
    */
   status?: number
 
-  /** The error that went to `onError`, set at the `error` event. */
+  /** The error if `HttpKernel.handle` rejects (for example, when `onError` throws). */
   error?: unknown
 }
 
@@ -219,76 +203,10 @@ export type HttpReply =
   | { status: 200; contentType: 'text/event-stream'; body: AsyncIterable<string> }
 
 /**
- * Reserved for calls over stdio. No properties are defined yet.
- */
-export interface StdioData {}
-
-/**
- * Register a protocol through module augmentation. A protocol can use more
- * than one transport. For example, MCP can run over HTTP or stdio.
- *
- * ```ts
- * declare module '@usebacklit/foundation/types' {
- *   interface Protocols {
- *     mcp: 'mcp'
- *   }
- * }
- * ```
- */
-export interface Protocols {
-  backlit: 'backlit'
-}
-
-/** The name of one protocol of the `Protocols` registry. */
-export type Protocol = keyof Protocols
-
-/**
  * A handler can return one Backlit response or stream a sequence of complete
  * responses.
  */
 export type HandlerResult = BacklitResponse | AsyncIterable<BacklitResponse>
-
-/**
- * Identify a view by resource, view name and arguments. Pass `args: []` for a
- * view without parameters.
- */
-export type ViewAddress = Required<Pick<ViewTargetAddress, 'resource' | 'view' | 'args'>>
-
-/**
- * Identify a zone by resource, zone name and arguments. Pass `args: []` for a
- * zone without parameters.
- */
-export type ZoneAddress = Required<Pick<ZoneTargetAddress, 'resource' | 'zone' | 'args'>>
-
-/**
- * Identify an action by resource, action name and arguments. Pass `args: []`
- * for an action without parameters.
- */
-export type ActionAddress = Required<Pick<ActionTargetAddress, 'resource' | 'action' | 'args'>>
-
-/**
- * `App` uses the same address format for every handler. The `kind` selects a
- * view, zone or action and `name` identifies it within the resource. HTTP
- * adapters pass this address to `HttpKernel.handle`.
- *
- * @example
- * ```ts
- * const address: CallAddress = { kind: 'view', resource: 'invoices', name: 'show', args: ['7'] }
- * ```
- */
-export type CallAddress = {
-  /** Whether the call renders a view, renders a zone or invokes an action. */
-  kind: 'view' | 'zone' | 'action'
-
-  /** Resource name. */
-  resource: string
-
-  /** The name of the view, the zone or the action in the resource. */
-  name: string
-
-  /** Arguments in path order. */
-  args: string[]
-}
 
 /**
  * Run the remaining middleware and return its result. A second call skips the
@@ -307,84 +225,19 @@ export type NextFn = () => Promise<HandlerResult>
 export type Middleware = (ctx: Context, next: NextFn) => Promise<HandlerResult>
 
 /**
- * The integration supplies this callback to `MiddlewareRunner`. If a step
- * throws, the callback converts the error into the result that the preceding
- * middleware receives from `next()`.
+ * A matched view, zone or action handler ready to execute.
  */
-export type ErrorHandler = (error: unknown, ctx: Context) => Promise<HandlerResult>
-
-/**
- * Map parameter names to a tuple of string arguments in declaration order.
- * For example, `['invoiceId', 'lineId']` produces `[string, string]`.
- */
-export type GetArgValuesFor<ParamNames extends readonly string[]> = {
-  -readonly [Index in keyof ParamNames]: string
-}
-
-/**
- * Map each declared parameter name to its string value. For `['id']`,
- * TypeScript permits only `id`. If the names are unknown at compile time, a
- * lookup returns `string | undefined`.
- */
-export type GetParamValuesFor<ParamNames extends readonly string[]> =
-  string extends ParamNames[number]
-    ? Record<string, string | undefined>
-    : { readonly [Name in ParamNames[number]]: string }
-
-/**
- * The handler’s declared parameters determine the types of `ctx.args` and
- * `ctx.params`.
- *
- * @example
- * ```ts
- * const show = async (ctx: HandlerContext<['id']>) => findInvoice(ctx.params.id)
- * ```
- */
-export type HandlerContext<ParamNames extends readonly string[] = readonly string[]> = Omit<
-  Context,
-  'args' | 'params'
-> & {
-  /** Arguments in declaration order. */
-  args: GetArgValuesFor<ParamNames>
-
-  /** Arguments keyed by parameter name. */
-  params: GetParamValuesFor<ParamNames>
-}
-
-/**
- * A view, zone or action that `App` can invoke. Declare the parameter names
- * in `ParamNames` to type `ctx.args` and `ctx.params`.
- */
-export interface Handler<ParamNames extends readonly string[] = readonly string[]> {
-  /** Whether guests can call the handler. */
-  isPublic: boolean
+export type ResolvedHandler = {
+  /** Whether guests can run the handler. */
+  readonly isPublic: boolean
 
   /**
-   * List required parameters in path order. Too few or too many arguments
-   * produce a 404 response.
-   */
-  params: ParamNames
-
-  /**
-   * `App` populates `ctx.args` and `ctx.params` before calling the handler.
-   * Only actions receive input.
+   * Run the handler with the request context and optional action input.
    *
-   * @param ctx - The handler’s `Context` with typed arguments and named parameters
+   * @param ctx - The `Context` for this request
    * @param input - The input of an action, or `undefined` for a view or a zone
-   *
-   * @example
-   * ```ts
-   * const handler: Handler<['id']> = {
-   *   isPublic: false,
-   *   params: ['id'],
-   *   call: async (ctx, input) => deleteInvoice(ctx.params.id, input),
-   * }
-   * ```
    */
-  call(
-    ctx: HandlerContext<ParamNames>,
-    input: unknown
-  ): Promise<BacklitResponse> | AsyncIterable<BacklitResponse>
+  execute(ctx: Context, input?: unknown): Promise<HandlerResult> | HandlerResult
 }
 
 /**
@@ -393,53 +246,22 @@ export interface Handler<ParamNames extends readonly string[] = readonly string[
  */
 export interface ResolverContract {
   /**
-   * Return the view handler or `null` if the view is unknown.
+   * Return the matched handler or `null` if the address is unknown or its
+   * arguments do not match.
    *
-   * @param address - The address of the view
-   *
-   * @example
-   * ```ts
-   * const handler = await resolver.view({ resource: 'invoices', view: 'show', args: ['7'] })
-   * ```
-   */
-  view(address: ViewAddress): Promise<Handler | null>
-
-  /**
-   * Return the zone handler or `null` if the zone is unknown.
-   *
-   * @param address - The address of the zone
+   * @param address - The address of the view, zone or action
    *
    * @example
    * ```ts
-   * const handler = await resolver.zone({ resource: 'invoices', zone: 'payments', args: ['7'] })
+   * const handler = await resolver.resolve({
+   *   kind: 'view',
+   *   resource: 'invoices',
+   *   name: 'show',
+   *   args: ['7'],
+   * })
    * ```
    */
-  zone(address: ZoneAddress): Promise<Handler | null>
-
-  /**
-   * Return the action handler or `null` if the action is unknown.
-   *
-   * @param address - The address of the action
-   *
-   * @example
-   * ```ts
-   * const handler = await resolver.action({ resource: 'invoices', action: 'delete', args: ['7'] })
-   * ```
-   */
-  action(address: ActionAddress): Promise<Handler | null>
-}
-
-/**
- * The result of `App.resolve`. An unknown address is always private.
- */
-export type Resolution = {
-  /**
-   * Whether the handler exists and the argument count matches its parameters.
-   */
-  isFound: boolean
-
-  /** Whether guests can call the handler. */
-  isPublic: boolean
+  resolve(address: HandlerAddress): Promise<ResolvedHandler | null>
 }
 
 /**
@@ -447,9 +269,7 @@ export type Resolution = {
  */
 export type AppOptions = {
   /**
-   * Client configuration for the first render. The manifest must be
-   * JSON-serializable. `App.getManifest()` includes the package version in
-   * `backlit`.
+   * Client configuration for the first render.
    */
   manifest?: Manifest
 }
@@ -467,7 +287,7 @@ export interface AdapterContract {
   /**
    * Connect the integration to the Backlit app.
    *
-   * @param app - App that handles incoming calls
+   * @param app - App that handles incoming requests
    *
    * @example
    * ```ts

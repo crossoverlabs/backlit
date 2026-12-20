@@ -30,11 +30,16 @@ test.group('ActionDefinition', () => {
       navigation: [],
     })
 
-    await app.invokeAction(
-      new ContextFactory().merge({ kind: 'action', user: {} }).create(),
-      { resource: 'invoices', action: 'approve', args: ['7'] },
-      { note: '  Paid  ', ignored: true }
-    )
+    const resolved = await app.resolve({
+      kind: 'action',
+      resource: 'invoices',
+      name: 'approve',
+      args: ['7'],
+    })
+    await resolved?.execute(new ContextFactory().merge({ kind: 'action', user: {} }).create(), {
+      note: '  Paid  ',
+      ignored: true,
+    })
 
     assert.deepEqual(inputs, [{ note: 'Paid' }])
   })
@@ -62,9 +67,14 @@ test.group('ActionDefinition', () => {
       navigation: [],
     })
 
-    const response = await app.invokeAction(
+    const resolved = await app.resolve({
+      kind: 'action',
+      resource: 'invoices',
+      name: 'approve',
+      args: ['7'],
+    })
+    const response = await resolved?.execute(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
-      { resource: 'invoices', action: 'approve', args: ['7'] },
       { note: 'ok', lines: [{ amount: 10 }, { amount: 'ten' }] }
     )
 
@@ -101,9 +111,14 @@ test.group('ActionDefinition', () => {
       navigation: [],
     })
 
-    const response = await app.invokeAction(
+    const resolved = await app.resolve({
+      kind: 'action',
+      resource: 'invoices',
+      name: 'approve',
+      args: [],
+    })
+    const response = await resolved?.execute(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
-      { resource: 'invoices', action: 'approve', args: [] },
       { lines: [] }
     )
 
@@ -136,9 +151,14 @@ test.group('ActionDefinition', () => {
       navigation: [],
     })
 
-    const response = await app.invokeAction(
+    const resolved = await app.resolve({
+      kind: 'action',
+      resource: 'invoices',
+      name: 'approve',
+      args: [],
+    })
+    const response = await resolved?.execute(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
-      { resource: 'invoices', action: 'approve', args: [] },
       { note: 'ok' }
     )
 
@@ -162,9 +182,14 @@ test.group('ActionDefinition', () => {
       navigation: [],
     })
 
-    const response = await app.invokeAction(
+    const resolved = await app.resolve({
+      kind: 'action',
+      resource: 'invoices',
+      name: 'approve',
+      args: [],
+    })
+    const response = await resolved?.execute(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
-      { resource: 'invoices', action: 'approve', args: [] },
       'not an object'
     )
 
@@ -190,11 +215,15 @@ test.group('ActionDefinition', () => {
       navigation: [],
     })
 
-    await app.invokeAction(
-      new ContextFactory().merge({ kind: 'action', user: {} }).create(),
-      { resource: 'invoices', action: 'archive', args: ['7'] },
-      { reason: 'duplicate' }
-    )
+    const resolved = await app.resolve({
+      kind: 'action',
+      resource: 'invoices',
+      name: 'archive',
+      args: ['7'],
+    })
+    await resolved?.execute(new ContextFactory().merge({ kind: 'action', user: {} }).create(), {
+      reason: 'duplicate',
+    })
 
     assert.deepEqual(inputs, [{ reason: 'duplicate' }])
   })
@@ -209,9 +238,14 @@ test.group('ActionDefinition', () => {
       navigation: [],
     })
 
-    const response = await app.invokeAction(
+    const resolved = await app.resolve({
+      kind: 'action',
+      resource: 'invoices',
+      name: 'archive',
+      args: ['7'],
+    })
+    const response = await resolved?.execute(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
-      { resource: 'invoices', action: 'archive', args: ['7'] },
       undefined
     )
 
@@ -229,9 +263,14 @@ test.group('ActionDefinition', () => {
       navigation: [],
     })
 
-    const response = await app.invokeAction(
+    const resolved = await app.resolve({
+      kind: 'action',
+      resource: 'invoices',
+      name: 'approve',
+      args: ['7'],
+    })
+    const response = await resolved?.execute(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
-      { resource: 'invoices', action: 'approve', args: ['7'] },
       undefined
     )
 
@@ -253,11 +292,16 @@ test.group('ActionDefinition', () => {
       navigation: [],
     })
 
+    const resolved = await app.resolve({
+      kind: 'action',
+      resource: 'invoices',
+      name: 'approve',
+      args: [],
+    })
     await assert.rejects(
-      () =>
-        app.invokeAction(
+      async () =>
+        resolved?.execute(
           new ContextFactory().merge({ kind: 'action', user: {} }).create(),
-          { resource: 'invoices', action: 'approve', args: [] },
           undefined
         ),
       RuntimeException,
@@ -284,9 +328,14 @@ test.group('ActionDefinition', () => {
       navigation: [],
     })
 
-    const response = await app.invokeAction(
+    const resolved = await app.resolve({
+      kind: 'action',
+      resource: 'invoices',
+      name: 'update',
+      args: [],
+    })
+    const response = await resolved?.execute(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
-      { resource: 'invoices', action: 'update', args: [] },
       { toString: 123, constructor: 456 }
     )
 

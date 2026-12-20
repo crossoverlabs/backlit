@@ -377,31 +377,6 @@ export function App({ children }: { children: React.ReactNode }) {
 }
 ```
 
-## Runtime errors you can catch
-
-A request can arrive without a cookie your handler needs. In that case, `ctx.http.cookies.getOrFail(name)` throws `errors.E_MISSING_COOKIE`. Import `errors` from `@usebacklit/sdk` and use `instanceof` to handle that specific error.
-
-In the following example, an authentication middleware function reads a required session cookie with `getOrFail` and returns an error response when `errors.E_MISSING_COOKIE` is thrown:
-
-```ts title="app/backlit/middleware/auth.ts"
-import { errors, type Middleware } from '@usebacklit/sdk'
-
-export const requireSession: Middleware = async (ctx, next) => {
-  try {
-    const sessionId = ctx.http?.cookies.getOrFail('session')
-    if (sessionId !== undefined) {
-      ctx.user = await loadUserFromSession(sessionId)
-    }
-    return next()
-  } catch (error) {
-    if (error instanceof errors.E_MISSING_COOKIE) {
-      return ctx.fail('Sign in to continue', 401) // [!code highlight]
-    }
-    throw error
-  }
-}
-```
-
 ## Next steps
 
 - Customize how values are normalized across your app by overriding a field kind's remapper in [Normalizing values](/explanations/values).

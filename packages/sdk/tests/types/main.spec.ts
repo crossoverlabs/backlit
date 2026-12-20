@@ -8,7 +8,6 @@
  */
 
 import { test } from '@japa/runner'
-import { errors as foundationErrors } from '@usebacklit/foundation'
 import type { HttpErrorReporter as FoundationHttpErrorReporter } from '@usebacklit/foundation/types'
 import type * as protocol from '@usebacklit/protocol'
 
@@ -39,11 +38,6 @@ import type * as sdkTypes from '../../src/types/main.ts'
 import * as symbols from '../../src/symbols.ts'
 
 test.group('Types | root entry | errors', () => {
-  test('re-export Foundation errors under errors', ({ expectTypeOf }) => {
-    expectTypeOf(sdk.errors).toEqualTypeOf(foundationErrors)
-    expectTypeOf(sdk.errors.E_MISSING_COOKIE).toBeConstructibleWith(['session'])
-  })
-
   test('exclude field remapper and range errors from the SDK root', ({ expectTypeOf }) => {
     expectTypeOf(sdk).not.toHaveProperty('E_MISSING_FIELD_REMAPPER')
     expectTypeOf(sdk).not.toHaveProperty('E_UNKNOWN_FIELD_REMAPPER_ROLE')

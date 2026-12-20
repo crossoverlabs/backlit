@@ -20,7 +20,6 @@ import {
   defineResource,
   type ActionDefinition,
   type Context,
-  type Handler,
   type Middleware,
   type Resource,
   type ViewDefinition,
@@ -44,16 +43,18 @@ test.group('Types | resources', () => {
     >()
   })
 
-  test('accept each definition as a handler with the same parameter names', ({ expectTypeOf }) => {
+  test('return concrete definition instances from Resource lookup methods', ({ expectTypeOf }) => {
     const invoices = defineResource('invoices')
+    invoices.view('show', ['id'])
+    invoices.zone('payments')
+    invoices.action('approve')
 
-    expectTypeOf(invoices.view('show', ['id'])).toExtend<Handler<readonly ['id']>>()
-    expectTypeOf(invoices.zone('payments')).toExtend<Handler<[]>>()
-    expectTypeOf(invoices.action('approve')).toExtend<Handler<[]>>()
-    expectTypeOf(invoices.findView('show')).toEqualTypeOf<Handler | null>()
-    expectTypeOf(invoices.findViewOrFail('show')).toEqualTypeOf<Handler>()
-    expectTypeOf(invoices.findZoneOrFail('payments')).toEqualTypeOf<Handler>()
-    expectTypeOf(invoices.findActionOrFail('approve')).toEqualTypeOf<Handler>()
+    expectTypeOf(invoices.findView('show')).toEqualTypeOf<ViewDefinition | null>()
+    expectTypeOf(invoices.findViewOrFail('show')).toEqualTypeOf<ViewDefinition>()
+    expectTypeOf(invoices.findZone('payments')).toEqualTypeOf<ZoneDefinition | null>()
+    expectTypeOf(invoices.findZoneOrFail('payments')).toEqualTypeOf<ZoneDefinition>()
+    expectTypeOf(invoices.findAction('approve')).toEqualTypeOf<ActionDefinition | null>()
+    expectTypeOf(invoices.findActionOrFail('approve')).toEqualTypeOf<ActionDefinition>()
   })
 
   test('require one string argument per zone parameter in defaultIdFor', ({ expectTypeOf }) => {

@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { CookieOptions, CookiesContract, DeleteCookieOptions } from '../types.ts'
+import type { CookieOptions, CookiesContract, DeleteCookieOptions } from '../../src/types.ts'
 
 /**
  * Store cookies for one request and keep the options the cookie jar forwards.
@@ -51,7 +51,7 @@ export class InMemoryCookies implements CookiesContract {
    * cookies.set('theme', 'dark', {})
    * ```
    */
-  set(name: string, value: string, options: CookieOptions): void {
+  set(name: string, value: string, options: CookieOptions = {}): void {
     this.stored.set(name, { value, options })
   }
 
@@ -66,7 +66,7 @@ export class InMemoryCookies implements CookiesContract {
    * cookies.delete('theme', {})
    * ```
    */
-  delete(name: string, options: DeleteCookieOptions): void {
+  delete(name: string, options: DeleteCookieOptions = {}): void {
     this.stored.delete(name)
     this.deleteOptions.set(name, options)
   }

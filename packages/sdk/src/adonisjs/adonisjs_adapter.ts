@@ -9,10 +9,12 @@
 
 import type { HttpContext, Router } from '@adonisjs/core/http'
 import { InvalidArgumentsException } from '@poppinss/exception'
-import { type App, HttpData, HttpKernel } from '@usebacklit/foundation'
+import { type App, HttpKernel } from '@usebacklit/foundation'
 import type {
   AdapterContract,
-  HttpAddress,
+  HandlerAddress,
+  HandlerKind,
+  HttpData,
   HttpErrorReporter,
   HttpReply,
 } from '@usebacklit/foundation/types'
@@ -146,7 +148,7 @@ export class AdonisJsAdapter implements AdapterContract {
    * Register both the base path and a wildcard route. AdonisJS only matches
    * the wildcard when at least one argument follows the handler name.
    */
-  #addCallRoutes(kernel: HttpKernel, method: 'get' | 'post', kind: HttpAddress['kind']): void {
+  #addCallRoutes(kernel: HttpKernel, method: 'get' | 'post', kind: HandlerKind): void {
     const pattern = `${this.#config.prefix}/${kind}s/:resource/:${kind}`
     const handler = (ctx: HttpContext) =>
       this.#handleRequest(kernel, ctx, {
@@ -185,9 +187,13 @@ export class AdonisJsAdapter implements AdapterContract {
   /**
    * Pass the AdonisJS request to the kernel and send its reply.
    */
-  async #handleRequest(kernel: HttpKernel, ctx: HttpContext, address: HttpAddress): Promise<void> {
+  async #handleRequest(
+    kernel: HttpKernel,
+    ctx: HttpContext,
+    address: HandlerAddress
+  ): Promise<void> {
     const { request, response } = ctx
-    const http = new HttpData({
+    const http: HttpData = {
       method: request.method(),
       url: new URL(request.completeUrl(true)),
       headers: this.#copyRequestHeaders(ctx),
@@ -204,11 +210,9 @@ export class AdonisJsAdapter implements AdapterContract {
           response.clearCookie(name, options)
         },
       },
-      bodyparser: {
-        body: async () => request.body(),
-      },
+      body: async () => request.body(),
       raw: ctx,
-    })
+    }
 
     const reply = await kernel.handle(http, address)
     this.#sendReply(response, reply, `${address.kind} "${address.resource}.${address.name}"`)
