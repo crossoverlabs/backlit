@@ -9,4 +9,10 @@
 
 import '../resources/responses.ts'
 
-export { ContextFactory, HttpDataFactory } from '@usebacklit/foundation/factories'
+export {
+  ContextFactory,
+  HttpDataFactory,
+  InMemoryBodyParser,
+  InMemoryCookies,
+  InMemoryResolver,
+} from '@usebacklit/foundation/factories'

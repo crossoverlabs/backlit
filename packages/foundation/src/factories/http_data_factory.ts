@@ -7,7 +7,8 @@
  * file that was distributed with this source code.
  */
 
-import type { CookiesContract, HttpData } from '../types.ts'
+import type { HttpData } from '../types.ts'
+import { InMemoryCookies } from './in_memory_cookies.ts'
 
 /**
  * Builds HTTP request data for tests. The default request is a GET to
@@ -47,26 +48,10 @@ export class HttpDataFactory {
       url: new URL('https://example.com/'),
       headers: new Headers(),
       ip: undefined,
-      cookies: this.#createDefaultCookies(),
+      cookies: new InMemoryCookies(),
       body: async () => undefined,
       raw: undefined,
       ...this.#overrides,
-    }
-  }
-
-  /**
-   * Create a fresh in-memory cookie store for one test request.
-   */
-  #createDefaultCookies(): CookiesContract {
-    const stored = new Map<string, string>()
-    return {
-      get: (name) => stored.get(name) ?? null,
-      set: (name, value) => {
-        stored.set(name, value)
-      },
-      delete: (name) => {
-        stored.delete(name)
-      },
     }
   }
 }

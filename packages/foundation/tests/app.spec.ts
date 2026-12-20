@@ -13,8 +13,7 @@ import { appManifest } from './fixtures/manifest.ts'
 import { refreshResponse, successResponse } from './fixtures/responses.ts'
 import { collectStream } from './helpers/collect_stream.ts'
 import { InMemoryAdapter } from './helpers/in_memory_adapter.ts'
-import { InMemoryResolver } from './helpers/in_memory_resolver.ts'
-import { ContextFactory } from '../src/factories/main.ts'
+import { ContextFactory, InMemoryResolver } from '../src/factories/main.ts'
 import { App, isStream, type Context } from '../src/main.ts'
 import packageJson from '../package.json' with { type: 'json' }
 
@@ -309,11 +308,17 @@ test.group('App | execute', () => {
 
 test.group('App | getManifest', () => {
   test('return the configured manifest without calling the resolver', ({ assert }) => {
-    const resolver = new InMemoryResolver()
+    let lookupCount = 0
+    const resolver = {
+      resolve: async () => {
+        lookupCount += 1
+        return null
+      },
+    }
     const app = new App(resolver, { manifest: appManifest })
 
     assert.deepEqual(app.getManifest(), appManifest)
-    assert.equal(resolver.lookupCount, 0)
+    assert.equal(lookupCount, 0)
   })
 
   test('return null when the app has no manifest', ({ assert }) => {

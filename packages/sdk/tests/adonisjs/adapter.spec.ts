@@ -15,8 +15,7 @@ import { InvalidArgumentsException } from '@poppinss/exception'
 
 import { successResponse } from '../fixtures/responses.ts'
 import { startAdonisJsApp } from '../helpers/adonisjs.ts'
-import { InMemoryResolver } from '../helpers/in_memory_resolver.ts'
-import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
+import { ContextFactory, HttpDataFactory, InMemoryResolver } from '../../src/factories/main.ts'
 import {
   App,
   Context,

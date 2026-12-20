@@ -12,8 +12,7 @@ import type { BacklitResponse, Manifest } from '@usebacklit/protocol'
 import type { TracingChannel } from 'node:diagnostics_channel'
 
 import { appManifest } from '../fixtures/manifest.ts'
-import { InMemoryResolver } from '../helpers/in_memory_resolver.ts'
-import { ContextFactory } from '../../src/factories/main.ts'
+import { ContextFactory, InMemoryResolver } from '../../src/factories/main.ts'
 import { App, Context, HttpKernel, isStream, tracingChannels } from '../../src/main.ts'
 import type * as FoundationTypes from '../../src/types.ts'
 import type {
