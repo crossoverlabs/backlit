@@ -3,41 +3,41 @@ import { expectTypeOf, test } from 'vitest'
 import type { BooleanField, TextField } from '@usebacklit/protocol'
 import {
   BacklitProvider,
-  builtinComponents,
+  builtinFields,
   DefaultShell,
   FieldInput,
   FieldValue,
   useNavigation,
   useIsBacklitBusy,
-  type ComponentRegistry,
   type FieldInputProps,
+  type FieldRegistry,
   type FieldValueProps,
   type NavigationEntry,
   type ShellNavigationEntry,
 } from '@usebacklit/ui'
 import { createMemoryRouter } from '@usebacklit/ui/memory-router'
 
-import { components } from '../src/components.tsx'
+import { fields } from '../src/components.tsx'
 import type { RatingField } from '../src/protocol.ts'
 
 test('adds a key for the merged kind and for the merged role', () => {
-  expectTypeOf<NonNullable<ComponentRegistry['ratingSummary']>>().toEqualTypeOf<
+  expectTypeOf<NonNullable<FieldRegistry['ratingSummary']>>().toEqualTypeOf<
     React.ComponentType<FieldValueProps<Extract<RatingField, { role: 'summary' }>>>
   >()
-  expectTypeOf<NonNullable<ComponentRegistry['ratingInput']>>().toEqualTypeOf<
+  expectTypeOf<NonNullable<FieldRegistry['ratingInput']>>().toEqualTypeOf<
     React.ComponentType<FieldInputProps<Extract<RatingField, { role: 'input' }>>>
   >()
-  expectTypeOf<NonNullable<ComponentRegistry['booleanPrint']>>().toEqualTypeOf<
+  expectTypeOf<NonNullable<FieldRegistry['booleanPrint']>>().toEqualTypeOf<
     React.ComponentType<FieldValueProps<Extract<BooleanField, { role: 'print' }>>>
   >()
-  expectTypeOf<NonNullable<ComponentRegistry['textPrint']>>().toEqualTypeOf<
+  expectTypeOf<NonNullable<FieldRegistry['textPrint']>>().toEqualTypeOf<
     React.ComponentType<FieldValueProps<Extract<TextField, { role: 'print' }>>>
   >()
 })
 
-test('BacklitProvider accepts the app’s component registry', () => {
+test('BacklitProvider accepts the app’s field registry', () => {
   const element = (
-    <BacklitProvider router={createMemoryRouter('/')} endpoint="/backlit" components={components}>
+    <BacklitProvider router={createMemoryRouter('/')} endpoint="/backlit" fields={fields}>
       {null}
     </BacklitProvider>
   )
@@ -46,7 +46,7 @@ test('BacklitProvider accepts the app’s component registry', () => {
 })
 
 test('includes dot, check and badge in the props of the built-in boolean summary component', () => {
-  expectTypeOf(builtinComponents.booleanSummary)
+  expectTypeOf(builtinFields.booleanSummary)
     .parameter(0)
     .toEqualTypeOf<FieldValueProps<Extract<BooleanField, { role: 'summary' }>>>()
   expectTypeOf<
@@ -59,11 +59,11 @@ test('refuses a component of the merged kind under the key of another role', () 
     return null
   }
 
-  const registry: ComponentRegistry = {
+  const registry: FieldRegistry = {
     // @ts-expect-error an input component edits a value, and a summary component shows it
     ratingSummary: RatingInput,
   }
-  expectTypeOf(registry).toEqualTypeOf<ComponentRegistry>()
+  expectTypeOf(registry).toEqualTypeOf<FieldRegistry>()
 })
 
 test('checks which rating and print nodes FieldValue and FieldInput accept', () => {
@@ -116,7 +116,7 @@ test('renders DefaultShell and its navigation and busy state hooks from the buil
   }
 
   const element = (
-    <BacklitProvider router={createMemoryRouter('/')} endpoint="/backlit" components={components}>
+    <BacklitProvider router={createMemoryRouter('/')} endpoint="/backlit" fields={fields}>
       <AppShell>{null}</AppShell>
     </BacklitProvider>
   )

@@ -1,7 +1,7 @@
 import type { BooleanField } from '@usebacklit/protocol'
-import { builtinComponents, type ComponentRegistry, type FieldValueProps } from '@usebacklit/ui'
+import { builtinFields, type FieldRegistry, type FieldValueProps } from '@usebacklit/ui'
 
-const BuiltinBooleanSummary = builtinComponents.booleanSummary
+const BuiltinBooleanSummary = builtinFields.booleanSummary
 
 /** Renders the `dot` variant, and delegates `check` and `badge` to the built-in component. */
 function BooleanSummary(props: FieldValueProps<Extract<BooleanField, { role: 'summary' }>>) {
@@ -31,4 +31,4 @@ function BooleanSummary(props: FieldValueProps<Extract<BooleanField, { role: 'su
 
 export const components = {
   booleanSummary: BooleanSummary,
-} satisfies ComponentRegistry
+} satisfies FieldRegistry

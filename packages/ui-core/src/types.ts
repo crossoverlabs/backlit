@@ -11,7 +11,7 @@ import type { Manifest, Slot, ViewTargetAddress } from '@usebacklit/protocol'
 import type React from 'react'
 
 /** A problem in the data or setup that the client can report without stopping. */
-export interface Defect {
+export type Defect = {
   /** What went wrong, written by the code that found it. */
   message: string
 }
@@ -39,7 +39,7 @@ export type LinkProps = {
   'children': React.ReactNode
   'className'?: string
   'style'?: React.CSSProperties
-  'aria-current'?: 'page'
+  'aria-current'?: 'page' | undefined
 }
 
 /**

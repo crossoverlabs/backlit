@@ -5,15 +5,15 @@
 
 import type { BooleanField, TextField } from '@usebacklit/protocol'
 import {
-  builtinComponents,
-  type ComponentRegistry,
+  builtinFields,
   type FieldInputProps,
+  type FieldRegistry,
   type FieldValueProps,
 } from '@usebacklit/ui'
 
 import type { RatingField } from './protocol.ts'
 
-const BuiltinBooleanSummary = builtinComponents.booleanSummary
+const BuiltinBooleanSummary = builtinFields.booleanSummary
 
 /** Draws the `dot` variant, and hands `check` and `badge` to the built-in component. */
 function BooleanSummary(props: FieldValueProps<Extract<BooleanField, { role: 'summary' }>>) {
@@ -58,10 +58,10 @@ function RatingInput({
   return <input type="number" name={name} max={field.max ?? 5} disabled={disabled} />
 }
 
-export const components = {
+export const fields = {
   booleanSummary: BooleanSummary,
   booleanPrint: BooleanPrint,
   textPrint: TextPrint,
   ratingSummary: RatingSummary,
   ratingInput: RatingInput,
-} satisfies ComponentRegistry
+} satisfies FieldRegistry

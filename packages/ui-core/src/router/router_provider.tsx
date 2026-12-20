@@ -31,7 +31,7 @@ export function RouterProvider({
   children,
 }: {
   router: RouterAdapterContract
-  basePath?: string
+  basePath?: string | undefined
   children: React.ReactNode
 }): React.ReactElement {
   const config = useMemo<RouterConfig>(

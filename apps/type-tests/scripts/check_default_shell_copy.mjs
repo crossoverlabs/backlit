@@ -1,5 +1,5 @@
 /*
- * Proves that a copy of `@usebacklit/ui`'s `src/shell/default_shell.tsx` placed
+ * Proves that a copy of `@usebacklit/ui`'s `src/components/shell/default_shell.tsx` placed
  * outside `packages/ui` compiles with no changes against only the public
  * exports of `@usebacklit/ui` and `@usebacklit/design-system`.
  */
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 
 const APP_DIR = join(dirname(fileURLToPath(import.meta.url)), '..')
 const UI_PACKAGE_DIR = join(APP_DIR, 'node_modules', '@usebacklit', 'ui')
-const SHELL_RELATIVE_PATH = 'src/shell/default_shell.tsx'
+const SHELL_RELATIVE_PATH = 'src/components/shell/default_shell.tsx'
 const SHELL_SOURCE_PATH = join(UI_PACKAGE_DIR, SHELL_RELATIVE_PATH)
 const TSC_BIN = join(APP_DIR, 'node_modules', 'typescript', 'bin', 'tsc')
 

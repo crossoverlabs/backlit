@@ -80,7 +80,7 @@ test('an app can override the input component for a field kind', async () => {
   function YesNoInput({ name }: FieldInputProps) {
     return <span>{`yes or no for ${name}`}</span>
   }
-  const { Provider } = createBacklitTestProvider({ components: { booleanInput: YesNoInput } })
+  const { Provider } = createBacklitTestProvider({ fields: { booleanInput: YesNoInput } })
   await render(
     <TestForm defaultValues={{ isPaid: false }}>
       <FieldInput
@@ -125,7 +125,7 @@ test('an unregistered input shows plain text and reports a defect', async () => 
 
 test('fallbackInput handles an unknown field kind', async () => {
   const { Provider } = createBacklitTestProvider({
-    components: {
+    fields: {
       fallbackInput: ({ name }) => <span>{`app fallback for ${name}`}</span>,
     },
   })

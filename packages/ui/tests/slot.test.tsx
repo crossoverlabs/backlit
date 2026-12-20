@@ -10,7 +10,7 @@ import { elementBySlot } from './helpers/slots.ts'
 
 test('a note block uses the registered note component', async () => {
   const { Provider } = createBacklitTestProvider({
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<Slot nodes={[{ kind: 'note', title: 'Totals' }]} />, { wrapper: Provider })
 
@@ -19,7 +19,7 @@ test('a note block uses the registered note component', async () => {
 
 test('a slot renders "First", "Second" and "Third" in their order', async () => {
   const { Provider } = createBacklitTestProvider({
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(
     <Slot
@@ -40,7 +40,7 @@ test('a slot renders "First", "Second" and "Third" in their order', async () => 
 
 test('a zone sets data-zone-id to "invoices.totals:42"', async () => {
   const { Provider } = createBacklitTestProvider({
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   const totalsZone: ZoneNode = {
     kind: 'zone',
@@ -57,7 +57,7 @@ test('a zone sets data-zone-id to "invoices.totals:42"', async () => {
 
 test('a zone renders the blocks in its slot', async () => {
   const { Provider } = createBacklitTestProvider({
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   const totalsZone: ZoneNode = {
     kind: 'zone',
@@ -74,7 +74,7 @@ test('a zone renders the blocks in its slot', async () => {
 
 test('a row block renders the note in its content slot', async () => {
   const { Provider } = createBacklitTestProvider({
-    components: {
+    blocks: {
       note: ({ node }) => <h2>{node.title}</h2>,
       row: ({ node }) => (
         <div role="group" aria-label="Row" className="flex">
@@ -95,7 +95,7 @@ test('a row block renders the note in its content slot', async () => {
 
 test('an unregistered chart renders nothing without a block fallback', async () => {
   const { Provider } = createBacklitTestProvider({
-    components: {
+    blocks: {
       row: ({ node }) => (
         <div role="group" aria-label="Row" className="flex">
           <Slot nodes={node.slots.content} />
@@ -113,7 +113,7 @@ test('an unregistered chart renders nothing without a block fallback', async () 
 
 test('an unregistered chart passes its node to the fallback block', async () => {
   const { Provider } = createBacklitTestProvider({
-    components: { fallbackBlock: ({ node }: BlockProps) => <p>Unknown block: {node.kind}</p> },
+    blocks: { fallback: ({ node }: BlockProps) => <p>Unknown block: {node.kind}</p> },
   })
   const unregisteredChart = { kind: 'chart', title: 'Revenue' } as unknown as Blocks['note']
   await render(<Slot nodes={[unregisteredChart]} />, { wrapper: Provider })
@@ -124,19 +124,19 @@ test('an unregistered chart passes its node to the fallback block', async () => 
 test.each([
   {
     fallback: 'no fallback block',
-    components: { note: ({ node }: BlockProps<Blocks['note']>) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }: BlockProps<Blocks['note']>) => <h2>{node.title}</h2> },
   },
   {
     fallback: 'a fallback block',
-    components: {
+    blocks: {
       note: ({ node }: BlockProps<Blocks['note']>) => <h2>{node.title}</h2>,
-      fallbackBlock: ({ node }: BlockProps) => <p>Unknown block: {node.kind}</p>,
+      fallback: ({ node }: BlockProps) => <p>Unknown block: {node.kind}</p>,
     },
   },
 ])(
   'a block of the kind "chart" with no component and $fallback reports a defect that names "chart"',
-  async ({ components }) => {
-    const { Provider, defects } = createBacklitTestProvider({ components })
+  async ({ blocks }) => {
+    const { Provider, defects } = createBacklitTestProvider({ blocks })
     const unregisteredChart = { kind: 'chart', title: 'Revenue' } as unknown as Blocks['note']
     await render(<Slot nodes={[{ kind: 'note', title: 'Totals' }, unregisteredChart]} />, {
       wrapper: Provider,
@@ -147,22 +147,25 @@ test.each([
   }
 )
 
-test('a block named "constructor" uses the fallback and reports a missing component', async () => {
-  const { Provider, defects } = createBacklitTestProvider({
-    components: { fallbackBlock: ({ node }: BlockProps) => <p>Unknown block: {node.kind}</p> },
-  })
-  const constructorBlock = { kind: 'constructor', title: 'Revenue' } as unknown as Blocks['note']
-  await render(<Slot nodes={[constructorBlock]} />, { wrapper: Provider })
+test.each(['constructor', 'booleanSummary', 'fallback'])(
+  'a block named "%s" uses the fallback and reports a missing component',
+  async (kind) => {
+    const { Provider, defects } = createBacklitTestProvider({
+      blocks: { fallback: ({ node }: BlockProps) => <p>Unknown block: {node.kind}</p> },
+    })
+    const reservedBlock = { kind, title: 'Revenue' } as unknown as Blocks['note']
+    await render(<Slot nodes={[reservedBlock]} />, { wrapper: Provider })
 
-  await expect.element(page.getByText('Unknown block: constructor', { exact: true })).toBeVisible()
-  await expect
-    .poll(() => defects)
-    .toEqual([{ message: 'no component for block kind "constructor".' }])
-})
+    await expect.element(page.getByText(`Unknown block: ${kind}`, { exact: true })).toBeVisible()
+    await expect
+      .poll(() => defects)
+      .toEqual([{ message: `no component for block kind "${kind}".` }])
+  }
+)
 
 test('a registered block reports no defect', async () => {
   const { Provider, defects } = createBacklitTestProvider({
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<Slot nodes={[{ kind: 'note', title: 'Totals' }]} />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Totals' })).toBeVisible()

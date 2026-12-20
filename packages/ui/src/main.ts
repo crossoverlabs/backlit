@@ -1,31 +1,21 @@
-export { BacklitProvider } from './provider.tsx'
-export { useBacklit } from './context.ts'
-export { FieldValue } from './fields/field_value.tsx'
-export { FieldInput } from './fields/field_input.tsx'
-export { Slot } from './blocks/slot.tsx'
-export { BacklitView, useViewState, useZoneState } from './view/backlit_view.tsx'
-export { DefaultShell } from './shell/default_shell.tsx'
-export { builtinComponents } from './fields/registry.ts'
+export { BacklitProvider, useBacklit } from './provider.tsx'
+export { FieldValue } from './components/fields/field_value.tsx'
+export { FieldInput } from './components/fields/field_input.tsx'
+export { Slot } from './components/view/slot.tsx'
+export { BacklitView } from './components/view/backlit_view.tsx'
+export { DefaultShell } from './components/shell/default_shell.tsx'
+export { builtinFields } from './components/fields/builtin_fields.ts'
 export { E_MISSING_BACKLIT_PROVIDER } from './errors.ts'
 export {
-  createDefectReporter,
-  DefectsProvider,
-  E_MISSING_DATA_PROVIDER,
-  E_MISSING_DEFECTS_PROVIDER,
-  E_MISSING_ROUTER_PROVIDER,
   RecordValue,
-  useReportDefect,
-  useNavigationBlocker,
+  useIsBacklitBusy,
   useManifest,
   useNavigation,
-  useIsBacklitBusy,
+  useNavigationBlocker,
   useRefresh,
+  useReportDefect,
+  useRequestState,
   useRouter,
-  useView,
-  useViewAddress,
-  useZone,
-  ZoneScope,
-  type ContentResult,
   type Defect,
   type DefectReporter,
   type LinkProps,

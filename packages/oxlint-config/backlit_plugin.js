@@ -13,6 +13,7 @@ import noHelperFunctions from './rules/no_helper_functions.js'
 import noMarkup from './rules/no_markup.js'
 import noTopLevelFunctions from './rules/no_top_level_functions.js'
 import noUtilityModules from './rules/no_utility_modules.js'
+import oneExportedComponent from './rules/one_exported_component.js'
 import protocolJsonOnly from './rules/protocol_json_only.js'
 import protocolTypesOnly from './rules/protocol_types_only.js'
 import testFileTopLevel from './rules/test_file_top_level.js'
@@ -31,6 +32,7 @@ export default {
     'no-markup': noMarkup,
     'no-top-level-functions': noTopLevelFunctions,
     'no-utility-modules': noUtilityModules,
+    'one-exported-component': oneExportedComponent,
     'protocol-json-only': protocolJsonOnly,
     'protocol-types-only': protocolTypesOnly,
     'test-file-top-level': testFileTopLevel,

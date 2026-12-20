@@ -262,7 +262,7 @@ test('DefaultShell moves aria-current="page" to the clicked sidebar navigation e
     )
   )
   const { Provider } = createBacklitTestProvider({
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
 
   await render(
@@ -320,7 +320,7 @@ test('DefaultShell updates the breadcrumb label when navigating to another sideb
     )
   )
   const { Provider } = createBacklitTestProvider({
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
 
   await render(
@@ -634,7 +634,7 @@ test('DefaultShell keeps an uncontrolled sidebar closed across a navigation', as
     return <Link to={node.to}>{node.label}</Link>
   }
   const { Provider } = createBacklitTestProvider({
-    components: {
+    blocks: {
       note: ({ node }) => <h2>{node.title}</h2>,
       navLink: NavLink,
     },
@@ -1031,7 +1031,7 @@ test('DefaultShell activates the progress bar while a Backlit view request is pe
     })
   )
   const { Provider } = createBacklitTestProvider({
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
 
   await render(
@@ -1081,7 +1081,7 @@ test('DefaultShell sets aria-busy="true" on the content panel while a Backlit vi
     })
   )
   const { Provider } = createBacklitTestProvider({
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
 
   await render(

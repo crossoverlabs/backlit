@@ -18,7 +18,7 @@ export { useZone } from './queries/use_zone.ts'
 export { RecordValue } from './record_value.ts'
 export { createMemoryRouter } from './router/memory_router.tsx'
 export { RouterProvider, useNavigationBlocker, useRouter } from './router/router_provider.tsx'
-export { ZoneScope } from './zone_scope.tsx'
+export { useRequestState, ViewScope, ZoneScope } from './scope.tsx'
 export type {
   ConditionCheckOptions,
   ContentResult,

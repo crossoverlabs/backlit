@@ -6,11 +6,11 @@ import { useNavigationBlocker, useRouter } from '@usebacklit/ui'
 
 /**
  * Uses the router adapter of `BacklitProvider` through `useRouter`. It
- * renders a link to `/invoices` and to `/slow`, a button that navigates to
- * `/customers`, and one that replaces the entry with `/customers`. It shows
- * the location, such as `/invoices`, and the text "Loading the next page"
- * while the router loads the next page. The checkbox "Unsaved changes" turns
- * on the navigation blocker, and its dialog shows while a navigation waits.
+ * renders a link to `/invoices`, a button that navigates to `/customers`, and
+ * one that replaces the entry with `/customers`. It shows the location, such as
+ * `/invoices`, and the text "Loading the next page" while the router loads the
+ * next page. The checkbox "Unsaved changes" turns on the navigation blocker,
+ * and its dialog shows while a navigation waits.
  */
 export function RouterProbe(): React.ReactElement {
   const { Link, useLocation, useNavigate, useIsNavigating } = useRouter()
@@ -23,7 +23,6 @@ export function RouterProbe(): React.ReactElement {
   return (
     <nav aria-label="Probe">
       <Link to="/invoices">Invoices</Link>
-      <Link to="/slow">Slow page</Link>
       <button type="button" onClick={() => navigate('/customers')}>
         Customers
       </button>

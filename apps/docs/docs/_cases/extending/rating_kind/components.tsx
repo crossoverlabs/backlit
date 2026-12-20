@@ -1,4 +1,4 @@
-import type { ComponentRegistry, FieldValueProps } from '@usebacklit/ui'
+import type { FieldRegistry, FieldValueProps } from '@usebacklit/ui'
 
 import type { RatingField } from './protocol.ts'
 
@@ -38,4 +38,4 @@ function RatingDetail({ field, value }: FieldValueProps<Extract<RatingField, { r
 export const components = {
   ratingSummary: RatingSummary,
   ratingDetail: RatingDetail,
-} satisfies ComponentRegistry
+} satisfies FieldRegistry

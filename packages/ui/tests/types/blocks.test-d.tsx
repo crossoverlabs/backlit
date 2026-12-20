@@ -6,7 +6,7 @@ import {
   BacklitProvider,
   Slot,
   type BlockProps,
-  type ComponentRegistry,
+  type BlockRegistry,
   type FieldValueProps,
 } from '../../src/main.ts'
 import { createMemoryRouter } from '../../src/routers/memory_router.ts'
@@ -15,16 +15,16 @@ import type {} from '../helpers/blocks.ts'
 const router = createMemoryRouter('/')
 
 test('infers the node type from the registered block kind', () => {
-  expectTypeOf<NonNullable<ComponentRegistry['note']>>().toEqualTypeOf<
+  expectTypeOf<NonNullable<BlockRegistry['note']>>().toEqualTypeOf<
     React.ComponentType<BlockProps<Blocks['note']>>
   >()
-  expectTypeOf<NonNullable<ComponentRegistry['row']>>().toEqualTypeOf<
+  expectTypeOf<NonNullable<BlockRegistry['row']>>().toEqualTypeOf<
     React.ComponentType<BlockProps<Blocks['row']>>
   >()
 })
 
 test('passes a BlockShape to the fallback block', () => {
-  expectTypeOf<NonNullable<ComponentRegistry['fallbackBlock']>>().toEqualTypeOf<
+  expectTypeOf<NonNullable<BlockRegistry['fallback']>>().toEqualTypeOf<
     React.ComponentType<BlockProps>
   >()
 })
@@ -35,19 +35,19 @@ test('passes the block node through the node prop', () => {
 })
 
 test('accepts a component that reads properties specific to its block kind', () => {
-  const components = {
+  const blocks = {
     note: ({ node }: BlockProps<Blocks['note']>) => node.title,
-  } satisfies ComponentRegistry
+  } satisfies BlockRegistry
 
   const element = (
-    <BacklitProvider router={router} endpoint="/backlit" components={components}>
+    <BacklitProvider router={router} endpoint="/backlit" blocks={blocks}>
       {null}
     </BacklitProvider>
   )
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('accepts a block component and a field component in one registry', () => {
+test('accepts block components and field components in separate registries', () => {
   function NoteBlock({ node }: BlockProps<Blocks['note']>) {
     return node.title
   }
@@ -59,7 +59,8 @@ test('accepts a block component and a field component in one registry', () => {
     <BacklitProvider
       router={router}
       endpoint="/backlit"
-      components={{ note: NoteBlock, booleanSummary: PaidSummary }}
+      blocks={{ note: NoteBlock }}
+      fields={{ booleanSummary: PaidSummary }}
     >
       {null}
     </BacklitProvider>
@@ -76,7 +77,7 @@ test('rejects a component for a different block kind', () => {
     <BacklitProvider
       router={router}
       endpoint="/backlit"
-      components={{
+      blocks={{
         // @ts-expect-error a row component cannot draw a note
         note: RowBlock,
       }}
@@ -96,7 +97,7 @@ test('rejects an undeclared block kind', () => {
     <BacklitProvider
       router={router}
       endpoint="/backlit"
-      components={{
+      blocks={{
         // @ts-expect-error 'chart' is not a key of `Blocks`
         chart: ChartBlock,
       }}
@@ -116,9 +117,9 @@ test('rejects a fallback block that requires properties specific to one kind', (
     <BacklitProvider
       router={router}
       endpoint="/backlit"
-      components={{
+      blocks={{
         // @ts-expect-error the fallback block gets a block of any kind
-        fallbackBlock: NoteFallback,
+        fallback: NoteFallback,
       }}
     >
       {null}

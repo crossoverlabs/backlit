@@ -86,10 +86,11 @@ Each package selects a preset in `oxlint.config.ts`, for example `serverPreset('
 - Reports: a function at the top level of a module that is not a component (a capital letter first), a hook (`use…`) or a factory (`create…`, `make…`), exported or not.
 - Message: "Only a component, a hook (`use…`) or a factory (`create…`, `make…`) can be a top-level function. Put this step in the component that uses it, or in a domain object. See the `ui-component-design` skill."
 
-## `react/no-multi-comp` (built-in)
+## `backlit/one-exported-component`
 
 - Applies to: `packages/ui/src/**`
-- Reports: a second component in the same file. The `ui-component-design` skill specifies one component per file.
+- Reports: a second exported React component in the same file. Private sub-components may be co-located in the file that uses them.
+- Message: "Export only one React component per file. Move `<name>` to its own file, or keep it private if only this file uses it."
 
 ## `@shadcn/lint` (external plugin)
 

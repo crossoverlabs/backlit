@@ -5,7 +5,7 @@ import { render } from 'vitest-browser-react'
 
 import {
   BacklitProvider,
-  builtinComponents,
+  builtinFields,
   E_MISSING_BACKLIT_PROVIDER,
   FieldValue,
   type FieldValueProps,
@@ -84,7 +84,7 @@ test.each(['summary', 'detail'] as const)(
 
 test('a field in the detail role uses the detail component', async () => {
   const { Provider } = createBacklitTestProvider({
-    components: {
+    fields: {
       booleanDetail: () => <span>detail component</span>,
     },
   })
@@ -179,7 +179,7 @@ test.each(['summary', 'detail'] as const)(
 
 test('an app replaces one component and keeps the others', async () => {
   const { Provider } = createBacklitTestProvider({
-    components: {
+    fields: {
       booleanSummary: () => <span>custom summary</span>,
     },
   })
@@ -207,7 +207,7 @@ test('an app replaces one component and keeps the others', async () => {
 })
 
 test('an app adds a variant and hands the other variants to the built-in component', async () => {
-  const BuiltinBooleanSummary = builtinComponents.booleanSummary
+  const BuiltinBooleanSummary = builtinFields.booleanSummary
   function BooleanSummary(props: FieldValueProps<Extract<BooleanField, { role: 'summary' }>>) {
     if (props.field.variant === 'icon') {
       return <span>paid icon</span>
@@ -216,7 +216,7 @@ test('an app adds a variant and hands the other variants to the built-in compone
   }
 
   const { Provider } = createBacklitTestProvider({
-    components: { booleanSummary: BooleanSummary },
+    fields: { booleanSummary: BooleanSummary },
   })
   await render(
     <>
@@ -279,7 +279,7 @@ test('an unregistered field kind displays plain text and reports a defect', asyn
 
 test('fallbackValue handles an unknown field kind', async () => {
   const { Provider } = createBacklitTestProvider({
-    components: {
+    fields: {
       fallbackValue: ({ value }) => <span>{`app fallback for ${String(value)}`}</span>,
     },
   })

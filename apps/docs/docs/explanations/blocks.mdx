@@ -8,9 +8,9 @@ This guide covers how Backlit represents page content as blocks and zones in `@u
 - Declare custom block node types in `@usebacklit/protocol` with `Blocks` and `Slot`
 - Type generic tree-walking code with `BlockShape`
 - Understand how `ZoneNode`, target addresses, and `BacklitResponse` payloads fit together
-- Register block components on `BacklitProvider`'s `components` prop with `BlockProps`
+- Register block components on `BacklitProvider`'s `blocks` prop with `BlockProps`
 - Render block lists, nested slots, and zones with `Slot` from `@usebacklit/ui`
-- Handle missing block components with `fallbackBlock` and defect reporting
+- Handle missing block components with `blocks.fallback` and defect reporting
 
 ## Overview
 
@@ -19,7 +19,7 @@ A Backlit screen is a tree of **blocks** and **zones** returned by a view or zon
 - A **block** is a protocol node that shows content on a page, such as a card, a row layout, or a note. Each block has a `kind`, such as `note`. Blocks of the same kind use the same component. A block that holds child content puts those children in named lists under `slots`, where each slot is a `Slot` (`(Block | ZoneNode)[]`). A leaf block has no `slots`.
 - A **zone** is a named part of a page with its own address (`ZoneTargetAddress`) so the client can refresh it independently without reloading the rest of the screen. A zone is not a block, and it has no visual box of its own. Because every `Slot` holds `(Block | ZoneNode)[]`, zones can sit inside any block slot or inside another zone.
 
-`@usebacklit/protocol` keeps `Blocks` as an open, empty interface. Every block kind registers its node type through module augmentation on `Blocks`, and every client block component registers under that same `kind` key in `BacklitProvider`'s `components` prop.
+`@usebacklit/protocol` keeps `Blocks` as an open, empty interface. Every block kind registers its node type through module augmentation on `Blocks`, and every client block component registers under that same `kind` key in `BacklitProvider`'s `blocks` prop.
 
 ## Declaring block kinds in `@usebacklit/protocol`
 
@@ -27,7 +27,7 @@ To add a block kind, merge its node type into the `Blocks` interface in `@usebac
 
 - `Block` (`Blocks[keyof Blocks]`) includes your block node type, so view and zone handlers accept it and TypeScript rejects any undeclared `kind`.
 - `Slot` (`(Block | ZoneNode)[]`) accepts your block alongside zone nodes and any other declared block kinds.
-- `ComponentRegistry` in `@usebacklit/ui` adds your `kind` as a typed key so `BacklitProvider` type-checks the props of your block component.
+- `BlockRegistry` in `@usebacklit/ui` adds your `kind` as a typed key so `BacklitProvider` type-checks the props of your block component.
 
 When writing generic utility code that walks any block tree regardless of which blocks are declared, type its parameter as `BlockShape` (`{ kind: string; slots?: Record<string, Slot> }`) instead of `Block`.
 
@@ -74,7 +74,7 @@ declare module '@usebacklit/protocol' {
 
 ## Registering block components on `BacklitProvider`
 
-`@usebacklit/ui` keeps field components and block components in a single `ComponentRegistry` passed to `BacklitProvider`'s `components` prop. Each block component is keyed by its `kind` (matching its key in `Blocks`) and receives `BlockProps<Blocks['<kind>']>`, which passes `{ node }`.
+`@usebacklit/ui` registers block components through `BlockRegistry`, passed to `BacklitProvider`'s `blocks` prop (separately from `fields`). Each block component is keyed by its `kind` (matching its key in `Blocks`) and receives `BlockProps<Blocks['<kind>']>`, which passes `{ node }`.
 
 A container block renders each of its own slots with `<Slot nodes={...} />` imported from `@usebacklit/ui`.
 
@@ -82,7 +82,7 @@ In the following example, you write React components for `note` and `row`, type 
 
 ```tsx title="src/components/blocks.tsx"
 import type { Blocks } from '@usebacklit/protocol'
-import { Slot, type BlockProps, type ComponentRegistry } from '@usebacklit/ui'
+import { Slot, type BlockProps, type BlockRegistry } from '@usebacklit/ui'
 
 function Note({ node }: BlockProps<Blocks['note']>) {
   return <p>{node.title}</p>
@@ -96,20 +96,20 @@ function Row({ node }: BlockProps<Blocks['row']>) {
   )
 }
 
-export const components = {
+export const blocks = {
   note: Note, // [!code highlight]
   row: Row, // [!code highlight]
-} satisfies ComponentRegistry
+} satisfies BlockRegistry
 ```
 
 ```tsx title="src/app.tsx"
 import type { Slot as SlotNodes } from '@usebacklit/protocol'
 import { BacklitProvider, Slot } from '@usebacklit/ui'
-import { components } from './components/blocks.tsx'
+import { blocks } from './components/blocks.tsx'
 
 export function Screen({ content }: { content: SlotNodes }) {
   return (
-    <BacklitProvider components={components}>
+    <BacklitProvider blocks={blocks}>
       <Slot nodes={content} /> {/* [!code highlight] */}
     </BacklitProvider>
   )
@@ -132,24 +132,24 @@ In the following HTML output, `Slot` wraps the `invoices_payments_42` zone's con
 
 ## Missing block components
 
-If `Slot` receives a block whose `kind` has no component registered in `BacklitProvider`'s `components` prop, the page keeps rendering instead of crashing:
+If `Slot` receives a block whose `kind` has no component registered in `BacklitProvider`'s `blocks` prop, the page keeps rendering instead of crashing:
 
-- If you provide `fallbackBlock` in `components` (typed as `React.ComponentType<BlockProps>`, receiving `node` as a `BlockShape`), `Slot` renders `fallbackBlock`.
-- If you omit `fallbackBlock`, `Slot` renders nothing for that block.
+- If you provide `fallback` in `blocks` (typed as `React.ComponentType<BlockProps>`, receiving `node` as a `BlockShape`), `Slot` renders `blocks.fallback`.
+- If you omit `fallback`, `Slot` renders nothing for that block.
 - In both cases, `Slot` reports a defect once through `useReportDefect`: `no component for block kind "<kind>".`
 
-In the following example, you register a `fallbackBlock` component to surface unknown block kinds during development:
+In the following example, you register a `fallback` component to surface unknown block kinds during development:
 
 ```tsx title="src/components/blocks.tsx"
-import type { BlockProps, ComponentRegistry } from '@usebacklit/ui'
+import type { BlockProps, BlockRegistry } from '@usebacklit/ui'
 
 function FallbackBlock({ node }: BlockProps) {
   return <div role="status">Unknown block: {node.kind}</div>
 }
 
-export const components = {
-  fallbackBlock: FallbackBlock, // [!code highlight]
-} satisfies ComponentRegistry
+export const blocks = {
+  fallback: FallbackBlock, // [!code highlight]
+} satisfies BlockRegistry
 ```
 
 ## Next steps
