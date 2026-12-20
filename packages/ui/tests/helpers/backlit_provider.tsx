@@ -12,7 +12,6 @@ import { createMemoryRouter } from '../../src/routers/memory_router.ts'
 type BacklitTestProviderOptions = {
   endpoint?: string
   fetch?: typeof globalThis.fetch
-  slowAfterMilliseconds?: number
   basePath?: string
   components?: ComponentRegistry
   icons?: IconRegistry
@@ -31,7 +30,6 @@ export function createBacklitTestProvider(options: BacklitTestProviderOptions = 
   const {
     endpoint = '/backlit',
     fetch,
-    slowAfterMilliseconds,
     basePath,
     components,
     icons,
@@ -43,7 +41,6 @@ export function createBacklitTestProvider(options: BacklitTestProviderOptions = 
         router={router}
         endpoint={endpoint}
         {...(fetch === undefined ? {} : { fetch })}
-        {...(slowAfterMilliseconds === undefined ? {} : { slowAfterMilliseconds })}
         {...(basePath === undefined ? {} : { basePath })}
         {...(components === undefined ? {} : { components })}
         {...(icons === undefined ? {} : { icons })}

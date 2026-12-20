@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
-import { useLeaveWarning, useRouter } from '../src/main.ts'
+import { useNavigationBlocker, useRouter } from '../src/main.ts'
 import { TanStackAppFactory } from './factories/tanstack_app_factory.tsx'
 
 test('TanStack Router at "/invoices?page=2" gives that location to useRouter', async () => {
@@ -77,8 +77,8 @@ test('navigate of TanStack Router goes to "/customers"', async () => {
 
 test('TanStack Router is pending while the server has not answered for "/slow"', async () => {
   function Page() {
-    const { Link, usePending } = useRouter()
-    const isNavigationPending = usePending()
+    const { Link, useIsNavigating } = useRouter()
+    const isNavigationPending = useIsNavigating()
 
     return (
       <>
@@ -101,8 +101,8 @@ test('TanStack Router is pending while the server has not answered for "/slow"',
 
 test('TanStack Router is not pending when the server answers for "/slow"', async () => {
   function Page() {
-    const { Link, usePending, useLocation } = useRouter()
-    const isNavigationPending = usePending()
+    const { Link, useIsNavigating, useLocation } = useRouter()
+    const isNavigationPending = useIsNavigating()
     const { pathname } = useLocation()
 
     return (
@@ -131,13 +131,13 @@ test('TanStack Router is not pending when the server answers for "/slow"', async
 test('with unsaved changes, TanStack Router blocks link navigation, and the location stays "/"', async () => {
   function Page() {
     const { Link, useLocation } = useRouter()
-    const blocker = useLeaveWarning(true)
+    const blocker = useNavigationBlocker(true)
     const { pathname } = useLocation()
 
     return (
       <>
         <Link to="/invoices">Invoices</Link>
-        {blocker.blocked && (
+        {blocker.isBlocked && (
           <div role="alertdialog" aria-label="Leave this page?">
             You have unsaved changes.
           </div>
@@ -162,7 +162,7 @@ test('with unsaved changes, TanStack Router blocks programmatic navigation to "/
   function Page() {
     const { useNavigate, useLocation } = useRouter()
     const navigate = useNavigate()
-    const blocker = useLeaveWarning(true)
+    const blocker = useNavigationBlocker(true)
     const { pathname } = useLocation()
 
     return (
@@ -170,7 +170,7 @@ test('with unsaved changes, TanStack Router blocks programmatic navigation to "/
         <button type="button" onClick={() => navigate('/customers')}>
           Customers
         </button>
-        {blocker.blocked && (
+        {blocker.isBlocked && (
           <div role="alertdialog" aria-label="Leave this page?">
             You have unsaved changes.
           </div>
@@ -194,13 +194,13 @@ test('with unsaved changes, TanStack Router blocks programmatic navigation to "/
 test('proceed resumes navigation to "/invoices"', async () => {
   function Page() {
     const { Link, useLocation } = useRouter()
-    const blocker = useLeaveWarning(true)
+    const blocker = useNavigationBlocker(true)
     const { pathname } = useLocation()
 
     return (
       <>
         <Link to="/invoices">Invoices</Link>
-        {blocker.blocked && (
+        {blocker.isBlocked && (
           <div role="alertdialog" aria-label="Leave this page?">
             <button type="button" onClick={blocker.proceed}>
               Leave
@@ -229,15 +229,15 @@ test('proceed resumes navigation to "/invoices"', async () => {
 test('reset cancels navigation, closes the warning and keeps the location at "/"', async () => {
   function Page() {
     const { Link, useLocation } = useRouter()
-    const blocker = useLeaveWarning(true)
+    const blocker = useNavigationBlocker(true)
     const { pathname } = useLocation()
 
     return (
       <>
         <Link to="/invoices">Invoices</Link>
-        {blocker.blocked && (
+        {blocker.isBlocked && (
           <div role="alertdialog" aria-label="Leave this page?">
-            <button type="button" onClick={blocker.reset}>
+            <button type="button" onClick={blocker.cancel}>
               Stay
             </button>
           </div>
@@ -265,7 +265,7 @@ test('when the changes are saved, TanStack Router allows link navigation to "/in
   function Page() {
     const { Link, useLocation } = useRouter()
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
-    const blocker = useLeaveWarning(hasUnsavedChanges)
+    const blocker = useNavigationBlocker(hasUnsavedChanges)
     const { pathname } = useLocation()
 
     return (
@@ -279,7 +279,7 @@ test('when the changes are saved, TanStack Router allows link navigation to "/in
           />
           Unsaved changes
         </label>
-        {blocker.blocked && (
+        {blocker.isBlocked && (
           <div role="alertdialog" aria-label="Leave this page?">
             You have unsaved changes.
           </div>
@@ -309,7 +309,7 @@ test('saving while navigation is blocked closes the warning and keeps the locati
   function Page() {
     const { Link, useLocation } = useRouter()
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
-    const blocker = useLeaveWarning(hasUnsavedChanges)
+    const blocker = useNavigationBlocker(hasUnsavedChanges)
     const { pathname } = useLocation()
 
     return (
@@ -323,7 +323,7 @@ test('saving while navigation is blocked closes the warning and keeps the locati
           />
           Unsaved changes
         </label>
-        {blocker.blocked && (
+        {blocker.isBlocked && (
           <div role="alertdialog" aria-label="Leave this page?">
             You have unsaved changes.
           </div>

@@ -7,20 +7,20 @@
  * file that was distributed with this source code.
  */
 
-import { useData } from './data_provider.tsx'
-import { useManifest } from './use_manifest.ts'
+import { useManifest } from '../queries/use_manifest.ts'
+import { useBrowserUrls } from '../router/router_provider.tsx'
 
 /**
  * Return the path of the manifest’s home view under `basePath`. Before the
  * manifest loads, return the base path (or `'/'` when empty).
  */
 export function useHomePath(): string {
-  const { viewPaths } = useData()
+  const urls = useBrowserUrls()
   const { manifest } = useManifest()
 
   if (manifest === null) {
-    return viewPaths.base === '' ? '/' : viewPaths.base
+    return urls.basePath === '' ? '/' : urls.basePath
   }
 
-  return viewPaths.pathOf(manifest.home)
+  return urls.viewPath(manifest.home)
 }

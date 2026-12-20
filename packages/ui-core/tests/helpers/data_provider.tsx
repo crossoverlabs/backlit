@@ -9,7 +9,6 @@ import {
 
 type DataTestProviderOptions = {
   fetch?: typeof globalThis.fetch
-  slowAfterMilliseconds?: number
   basePath?: string
 } & (
   | { initialPath: string; router?: never }
@@ -21,17 +20,12 @@ type DataTestProviderOptions = {
  */
 export function createDataTestProvider(options: DataTestProviderOptions) {
   const router = options.router ?? createMemoryRouter(options.initialPath)
-  const { fetch = globalThis.fetch, slowAfterMilliseconds, basePath } = options
+  const { fetch = globalThis.fetch, basePath } = options
 
   function Provider({ children }: { children: React.ReactNode }) {
     return (
-      <RouterProvider router={router}>
-        <DataProvider
-          endpoint="/backlit"
-          fetch={fetch}
-          {...(slowAfterMilliseconds === undefined ? {} : { slowAfterMilliseconds })}
-          {...(basePath === undefined ? {} : { basePath })}
-        >
+      <RouterProvider router={router} {...(basePath === undefined ? {} : { basePath })}>
+        <DataProvider endpoint="/backlit" fetch={fetch}>
           {children}
         </DataProvider>
       </RouterProvider>

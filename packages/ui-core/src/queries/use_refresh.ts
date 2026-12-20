@@ -17,35 +17,36 @@ import { useData } from './data_provider.tsx'
  * `refresh` response (decision 0047).
  *
  * - With no target, it reloads the views on the page.
- * - With `{ zones }`, it reloads the zones with these IDs.
+ * - With `{ zones }`, it reloads the zones with these IDs at any nesting depth.
  * - With a view address, it reloads that view.
  *
  * The returned promise resolves when the reloaded content has come. A
- * second refresh of a view or a zone cancels its running request, and the
- * rules of the nested zones apply.
+ * second refresh of a view or a zone cancels its running request.
  */
 export function useRefresh(): (target?: RefreshTarget) => Promise<void> {
-  const { client, zones } = useData()
+  const { queryClient } = useData()
 
   return useCallback(
     async (target?: RefreshTarget) => {
       if (target === undefined) {
-        await client.invalidateQueries({ queryKey: ['view'] })
+        await queryClient.invalidateQueries({ queryKey: ['view'] })
         return
       }
       if ('zones' in target) {
         await Promise.all(
           target.zones.map((id) =>
-            client.invalidateQueries({ queryKey: zones.keyOf(id), exact: true })
+            queryClient.invalidateQueries({
+              predicate: (query) => query.meta?.zoneId === id,
+            })
           )
         )
         return
       }
-      await client.invalidateQueries({
+      await queryClient.invalidateQueries({
         queryKey: ['view', target.resource, target.view, ...(target.args ?? [])],
         exact: true,
       })
     },
-    [client, zones]
+    [queryClient]
   )
 }

@@ -2,7 +2,7 @@
 
 import type React from 'react'
 import { useState } from 'react'
-import { useLeaveWarning, useRouter } from '@usebacklit/ui'
+import { useNavigationBlocker, useRouter } from '@usebacklit/ui'
 
 /**
  * Uses the router adapter of `BacklitProvider` through `useRouter`. It
@@ -10,15 +10,15 @@ import { useLeaveWarning, useRouter } from '@usebacklit/ui'
  * `/customers`, and one that replaces the entry with `/customers`. It shows
  * the location, such as `/invoices`, and the text "Loading the next page"
  * while the router loads the next page. The checkbox "Unsaved changes" turns
- * on the leave warning, and its dialog shows while a navigation waits.
+ * on the navigation blocker, and its dialog shows while a navigation waits.
  */
 export function RouterProbe(): React.ReactElement {
-  const { Link, useLocation, useNavigate, usePending } = useRouter()
+  const { Link, useLocation, useNavigate, useIsNavigating } = useRouter()
   const location = useLocation()
   const navigate = useNavigate()
-  const isNavigationPending = usePending()
+  const isNavigating = useIsNavigating()
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
-  const navigationBlocker = useLeaveWarning(hasUnsavedChanges)
+  const navigationBlocker = useNavigationBlocker(hasUnsavedChanges)
 
   return (
     <nav aria-label="Probe">
@@ -43,13 +43,13 @@ export function RouterProbe(): React.ReactElement {
           ? `${location.pathname}?${location.search.toString()}`
           : location.pathname}
       </output>
-      {isNavigationPending && <p>Loading the next page</p>}
-      {navigationBlocker.blocked && (
+      {isNavigating && <p>Loading the next page</p>}
+      {navigationBlocker.isBlocked && (
         <div role="alertdialog" aria-label="Leave this page?">
           <button type="button" onClick={navigationBlocker.proceed}>
             Leave
           </button>
-          <button type="button" onClick={navigationBlocker.reset}>
+          <button type="button" onClick={navigationBlocker.cancel}>
             Stay
           </button>
         </div>

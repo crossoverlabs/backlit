@@ -1,6 +1,6 @@
 import { focusManager } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
-import { expect, onTestFinished, vi } from 'vitest'
+import { expect, onTestFinished } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
 
 import {
@@ -16,7 +16,6 @@ import {
   errorResponse,
   successResponse,
 } from '../fixtures/responses.ts'
-import { moveClock } from '../helpers/clock.ts'
 import { createDataTestProvider } from '../helpers/data_provider.tsx'
 import { test } from '../helpers/test.ts'
 
@@ -222,32 +221,6 @@ test('useHomePath returns the manifest home path under basePath', async ({ worke
   const { result } = await renderHook(() => useHomePath(), { wrapper: Provider })
 
   await expect.poll(() => result.current).toBe('/admin/invoices/index')
-})
-
-test('useManifest gives slow true when its request runs for 3000ms, and false at 2999ms', async ({
-  worker,
-}) => {
-  const pendingManifest = Promise.withResolvers<undefined>()
-  worker.use(
-    http.get('/backlit/manifest', async () => {
-      await pendingManifest.promise
-      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-    })
-  )
-  vi.useFakeTimers()
-  onTestFinished(() => {
-    vi.useRealTimers()
-    pendingManifest.resolve(undefined)
-  })
-  const { Provider } = createDataTestProvider({ initialPath: '/' })
-  const { result } = await renderHook(() => useManifest(), { wrapper: Provider })
-
-  await moveClock(2999)
-  expect(result.current.slow).toBe(false)
-  vi.advanceTimersByTime(1)
-  vi.useRealTimers()
-
-  await expect.poll(() => result.current.slow).toBe(true)
 })
 
 test('useManifest outside a DataProvider throws E_MISSING_DATA_PROVIDER', async () => {

@@ -10,7 +10,7 @@
 import { E_CALL_FAILED } from '../errors.ts'
 import type { RequestError, RequestState } from '../types.ts'
 
-/** What `RequestStatus` reads of a query of TanStack Query. */
+/** What `QueryStatus` reads from a TanStack Query result. */
 type QuerySnapshot = {
   data: unknown
   error: Error | null
@@ -19,11 +19,10 @@ type QuerySnapshot = {
 }
 
 /**
- * The status of the request of the manifest, a view or a zone, read from its
- * query. It gives the state and the error that the hooks give, ready to
- * render.
+ * Translates a TanStack Query snapshot into the `state` and `error` returned
+ * by `useManifest`, `useView`, and `useZone`.
  */
-export class RequestStatus {
+export class QueryStatus {
   readonly #query: QuerySnapshot
 
   constructor(query: QuerySnapshot) {

@@ -8,13 +8,10 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 
 import type { ManifestResult } from '../types.ts'
 import { useData } from './data_provider.tsx'
-import { RequestStatus } from './request_status.ts'
-import { ResponseReader } from './response_reader.ts'
-import { useIsRequestSlow } from './use_is_request_slow.ts'
+import { QueryStatus } from './query_status.ts'
 
 /** The query key of the manifest. */
 const MANIFEST_KEY = ['manifest']
@@ -24,25 +21,20 @@ const MANIFEST_KEY = ['manifest']
  * manifest loads one time, from `<endpoint>/manifest`.
  */
 export function useManifest(): ManifestResult {
-  const { endpoint, fetch, client } = useData()
-  const [fetchGeneration, setFetchGeneration] = useState(0)
+  const { backlitClient, queryClient } = useData()
   const query = useQuery(
     {
       queryKey: MANIFEST_KEY,
       staleTime: Infinity,
-      queryFn: async ({ signal }) => {
-        setFetchGeneration((generation) => generation + 1)
-        return new ResponseReader(await fetch(`${endpoint}/manifest`, { signal })).manifest()
-      },
+      queryFn: ({ signal }) => backlitClient.getManifest(signal),
     },
-    client
+    queryClient
   )
-  const status = new RequestStatus(query)
+  const status = new QueryStatus(query)
 
   return {
     manifest: query.data ?? null,
     state: status.state(),
-    slow: useIsRequestSlow(query.isFetching ? 'manifest' : null, fetchGeneration),
     error: status.error(),
   }
 }

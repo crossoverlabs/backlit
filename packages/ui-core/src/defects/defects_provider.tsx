@@ -10,8 +10,8 @@
 import type React from 'react'
 import { createContext, use, useEffect, useRef } from 'react'
 
-import type { DefectReporter } from './defect_reporters.ts'
 import { E_MISSING_DEFECTS_PROVIDER } from '../errors.ts'
+import type { DefectReporter } from '../types.ts'
 
 const DefectsContext = createContext<DefectReporter | null>(null)
 
@@ -20,13 +20,13 @@ const DefectsContext = createContext<DefectReporter | null>(null)
  * log defects, collect them or throw an error.
  */
 export function DefectsProvider({
-  reporter: onDefect,
+  reporter,
   children,
 }: {
   reporter: DefectReporter
   children: React.ReactNode
 }): React.ReactElement {
-  return <DefectsContext value={onDefect}>{children}</DefectsContext>
+  return <DefectsContext value={reporter}>{children}</DefectsContext>
 }
 
 /**

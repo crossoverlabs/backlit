@@ -35,7 +35,6 @@ test('accepts a router, an endpoint, components, icons, a defect reporter and ch
     router: RouterAdapterContract
     endpoint: string
     fetch?: typeof globalThis.fetch
-    slowAfterMilliseconds?: number
     basePath?: string
     components?: ComponentRegistry
     icons?: IconRegistry
@@ -68,7 +67,6 @@ test('accepts each provider prop', () => {
       router={router}
       endpoint="/backlit"
       fetch={async (input, init) => globalThis.fetch(input, init)}
-      slowAfterMilliseconds={500}
       basePath="/admin"
       components={{ booleanSummary: PaidBadge }}
       icons={icons}
@@ -100,16 +98,6 @@ test('refuses a fetch that takes a number', () => {
       // @ts-expect-error fetch has the shape of the fetch of the platform
       fetch={(id: number) => Promise.resolve(new Response(String(id)))}
     >
-      {null}
-    </BacklitProvider>
-  )
-  expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
-})
-
-test('rejects a string for slowAfterMilliseconds', () => {
-  const element = (
-    // @ts-expect-error slowAfterMilliseconds is a number of milliseconds
-    <BacklitProvider router={router} endpoint="/backlit" slowAfterMilliseconds="3s">
       {null}
     </BacklitProvider>
   )
@@ -168,7 +156,7 @@ test('E_MISSING_DATA_PROVIDER is an error with a code', () => {
 })
 
 test('refuses a router with no blocker', () => {
-  const { useBlocker: _useBlocker, ...partial } = router
+  const { useNavigationBlocker: _useNavigationBlocker, ...partial } = router
   const element = (
     // @ts-expect-error a router adapter gives each of its five members
     <BacklitProvider router={partial} endpoint="/backlit">

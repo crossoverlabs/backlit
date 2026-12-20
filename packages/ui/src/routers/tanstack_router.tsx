@@ -15,10 +15,10 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo } from 'react'
-import type { RouterAdapterContract } from '@usebacklit/ui-core'
+import type { NavigationBlocker, RouterAdapterContract } from '@usebacklit/ui-core'
 
 /** No navigation is currently blocked. */
-const INACTIVE_BLOCKER = { blocked: false, proceed: () => {}, reset: () => {} }
+const INACTIVE_BLOCKER: NavigationBlocker = { isBlocked: false, proceed: () => {}, cancel: () => {} }
 
 /**
  * The router adapter of TanStack Router. Give it to `BacklitProvider` inside
@@ -47,14 +47,14 @@ export const tanstackRouter: RouterAdapterContract = {
       [navigate]
     )
   },
-  usePending() {
+  useIsNavigating() {
     return useRouterState({ select: (state) => state.status === 'pending' })
   },
-  useBlocker(when) {
+  useNavigationBlocker(shouldBlock) {
     const blocker = useBlocker({
-      shouldBlockFn: () => when,
-      enableBeforeUnload: () => when,
-      disabled: !when,
+      shouldBlockFn: () => shouldBlock,
+      enableBeforeUnload: () => shouldBlock,
+      disabled: !shouldBlock,
       withResolver: true,
     })
     /**
@@ -63,13 +63,13 @@ export const tanstackRouter: RouterAdapterContract = {
      */
     const cancelBlockedNavigation = blocker.status === 'blocked' ? blocker.reset : undefined
     useEffect(() => {
-      if (!when || cancelBlockedNavigation === undefined) {
+      if (!shouldBlock || cancelBlockedNavigation === undefined) {
         return
       }
       return cancelBlockedNavigation
-    }, [when, cancelBlockedNavigation])
+    }, [shouldBlock, cancelBlockedNavigation])
     return blocker.status === 'blocked'
-      ? { blocked: true, proceed: blocker.proceed, reset: blocker.reset }
+      ? { isBlocked: true, proceed: blocker.proceed, cancel: blocker.reset }
       : INACTIVE_BLOCKER
   },
 }

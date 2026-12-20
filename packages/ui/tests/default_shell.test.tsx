@@ -1120,7 +1120,7 @@ test('DefaultShell activates the progress bar while a router navigation is pendi
   const readNavigationPendingState = () => isNavigationPending
   const router: RouterAdapterContract = {
     ...createMemoryRouter('/'),
-    usePending: readNavigationPendingState,
+    useIsNavigating: readNavigationPendingState,
   }
   const { Provider } = createBacklitTestProvider({ router })
 
@@ -1170,7 +1170,7 @@ test('DefaultShell sets aria-busy="true" on the content panel while a router nav
   const readNavigationPendingState = () => isNavigationPending
   const router: RouterAdapterContract = {
     ...createMemoryRouter('/'),
-    usePending: readNavigationPendingState,
+    useIsNavigating: readNavigationPendingState,
   }
   const { Provider } = createBacklitTestProvider({ router })
 
@@ -1220,7 +1220,7 @@ test('DefaultShell keeps the old page visible and interactive while a router nav
   const readNavigationPendingState = () => isNavigationPending
   const router: RouterAdapterContract = {
     ...createMemoryRouter('/'),
-    usePending: readNavigationPendingState,
+    useIsNavigating: readNavigationPendingState,
   }
   const { Provider } = createBacklitTestProvider({ router })
   const onKeepWorkingClick = vi.fn()

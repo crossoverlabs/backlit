@@ -3,7 +3,13 @@ import { expect, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render, renderHook } from 'vitest-browser-react'
 
-import { createMemoryRouter, RouterProvider, useLeaveWarning, useRouter } from '../src/main.ts'
+import {
+  createMemoryRouter,
+  E_MISSING_ROUTER_PROVIDER,
+  RouterProvider,
+  useNavigationBlocker,
+  useRouter,
+} from '../src/main.ts'
 
 test('useRouter gives the location "/invoices?page=2" of a memory router at that path', async () => {
   const router = createMemoryRouter('/invoices?page=2')
@@ -16,6 +22,20 @@ test('useRouter gives the location "/invoices?page=2" of a memory router at that
 
   expect(result.current.pathname).toBe('/invoices')
   expect(result.current.search.toString()).toBe('page=2')
+})
+
+test('useRouter outside a RouterProvider throws E_MISSING_ROUTER_PROVIDER', async () => {
+  const rendering = renderHook(() => useRouter())
+
+  await expect(rendering).rejects.toThrow(E_MISSING_ROUTER_PROVIDER)
+  await expect(rendering).rejects.toMatchObject({ code: 'E_MISSING_ROUTER_PROVIDER' })
+})
+
+test('useNavigationBlocker outside a RouterProvider throws E_MISSING_ROUTER_PROVIDER', async () => {
+  const rendering = renderHook(() => useNavigationBlocker(true))
+
+  await expect(rendering).rejects.toThrow(E_MISSING_ROUTER_PROVIDER)
+  await expect(rendering).rejects.toMatchObject({ code: 'E_MISSING_ROUTER_PROVIDER' })
 })
 
 test('a click on the Link of useRouter goes to "/invoices"', async () => {
@@ -42,7 +62,7 @@ test('a click on the Link of useRouter goes to "/invoices"', async () => {
   await expect.element(page.getByText('/invoices', { exact: true })).toBeVisible()
 })
 
-test('with no unsaved changes, the leave warning allows programmatic navigation to "/customers"', async () => {
+test('with no unsaved changes, the navigation blocker allows programmatic navigation to "/customers"', async () => {
   const router = createMemoryRouter('/')
   const { result } = await renderHook(
     () => {
@@ -50,7 +70,7 @@ test('with no unsaved changes, the leave warning allows programmatic navigation 
       return {
         location: useLocation(),
         navigate: useNavigate(),
-        blocker: useLeaveWarning(false),
+        blocker: useNavigationBlocker(false),
       }
     },
     {
@@ -63,19 +83,19 @@ test('with no unsaved changes, the leave warning allows programmatic navigation 
   result.current.navigate('/customers')
 
   await expect.poll(() => result.current.location.pathname).toBe('/customers')
-  expect(result.current.blocker.blocked).toBe(false)
+  expect(result.current.blocker.isBlocked).toBe(false)
 })
 
-test('with unsaved changes, the leave warning blocks link navigation, and the location stays "/"', async () => {
+test('with unsaved changes, the navigation blocker blocks link navigation, and the location stays "/"', async () => {
   function Page() {
     const { Link, useLocation } = useRouter()
     const { pathname } = useLocation()
-    const blocker = useLeaveWarning(true)
+    const blocker = useNavigationBlocker(true)
     return (
       <>
         <Link to="/invoices">Invoices</Link>
         <output>{pathname}</output>
-        {blocker.blocked && (
+        {blocker.isBlocked && (
           <div role="alertdialog" aria-label="Leave this page?">
             Leave this page?
           </div>
@@ -97,7 +117,7 @@ test('with unsaved changes, the leave warning blocks link navigation, and the lo
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
 })
 
-test('with unsaved changes, the leave warning blocks programmatic navigation to "/customers"', async () => {
+test('with unsaved changes, the navigation blocker blocks programmatic navigation to "/customers"', async () => {
   const router = createMemoryRouter('/')
   const { result } = await renderHook(
     () => {
@@ -105,7 +125,7 @@ test('with unsaved changes, the leave warning blocks programmatic navigation to 
       return {
         location: useLocation(),
         navigate: useNavigate(),
-        blocker: useLeaveWarning(true),
+        blocker: useNavigationBlocker(true),
       }
     },
     {
@@ -117,7 +137,7 @@ test('with unsaved changes, the leave warning blocks programmatic navigation to 
 
   result.current.navigate('/customers')
 
-  await expect.poll(() => result.current.blocker.blocked).toBe(true)
+  await expect.poll(() => result.current.blocker.isBlocked).toBe(true)
   expect(result.current.location.pathname).toBe('/')
 })
 
@@ -125,12 +145,12 @@ test('proceed resumes navigation to "/invoices"', async () => {
   function Page() {
     const { Link, useLocation } = useRouter()
     const { pathname } = useLocation()
-    const blocker = useLeaveWarning(true)
+    const blocker = useNavigationBlocker(true)
     return (
       <>
         <Link to="/invoices">Invoices</Link>
         <output>{pathname}</output>
-        {blocker.blocked && (
+        {blocker.isBlocked && (
           <div role="alertdialog" aria-label="Leave this page?">
             <button type="button" onClick={blocker.proceed}>
               Leave
@@ -155,16 +175,16 @@ test('proceed resumes navigation to "/invoices"', async () => {
   await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
 })
 
-test('when the changes are saved, the leave warning allows link navigation to "/invoices"', async () => {
+test('when the changes are saved, the navigation blocker allows link navigation to "/invoices"', async () => {
   function Page({ hasUnsavedChanges }: { hasUnsavedChanges: boolean }) {
     const { Link, useLocation } = useRouter()
     const { pathname } = useLocation()
-    const blocker = useLeaveWarning(hasUnsavedChanges)
+    const blocker = useNavigationBlocker(hasUnsavedChanges)
     return (
       <>
         <Link to="/invoices">Invoices</Link>
         <output>{pathname}</output>
-        {blocker.blocked && (
+        {blocker.isBlocked && (
           <div role="alertdialog" aria-label="Leave this page?">
             Leave this page?
           </div>
@@ -191,18 +211,18 @@ test('when the changes are saved, the leave warning allows link navigation to "/
   await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
 })
 
-test('reset cancels navigation, closes the warning and keeps the location at "/"', async () => {
+test('cancel discards navigation, closes the warning and keeps the location at "/"', async () => {
   function Page() {
     const { Link, useLocation } = useRouter()
     const { pathname } = useLocation()
-    const blocker = useLeaveWarning(true)
+    const blocker = useNavigationBlocker(true)
     return (
       <>
         <Link to="/invoices">Invoices</Link>
         <output>{pathname}</output>
-        {blocker.blocked && (
+        {blocker.isBlocked && (
           <div role="alertdialog" aria-label="Leave this page?">
-            <button type="button" onClick={blocker.reset}>
+            <button type="button" onClick={blocker.cancel}>
               Stay
             </button>
           </div>
@@ -229,12 +249,12 @@ test('saving while navigation is blocked closes the warning and keeps the locati
   function Page({ hasUnsavedChanges }: { hasUnsavedChanges: boolean }) {
     const { Link, useLocation } = useRouter()
     const { pathname } = useLocation()
-    const blocker = useLeaveWarning(hasUnsavedChanges)
+    const blocker = useNavigationBlocker(hasUnsavedChanges)
     return (
       <>
         <Link to="/invoices">Invoices</Link>
         <output>{pathname}</output>
-        {blocker.blocked && (
+        {blocker.isBlocked && (
           <div role="alertdialog" aria-label="Leave this page?">
             Leave this page?
           </div>
@@ -262,16 +282,16 @@ test('saving while navigation is blocked closes the warning and keeps the locati
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
 })
 
-test('when one of two forms saves its changes, the leave warning of the other still blocks link navigation', async () => {
+test('when one of two forms saves its changes, the navigation blocker of the other still blocks link navigation', async () => {
   function FirstForm() {
     const { Link, useLocation } = useRouter()
     const { pathname } = useLocation()
-    const blocker = useLeaveWarning(true)
+    const blocker = useNavigationBlocker(true)
     return (
       <>
         <Link to="/invoices">Invoices</Link>
         <output>{pathname}</output>
-        {blocker.blocked && (
+        {blocker.isBlocked && (
           <div role="alertdialog" aria-label="Leave this page?">
             Leave this page?
           </div>
@@ -280,8 +300,8 @@ test('when one of two forms saves its changes, the leave warning of the other st
     )
   }
   function SecondForm({ hasUnsavedChanges }: { hasUnsavedChanges: boolean }) {
-    const blocker = useLeaveWarning(hasUnsavedChanges)
-    return blocker.blocked ? (
+    const blocker = useNavigationBlocker(hasUnsavedChanges)
+    return blocker.isBlocked ? (
       <div role="alertdialog" aria-label="Second leave dialog">
         Second leave dialog
       </div>

@@ -1,10 +1,12 @@
 import { expectTypeOf, test } from 'vitest'
 
 import {
-  useLeaveWarning,
+  E_MISSING_ROUTER_PROVIDER,
+  useNavigationBlocker,
   useRouter,
-  type Blocker,
+  ZoneScope,
   type LinkProps,
+  type NavigationBlocker,
   type RouterAdapterContract,
 } from '../../src/main.ts'
 import { createMemoryRouter } from '../../src/routers/memory_router.ts'
@@ -16,15 +18,32 @@ test('ui gives the router adapter of the provider through useRouter', () => {
   expectTypeOf(useRouter).returns.toEqualTypeOf<RouterAdapterContract>()
 })
 
-test('ui gives the leave warning, which takes when and gives a blocker', () => {
-  expectTypeOf(useLeaveWarning).parameters.toEqualTypeOf<[when: boolean]>()
-  expectTypeOf(useLeaveWarning).returns.toEqualTypeOf<Blocker>()
-  expectTypeOf<Blocker>().toEqualTypeOf<{ blocked: boolean; proceed(): void; reset(): void }>()
+test('ui gives E_MISSING_ROUTER_PROVIDER with a string code', () => {
+  expectTypeOf(new E_MISSING_ROUTER_PROVIDER()).toExtend<Error>()
+  expectTypeOf(new E_MISSING_ROUTER_PROVIDER().code).toEqualTypeOf<string>()
 })
 
-test('the leave warning refuses a when that is not a boolean', () => {
-  // @ts-expect-error `when` is true while the page has unsaved changes
-  useLeaveWarning('dirty')
+test('ui gives ZoneScope for scoping nested zones', () => {
+  expectTypeOf<React.ComponentProps<typeof ZoneScope>>().toEqualTypeOf<{
+    id: string
+    children: React.ReactNode
+  }>()
+  expectTypeOf(ZoneScope).returns.toEqualTypeOf<React.ReactElement>()
+})
+
+test('ui gives the navigation blocker, which takes shouldBlock and gives a NavigationBlocker', () => {
+  expectTypeOf(useNavigationBlocker).parameters.toEqualTypeOf<[shouldBlock: boolean]>()
+  expectTypeOf(useNavigationBlocker).returns.toEqualTypeOf<NavigationBlocker>()
+  expectTypeOf<NavigationBlocker>().toEqualTypeOf<{
+    isBlocked: boolean
+    proceed(): void
+    cancel(): void
+  }>()
+})
+
+test('the navigation blocker refuses a shouldBlock that is not a boolean', () => {
+  // @ts-expect-error `shouldBlock` is true while the page has unsaved changes
+  useNavigationBlocker('dirty')
 })
 
 test('ui gives the props of the Link of an adapter', () => {

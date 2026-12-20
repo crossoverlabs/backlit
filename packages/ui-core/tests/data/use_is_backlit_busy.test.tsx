@@ -267,7 +267,7 @@ test('useIsBacklitBusy gives true while a router navigation is pending', async (
   const readNavigationPendingState = () => isNavigationPending
   const router: RouterAdapterContract = {
     ...createMemoryRouter('/invoices/index'),
-    usePending: readNavigationPendingState,
+    useIsNavigating: readNavigationPendingState,
   }
   const { Provider } = createDataTestProvider({ router })
   const { result, rerender } = await renderHook(() => useIsBacklitBusy(), { wrapper: Provider })
@@ -284,7 +284,7 @@ test('useIsBacklitBusy gives false after a router navigation completes', async (
   const readNavigationPendingState = () => isNavigationPending
   const router: RouterAdapterContract = {
     ...createMemoryRouter('/invoices/index'),
-    usePending: readNavigationPendingState,
+    useIsNavigating: readNavigationPendingState,
   }
   const { Provider } = createDataTestProvider({ router })
   const { result, rerender } = await renderHook(() => useIsBacklitBusy(), { wrapper: Provider })
@@ -303,7 +303,7 @@ test('useIsBacklitBusy stays true while a view request is still running after a 
   const readNavigationPendingState = () => isNavigationPending
   const router: RouterAdapterContract = {
     ...createMemoryRouter('/invoices/show/42'),
-    usePending: readNavigationPendingState,
+    useIsNavigating: readNavigationPendingState,
   }
   const pendingCustomers = Promise.withResolvers<undefined>()
   let customersRequestCount = 0
@@ -360,7 +360,7 @@ test('useIsBacklitBusy gives false after the navigated view finishes loading', a
   const readNavigationPendingState = () => isNavigationPending
   const router: RouterAdapterContract = {
     ...createMemoryRouter('/invoices/show/42'),
-    usePending: readNavigationPendingState,
+    useIsNavigating: readNavigationPendingState,
   }
   const pendingCustomers = Promise.withResolvers<undefined>()
   let customersRequestCount = 0

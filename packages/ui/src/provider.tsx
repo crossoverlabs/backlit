@@ -36,14 +36,12 @@ import type { BacklitContextValue, ComponentRegistry } from './types.ts'
  *
  * Set `endpoint` to the server route prefix and `basePath` to the path where
  * the app displays Backlit (default `''`). The provider uses the platform’s
- * `fetch` unless you supply one. Set `slowAfterMilliseconds` to change the
- * default threshold of 3000 ms. Each provider owns a query client.
+ * `fetch` unless you supply one. Each provider owns a query client.
  */
 export function BacklitProvider({
   router,
   endpoint,
   fetch = globalThis.fetch,
-  slowAfterMilliseconds,
   basePath,
   components,
   icons,
@@ -53,7 +51,6 @@ export function BacklitProvider({
   router: RouterAdapterContract
   endpoint: string
   fetch?: typeof globalThis.fetch
-  slowAfterMilliseconds?: number
   basePath?: string
   components?: ComponentRegistry
   icons?: IconRegistry
@@ -72,13 +69,8 @@ export function BacklitProvider({
 
   return (
     <BacklitContext value={value}>
-      <RouterProvider router={router}>
-        <DataProvider
-          endpoint={endpoint}
-          fetch={fetch}
-          {...(slowAfterMilliseconds !== undefined && { slowAfterMilliseconds })}
-          {...(basePath !== undefined && { basePath })}
-        >
+      <RouterProvider router={router} {...(basePath !== undefined && { basePath })}>
+        <DataProvider endpoint={endpoint} fetch={fetch}>
           <DefectsProvider reporter={reporter}>
             <IconsProvider icons={iconRegistry}>{children}</IconsProvider>
           </DefectsProvider>

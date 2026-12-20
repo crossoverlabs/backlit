@@ -1,7 +1,8 @@
 import type { Slot, ZoneNode } from '@usebacklit/protocol'
 import { http, HttpResponse } from 'msw'
-import { expect, onTestFinished, vi } from 'vitest'
-import { renderHook } from 'vitest-browser-react'
+import { expect, onTestFinished } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+import { render, renderHook } from 'vitest-browser-react'
 
 import { useRefresh, useView, useViewAddress, useZone } from '../../src/main.ts'
 import {
@@ -11,16 +12,16 @@ import {
   refreshResponse,
   successResponse,
 } from '../fixtures/responses.ts'
-import { moveClock } from '../helpers/clock.ts'
 import { createDataTestProvider } from '../helpers/data_provider.tsx'
 import { test } from '../helpers/test.ts'
+import { RefreshButton, TestViewZones, TestZone } from '../helpers/zones.tsx'
 
 test('a zone shows the content that its parent sends inline, with no request of its own', async ({
   worker,
 }) => {
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'payments',
+    id: 'zone-1',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -63,7 +64,7 @@ test('a refresh of a zone requests "/backlit/zones/invoices/payments/42" with it
 }) => {
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'payments',
+    id: 'zone-1',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -89,12 +90,12 @@ test('a refresh of a zone requests "/backlit/zones/invoices/payments/42" with it
     { wrapper: Provider }
   )
 
-  await result.current.refresh({ zones: ['payments'] })
+  await result.current.refresh({ zones: ['zone-1'] })
 
   await expect
     .poll(() => result.current.payments.content)
     .toEqual([{ kind: 'note', text: 'Paid $100' }])
-  expect(receivedZoneIds).toEqual(['payments'])
+  expect(receivedZoneIds).toEqual(['zone-1'])
 })
 
 test('a refreshed zone gives the state "refreshing" with its old content while the view stays "ready"', async ({
@@ -102,7 +103,7 @@ test('a refreshed zone gives the state "refreshing" with its old content while t
 }) => {
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'payments',
+    id: 'zone-1',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -142,7 +143,7 @@ test('a refreshed zone gives the state "refreshing" with its old content while t
   )
   await expect.poll(() => result.current.view.state).toBe('ready')
 
-  void result.current.refresh({ zones: ['payments'] })
+  void result.current.refresh({ zones: ['zone-1'] })
 
   await expect.poll(() => result.current.payments.state).toBe('refreshing')
   expect(result.current.payments.content).toEqual([{ kind: 'note', text: 'Paid $0' }])
@@ -154,7 +155,7 @@ test('a failed refresh of a zone gives the state "error", and the old content st
 }) => {
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'payments',
+    id: 'zone-1',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -175,7 +176,7 @@ test('a failed refresh of a zone gives the state "error", and the old content st
     { wrapper: Provider }
   )
 
-  await result.current.refresh({ zones: ['payments'] })
+  await result.current.refresh({ zones: ['zone-1'] })
 
   await expect.poll(() => result.current.payments.state).toBe('error')
   expect(result.current.payments.error).toEqual({
@@ -185,16 +186,18 @@ test('a failed refresh of a zone gives the state "error", and the old content st
   expect(result.current.payments.content).toEqual([{ kind: 'note', text: 'Paid $0' }])
 })
 
-test('a nested zone takes its new content from the response of its parent', async ({ worker }) => {
+test('a nested zone inside ZoneScope takes its new content from its parent refresh with no extra request', async ({
+  worker,
+}) => {
   const activityZone: ZoneNode = {
     kind: 'zone',
-    id: 'activity',
+    id: 'zone-2',
     address: { resource: 'invoices', zone: 'activity', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
   }
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'payments',
+    id: 'zone-1',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }, activityZone] as unknown as Slot },
   }
@@ -224,46 +227,66 @@ test('a nested zone takes its new content from the response of its parent', asyn
     ),
     http.get('/backlit/zones/invoices/activity/42', () => {
       activityRequestCount += 1
-      return new HttpResponse(null, { status: 500 })
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
     })
   )
+
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
-  const { result } = await renderHook(
-    () => ({
-      payments: useZone(paymentsZone),
-      activity: useZone(activityZone),
-      refresh: useRefresh(),
-    }),
+  await render(
+    <>
+      <TestZone node={paymentsZone} />
+      <RefreshButton label="Refresh activity" zones={['zone-2']} />
+      <RefreshButton label="Refresh payments" zones={['zone-1']} />
+    </>,
     { wrapper: Provider }
   )
+  await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
+  await expect.element(page.getByText('Activity v2', { exact: true })).toBeVisible()
+  expect(activityRequestCount).toBe(1)
 
-  await result.current.refresh({ zones: ['payments'] })
+  await userEvent.click(page.getByRole('button', { name: 'Refresh payments' }))
 
-  await expect
-    .poll(() => result.current.activity.content)
-    .toEqual([{ kind: 'note', text: 'Activity from payments' }])
-  expect(activityRequestCount).toBe(0)
+  await expect.element(page.getByText('Paid $100', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('Activity from payments', { exact: true })).toBeVisible()
+  expect(activityRequestCount).toBe(1)
 })
 
-test('nested zone first, then parent: the request of the parent aborts the request of the nested zone', async ({
+test('refreshing a parent zone aborts its nested zone request without aborting a sibling zone', async ({
   worker,
 }) => {
   const activityZone: ZoneNode = {
     kind: 'zone',
-    id: 'activity',
+    id: 'zone-2',
     address: { resource: 'invoices', zone: 'activity', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
   }
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'payments',
+    id: 'zone-1',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [activityZone] },
   }
+  const summaryZone: ZoneNode = {
+    kind: 'zone',
+    id: 'zone-3',
+    address: { resource: 'invoices', zone: 'summary', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Summary v1' }] as unknown as Slot },
+  }
   const pendingActivity = Promise.withResolvers<undefined>()
+  const pendingSummary = Promise.withResolvers<undefined>()
   const pendingPayments = Promise.withResolvers<undefined>()
   const activitySignals: (AbortSignal | null | undefined)[] = []
+  const summarySignals: (AbortSignal | null | undefined)[] = []
   let activityRequestCount = 0
+  let summaryRequestCount = 0
   let paymentsRequestCount = 0
   worker.use(
     http.get('/backlit/zones/invoices/payments/42', async () => {
@@ -289,289 +312,61 @@ test('nested zone first, then parent: the request of the parent aborts the reque
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
+    }),
+    http.get('/backlit/zones/invoices/summary/42', async () => {
+      summaryRequestCount += 1
+      await pendingSummary.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...summaryZone, slots: { content: [{ kind: 'note', text: 'Summary v2' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
     })
   )
   onTestFinished(() => {
     pendingActivity.resolve(undefined)
+    pendingSummary.resolve(undefined)
     pendingPayments.resolve(undefined)
   })
+
   const { Provider } = createDataTestProvider({
     initialPath: '/invoices/show/42',
     fetch: (input, init) => {
       if (input === '/backlit/zones/invoices/activity/42') {
         activitySignals.push(init?.signal)
       }
+      if (input === '/backlit/zones/invoices/summary/42') {
+        summarySignals.push(init?.signal)
+      }
       return globalThis.fetch(input, init)
     },
   })
-  const { result } = await renderHook(
-    () => ({
-      payments: useZone(paymentsZone),
-      activity: useZone(activityZone),
-      refresh: useRefresh(),
-    }),
+  await render(
+    <>
+      <TestZone node={paymentsZone} />
+      <TestZone node={summaryZone} />
+      <RefreshButton label="Refresh children" zones={['zone-2', 'zone-3']} />
+      <RefreshButton label="Refresh payments" zones={['zone-1']} />
+    </>,
     { wrapper: Provider }
   )
-  void result.current.refresh({ zones: ['activity'] })
+  await userEvent.click(page.getByRole('button', { name: 'Refresh children' }))
   await expect.poll(() => activityRequestCount).toBe(1)
+  await expect.poll(() => summaryRequestCount).toBe(1)
 
-  void result.current.refresh({ zones: ['payments'] })
+  await userEvent.click(page.getByRole('button', { name: 'Refresh payments' }))
 
   await expect.poll(() => paymentsRequestCount).toBe(1)
   await expect.poll(() => activitySignals.map((signal) => signal?.aborted)).toEqual([true])
-})
-
-test('nested zone first, then parent: the nested zone shows the content of the response of its parent', async ({
-  worker,
-}) => {
-  const activityZone: ZoneNode = {
-    kind: 'zone',
-    id: 'activity',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
-  }
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
-    id: 'payments',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: { content: [{ kind: 'note', text: 'Paid $0' }, activityZone] as unknown as Slot },
-  }
-  const updatedActivityZone: ZoneNode = {
-    ...activityZone,
-    slots: { content: [{ kind: 'note', text: 'Activity from payments' }] as unknown as Slot },
-  }
-  const pendingActivity = Promise.withResolvers<undefined>()
-  const pendingPayments = Promise.withResolvers<undefined>()
-  let activityRequestCount = 0
-  let paymentsRequestCount = 0
-  worker.use(
-    http.get('/backlit/zones/invoices/payments/42', async () => {
-      paymentsRequestCount += 1
-      await pendingPayments.promise
-      return HttpResponse.json(
-        {
-          ...successResponse,
-          content: [
-            {
-              ...paymentsZone,
-              slots: { content: [{ kind: 'note', text: 'Paid $100' }, updatedActivityZone] },
-            },
-          ],
-        },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    }),
-    http.get('/backlit/zones/invoices/activity/42', async () => {
-      activityRequestCount += 1
-      await pendingActivity.promise
-      return HttpResponse.json(
-        {
-          ...successResponse,
-          content: [
-            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
-          ],
-        },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  onTestFinished(() => {
-    pendingActivity.resolve(undefined)
-    pendingPayments.resolve(undefined)
-  })
-  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
-  const { result } = await renderHook(
-    () => ({
-      payments: useZone(paymentsZone),
-      activity: useZone(activityZone),
-      refresh: useRefresh(),
-    }),
-    { wrapper: Provider }
-  )
-  void result.current.refresh({ zones: ['activity'] })
-  await expect.poll(() => activityRequestCount).toBe(1)
-  void result.current.refresh({ zones: ['payments'] })
-  await expect.poll(() => paymentsRequestCount).toBe(1)
-
-  pendingPayments.resolve(undefined)
-
-  await expect
-    .poll(() => result.current.payments.content)
-    .toEqual([{ kind: 'note', text: 'Paid $100' }, updatedActivityZone])
-  await expect
-    .poll(() => result.current.activity.content)
-    .toEqual([{ kind: 'note', text: 'Activity from payments' }])
-})
-
-test('parent first, then nested zone: the nested zone keeps the content of its own newer request', async ({
-  worker,
-}) => {
-  const activityZone: ZoneNode = {
-    kind: 'zone',
-    id: 'activity',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
-  }
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
-    id: 'payments',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: { content: [{ kind: 'note', text: 'Paid $0' }, activityZone] as unknown as Slot },
-  }
-  const updatedActivityZone: ZoneNode = {
-    ...activityZone,
-    slots: { content: [{ kind: 'note', text: 'Activity from payments' }] as unknown as Slot },
-  }
-  const pendingPayments = Promise.withResolvers<undefined>()
-  const pendingActivity = Promise.withResolvers<undefined>()
-  let paymentsRequestCount = 0
-  let activityRequestCount = 0
-  worker.use(
-    http.get('/backlit/zones/invoices/payments/42', async () => {
-      paymentsRequestCount += 1
-      await pendingPayments.promise
-      return HttpResponse.json(
-        {
-          ...successResponse,
-          content: [
-            {
-              ...paymentsZone,
-              slots: { content: [{ kind: 'note', text: 'Paid $100' }, updatedActivityZone] },
-            },
-          ],
-        },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    }),
-    http.get('/backlit/zones/invoices/activity/42', async () => {
-      activityRequestCount += 1
-      await pendingActivity.promise
-      return HttpResponse.json(
-        {
-          ...successResponse,
-          content: [
-            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
-          ],
-        },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  onTestFinished(() => {
-    pendingPayments.resolve(undefined)
-    pendingActivity.resolve(undefined)
-  })
-  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
-  const { result } = await renderHook(
-    () => ({
-      payments: useZone(paymentsZone),
-      activity: useZone(activityZone),
-      refresh: useRefresh(),
-    }),
-    { wrapper: Provider }
-  )
-  void result.current.refresh({ zones: ['payments'] })
-  await expect.poll(() => paymentsRequestCount).toBe(1)
-  void result.current.refresh({ zones: ['activity'] })
-  await expect.poll(() => activityRequestCount).toBe(1)
-  pendingActivity.resolve(undefined)
-  await expect
-    .poll(() => result.current.activity.content)
-    .toEqual([{ kind: 'note', text: 'Activity v2' }])
-
-  pendingPayments.resolve(undefined)
-
-  await expect
-    .poll(() => result.current.payments.content)
-    .toEqual([{ kind: 'note', text: 'Paid $100' }, updatedActivityZone])
-  expect(result.current.activity.content).toEqual([{ kind: 'note', text: 'Activity v2' }])
-})
-
-test('parent first, then nested zone: a nested zone that is still loading keeps its content when the parent responds', async ({
-  worker,
-}) => {
-  const activityZone: ZoneNode = {
-    kind: 'zone',
-    id: 'activity',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
-  }
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
-    id: 'payments',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: { content: [{ kind: 'note', text: 'Paid $0' }, activityZone] as unknown as Slot },
-  }
-  const updatedActivityZone: ZoneNode = {
-    ...activityZone,
-    slots: { content: [{ kind: 'note', text: 'Activity from payments' }] as unknown as Slot },
-  }
-  const pendingPayments = Promise.withResolvers<undefined>()
-  const pendingActivity = Promise.withResolvers<undefined>()
-  let paymentsRequestCount = 0
-  let activityRequestCount = 0
-  worker.use(
-    http.get('/backlit/zones/invoices/payments/42', async () => {
-      paymentsRequestCount += 1
-      await pendingPayments.promise
-      return HttpResponse.json(
-        {
-          ...successResponse,
-          content: [
-            {
-              ...paymentsZone,
-              slots: { content: [{ kind: 'note', text: 'Paid $100' }, updatedActivityZone] },
-            },
-          ],
-        },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    }),
-    http.get('/backlit/zones/invoices/activity/42', async () => {
-      activityRequestCount += 1
-      await pendingActivity.promise
-      return HttpResponse.json(
-        {
-          ...successResponse,
-          content: [
-            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
-          ],
-        },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-  onTestFinished(() => {
-    pendingPayments.resolve(undefined)
-    pendingActivity.resolve(undefined)
-  })
-  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
-  const { result } = await renderHook(
-    () => ({
-      payments: useZone(paymentsZone),
-      activity: useZone(activityZone),
-      refresh: useRefresh(),
-    }),
-    { wrapper: Provider }
-  )
-  void result.current.refresh({ zones: ['payments'] })
-  await expect.poll(() => paymentsRequestCount).toBe(1)
-  void result.current.refresh({ zones: ['activity'] })
-  await expect.poll(() => activityRequestCount).toBe(1)
-
-  pendingPayments.resolve(undefined)
-
-  await expect
-    .poll(() => result.current.payments.content)
-    .toEqual([{ kind: 'note', text: 'Paid $100' }, updatedActivityZone])
-  expect(result.current.activity.content).toEqual([{ kind: 'note', text: 'Activity v1' }])
-  expect(result.current.activity.state).toBe('refreshing')
+  expect(summarySignals.map((signal) => signal?.aborted)).toEqual([false])
 })
 
 test('a second refresh of the same zone aborts the first request', async ({ worker }) => {
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'payments',
+    id: 'zone-1',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -610,10 +405,10 @@ test('a second refresh of the same zone aborts the first request', async ({ work
     }),
     { wrapper: Provider }
   )
-  void result.current.refresh({ zones: ['payments'] })
+  void result.current.refresh({ zones: ['zone-1'] })
   await expect.poll(() => paymentsRequestCount).toBe(1)
 
-  void result.current.refresh({ zones: ['payments'] })
+  void result.current.refresh({ zones: ['zone-1'] })
   await expect.poll(() => paymentsRequestCount).toBe(2)
 
   expect(paymentsSignals.map((signal) => signal?.aborted)).toEqual([true, false])
@@ -622,7 +417,7 @@ test('a second refresh of the same zone aborts the first request', async ({ work
 test('a second refresh of the same zone shows the second response', async ({ worker }) => {
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'payments',
+    id: 'zone-1',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -654,7 +449,7 @@ test('a second refresh of the same zone shows the second response', async ({ wor
     }),
     { wrapper: Provider }
   )
-  void result.current.refresh({ zones: ['payments'] })
+  void result.current.refresh({ zones: ['zone-1'] })
   await expect.poll(() => requestCount).toBe(1)
   worker.use(
     http.get('/backlit/zones/invoices/payments/42', async () => {
@@ -670,7 +465,7 @@ test('a second refresh of the same zone shows the second response', async ({ wor
     })
   )
 
-  void result.current.refresh({ zones: ['payments'] })
+  void result.current.refresh({ zones: ['zone-1'] })
   await expect.poll(() => requestCount).toBe(2)
   pendingSecondRefresh.resolve(undefined)
 
@@ -679,12 +474,10 @@ test('a second refresh of the same zone shows the second response', async ({ wor
     .toEqual([{ kind: 'note', text: 'Paid $200' }])
 })
 
-test('a refresh of the view aborts the running request of a zone in its content', async ({
-  worker,
-}) => {
+test('a refresh of the view aborts the running request of a zone', async ({ worker }) => {
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'payments',
+    id: 'zone-1',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -736,7 +529,7 @@ test('a refresh of the view aborts the running request of a zone in its content'
     { wrapper: Provider }
   )
   await expect.poll(() => result.current.view.state).toBe('ready')
-  void result.current.refresh({ zones: ['payments'] })
+  void result.current.refresh({ zones: ['zone-1'] })
   await expect.poll(() => paymentsRequestCount).toBe(1)
 
   await result.current.refresh()
@@ -745,51 +538,70 @@ test('a refresh of the view aborts the running request of a zone in its content'
   await expect.poll(() => paymentsSignals.map((signal) => signal?.aborted)).toEqual([true])
 })
 
-test('a zone gives slow true when its refresh runs for 3000ms, and false at 2999ms', async ({
+test('a refresh of the view resets zones to the new server tree even when a zone ID is reused', async ({
   worker,
 }) => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
-    id: 'payments',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
-  }
-  const pendingPayments = Promise.withResolvers<undefined>()
+  let viewVersion = 1
   worker.use(
-    http.get('/backlit/zones/invoices/payments/42', async () => {
-      await pendingPayments.promise
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () => {
+      const zone: ZoneNode =
+        viewVersion === 1
+          ? {
+              kind: 'zone',
+              id: 'zone-1',
+              address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+              slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+            }
+          : {
+              kind: 'zone',
+              id: 'zone-1',
+              address: { resource: 'invoices', zone: 'billing', args: ['42'] },
+              slots: { content: [{ kind: 'note', text: 'Billing summary' }] as unknown as Slot },
+            }
       return HttpResponse.json(
+        { ...successResponse, content: [zone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/invoices/payments/42', () =>
+      HttpResponse.json(
         {
           ...successResponse,
-          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+          content: [
+            {
+              kind: 'zone',
+              id: 'zone-1',
+              address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+              slots: { content: [{ kind: 'note', text: 'Paid $100' }] },
+            },
+          ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
-    })
+    )
   )
-  vi.useFakeTimers()
-  onTestFinished(() => {
-    vi.useRealTimers()
-    pendingPayments.resolve(undefined)
-  })
+
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
-  const { result } = await renderHook(
-    () => ({
-      payments: useZone(paymentsZone),
-      refresh: useRefresh(),
-    }),
+  await render(
+    <>
+      <TestViewZones />
+      <RefreshButton label="Refresh zone" zones={['zone-1']} />
+      <RefreshButton label="Refresh view" />
+    </>,
     { wrapper: Provider }
   )
+  await expect.element(page.getByText('Paid $0', { exact: true })).toBeVisible()
 
-  void result.current.refresh({ zones: ['payments'] })
-  await moveClock(0)
+  await userEvent.click(page.getByRole('button', { name: 'Refresh zone' }))
+  await expect.element(page.getByText('Paid $100', { exact: true })).toBeVisible()
 
-  await moveClock(2999)
-  expect(result.current.payments.slow).toBe(false)
-  vi.advanceTimersByTime(1)
-  vi.useRealTimers()
+  viewVersion = 2
+  await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
 
-  await expect.poll(() => result.current.payments.slow).toBe(true)
+  await expect.element(page.getByText('Billing summary', { exact: true })).toBeVisible()
 })
 
 test('a refresh of a zone percent-encodes each arg in the path of its request', async ({
@@ -797,7 +609,7 @@ test('a refresh of a zone percent-encodes each arg in the path of its request', 
 }) => {
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'payments',
+    id: 'zone-1',
     address: { resource: 'invoices', zone: 'payments', args: ['a/b'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -823,7 +635,7 @@ test('a refresh of a zone percent-encodes each arg in the path of its request', 
     { wrapper: Provider }
   )
 
-  await result.current.refresh({ zones: ['payments'] })
+  await result.current.refresh({ zones: ['zone-1'] })
 
   await expect
     .poll(() => result.current.payments.content)
@@ -839,7 +651,7 @@ test.for([
   async ({ body }, { worker }) => {
     const paymentsZone: ZoneNode = {
       kind: 'zone',
-      id: 'payments',
+      id: 'zone-1',
       address: { resource: 'invoices', zone: 'payments', args: ['42'] },
       slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
     }
@@ -857,7 +669,7 @@ test.for([
       { wrapper: Provider }
     )
 
-    await result.current.refresh({ zones: ['payments'] })
+    await result.current.refresh({ zones: ['zone-1'] })
 
     await expect.poll(() => result.current.payments.content).toEqual([])
     expect(result.current.payments.state).toBe('ready')
@@ -869,7 +681,7 @@ test('a refresh of a zone that gives a success response with no zone node leaves
 }) => {
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'payments',
+    id: 'zone-1',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -890,81 +702,8 @@ test('a refresh of a zone that gives a success response with no zone node leaves
     { wrapper: Provider }
   )
 
-  await result.current.refresh({ zones: ['payments'] })
+  await result.current.refresh({ zones: ['zone-1'] })
 
   await expect.poll(() => result.current.payments.content).toEqual([])
   expect(result.current.payments.state).toBe('ready')
-})
-
-test('a refresh of the view gives its zones the content of its new response', async ({
-  worker,
-}) => {
-  const activityZone: ZoneNode = {
-    kind: 'zone',
-    id: 'activity',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
-  }
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
-    id: 'payments',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: { content: [{ kind: 'note', text: 'Paid $0' }, activityZone] as unknown as Slot },
-  }
-  const updatedActivityZone: ZoneNode = {
-    ...activityZone,
-    slots: { content: [{ kind: 'note', text: 'Activity from payments' }] as unknown as Slot },
-  }
-  worker.use(
-    http.get('/backlit/manifest', () =>
-      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-    ),
-    http.get('/backlit/views/invoices/show/42', () =>
-      HttpResponse.json(
-        { ...successResponse, content: [paymentsZone] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    ),
-    http.get('/backlit/zones/invoices/payments/42', () =>
-      HttpResponse.json(
-        {
-          ...successResponse,
-          content: [
-            {
-              ...paymentsZone,
-              slots: { content: [{ kind: 'note', text: 'Paid $100' }, updatedActivityZone] },
-            },
-          ],
-        },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    )
-  )
-  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
-  const { result } = await renderHook(
-    () => ({
-      view: useView(useViewAddress()),
-      payments: useZone(paymentsZone),
-      activity: useZone(activityZone),
-      refresh: useRefresh(),
-    }),
-    { wrapper: Provider }
-  )
-  await expect.poll(() => result.current.view.state).toBe('ready')
-  await result.current.refresh({ zones: ['payments'] })
-  await expect
-    .poll(() => result.current.payments.content)
-    .toEqual([{ kind: 'note', text: 'Paid $100' }, updatedActivityZone])
-  await expect
-    .poll(() => result.current.activity.content)
-    .toEqual([{ kind: 'note', text: 'Activity from payments' }])
-
-  await result.current.refresh()
-
-  await expect
-    .poll(() => result.current.payments.content)
-    .toEqual([{ kind: 'note', text: 'Paid $0' }, activityZone])
-  await expect
-    .poll(() => result.current.activity.content)
-    .toEqual([{ kind: 'note', text: 'Activity v1' }])
 })
