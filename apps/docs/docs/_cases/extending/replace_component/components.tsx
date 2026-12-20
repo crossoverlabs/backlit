@@ -1,5 +1,5 @@
 import type { BooleanField } from '@usebacklit/protocol'
-import type { ComponentRegistry, FieldValueProps } from '@usebacklit/ui'
+import type { FieldRegistry, FieldValueProps } from '@usebacklit/ui'
 
 /** Renders a boolean as "Yes" or "No" on a record's show page. */
 function BooleanDetail({ value }: FieldValueProps<BooleanField>) {
@@ -11,4 +11,4 @@ function BooleanDetail({ value }: FieldValueProps<BooleanField>) {
 
 export const components = {
   booleanDetail: BooleanDetail,
-} satisfies ComponentRegistry
+} satisfies FieldRegistry

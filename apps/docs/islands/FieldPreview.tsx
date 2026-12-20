@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FormProvider, useForm } from 'react-hook-form'
 import type { Field } from '@usebacklit/protocol'
-import { BacklitProvider, FieldInput, FieldValue, type ComponentRegistry } from '@usebacklit/ui'
+import { BacklitProvider, FieldInput, FieldValue, type FieldRegistry } from '@usebacklit/ui'
 import { createMemoryRouter } from '@usebacklit/ui/memory-router'
 import { RecordValue } from '@usebacklit/ui-core'
 import designSystemCss from '@usebacklit/ui/styles.css?inline'
@@ -13,7 +13,7 @@ import designSystemCss from '@usebacklit/ui/styles.css?inline'
  */
 const exampleComponents = Object.fromEntries(
   Object.entries(
-    import.meta.glob<ComponentRegistry>('../docs/_cases/**/components.tsx', {
+    import.meta.glob<FieldRegistry>('../docs/_cases/**/components.tsx', {
       eager: true,
       import: 'components',
     })
@@ -134,7 +134,7 @@ export default function FieldPreview({
                 <BacklitProvider
                   router={router}
                   endpoint="/backlit"
-                  {...(components && { components })}
+                  {...(components && { fields: components })}
                 >
                   <RoleView field={json.field} value={json.value} />
                 </BacklitProvider>

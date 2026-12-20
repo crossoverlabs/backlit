@@ -13,8 +13,12 @@ export function AmountValue({ value, onShow }: { value: unknown; onShow: () => v
   return <button type="button" onClick={() => onShow()}>{formatAmount(value)}</button>
 }
 
-export function AmountDetail() { // expect: react/no-multi-comp
+function AmountHint() {
   return <span />
+}
+
+export function AmountDetail() { // expect: backlit/one-exported-component
+  return <AmountHint />
 }
 
 function formatAmount(value: unknown) { // expect: backlit/no-helper-functions

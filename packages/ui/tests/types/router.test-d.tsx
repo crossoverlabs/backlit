@@ -1,10 +1,8 @@
 import { expectTypeOf, test } from 'vitest'
 
 import {
-  E_MISSING_ROUTER_PROVIDER,
   useNavigationBlocker,
   useRouter,
-  ZoneScope,
   type LinkProps,
   type NavigationBlocker,
   type RouterAdapterContract,
@@ -16,19 +14,6 @@ import { tanstackRouter } from '../../src/routers/tanstack_router.tsx'
 test('ui gives the router adapter of the provider through useRouter', () => {
   expectTypeOf(useRouter).parameters.toEqualTypeOf<[]>()
   expectTypeOf(useRouter).returns.toEqualTypeOf<RouterAdapterContract>()
-})
-
-test('ui gives E_MISSING_ROUTER_PROVIDER with a string code', () => {
-  expectTypeOf(new E_MISSING_ROUTER_PROVIDER()).toExtend<Error>()
-  expectTypeOf(new E_MISSING_ROUTER_PROVIDER().code).toEqualTypeOf<string>()
-})
-
-test('ui gives ZoneScope for scoping nested zones', () => {
-  expectTypeOf<React.ComponentProps<typeof ZoneScope>>().toEqualTypeOf<{
-    id: string
-    children: React.ReactNode
-  }>()
-  expectTypeOf(ZoneScope).returns.toEqualTypeOf<React.ReactElement>()
 })
 
 test('ui gives the navigation blocker, which takes shouldBlock and gives a NavigationBlocker', () => {

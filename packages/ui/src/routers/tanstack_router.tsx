@@ -61,19 +61,21 @@ export const tanstackRouter: RouterAdapterContract = {
       disabled: !shouldBlock,
       withResolver: true,
     })
-    /**
-     * TanStack Router keeps a navigation blocked even after the blocker
-     * turns off. Cancel it when the user saves to stay on the current page.
-     */
-    const cancelBlockedNavigation = blocker.status === 'blocked' ? blocker.reset : undefined
+
+    // TanStack Router leaves a blocked navigation parked after the blocker turns off.
+    // Explicitly reset it when `shouldBlock` becomes false so the user stays on the page.
     useEffect(() => {
-      if (!shouldBlock || cancelBlockedNavigation === undefined) {
-        return
+      if (!shouldBlock && blocker.status === 'blocked') {
+        blocker.reset()
       }
-      return cancelBlockedNavigation
-    }, [shouldBlock, cancelBlockedNavigation])
-    return blocker.status === 'blocked'
-      ? { isBlocked: true, proceed: blocker.proceed, cancel: blocker.reset }
-      : INACTIVE_BLOCKER
+    }, [shouldBlock, blocker])
+
+    return useMemo<NavigationBlocker>(
+      () =>
+        blocker.status === 'blocked'
+          ? { isBlocked: true, proceed: blocker.proceed, cancel: blocker.reset }
+          : INACTIVE_BLOCKER,
+      [blocker]
+    )
   },
 }

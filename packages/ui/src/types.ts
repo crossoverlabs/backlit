@@ -48,15 +48,6 @@ export type FieldInputProps<F extends Field = Field> = {
  * Gets the component contract for one role and field-kind combination. The
  * `input` role edits a value in a form and gets `FieldInputProps`. Each other
  * role shows a value and gets `FieldValueProps`.
- *
- * @example
- * ```ts
- * type BooleanSummaryComponent = GetFieldComponentFor<'summary', 'boolean'>
- * // React.ComponentType<FieldValueProps<BooleanField & { role: 'summary' }>>
- *
- * type BooleanInputComponent = GetFieldComponentFor<'input', 'boolean'>
- * // React.ComponentType<FieldInputProps<BooleanField & { role: 'input' }>>
- * ```
  */
 export type GetFieldComponentFor<
   Role extends FieldRole,
@@ -69,13 +60,6 @@ export type GetFieldComponentFor<
  * Creates the complete component map for one field role. Each key joins the
  * field kind and role, such as `booleanSummary`, `booleanDetail` or
  * `booleanInput`.
- *
- * @example
- * ```ts
- * const printComponents = {
- *   booleanPrint: BooleanPrint,
- * } satisfies FieldRoleComponentMap<'print'>
- * ```
  */
 export type FieldRoleComponentMap<Role extends FieldRole> = Prettify<{
   [Kind in GetFieldKindsForRole<Role> as `${Kind}${Capitalize<Role>}`]: GetFieldComponentFor<
@@ -84,7 +68,7 @@ export type FieldRoleComponentMap<Role extends FieldRole> = Prettify<{
   >
 }>
 
-/** Turns the union of registered role maps into one component registry. */
+/** Turns the union of registered role maps into one field registry. */
 type MergeFieldRoleComponentMaps<Maps> = (
   Maps extends unknown ? (map: Maps) => void : never
 ) extends (map: infer Merged) => void
@@ -101,42 +85,44 @@ export type BlockProps<Node extends BlockShape = BlockShape> = {
 }
 
 /**
- * Override individual built-in components or register new ones. Field keys
- * combine kind and role, as in `booleanSummary` and `booleanInput`. Inputs
- * receive a form path. Other roles receive a normalized value. Each block key
- * matches its node kind and determines its node type.
+ * Override individual built-in field components or register new ones. Keys
+ * combine kind and role, as in `booleanSummary` and `booleanInput`.
  *
  * If a field component is missing, `fallbackValue` displays the value and
  * `fallbackInput` displays the current form value. Both default to plain text.
- * For an unknown block, `Slot` reports a defect and passes the node to
- * `fallbackBlock` as a `BlockShape`. Without a block fallback, the slot skips
- * that block.
- *
- * @example
- * ```tsx
- * const components = {
- *   note: ({ node }) => <p>{node.title}</p>,
- * } satisfies ComponentRegistry
- * ```
  */
-export type ComponentRegistry = Partial<
+export type FieldRegistry = Partial<
   Prettify<
     MergeFieldRoleComponentMaps<
       {
         [Role in FieldRole]: FieldRoleComponentMap<Role>
       }[FieldRole]
     > & {
-      [Kind in keyof Blocks]: React.ComponentType<BlockProps<Blocks[Kind]>>
-    } & {
       fallbackValue: React.ComponentType<FieldValueProps>
       fallbackInput: React.ComponentType<FieldInputProps>
-      fallbackBlock: React.ComponentType<BlockProps>
+    }
+  >
+>
+
+/**
+ * Register block components keyed by their protocol node kind. For an unknown
+ * block, `Slot` reports a defect and passes the node to `fallback` as a
+ * `BlockShape`, or skips the block if no fallback is registered.
+ */
+export type BlockRegistry = Partial<
+  Prettify<
+    {
+      [Kind in keyof Blocks]: React.ComponentType<BlockProps<Blocks[Kind]>>
+    } & {
+      fallback: React.ComponentType<BlockProps>
     }
   >
 >
 
 /** Context available to descendants of `BacklitProvider`. */
 export type BacklitContextValue = {
-  /** Built-in field components plus the field and block components the app supplies. */
-  components: ComponentRegistry
+  /** Built-in field components plus any overrides supplied to `BacklitProvider`. */
+  fields: FieldRegistry
+  /** Block components registered on `BacklitProvider`. */
+  blocks: BlockRegistry
 }

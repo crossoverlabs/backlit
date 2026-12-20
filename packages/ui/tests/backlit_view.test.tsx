@@ -9,9 +9,8 @@ import {
   BacklitView,
   Slot,
   useRefresh,
+  useRequestState,
   useRouter,
-  useViewState,
-  useZoneState,
   type BlockProps,
 } from '../src/main.ts'
 import {
@@ -65,7 +64,7 @@ test('BacklitView renders the blocks and nested zones of the current location', 
   )
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
 
   await render(<BacklitView />, { wrapper: Provider })
@@ -92,7 +91,7 @@ test('BacklitView renders no page title heading of its own', async ({ worker }) 
   )
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
 
   await render(<BacklitView />, { wrapper: Provider })
@@ -118,7 +117,7 @@ test('BacklitView renders the manifest home view at "/"', async ({ worker }) => 
     )
   )
   const { Provider } = createBacklitTestProvider({
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
 
   await render(<BacklitView />, { wrapper: Provider })
@@ -151,7 +150,7 @@ test('BacklitView shows an empty content area with data-state="loading" and no s
   )
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
 
   await render(<BacklitView />, { wrapper: Provider })
@@ -180,7 +179,7 @@ test('BacklitView sets data-state="ready" and omits aria-busy once loaded', asyn
   )
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
 
   await render(<BacklitView />, { wrapper: Provider })
@@ -226,7 +225,7 @@ test('BacklitView sets data-state="refreshing" and aria-busy="true" while refres
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
@@ -281,7 +280,7 @@ test('BacklitView keeps the old content visible while refreshing', async ({ work
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
@@ -351,7 +350,7 @@ test('a refreshing zone sets its own data-state="refreshing" and aria-busy="true
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Paid $0' })).toBeVisible()
@@ -411,7 +410,7 @@ test('a refreshing zone keeps its old content visible while reloading', async ({
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Paid $0' })).toBeVisible()
@@ -480,7 +479,7 @@ test('a nested zone keeps its own data-state="ready" and omits aria-busy while i
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
@@ -544,7 +543,7 @@ test('clicking "Go to home" on a first-load 404 opens the home view of the manif
   )
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/999',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<BacklitView />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
@@ -575,7 +574,7 @@ test.for([{ basePath: '/admin' }, { basePath: '/admin/' }])(
     const { Provider } = createBacklitTestProvider({
       initialPath: '/admin/invoices/show/999',
       basePath,
-      components: { note: ({ node }) => <h2>{node.title}</h2> },
+      blocks: { note: ({ node }) => <h2>{node.title}</h2> },
     })
 
     await render(<BacklitView />, { wrapper: Provider })
@@ -715,7 +714,7 @@ test('clicking "Try again" on a first-load network failure reloads the view', as
   )
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<BacklitView />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Cannot reach the server' })).toBeVisible()
@@ -783,7 +782,7 @@ test('clicking "Try again" on a first-load 500 error reloads the view', async ({
   )
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<BacklitView />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'This page did not load' })).toBeVisible()
@@ -886,7 +885,7 @@ test('navigating from a loaded view to a 404 view shows the full-area "Page not 
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/index',
-    components: {
+    blocks: {
       note: ({ node }) => <h2>{node.title}</h2>,
       navLink: NavLink,
     },
@@ -931,7 +930,7 @@ test('a failed view refresh keeps old content, sets data-state="error", and show
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
@@ -991,7 +990,7 @@ test('clicking "Try again" on a failed view refresh alert reloads the view and c
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
@@ -1074,7 +1073,7 @@ test('a failed nested zone keeps its old content and data-state="error" and show
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
@@ -1139,7 +1138,7 @@ test('clicking "Try again" on a single failed zone alert reloads only that zone'
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
@@ -1228,7 +1227,7 @@ test('two failed zones each show their own alert and retrying one reloads only t
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
@@ -1342,7 +1341,7 @@ test('blocks and zones keep their DOM nodes and unsaved text when the alert appe
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2>, editor: Editor },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2>, editor: Editor },
   })
   await render(<Page />, { wrapper: Provider })
   const customer = page.getByLabelText('Customer')
@@ -1451,7 +1450,7 @@ test('blocks and zones keep their DOM nodes, unsaved text, and focus when the al
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2>, editor: Editor },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2>, editor: Editor },
   })
   await render(<Page />, { wrapper: Provider })
   const customer = page.getByLabelText('Customer')
@@ -1548,7 +1547,7 @@ test('BacklitView does not remount blocks when the view content refreshes', asyn
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2>, editor: Editor },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2>, editor: Editor },
   })
   await render(<Page />, { wrapper: Provider })
   const customer = page.getByLabelText('Customer')
@@ -1580,9 +1579,7 @@ test('BacklitView does not remount blocks when the view content refreshes', asyn
   await manifestRequested.promise
 })
 
-test('a block outside any zone reads useViewState() and receives null from useZoneState()', async ({
-  worker,
-}) => {
+test('a block outside any zone reads useRequestState() from the view', async ({ worker }) => {
   const manifestRequested = Promise.withResolvers<undefined>()
   const pendingRefresh = Promise.withResolvers<undefined>()
   onTestFinished(() => {
@@ -1602,17 +1599,11 @@ test('a block outside any zone reads useViewState() and receives null from useZo
     )
   )
   function StatusBlock({ node }: BlockProps<Blocks['note']>) {
-    const viewState = useViewState()
-    const zoneState = useZoneState()
+    const requestState = useRequestState()
     return (
-      <div>
-        <p>
-          {node.title} view: {viewState}
-        </p>
-        <p>
-          {node.title} zone: {zoneState === null ? 'none' : zoneState}
-        </p>
-      </div>
+      <p>
+        {node.title} state: {requestState}
+      </p>
     )
   }
   function Page() {
@@ -1628,11 +1619,10 @@ test('a block outside any zone reads useViewState() and receives null from useZo
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: StatusBlock },
+    blocks: { note: StatusBlock },
   })
   await render(<Page />, { wrapper: Provider })
-  await expect.element(page.getByText('page view: ready', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('page zone: none', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('page state: ready', { exact: true })).toBeVisible()
 
   worker.resetHandlers(
     manifestHandler,
@@ -1646,12 +1636,11 @@ test('a block outside any zone reads useViewState() and receives null from useZo
   )
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
 
-  await expect.element(page.getByText('page view: refreshing', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('page zone: none', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('page state: refreshing', { exact: true })).toBeVisible()
   await manifestRequested.promise
 })
 
-test('useZoneState gives "refreshing" to a nested zone when its parent zone is refreshing', async ({
+test('useRequestState gives "refreshing" to a nested zone when its parent zone is refreshing', async ({
   worker,
 }) => {
   const manifestRequested = Promise.withResolvers<undefined>()
@@ -1701,10 +1690,10 @@ test('useZoneState gives "refreshing" to a nested zone when its parent zone is r
     })
   )
   function ZoneStatus({ node }: BlockProps<Blocks['note']>) {
-    const zoneState = useZoneState()
+    const requestState = useRequestState()
     return (
       <p>
-        {node.title} zone: {zoneState === null ? 'none' : zoneState}
+        {node.title} zone: {requestState}
       </p>
     )
   }
@@ -1721,7 +1710,7 @@ test('useZoneState gives "refreshing" to a nested zone when its parent zone is r
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ZoneStatus },
+    blocks: { note: ZoneStatus },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByText('payments zone: ready', { exact: true })).toBeVisible()
@@ -1735,7 +1724,7 @@ test('useZoneState gives "refreshing" to a nested zone when its parent zone is r
   await manifestRequested.promise
 })
 
-test('useZoneState gives "refreshing" to zones when the parent view is refreshing', async ({
+test('useRequestState gives "refreshing" to zones when the parent view is refreshing', async ({
   worker,
 }) => {
   const manifestRequested = Promise.withResolvers<undefined>()
@@ -1773,10 +1762,10 @@ test('useZoneState gives "refreshing" to zones when the parent view is refreshin
     )
   )
   function ZoneStatus({ node }: BlockProps<Blocks['note']>) {
-    const zoneState = useZoneState()
+    const requestState = useRequestState()
     return (
       <p>
-        {node.title} zone: {zoneState === null ? 'none' : zoneState}
+        {node.title} zone: {requestState}
       </p>
     )
   }
@@ -1793,7 +1782,7 @@ test('useZoneState gives "refreshing" to zones when the parent view is refreshin
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ZoneStatus },
+    blocks: { note: ZoneStatus },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByText('activity zone: ready', { exact: true })).toBeVisible()
@@ -1815,7 +1804,7 @@ test('useZoneState gives "refreshing" to zones when the parent view is refreshin
   await manifestRequested.promise
 })
 
-test('useZoneState gives "refreshing" only to the nested zone when only the nested zone refreshes', async ({
+test('useRequestState gives "refreshing" only to the nested zone when only the nested zone refreshes', async ({
   worker,
 }) => {
   const manifestRequested = Promise.withResolvers<undefined>()
@@ -1855,10 +1844,10 @@ test('useZoneState gives "refreshing" only to the nested zone when only the nest
     })
   )
   function ZoneStatus({ node }: BlockProps<Blocks['note']>) {
-    const zoneState = useZoneState()
+    const requestState = useRequestState()
     return (
       <p>
-        {node.title} zone: {zoneState === null ? 'none' : zoneState}
+        {node.title} zone: {requestState}
       </p>
     )
   }
@@ -1875,7 +1864,7 @@ test('useZoneState gives "refreshing" only to the nested zone when only the nest
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ZoneStatus },
+    blocks: { note: ZoneStatus },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByText('activity zone: ready', { exact: true })).toBeVisible()
@@ -1887,7 +1876,7 @@ test('useZoneState gives "refreshing" only to the nested zone when only the nest
   await manifestRequested.promise
 })
 
-test('useZoneState gives "error" only to the failed zone while its parent stays "ready"', async ({
+test('useRequestState gives "error" only to the failed zone while its parent stays "ready"', async ({
   worker,
 }) => {
   const manifestRequested = Promise.withResolvers<undefined>()
@@ -1922,10 +1911,10 @@ test('useZoneState gives "error" only to the failed zone while its parent stays 
     )
   )
   function ZoneStatus({ node }: BlockProps<Blocks['note']>) {
-    const zoneState = useZoneState()
+    const requestState = useRequestState()
     return (
       <p>
-        {node.title} zone: {zoneState === null ? 'none' : zoneState}
+        {node.title} zone: {requestState}
       </p>
     )
   }
@@ -1942,7 +1931,7 @@ test('useZoneState gives "error" only to the failed zone while its parent stays 
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ZoneStatus },
+    blocks: { note: ZoneStatus },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByText('activity zone: ready', { exact: true })).toBeVisible()
@@ -1954,7 +1943,7 @@ test('useZoneState gives "error" only to the failed zone while its parent stays 
   await manifestRequested.promise
 })
 
-test('useZoneState does not propagate "error" from a failed parent zone to a healthy nested zone', async ({
+test('useRequestState does not propagate "error" from a failed parent zone to a healthy nested zone', async ({
   worker,
 }) => {
   const manifestRequested = Promise.withResolvers<undefined>()
@@ -1993,10 +1982,10 @@ test('useZoneState does not propagate "error" from a failed parent zone to a hea
     )
   )
   function ZoneStatus({ node }: BlockProps<Blocks['note']>) {
-    const zoneState = useZoneState()
+    const requestState = useRequestState()
     return (
       <p>
-        {node.title} zone: {zoneState === null ? 'none' : zoneState}
+        {node.title} zone: {requestState}
       </p>
     )
   }
@@ -2013,7 +2002,7 @@ test('useZoneState does not propagate "error" from a failed parent zone to a hea
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ZoneStatus },
+    blocks: { note: ZoneStatus },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByText('activity zone: ready', { exact: true })).toBeVisible()
@@ -2025,7 +2014,7 @@ test('useZoneState does not propagate "error" from a failed parent zone to a hea
   await manifestRequested.promise
 })
 
-test('useZoneState does not propagate "error" from a failed view refresh to healthy zones', async ({
+test('useRequestState does not propagate "error" from a failed view refresh to healthy zones', async ({
   worker,
 }) => {
   const manifestRequested = Promise.withResolvers<undefined>()
@@ -2059,17 +2048,11 @@ test('useZoneState does not propagate "error" from a failed view refresh to heal
     )
   )
   function StatusBlock({ node }: BlockProps<Blocks['note']>) {
-    const viewState = useViewState()
-    const zoneState = useZoneState()
+    const requestState = useRequestState()
     return (
-      <div>
-        <p>
-          {node.title} view: {viewState}
-        </p>
-        <p>
-          {node.title} zone: {zoneState === null ? 'none' : zoneState}
-        </p>
-      </div>
+      <p>
+        {node.title} state: {requestState}
+      </p>
     )
   }
   function Page() {
@@ -2085,10 +2068,10 @@ test('useZoneState does not propagate "error" from a failed view refresh to heal
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: StatusBlock },
+    blocks: { note: StatusBlock },
   })
   await render(<Page />, { wrapper: Provider })
-  await expect.element(page.getByText('activity zone: ready', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('activity state: ready', { exact: true })).toBeVisible()
   worker.resetHandlers(
     manifestHandler,
     http.get('/backlit/views/invoices/show/42', () =>
@@ -2101,35 +2084,28 @@ test('useZoneState does not propagate "error" from a failed view refresh to heal
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
 
-  await expect.element(page.getByText('page view: error', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('payments zone: ready', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('activity zone: ready', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('page state: error', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('payments state: ready', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('activity state: ready', { exact: true })).toBeVisible()
   await manifestRequested.promise
 })
 
-test('useViewState defaults to "ready" and useZoneState defaults to null outside BacklitView', async () => {
+test('useRequestState defaults to "ready" outside BacklitView', async () => {
   function StatusBlock({ node }: BlockProps<Blocks['note']>) {
-    const viewState = useViewState()
-    const zoneState = useZoneState()
+    const requestState = useRequestState()
     return (
-      <div>
-        <p>
-          {node.title} view: {viewState}
-        </p>
-        <p>
-          {node.title} zone: {zoneState === null ? 'none' : zoneState}
-        </p>
-      </div>
+      <p>
+        {node.title} state: {requestState}
+      </p>
     )
   }
-  const { Provider } = createBacklitTestProvider({ components: { note: StatusBlock } })
+  const { Provider } = createBacklitTestProvider({ blocks: { note: StatusBlock } })
 
   await render(<Slot nodes={[{ kind: 'note', title: 'standalone' }]} />, {
     wrapper: Provider,
   })
 
-  await expect.element(page.getByText('standalone view: ready', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('standalone zone: none', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('standalone state: ready', { exact: true })).toBeVisible()
 })
 
 test('ready BacklitView has no axe-core violations', async ({ worker }) => {
@@ -2175,7 +2151,7 @@ test('ready BacklitView has no axe-core violations', async ({ worker }) => {
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2>, editor: Editor },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2>, editor: Editor },
   })
   await render(<BacklitView />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
@@ -2269,7 +2245,7 @@ test('floating refresh alert over server content has no axe-core violations', as
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    components: { note: ({ node }) => <h2>{node.title}</h2> },
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()

@@ -11,7 +11,7 @@ import { type Query, useQuery } from '@tanstack/react-query'
 import type { Slot, ZoneNode } from '@usebacklit/protocol'
 
 import type { ContentResult } from '../types.ts'
-import { useZoneScope } from '../zone_scope.tsx'
+import { useZoneScope } from '../scope.tsx'
 import { useData } from './data_provider.tsx'
 import { QueryStatus } from './query_status.ts'
 

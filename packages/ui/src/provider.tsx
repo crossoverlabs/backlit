@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import { useMemo, useState } from 'react'
+import { createContext, use, useMemo, useState } from 'react'
 import {
   createDefectReporter,
   DataProvider,
@@ -19,31 +19,42 @@ import {
 } from '@usebacklit/ui-core'
 import { defaultIcons, IconsProvider, type IconRegistry } from '@usebacklit/design-system'
 
-import { BacklitContext } from './context.ts'
-import { builtinComponents } from './fields/registry.ts'
-import type { BacklitContextValue, ComponentRegistry } from './types.ts'
+import { E_MISSING_BACKLIT_PROVIDER } from './errors.ts'
+import { builtinFields } from './components/fields/builtin_fields.ts'
+import type { BacklitContextValue, BlockRegistry, FieldRegistry } from './types.ts'
+
+const BacklitContext = createContext<BacklitContextValue | null>(null)
+
+/** Return the field and block registries from the nearest `BacklitProvider`. */
+export function useBacklit(): BacklitContextValue {
+  const context = use(BacklitContext)
+  if (context === null) {
+    throw new E_MISSING_BACKLIT_PROVIDER()
+  }
+  return context
+}
 
 /**
- * Provide the component registry, icons and defect reporter to descendants.
- * Entries in `components` and `icons` override the corresponding defaults.
- * `Slot` looks up each block by kind.
+ * Provide field and block registries, icons, router, data client, and defect
+ * reporting to descendants.
  *
- * Pass `onDefect` to handle reports from `DefectsProvider`. The default reporter
- * warns once per distinct message.
+ * Entries in `fields` and `icons` override the corresponding defaults.
+ * `blocks` registers block components looked up by `Slot`.
  *
- * The router adapter handles navigation. Pass `tanstackRouter` or `nextRouter`
- * for the corresponding framework. Descendants can access it with `useRouter()`.
+ * Pass `onDefect` to handle defect reports. The default reporter warns once
+ * per distinct message.
  *
- * Set `endpoint` to the server route prefix and `basePath` to the path where
- * the app displays Backlit (default `''`). The provider uses the platform’s
- * `fetch` unless you supply one. Each provider owns a query client.
+ * Set `endpoint` to the server route prefix and `basePath` to the browser path
+ * where the app mounts Backlit (default `''`). Each provider owns a private
+ * query client.
  */
 export function BacklitProvider({
   router,
   endpoint,
   fetch = globalThis.fetch,
   basePath,
-  components,
+  fields,
+  blocks,
   icons,
   onDefect,
   children,
@@ -52,7 +63,8 @@ export function BacklitProvider({
   endpoint: string
   fetch?: typeof globalThis.fetch
   basePath?: string
-  components?: ComponentRegistry
+  fields?: FieldRegistry
+  blocks?: BlockRegistry
   icons?: IconRegistry
   onDefect?: DefectReporter
   children: React.ReactNode
@@ -61,15 +73,18 @@ export function BacklitProvider({
   const reporter = onDefect ?? defaultReporter
 
   const value = useMemo<BacklitContextValue>(
-    () => ({ components: { ...builtinComponents, ...components } }),
-    [components]
+    () => ({
+      fields: { ...builtinFields, ...fields },
+      blocks: blocks ?? {},
+    }),
+    [fields, blocks]
   )
 
   const iconRegistry = useMemo(() => ({ ...defaultIcons, ...icons }), [icons])
 
   return (
     <BacklitContext value={value}>
-      <RouterProvider router={router} {...(basePath !== undefined && { basePath })}>
+      <RouterProvider router={router} basePath={basePath}>
         <DataProvider endpoint={endpoint} fetch={fetch}>
           <DefectsProvider reporter={reporter}>
             <IconsProvider icons={iconRegistry}>{children}</IconsProvider>

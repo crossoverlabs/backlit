@@ -10,9 +10,11 @@ import {
   useNavigation,
   useIsBacklitBusy,
   useRefresh,
+  useRequestState,
   useView,
   useViewAddress,
   useZone,
+  ViewScope,
   ZoneScope,
   type ContentResult,
   type DataProviderProps,
@@ -99,12 +101,26 @@ test('useZone refuses a zone address in place of its node', () => {
   useZone({ resource: 'invoices', zone: 'payments' })
 })
 
-test('ZoneScope takes id and children', () => {
+test('ViewScope takes state and children', () => {
+  expectTypeOf<React.ComponentProps<typeof ViewScope>>().toEqualTypeOf<{
+    state: RequestState
+    children: React.ReactNode
+  }>()
+  expectTypeOf(ViewScope).returns.toEqualTypeOf<React.ReactElement>()
+})
+
+test('ZoneScope takes id, optional state, and children', () => {
   expectTypeOf<React.ComponentProps<typeof ZoneScope>>().toEqualTypeOf<{
     id: string
+    state?: RequestState
     children: React.ReactNode
   }>()
   expectTypeOf(ZoneScope).returns.toEqualTypeOf<React.ReactElement>()
+})
+
+test('useRequestState returns RequestState', () => {
+  expectTypeOf(useRequestState).parameters.toEqualTypeOf<[]>()
+  expectTypeOf(useRequestState).returns.toEqualTypeOf<RequestState>()
 })
 
 test('ZoneScope refuses a missing id', () => {

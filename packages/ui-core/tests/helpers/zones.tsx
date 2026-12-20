@@ -1,6 +1,13 @@
 import type { ZoneNode } from '@usebacklit/protocol'
 
-import { useRefresh, useView, useViewAddress, useZone, ZoneScope } from '../../src/main.ts'
+import {
+  useRefresh,
+  useRequestState,
+  useView,
+  useViewAddress,
+  useZone,
+  ZoneScope,
+} from '../../src/main.ts'
 
 type TestNode = ZoneNode | { kind: 'note'; text: string }
 
@@ -42,4 +49,10 @@ export function TestViewZones() {
       )}
     </>
   )
+}
+
+/** Display the current `useRequestState()` value for scope tests. */
+export function ScopeStateProbe({ label }: { label: string }) {
+  const state = useRequestState()
+  return <output data-probe={label}>{state}</output>
 }

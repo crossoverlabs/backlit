@@ -143,7 +143,7 @@ A variant is one presentation of a field kind in a role. Add a variant when a fi
 
 The variants for each kind and role are declared as an interface, such as `BooleanSummaryVariants`. To add a variant, merge a new key into that interface. TypeScript then accepts the new variant in that role's variant option, such as `summaryVariant: 'dot'`. The SDK needs no other changes, because a variant only affects how the UI renders the value.
 
-In the UI, replace the component for that kind and role. Your component renders the new variant and delegates all other variants to the built-in component, which `@usebacklit/ui` exports in `builtinComponents` under its registry key. If your component is not registered, the built-in component falls back to the role's default variant (for example, rendering `dot` as a check mark).
+In the UI, replace the component for that kind and role. Your component renders the new variant and delegates all other variants to the built-in component, which `@usebacklit/ui` exports in `builtinFields` under its registry key. If your component is not registered, the built-in component falls back to the role's default variant (for example, rendering `dot` as a check mark).
 
 In the following example, your `BooleanSummary` component renders a green dot for the `dot` variant when the order is paid, and a gray dot when it is not.
 

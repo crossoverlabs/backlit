@@ -3,7 +3,8 @@ import type { Defect } from '@usebacklit/ui-core'
 
 import {
   BacklitProvider,
-  type ComponentRegistry,
+  type BlockRegistry,
+  type FieldRegistry,
   type IconRegistry,
   type RouterAdapterContract,
 } from '../../src/main.ts'
@@ -13,7 +14,8 @@ type BacklitTestProviderOptions = {
   endpoint?: string
   fetch?: typeof globalThis.fetch
   basePath?: string
-  components?: ComponentRegistry
+  fields?: FieldRegistry
+  blocks?: BlockRegistry
   icons?: IconRegistry
 } & (
   | { initialPath?: string; router?: never }
@@ -27,7 +29,7 @@ type BacklitTestProviderOptions = {
 export function createBacklitTestProvider(options: BacklitTestProviderOptions = {}) {
   const defects: Defect[] = []
   const router = options.router ?? createMemoryRouter(options.initialPath ?? '/')
-  const { endpoint = '/backlit', fetch, basePath, components, icons } = options
+  const { endpoint = '/backlit', fetch, basePath, fields, blocks, icons } = options
 
   function Provider({ children }: { children: React.ReactNode }) {
     return (
@@ -36,7 +38,8 @@ export function createBacklitTestProvider(options: BacklitTestProviderOptions = 
         endpoint={endpoint}
         {...(fetch === undefined ? {} : { fetch })}
         {...(basePath === undefined ? {} : { basePath })}
-        {...(components === undefined ? {} : { components })}
+        {...(fields === undefined ? {} : { fields })}
+        {...(blocks === undefined ? {} : { blocks })}
         {...(icons === undefined ? {} : { icons })}
         onDefect={(defect) => {
           defects.push(defect)

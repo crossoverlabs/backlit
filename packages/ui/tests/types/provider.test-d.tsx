@@ -1,23 +1,19 @@
 import type React from 'react'
 import { expectTypeOf, test } from 'vitest'
-import type { BooleanField, TextField, ViewTargetAddress, ZoneNode } from '@usebacklit/protocol'
+import type { BooleanField, TextField, ViewTargetAddress } from '@usebacklit/protocol'
 
 import {
   BacklitProvider,
   E_MISSING_BACKLIT_PROVIDER,
-  E_MISSING_DATA_PROVIDER,
   useBacklit,
   useManifest,
   useRefresh,
-  useView,
-  useViewAddress,
-  useZone,
   type BacklitContextValue,
-  type ComponentRegistry,
-  type ContentResult,
+  type BlockRegistry,
   type Defect,
   type DefectReporter,
   type FieldInputProps,
+  type FieldRegistry,
   type FieldValueProps,
   type IconRegistry,
   type ManifestResult,
@@ -30,13 +26,14 @@ import { createMemoryRouter } from '../../src/routers/memory_router.ts'
 
 const router = createMemoryRouter('/')
 
-test('accepts a router, an endpoint, components, icons, a defect reporter and children', () => {
+test('accepts a router, an endpoint, fields, blocks, icons, a defect reporter and children', () => {
   expectTypeOf<React.ComponentProps<typeof BacklitProvider>>().toEqualTypeOf<{
     router: RouterAdapterContract
     endpoint: string
     fetch?: typeof globalThis.fetch
     basePath?: string
-    components?: ComponentRegistry
+    fields?: FieldRegistry
+    blocks?: BlockRegistry
     icons?: IconRegistry
     onDefect?: DefectReporter
     children: React.ReactNode
@@ -68,7 +65,8 @@ test('accepts each provider prop', () => {
       endpoint="/backlit"
       fetch={async (input, init) => globalThis.fetch(input, init)}
       basePath="/admin"
-      components={{ booleanSummary: PaidBadge }}
+      fields={{ booleanSummary: PaidBadge }}
+      blocks={{ fallback: () => null }}
       icons={icons}
       onDefect={report}
     >
@@ -114,12 +112,9 @@ test('refuses basePath as a number', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('gives the hooks of the data of ui-core', () => {
+test('gives the app-facing data hooks of ui-core', () => {
   expectTypeOf(useManifest).toEqualTypeOf<() => ManifestResult>()
   expectTypeOf(useRefresh).toEqualTypeOf<() => (target?: RefreshTarget) => Promise<void>>()
-  expectTypeOf(useView).toEqualTypeOf<(address: ViewTargetAddress | null) => ContentResult>()
-  expectTypeOf(useZone).toEqualTypeOf<(node: ZoneNode) => ContentResult>()
-  expectTypeOf(useViewAddress).toEqualTypeOf<() => ViewTargetAddress | null>()
 })
 
 test('useRefresh accepts no target, zones by ID, or a view address, and refuses other targets', () => {
@@ -147,12 +142,6 @@ test('gives the state and the error of a request', () => {
   expectTypeOf<RequestState>().toEqualTypeOf<'loading' | 'refreshing' | 'ready' | 'error'>()
   expectTypeOf<RequestError>().toEqualTypeOf<{ status: number; message?: string }>()
   expectTypeOf<ManifestResult['state']>().toEqualTypeOf<RequestState>()
-  expectTypeOf<ContentResult['error']>().toEqualTypeOf<RequestError | null>()
-})
-
-test('E_MISSING_DATA_PROVIDER is an error with a code', () => {
-  expectTypeOf(new E_MISSING_DATA_PROVIDER()).toExtend<Error>()
-  expectTypeOf(new E_MISSING_DATA_PROVIDER().code).toEqualTypeOf<string>()
 })
 
 test('refuses a router with no blocker', () => {
@@ -182,7 +171,7 @@ test('rejects the misspelled registry key booleanSumary', () => {
       router={router}
       endpoint="/backlit"
       // @ts-expect-error 'booleanSumary' is not a key of the registry
-      components={{ booleanSumary: PaidBadge }}
+      fields={{ booleanSumary: PaidBadge }}
     >
       {null}
     </BacklitProvider>
@@ -199,7 +188,7 @@ test('rejects a component for a different field kind', () => {
     <BacklitProvider
       router={router}
       endpoint="/backlit"
-      components={{
+      fields={{
         // @ts-expect-error a text component cannot draw a boolean
         booleanSummary: TextBadge,
       }}
@@ -219,7 +208,7 @@ test('rejects a component for a different role', () => {
     <BacklitProvider
       router={router}
       endpoint="/backlit"
-      components={{
+      fields={{
         // @ts-expect-error an input component edits a value, and a summary component shows it
         booleanSummary: PaidToggle,
       }}
@@ -248,10 +237,11 @@ test('rejects a reporter that takes a string', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('exposes the registered components through useBacklit', () => {
+test('exposes the registered fields and blocks through useBacklit', () => {
   expectTypeOf(useBacklit).returns.toEqualTypeOf<BacklitContextValue>()
   expectTypeOf<BacklitContextValue>().toEqualTypeOf<{
-    components: ComponentRegistry
+    fields: FieldRegistry
+    blocks: BlockRegistry
   }>()
 })
 

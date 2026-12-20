@@ -1,0 +1,68 @@
+/*
+ * @usebacklit/ui
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import { FloatingStatus } from '@usebacklit/design-system'
+import type { ZoneNode } from '@usebacklit/protocol'
+import { useRefresh, useRequestState, useZone, ZoneScope } from '@usebacklit/ui-core'
+import type React from 'react'
+
+import { Slot } from './slot.tsx'
+
+/** Alert shown by a zone when its own refresh fails. */
+function ZoneRefreshAlert({ onRetry }: { onRetry: () => void }): React.ReactElement {
+  return (
+    <div data-slot="zone-status">
+      <FloatingStatus
+        icon="warning"
+        title="This section did not refresh."
+        description="It shows the data from before."
+        action={
+          <button type="button" onClick={onRetry}>
+            Try again
+          </button>
+        }
+      />
+    </div>
+  )
+}
+
+/**
+ * Mark the zone with its ID and request state so the client can refresh it
+ * independently. With `display: contents`, its children participate directly
+ * in the parent’s flex or grid layout.
+ */
+export function Zone({ node }: { node: ZoneNode }): React.ReactElement {
+  const zone = useZone(node)
+  const refresh = useRefresh()
+  const parentState = useRequestState()
+  const isSelfRefreshing = zone.state === 'refreshing' && parentState !== 'refreshing'
+  const hasZoneFailed = zone.state === 'error' && zone.error !== null
+
+  return (
+    <ZoneScope id={node.id} state={zone.state}>
+      <div
+        data-slot="zone"
+        data-zone-id={node.id}
+        data-state={zone.state}
+        data-refreshing={isSelfRefreshing ? '' : undefined}
+        aria-busy={zone.state === 'refreshing' || undefined}
+        className="contents"
+      >
+        <Slot nodes={zone.content} />
+        {hasZoneFailed && (
+          <ZoneRefreshAlert
+            onRetry={() => {
+              void refresh({ zones: [node.id] })
+            }}
+          />
+        )}
+      </div>
+    </ZoneScope>
+  )
+}

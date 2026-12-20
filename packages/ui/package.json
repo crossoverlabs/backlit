@@ -40,7 +40,7 @@
   "files": [
     "dist",
     "src/styles.css",
-    "src/shell/default_shell.tsx"
+    "src/components/shell/default_shell.tsx"
   ],
   "scripts": {
     "build": "tsdown",

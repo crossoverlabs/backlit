@@ -143,13 +143,13 @@ With the default console reporter, the warning looks like this:
 
 ### A block kind with no component
 
-`Slot` looks up each block by `node.kind` in the components registered with `BacklitProvider`. If the component is missing, `Slot` reports a defect and renders `fallbackBlock`. If you did not register a fallback, the block stays empty.
+`Slot` looks up each block by `node.kind` in the `blocks` registry on `BacklitProvider`. If the component is missing, `Slot` reports a defect and renders `blocks.fallback`. If you did not register a fallback, the block stays empty.
 
 ```txt
 [backlit] no component for block kind "chart".
 ```
 
-See [Blocks and zones](/explanations/blocks#missing-block-components) to register block components or configure a `fallbackBlock`.
+See [Blocks and zones](/explanations/blocks#missing-block-components) to register block components or configure `blocks.fallback`.
 
 ## Where the reports go
 

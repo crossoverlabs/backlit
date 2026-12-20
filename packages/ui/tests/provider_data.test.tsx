@@ -3,14 +3,8 @@ import { http, HttpResponse } from 'msw'
 import { expect } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
 
-import {
-  E_MISSING_DATA_PROVIDER,
-  useManifest,
-  useRefresh,
-  useView,
-  useViewAddress,
-  useZone,
-} from '../src/main.ts'
+import { E_MISSING_DATA_PROVIDER, useView, useViewAddress, useZone } from '@usebacklit/ui-core'
+import { useManifest, useRefresh } from '../src/main.ts'
 import { appManifest, BACKLIT_MEDIA_TYPE, successResponse } from './fixtures/responses.ts'
 import { createBacklitTestProvider } from './helpers/backlit_provider.tsx'
 import type {} from './helpers/blocks.ts'

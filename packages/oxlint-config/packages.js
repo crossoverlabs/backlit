@@ -135,7 +135,7 @@ const PACKAGE_CONFIG = {
       'shadcn/no-arbitrary-values': 'error',
       'backlit/no-callback-in-render': 'error',
       'backlit/no-helper-functions': 'error',
-      'react/no-multi-comp': 'error',
+      'backlit/one-exported-component': 'error',
     },
   },
 }

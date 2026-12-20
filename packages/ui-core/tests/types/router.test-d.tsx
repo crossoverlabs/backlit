@@ -36,7 +36,7 @@ test('a Link takes to, children, className, style and aria-current', () => {
     'children': React.ReactNode
     'className'?: string
     'style'?: React.CSSProperties
-    'aria-current'?: 'page'
+    'aria-current'?: 'page' | undefined
   }>()
 })
 
@@ -82,7 +82,7 @@ test('an adapter that gives search as a string is not a router adapter', () => {
 test('the provider takes the router of the app, an optional basePath, and its children', () => {
   expectTypeOf<React.ComponentProps<typeof RouterProvider>>().toEqualTypeOf<{
     router: RouterAdapterContract
-    basePath?: string
+    basePath?: string | undefined
     children: React.ReactNode
   }>()
   expectTypeOf(RouterProvider).returns.toEqualTypeOf<React.ReactElement>()
