@@ -122,11 +122,13 @@ test.group('Resource | access', () => {
       navigation: [],
     })
 
-    const response = await app.renderView(new ContextFactory().merge({ kind: 'view' }).create(), {
+    const resolved = await app.resolve({
+      kind: 'view',
       resource: 'invoices',
-      view: 'index',
+      name: 'index',
       args: [],
     })
+    const response = await resolved?.execute(new ContextFactory().merge({ kind: 'view' }).create())
 
     assert.deepEqual(response, {
       backlit: packageJson.version,
@@ -157,19 +159,28 @@ test.group('Resource | access', () => {
       navigation: [],
     })
 
-    const view = await app.renderView(new ContextFactory().merge({ kind: 'view' }).create(), {
+    const resolvedView = await app.resolve({
+      kind: 'view',
       resource: 'invoices',
-      view: 'pricing',
+      name: 'pricing',
       args: [],
     })
-    const zone = await app.renderZone(new ContextFactory().merge({ kind: 'zone' }).create(), {
+    const resolvedZone = await app.resolve({
+      kind: 'zone',
       resource: 'invoices',
-      zone: 'rates',
+      name: 'rates',
       args: [],
     })
-    const action = await app.invokeAction(
+    const resolvedAction = await app.resolve({
+      kind: 'action',
+      resource: 'invoices',
+      name: 'subscribe',
+      args: [],
+    })
+    const view = await resolvedView?.execute(new ContextFactory().merge({ kind: 'view' }).create())
+    const zone = await resolvedZone?.execute(new ContextFactory().merge({ kind: 'zone' }).create())
+    const action = await resolvedAction?.execute(
       new ContextFactory().merge({ kind: 'action' }).create(),
-      { resource: 'invoices', action: 'subscribe', args: [] },
       undefined
     )
 
@@ -178,7 +189,7 @@ test.group('Resource | access', () => {
     assert.equal((action as { type: string }).type, 'success')
   })
 
-  test('return 404 when the argument count differs from the parameter count', async ({
+  test('return null when the argument count differs from the parameter count', async ({
     assert,
   }) => {
     const invoices = defineResource('invoices')
@@ -190,20 +201,56 @@ test.group('Resource | access', () => {
       navigation: [],
     })
 
-    const response = await app.renderView(
-      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
-      {
-        resource: 'invoices',
-        view: 'show',
-        args: [],
-      }
+    assert.isNull(await app.resolve({ kind: 'view', resource: 'invoices', name: 'show', args: [] }))
+    assert.isNull(
+      await app.resolve({ kind: 'view', resource: 'invoices', name: 'show', args: ['7', '8'] })
     )
+  })
 
-    assert.deepEqual(response, {
-      backlit: packageJson.version,
-      type: 'error',
-      status: 404,
-      message: 'Unknown view "invoices.show"',
+  test('keep undeclared parameters undefined and preserve __proto__ parameters', async ({
+    assert,
+  }) => {
+    const inheritedValues: unknown[] = []
+    const paramEntries: unknown[] = []
+    const invoices = defineResource('invoices')
+    invoices
+      .view('show', ['id'])
+      .public()
+      .use((ctx) => {
+        const params = ctx.params as Record<string, unknown>
+        inheritedValues.push(params.constructor, params.toString)
+        return { kind: 'note', title: ctx.params.id }
+      })
+    invoices
+      .view('proto', ['__proto__'])
+      .public()
+      .use((ctx) => {
+        paramEntries.push(...Object.entries(ctx.params))
+        return { kind: 'note', title: ctx.args[0] }
+      })
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
     })
+
+    const resolvedShow = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'show',
+      args: ['7'],
+    })
+    const resolvedProto = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'proto',
+      args: ['7'],
+    })
+    await resolvedShow?.execute(new ContextFactory().create())
+    await resolvedProto?.execute(new ContextFactory().create())
+
+    assert.deepEqual(inheritedValues, [undefined, undefined])
+    assert.deepEqual(paramEntries, [['__proto__', '7']])
   })
 })

@@ -10,7 +10,8 @@
 import { test } from '@japa/runner'
 
 import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
-import type { Context, HttpData } from '../../src/main.ts'
+import type { Context } from '../../src/main.ts'
+import type { HttpData } from '../../src/types.ts'
 
 test.group('Types | ContextFactory', () => {
   test('accept partial Context constructor options in merge', ({ expectTypeOf }) => {
@@ -24,9 +25,9 @@ test.group('Types | ContextFactory', () => {
     expectTypeOf(new ContextFactory().create()).toEqualTypeOf<Context>()
   })
 
-  test('reject unsupported call kinds', () => {
+  test('reject unsupported handler kinds', () => {
     void (() => {
-      // @ts-expect-error -- the kind of a call is `view`, `zone` or `action`
+      // @ts-expect-error -- the kind is `view`, `zone` or `action`
       new ContextFactory().merge({ kind: 'page' })
     })
   })
@@ -40,14 +41,12 @@ test.group('Types | ContextFactory', () => {
 })
 
 test.group('Types | HttpDataFactory', () => {
-  test('accept partial HttpData constructor options in merge', ({ expectTypeOf }) => {
-    expectTypeOf<HttpDataFactory['merge']>()
-      .parameter(0)
-      .toEqualTypeOf<Partial<ConstructorParameters<typeof HttpData>[0]>>()
+  test('accept partial HttpData fields in merge', ({ expectTypeOf }) => {
+    expectTypeOf<HttpDataFactory['merge']>().parameter(0).toEqualTypeOf<Partial<HttpData>>()
     expectTypeOf(new HttpDataFactory().merge({ method: 'POST' })).toEqualTypeOf<HttpDataFactory>()
   })
 
-  test('return an HttpData instance from create', ({ expectTypeOf }) => {
+  test('return an HttpData object from create', ({ expectTypeOf }) => {
     expectTypeOf(new HttpDataFactory().create()).toEqualTypeOf<HttpData>()
   })
 
@@ -58,9 +57,9 @@ test.group('Types | HttpDataFactory', () => {
     })
   })
 
-  test('reject unknown HttpData constructor options', () => {
+  test('require a function for body', () => {
     void (() => {
-      // @ts-expect-error -- supply a `bodyparser` to override the request body
+      // @ts-expect-error -- `body` must be a function returning a Promise
       new HttpDataFactory().merge({ body: {} })
     })
   })

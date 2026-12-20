@@ -9,16 +9,17 @@
 
 import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
 import type {
-  ActionAddress,
-  Handler,
+  HandlerAddress,
+  ResolvedHandler,
   ResolverContract,
-  ViewAddress,
-  ZoneAddress,
 } from '@usebacklit/foundation/types'
 
 import debug from '../debug.ts'
-import type { ResourceLoaders } from '../types/resources.ts'
+import type { HandlerContext, ResourceLoaders } from '../types/resources.ts'
+import type { ActionDefinition } from './action_definition.ts'
 import { Resource } from './resource.ts'
+import type { ViewDefinition } from './view_definition.ts'
+import type { ZoneDefinition } from './zone_definition.ts'
 
 /**
  * `defineApp` creates this resolver to load resources on demand. Concurrent
@@ -29,7 +30,7 @@ import { Resource } from './resource.ts'
  * @example
  * ```ts
  * const resolver = new ResourceResolver({ invoices: () => import('#backlit/invoices') })
- * const show = await resolver.view({ resource: 'invoices', view: 'show', args: ['7'] })
+ * const show = await resolver.resolve({ kind: 'view', resource: 'invoices', name: 'show', args: ['7'] })
  * ```
  */
 export class ResourceResolver implements ResolverContract {
@@ -155,62 +156,86 @@ export class ResourceResolver implements ResolverContract {
   }
 
   /**
-   * Return the view handler or `null` if the resource or view is missing.
-   *
-   * @param address - The address of the view
-   *
-   * @example
-   * ```ts
-   * const show = await resolver.view({ resource: 'invoices', view: 'show', args: ['7'] })
-   * ```
+   * Look up a view, zone or action definition on the loaded resource.
    */
-  async view(address: ViewAddress): Promise<Handler | null> {
-    const resourcePromise = this.#loadResource(address.resource)
-    if (resourcePromise === null) {
-      return null
+  #findDefinition(
+    resource: Resource,
+    address: HandlerAddress
+  ): ViewDefinition | ZoneDefinition | ActionDefinition | null {
+    if (address.kind === 'view') {
+      return resource.findView(address.name)
     }
-
-    const resource = await resourcePromise
-    return resource.findView(address.view)
+    if (address.kind === 'zone') {
+      return resource.findZone(address.name)
+    }
+    return resource.findAction(address.name)
   }
 
   /**
-   * Return the zone handler or `null` if the resource or zone is missing.
-   *
-   * @param address - The address of the zone
-   *
-   * @example
-   * ```ts
-   * const payments = await resolver.zone({ resource: 'invoices', zone: 'payments', args: ['7'] })
-   * ```
+   * Map arguments to parameter names. A null prototype lets handlers use
+   * `__proto__` as a parameter and keeps undeclared names such as
+   * `constructor` undefined.
    */
-  async zone(address: ZoneAddress): Promise<Handler | null> {
-    const resourcePromise = this.#loadResource(address.resource)
-    if (resourcePromise === null) {
-      return null
-    }
-
-    const resource = await resourcePromise
-    return resource.findZone(address.zone)
+  #paramsOf(paramNames: readonly string[], args: string[]): Record<string, string> {
+    const params = Object.create(null) as Record<string, string>
+    args.forEach((value, index) => {
+      const name = paramNames[index]
+      if (name !== undefined) {
+        params[name] = value
+      }
+    })
+    return params
   }
 
   /**
-   * Return the action handler or `null` if the resource or action is missing.
+   * Return the matched handler or `null` if the resource, definition or
+   * argument count does not match.
    *
-   * @param address - The address of the action
+   * @param address - The address of the view, zone or action
    *
    * @example
    * ```ts
-   * const approve = await resolver.action({ resource: 'invoices', action: 'approve', args: ['7'] })
+   * const show = await resolver.resolve({
+   *   kind: 'view',
+   *   resource: 'invoices',
+   *   name: 'show',
+   *   args: ['7'],
+   * })
    * ```
    */
-  async action(address: ActionAddress): Promise<Handler | null> {
+  async resolve(address: HandlerAddress): Promise<ResolvedHandler | null> {
     const resourcePromise = this.#loadResource(address.resource)
     if (resourcePromise === null) {
       return null
     }
 
     const resource = await resourcePromise
-    return resource.findAction(address.action)
+    const definition = this.#findDefinition(resource, address)
+    if (definition === null) {
+      return null
+    }
+
+    /**
+     * Every parameter is required. Reject both missing and extra arguments.
+     */
+    if (definition.params.length !== address.args.length) {
+      debug(
+        '%s "%s.%s" argument count mismatch (expected %d, received %d)',
+        address.kind,
+        address.resource,
+        address.name,
+        definition.params.length,
+        address.args.length
+      )
+      return null
+    }
+
+    return {
+      isPublic: definition.isPublic,
+      execute: (ctx, input) => {
+        ctx.params = this.#paramsOf(definition.params, address.args)
+        return definition.execute(ctx as HandlerContext, input)
+      },
+    }
   }
 }

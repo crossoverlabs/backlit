@@ -12,7 +12,7 @@ import type { AdapterContract, HandlerResult } from '../../src/types.ts'
 
 /**
  * Keep routes in memory and dispatch them through the mounted app.
- * Resolve the address before calling `renderView` or `invokeAction`.
+ * Resolve the address and execute the returned handler.
  */
 export class InMemoryAdapter implements AdapterContract {
   #app: App | undefined
@@ -48,14 +48,12 @@ export class InMemoryAdapter implements AdapterContract {
       throw new TypeError(`No route for ${kind} "${resource}.${name}"`)
     }
 
-    if (kind === 'view') {
-      const resolution = await this.#app.resolve('view', { resource, view: name, args: [] })
-      ctx.isPublic = resolution.isPublic
-      return this.#app.renderView(ctx, { resource, view: name, args: [] })
+    const resolved = await this.#app.resolve({ kind, resource, name, args: [] })
+    if (resolved === null) {
+      throw new TypeError(`Unknown ${kind} "${resource}.${name}"`)
     }
 
-    const resolution = await this.#app.resolve('action', { resource, action: name, args: [] })
-    ctx.isPublic = resolution.isPublic
-    return this.#app.invokeAction(ctx, { resource, action: name, args: [] }, input)
+    ctx.isPublic = resolved.isPublic
+    return resolved.execute(ctx, input)
   }
 }

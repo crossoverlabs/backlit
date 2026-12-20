@@ -1,0 +1,313 @@
+/*
+ * @usebacklit/foundation
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import MiddlewareStack from '@poppinss/middleware'
+import type { BacklitResponse } from '@usebacklit/protocol'
+
+import type { App } from './app.ts'
+import { Context } from './context.ts'
+import { createErrorResponse } from './create_error_response.ts'
+import debug from './debug.ts'
+import { isStream } from './is_stream.ts'
+import { httpHandle } from './tracing_channels.ts'
+import type {
+  HandlerAddress,
+  HandlerResult,
+  HttpData,
+  HttpErrorReporter,
+  HttpHandleTracingData,
+  HttpKernelOptions,
+  HttpReply,
+  Middleware,
+  ResolvedHandler,
+} from './types.ts'
+
+/**
+ * HTTP adapters convert framework requests to `HttpData`, call `handle` and
+ * write the reply. Each adapter documents which routes it registers.
+ *
+ * - `GET <prefix>/manifest` returns the manifest through `manifest()`.
+ * - `GET <prefix>/views/:resource/:view/*` renders a view.
+ * - `GET <prefix>/zones/:resource/:zone/*` renders a zone.
+ * - `POST <prefix>/actions/:resource/:action/*` invokes an action.
+ *
+ * The default prefix is `/backlit`. Pass `handle` a `HandlerAddress` with the
+ * route kind, resource and handler name. Each remaining path segment becomes
+ * one argument.
+ *
+ * The kernel resolves the address first. An unknown address or incorrect
+ * argument count returns 404. For actions, the kernel reads `ctx.http.body()`
+ * before running middleware. Invalid JSON or form data returns 400 without
+ * calling `onError`. The middleware chain ends by calling `execute` on the
+ * resolved handler.
+ *
+ * The kernel reports unexpected errors to `onError` and returns 500. If the
+ * resolver fails, the kernel builds a private context from the route. If a
+ * stream fails, the last event carries the error. The adapter must ensure
+ * `onError` never throws because the kernel lets that exception propagate.
+ *
+ * Subscribers to `backlit.foundation.http.handle` trace each `handle` call
+ * through `tracePromise`. Manifest requests skip tracing.
+ *
+ * @example
+ * ```ts
+ * const kernel = new HttpKernel(app, { middleware: [auth], onError: report })
+ * const reply = await kernel.handle(http, {
+ *   kind: 'view',
+ *   resource: 'invoices',
+ *   name: 'show',
+ *   args: ['7'],
+ * })
+ * ```
+ */
+export class HttpKernel {
+  /**
+   * Resolves and runs views, zones and actions.
+   */
+  #app: App
+
+  /**
+   * Middleware registered by the adapter, frozen at startup.
+   */
+  #middleware = new MiddlewareStack<Middleware>()
+
+  /**
+   * Receives unexpected errors and the request’s `Context`.
+   */
+  #onError: HttpErrorReporter
+
+  /**
+   * Cached JSON serialization of the manifest.
+   */
+  #manifestBody: string | null = null
+
+  /**
+   * @param app - Resolves and runs views, zones and actions
+   * @param options - Middleware and error reporter supplied by the adapter
+   */
+  constructor(app: App, options: HttpKernelOptions) {
+    this.#app = app
+    this.#onError = options.onError
+    for (const middleware of options.middleware ?? []) {
+      this.#middleware.add(middleware)
+    }
+    this.#middleware.freeze()
+    debug('registered middleware count: %d', this.#middleware.all().size)
+  }
+
+  /**
+   * Return the public manifest with status 200, or 404 if none is configured.
+   * This route bypasses middleware, handlers and tracing.
+   */
+  manifest(): HttpReply {
+    const manifest = this.#app.getManifest()
+    if (manifest === null) {
+      debug('no manifest configured (404)')
+      return this.#createErrorReply(404, 'No manifest')
+    }
+
+    this.#manifestBody ??= JSON.stringify(manifest)
+    debug('serving manifest (200)')
+    return {
+      status: 200,
+      contentType: 'application/vnd.backlit+json',
+      body: this.#manifestBody,
+    }
+  }
+
+  /**
+   * Handle a request and return the reply for the adapter to write. Trace
+   * the request only when the channel has subscribers.
+   */
+  async handle(http: HttpData, address: HandlerAddress): Promise<HttpReply> {
+    if (!httpHandle.hasSubscribers) {
+      return this.#handleRequest(http, address)
+    }
+
+    const tracingData: HttpHandleTracingData = {
+      kind: address.kind,
+      resource: address.resource,
+      name: address.name,
+    }
+    return httpHandle.tracePromise(async () => {
+      const reply = await this.#handleRequest(http, address)
+      tracingData.status = reply.status
+      return reply
+    }, tracingData)
+  }
+
+  /**
+   * Resolve the handler, read action input, run middleware and format the reply.
+   */
+  async #handleRequest(http: HttpData, address: HandlerAddress): Promise<HttpReply> {
+    let resolved: ResolvedHandler | null
+    try {
+      resolved = await this.#app.resolve(address)
+      /* oxlint-disable-next-line backlit/catch-rethrows -- Decision 0061 maps resolver errors to a 500 response. */
+    } catch (error) {
+      debug(
+        'resolver failed for %s "%s.%s", using a private context',
+        address.kind,
+        address.resource,
+        address.name
+      )
+      return this.#serverError('the resolver', error, this.#createContext(http, address, false))
+    }
+
+    if (resolved === null) {
+      debug('unknown %s "%s.%s" (404)', address.kind, address.resource, address.name)
+      return this.#createErrorReply(
+        404,
+        `Unknown ${address.kind} "${address.resource}.${address.name}"`
+      )
+    }
+
+    const ctx = this.#createContext(http, address, resolved.isPublic)
+    let input: unknown
+    if (address.kind === 'action') {
+      try {
+        input = await http.body()
+        /* oxlint-disable-next-line backlit/catch-rethrows -- Decision 0061 maps body parser errors to 400 or 500 responses. */
+      } catch (error) {
+        if (error instanceof SyntaxError || error instanceof TypeError) {
+          /**
+           * Log only the error class. A JSON parser’s message can expose part
+           * of the request body.
+           */
+          debug(
+            'invalid request body for %s "%s.%s" (400): %s',
+            address.kind,
+            address.resource,
+            address.name,
+            error.constructor.name
+          )
+          return this.#createErrorReply(400, 'Bad request')
+        }
+        return this.#serverError('the body', error, ctx)
+      }
+    }
+
+    const rawResult: unknown = await this.#middleware
+      .runner()
+      .finalHandler(async () => resolved.execute(ctx, input))
+      .errorHandler(async (error: unknown) => {
+        await this.#reportError('the middleware chain', error, ctx)
+        return createErrorResponse(500, 'Server error')
+      })
+      .run(async (handler, next) => handler(ctx, next))
+    const result = rawResult as HandlerResult
+
+    if (isStream(result)) {
+      debug('streaming %s "%s.%s" (200)', ctx.kind, ctx.resource, ctx.name)
+      return {
+        status: 200,
+        contentType: 'text/event-stream',
+        body: this.#encodeEvents(result, ctx),
+      }
+    }
+
+    try {
+      return this.#createJsonReply(result)
+      /* oxlint-disable-next-line backlit/catch-rethrows -- Decision 0061 maps response serialization errors to a 500 response. */
+    } catch (error) {
+      return this.#serverError('the response', error, ctx)
+    }
+  }
+
+  /**
+   * Serialize the response as JSON and keep its status code.
+   */
+  #createJsonReply(response: BacklitResponse): HttpReply {
+    return {
+      status: response.status,
+      contentType: 'application/vnd.backlit+json',
+      body: JSON.stringify(response),
+    }
+  }
+
+  /**
+   * Serialize an error response as an HTTP JSON reply.
+   */
+  #createErrorReply(status: number, message: string): HttpReply {
+    return this.#createJsonReply(createErrorResponse(status, message))
+  }
+
+  /**
+   * Build the context from the route and HTTP request.
+   */
+  #createContext(http: HttpData, address: HandlerAddress, isPublic: boolean): Context {
+    return new Context({
+      kind: address.kind,
+      resource: address.resource,
+      name: address.name,
+      args: address.args,
+      isPublic,
+      http,
+    })
+  }
+
+  /**
+   * Report the error to `onError` and return a 500 reply.
+   */
+  async #serverError(
+    step: 'the resolver' | 'the body' | 'the response',
+    error: unknown,
+    ctx: Context
+  ): Promise<HttpReply> {
+    await this.#reportError(step, error, ctx)
+    return this.#createErrorReply(500, 'Server error')
+  }
+
+  /**
+   * Log the error and pass it to `onError`.
+   */
+  async #reportError(
+    step: 'the resolver' | 'the body' | 'the middleware chain' | 'the response' | 'the stream',
+    error: unknown,
+    ctx: Context
+  ): Promise<void> {
+    /**
+     * Log only the error class and message because other properties can
+     * contain request data. For thrown values that are not errors, log only
+     * the type.
+     */
+    if (debug.enabled) {
+      debug(
+        'error in %s for %s "%s.%s" (500): %s "%s"',
+        step,
+        ctx.kind,
+        ctx.resource,
+        ctx.name,
+        error instanceof Error ? error.constructor.name : `non-error ${typeof error}`,
+        error instanceof Error ? error.message : ''
+      )
+    }
+
+    await this.#onError(error, ctx)
+  }
+
+  /**
+   * Emit one SSE event per response. If the stream fails, report the error
+   * and send a final event with status 500.
+   */
+  async *#encodeEvents(
+    stream: AsyncIterable<BacklitResponse>,
+    ctx: Context
+  ): AsyncIterable<string> {
+    try {
+      for await (const response of stream) {
+        yield `data: ${JSON.stringify(response)}\n\n`
+      }
+      /* oxlint-disable-next-line backlit/catch-rethrows -- The headers have already been sent. Report the stream failure in the last event. */
+    } catch (error) {
+      await this.#reportError('the stream', error, ctx)
+      yield `data: ${JSON.stringify(createErrorResponse(500, 'Server error'))}\n\n`
+    }
+  }
+}

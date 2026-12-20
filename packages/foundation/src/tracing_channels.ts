@@ -12,10 +12,9 @@ import diagnostics_channel from 'node:diagnostics_channel'
 import type { HttpHandleTracingData } from './types.ts'
 
 /**
- * Subscribe to this channel to trace HTTP requests as spans. For a single
- * response, the span ends when `HttpKernel.handle` returns the reply. For a
- * stream, it stays open until the stream finishes, fails or is cancelled.
- * Each error reported to `onError` produces an `error` event.
+ * Subscribe to this channel to trace HTTP requests as spans. `HttpKernel.handle`
+ * wraps request handling with `tracePromise`, so the span ends when `handle`
+ * returns the reply.
  *
  * @example
  * ```ts

@@ -17,10 +17,13 @@ export type * from './resources.ts'
  * can import them directly from the SDK.
  */
 export type {
-  Handler,
+  HandlerAddress,
+  HandlerKind,
+  HttpData,
   HttpErrorReporter,
   Middleware,
   NextFn as Next,
+  ResolvedHandler,
   ResolverContract,
   User,
 } from '@usebacklit/foundation/types'

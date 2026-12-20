@@ -8,7 +8,6 @@
  */
 
 import { test } from '@japa/runner'
-import { InvalidArgumentsException } from '@poppinss/exception'
 
 import { appManifest } from './fixtures/manifest.ts'
 import { refreshResponse, successResponse } from './fixtures/responses.ts'
@@ -21,18 +20,17 @@ import {
   InMemoryResolver,
 } from '../src/factories/main.ts'
 import { App, Context, HttpKernel, tracingChannels } from '../src/main.ts'
-import type { HttpAddress, Middleware } from '../src/types.ts'
+import type { HandlerAddress, Middleware } from '../src/types.ts'
 import packageJson from '../package.json' with { type: 'json' }
 
 test.group('HttpKernel | entry points', () => {
-  test('call the view with the protocol, the address and ctx.http', async ({ assert }) => {
+  test('call the view with the address and ctx.http', async ({ assert }) => {
     const viewContexts: Context[] = []
     const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', view: 'index' },
+      { resource: 'invoices', name: 'index' },
       {
         isPublic: true,
-        params: [],
-        call: async (ctx) => {
+        execute: async (ctx) => {
           viewContexts.push(ctx)
           return { ...successResponse }
         },
@@ -53,7 +51,6 @@ test.group('HttpKernel | entry points', () => {
 
     assert.lengthOf(viewContexts, 1)
     assert.instanceOf(viewContexts[0], Context)
-    assert.equal(viewContexts[0]?.protocol, 'backlit')
     assert.equal(viewContexts[0]?.kind, 'view')
     assert.equal(viewContexts[0]?.resource, 'invoices')
     assert.equal(viewContexts[0]?.name, 'index')
@@ -64,11 +61,10 @@ test.group('HttpKernel | entry points', () => {
   test('call the action with ctx.http and the JSON body as its input', async ({ assert }) => {
     const calls: { ctx: Context; input: unknown }[] = []
     const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'update' },
+      { resource: 'invoices', name: 'update' },
       {
         isPublic: true,
-        params: [],
-        call: async (ctx, input) => {
+        execute: async (ctx, input) => {
           calls.push({ ctx, input })
           return { ...refreshResponse }
         },
@@ -77,7 +73,7 @@ test.group('HttpKernel | entry points', () => {
     const http = new HttpDataFactory()
       .merge({
         method: 'POST',
-        bodyparser: new InMemoryBodyParser('{"amount":10}', 'application/json; charset=utf-8'),
+        body: new InMemoryBodyParser('{"amount":10}', 'application/json; charset=utf-8').body,
       })
       .create()
 
@@ -93,7 +89,6 @@ test.group('HttpKernel | entry points', () => {
     })
 
     assert.lengthOf(calls, 1)
-    assert.equal(calls[0]?.ctx.protocol, 'backlit')
     assert.equal(calls[0]?.ctx.kind, 'action')
     assert.strictEqual(calls[0]?.ctx.http, http)
     assert.deepEqual(calls[0]?.input, { amount: 10 })
@@ -110,18 +105,17 @@ test.group('HttpKernel | entry points', () => {
     .run(async ({ assert }, { contentType, body }) => {
       const inputs: unknown[] = []
       const resolver = new InMemoryResolver().addAction(
-        { resource: 'invoices', action: 'update' },
+        { resource: 'invoices', name: 'update' },
         {
           isPublic: true,
-          params: [],
-          call: async (_ctx, input) => {
+          execute: async (_ctx, input) => {
             inputs.push(input)
             return { ...refreshResponse }
           },
         }
       )
       const http = new HttpDataFactory()
-        .merge({ method: 'POST', bodyparser: new InMemoryBodyParser(body, contentType) })
+        .merge({ method: 'POST', body: new InMemoryBodyParser(body, contentType).body })
         .create()
 
       await new HttpKernel(new App(resolver), {
@@ -141,18 +135,26 @@ test.group('HttpKernel | entry points', () => {
   test('pass the body parser result to the action for other content types', async ({ assert }) => {
     const inputs: unknown[] = []
     const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'update' },
+      { resource: 'invoices', name: 'update' },
       {
         isPublic: true,
-        params: [],
-        call: async (_ctx, input) => {
+        execute: async (_ctx, input) => {
           inputs.push(input)
           return { ...refreshResponse }
         },
       }
     )
+    let bodyReads = 0
     const bodyparser = new InMemoryBodyParser('amount', 'text/plain')
-    const http = new HttpDataFactory().merge({ method: 'POST', bodyparser }).create()
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        body: () => {
+          bodyReads += 1
+          return bodyparser.body()
+        },
+      })
+      .create()
 
     await new HttpKernel(new App(resolver), {
       onError: (reportedError) => {
@@ -166,7 +168,7 @@ test.group('HttpKernel | entry points', () => {
     })
 
     assert.deepEqual(inputs, ['amount'])
-    assert.equal(bodyparser.parseAttemptCount, 1)
+    assert.equal(bodyReads, 1)
   })
 
   test('reuse the parsed action input when the handler calls ctx.http.body()', async ({
@@ -174,18 +176,17 @@ test.group('HttpKernel | entry points', () => {
   }) => {
     const handlerReads: { input: unknown; body: unknown }[] = []
     const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'update' },
+      { resource: 'invoices', name: 'update' },
       {
         isPublic: true,
-        params: [],
-        call: async (ctx, input) => {
+        execute: async (ctx, input) => {
           handlerReads.push({ input, body: await ctx.http?.body() })
           return { ...refreshResponse }
         },
       }
     )
     const bodyparser = new InMemoryBodyParser('{"amount":10}', 'application/json')
-    const http = new HttpDataFactory().merge({ method: 'POST', bodyparser }).create()
+    const http = new HttpDataFactory().merge({ method: 'POST', body: bodyparser.body }).create()
 
     await new HttpKernel(new App(resolver), {
       onError: (reportedError) => {
@@ -200,16 +201,23 @@ test.group('HttpKernel | entry points', () => {
 
     assert.lengthOf(handlerReads, 1)
     assert.strictEqual(handlerReads[0]?.body, handlerReads[0]?.input)
-    assert.equal(bodyparser.parseAttemptCount, 1)
   })
 
   test('read no body for a view', async ({ assert }) => {
     const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', view: 'index' },
-      { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
+      { resource: 'invoices', name: 'index' },
+      { isPublic: true, execute: async () => ({ ...successResponse }) }
     )
+    let bodyReads = 0
     const bodyparser = new InMemoryBodyParser('{', 'application/json')
-    const http = new HttpDataFactory().merge({ bodyparser }).create()
+    const http = new HttpDataFactory()
+      .merge({
+        body: () => {
+          bodyReads += 1
+          return bodyparser.body()
+        },
+      })
+      .create()
 
     const reply = await new HttpKernel(new App(resolver), {
       onError: (reportedError) => {
@@ -223,7 +231,7 @@ test.group('HttpKernel | entry points', () => {
     })
 
     assert.equal(reply.status, 200)
-    assert.equal(bodyparser.parseAttemptCount, 0)
+    assert.equal(bodyReads, 0)
   })
 
   test('run middleware in registration order before the handler', async ({ assert }) => {
@@ -237,11 +245,10 @@ test.group('HttpKernel | entry points', () => {
       return next()
     }
     const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', view: 'index' },
+      { resource: 'invoices', name: 'index' },
       {
         isPublic: true,
-        params: [],
-        call: async () => {
+        execute: async () => {
           steps.push('view')
           return { ...successResponse }
         },
@@ -271,8 +278,8 @@ test.group('HttpKernel | entry points', () => {
       return next()
     }
     const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', view: 'index' },
-      { isPublic: false, params: [], call: async () => ({ ...successResponse }) }
+      { resource: 'invoices', name: 'index' },
+      { isPublic: false, execute: async () => ({ ...successResponse }) }
     )
     const kernel = new HttpKernel(new App(resolver), {
       middleware: [auth],
@@ -297,8 +304,8 @@ test.group('HttpKernel | entry points', () => {
       return next()
     }
     const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', view: 'index' },
-      { isPublic: false, params: [], call: async () => ({ ...successResponse }) }
+      { resource: 'invoices', name: 'index' },
+      { isPublic: false, execute: async () => ({ ...successResponse }) }
     )
     const kernel = new HttpKernel(new App(resolver), {
       middleware: [auth],
@@ -319,14 +326,13 @@ test.group('HttpKernel | entry points', () => {
 })
 
 test.group('HttpKernel | zones and args', () => {
-  test('pass the kind, args and params to the zone', async ({ assert }) => {
+  test('pass the kind and args to the zone', async ({ assert }) => {
     const zoneContexts: Context[] = []
     const resolver = new InMemoryResolver().addZone(
-      { resource: 'invoices', zone: 'payments' },
+      { resource: 'invoices', name: 'payments' },
       {
         isPublic: true,
-        params: ['id'],
-        call: async (ctx) => {
+        execute: async (ctx) => {
           zoneContexts.push(ctx)
           return { ...successResponse }
         },
@@ -350,17 +356,24 @@ test.group('HttpKernel | zones and args', () => {
     assert.equal(zoneContexts[0]?.kind, 'zone')
     assert.equal(zoneContexts[0]?.name, 'payments')
     assert.deepEqual(zoneContexts[0]?.args, ['7'])
-    assert.deepEqual(zoneContexts[0]?.params, { id: '7' })
     assert.strictEqual(zoneContexts[0]?.http, http)
   })
 
   test('read no body for a zone', async ({ assert }) => {
     const resolver = new InMemoryResolver().addZone(
-      { resource: 'invoices', zone: 'payments' },
-      { isPublic: true, params: ['id'], call: async () => ({ ...successResponse }) }
+      { resource: 'invoices', name: 'payments' },
+      { isPublic: true, execute: async () => ({ ...successResponse }) }
     )
+    let bodyReads = 0
     const bodyparser = new InMemoryBodyParser('{', 'application/json')
-    const http = new HttpDataFactory().merge({ bodyparser }).create()
+    const http = new HttpDataFactory()
+      .merge({
+        body: () => {
+          bodyReads += 1
+          return bodyparser.body()
+        },
+      })
+      .create()
 
     const reply = await new HttpKernel(new App(resolver), {
       onError: (reportedError) => {
@@ -374,18 +387,17 @@ test.group('HttpKernel | zones and args', () => {
     })
 
     assert.equal(reply.status, 200)
-    assert.equal(bodyparser.parseAttemptCount, 0)
+    assert.equal(bodyReads, 0)
   })
 
-  test('call the action with its params and the body as its input', async ({ assert }) => {
-    const calls: { params: Record<string, string>; input: unknown }[] = []
+  test('call the action with its args and the body as its input', async ({ assert }) => {
+    const calls: { args: string[]; input: unknown }[] = []
     const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'approve' },
+      { resource: 'invoices', name: 'approve' },
       {
         isPublic: true,
-        params: ['id'],
-        call: async (ctx, input) => {
-          calls.push({ params: ctx.params, input })
+        execute: async (ctx, input) => {
+          calls.push({ args: ctx.args, input })
           return { ...refreshResponse }
         },
       }
@@ -393,7 +405,7 @@ test.group('HttpKernel | zones and args', () => {
     const http = new HttpDataFactory()
       .merge({
         method: 'POST',
-        bodyparser: new InMemoryBodyParser('{"note":"Paid"}', 'application/json'),
+        body: new InMemoryBodyParser('{"note":"Paid"}', 'application/json').body,
       })
       .create()
 
@@ -408,14 +420,14 @@ test.group('HttpKernel | zones and args', () => {
       args: ['7'],
     })
 
-    assert.deepEqual(calls, [{ params: { id: '7' }, input: { note: 'Paid' } }])
+    assert.deepEqual(calls, [{ args: ['7'], input: { note: 'Paid' } }])
   })
 
   test('pass route arguments to middleware', async ({ assert }) => {
     const middlewareArgs: string[][] = []
     const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', view: 'show' },
-      { isPublic: true, params: ['id'], call: async () => ({ ...successResponse }) }
+      { resource: 'invoices', name: 'show' },
+      { isPublic: true, execute: async () => ({ ...successResponse }) }
     )
     const middleware: Middleware = async (ctx, next) => {
       middlewareArgs.push(ctx.args)
@@ -478,7 +490,13 @@ test.group('HttpKernel | manifest', () => {
       stack.push('middleware')
       return { backlit: packageJson.version, type: 'error', status: 401, message: 'Sign in' }
     }
-    const resolver = new InMemoryResolver()
+    let lookupCount = 0
+    const resolver = {
+      resolve: async () => {
+        lookupCount += 1
+        return null
+      },
+    }
     const app = new App(resolver, { manifest: appManifest })
 
     const reply = new HttpKernel(app, {
@@ -490,7 +508,7 @@ test.group('HttpKernel | manifest', () => {
 
     assert.equal(reply.status, 200)
     assert.deepEqual(stack, [])
-    assert.equal(resolver.lookupCount, 0)
+    assert.equal(lookupCount, 0)
   })
 })
 
@@ -529,59 +547,18 @@ test.group('HttpKernel | unknown address', () => {
       assert.isFalse(hasMiddlewareRun)
     })
 
-  test('return 404 before running middleware for a {kind} with {count} args')
-    .with([
-      { kind: 'view' as const, count: 'no', args: [] },
-      { kind: 'zone' as const, count: 'two', args: ['7', '8'] },
-      { kind: 'action' as const, count: 'two', args: ['7', '8'] },
-    ])
-    .run(async ({ assert }, { kind, args }) => {
-      const stack: string[] = []
-      const handler = {
-        isPublic: true,
-        params: ['id'],
-        call: async () => {
-          stack.push('handler')
-          return { ...successResponse }
-        },
-      }
-      const resolver = new InMemoryResolver()
-        .addView({ resource: 'invoices', view: 'show' }, handler)
-        .addZone({ resource: 'invoices', zone: 'show' }, handler)
-        .addAction({ resource: 'invoices', action: 'show' }, handler)
-      const middleware: Middleware = async (_ctx, next) => {
-        stack.push('middleware')
-        return next()
-      }
-
-      const reply = await new HttpKernel(new App(resolver), {
-        middleware: [middleware],
-        onError: (reportedError) => {
-          throw reportedError
-        },
-      }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
-        kind,
-        resource: 'invoices',
-        name: 'show',
-        args,
-      })
-
-      assert.deepEqual(reply, {
-        status: 404,
-        contentType: 'application/vnd.backlit+json',
-        body: JSON.stringify({
-          backlit: packageJson.version,
-          type: 'error',
-          status: 404,
-          message: `Unknown ${kind} "invoices.show"`,
-        }),
-      })
-      assert.deepEqual(stack, [])
-    })
-
   test('return 404 for an unknown action without reading the body', async ({ assert }) => {
+    let bodyReads = 0
     const bodyparser = new InMemoryBodyParser('{', 'application/json')
-    const http = new HttpDataFactory().merge({ method: 'POST', bodyparser }).create()
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        body: () => {
+          bodyReads += 1
+          return bodyparser.body()
+        },
+      })
+      .create()
 
     const reply = await new HttpKernel(new App(new InMemoryResolver()), {
       onError: (reportedError) => {
@@ -590,18 +567,17 @@ test.group('HttpKernel | unknown address', () => {
     }).handle(http, { kind: 'action', resource: 'invoices', name: 'missing', args: [] })
 
     assert.equal(reply.status, 404)
-    assert.equal(bodyparser.parseAttemptCount, 0)
+    assert.equal(bodyReads, 0)
   })
 })
 
 test.group('HttpKernel | replies', () => {
   test('return the response status, Backlit media type and JSON body', async ({ assert }) => {
     const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', view: 'index' },
+      { resource: 'invoices', name: 'index' },
       {
         isPublic: true,
-        params: [],
-        call: async () => ({
+        execute: async () => ({
           backlit: packageJson.version,
           type: 'error',
           status: 422,
@@ -635,11 +611,10 @@ test.group('HttpKernel | replies', () => {
 
   test('stream one SSE event per response with status 200', async ({ assert }) => {
     const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'import' },
+      { resource: 'invoices', name: 'import' },
       {
         isPublic: true,
-        params: [],
-        async *call() {
+        async *execute() {
           yield { ...successResponse }
           yield { ...refreshResponse }
         },
@@ -681,10 +656,15 @@ test.group('HttpKernel | errors', () => {
             },
           ] as Middleware[],
           resolver: new InMemoryResolver().addView(
-            { resource: 'invoices', view: 'index' },
-            { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
+            { resource: 'invoices', name: 'index' },
+            { isPublic: true, execute: async () => ({ ...successResponse }) }
           ),
-          address: { kind: 'view', resource: 'invoices', name: 'index', args: [] } as HttpAddress,
+          address: {
+            kind: 'view',
+            resource: 'invoices',
+            name: 'index',
+            args: [],
+          } as HandlerAddress,
         }),
       },
       {
@@ -692,16 +672,20 @@ test.group('HttpKernel | errors', () => {
         setup: (failure: Error) => ({
           middleware: [] as Middleware[],
           resolver: new InMemoryResolver().addView(
-            { resource: 'invoices', view: 'index' },
+            { resource: 'invoices', name: 'index' },
             {
               isPublic: true,
-              params: [],
-              call: async () => {
+              execute: async () => {
                 throw failure
               },
             }
           ),
-          address: { kind: 'view', resource: 'invoices', name: 'index', args: [] } as HttpAddress,
+          address: {
+            kind: 'view',
+            resource: 'invoices',
+            name: 'index',
+            args: [],
+          } as HandlerAddress,
         }),
       },
       {
@@ -709,11 +693,10 @@ test.group('HttpKernel | errors', () => {
         setup: (failure: Error) => ({
           middleware: [] as Middleware[],
           resolver: new InMemoryResolver().addAction(
-            { resource: 'invoices', action: 'delete' },
+            { resource: 'invoices', name: 'delete' },
             {
               isPublic: true,
-              params: [],
-              call: async () => {
+              execute: async () => {
                 throw failure
               },
             }
@@ -723,7 +706,7 @@ test.group('HttpKernel | errors', () => {
             resource: 'invoices',
             name: 'delete',
             args: [],
-          } as HttpAddress,
+          } as HandlerAddress,
         }),
       },
     ])
@@ -759,11 +742,10 @@ test.group('HttpKernel | errors', () => {
   test('send a final error event when the stream throws', async ({ assert }) => {
     const failure = new TypeError('Lost the connection to the database')
     const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'import' },
+      { resource: 'invoices', name: 'import' },
       {
         isPublic: true,
-        params: [],
-        call: async function* () {
+        execute: async function* () {
           yield { ...successResponse }
           throw failure
         },
@@ -798,11 +780,10 @@ test.group('HttpKernel | errors', () => {
     const failure = new TypeError('Lost the connection to the database')
     const reported: { error: unknown; ctx: Context }[] = []
     const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'import' },
+      { resource: 'invoices', name: 'import' },
       {
         isPublic: true,
-        params: [],
-        call: async function* () {
+        execute: async function* () {
           yield { ...successResponse }
           throw failure
         },
@@ -846,8 +827,8 @@ test.group('HttpKernel | errors', () => {
         return next()
       }
       const resolver = new InMemoryResolver().addAction(
-        { resource: 'invoices', action: 'update' },
-        { isPublic: true, params: [], call: async () => ({ ...refreshResponse }) }
+        { resource: 'invoices', name: 'update' },
+        { isPublic: true, execute: async () => ({ ...refreshResponse }) }
       )
 
       const reply = await new HttpKernel(new App(resolver), {
@@ -857,7 +838,7 @@ test.group('HttpKernel | errors', () => {
         },
       }).handle(
         new HttpDataFactory()
-          .merge({ method: 'POST', bodyparser: new InMemoryBodyParser(body, contentType) })
+          .merge({ method: 'POST', body: new InMemoryBodyParser(body, contentType).body })
           .create(),
         {
           kind: 'action',
@@ -889,7 +870,7 @@ test.group('HttpKernel | errors', () => {
     .run(async ({ assert }, { kind }) => {
       const failure = new Error('The resource failed to load')
       const resolver = new InMemoryResolver()
-      resolver[kind] = () => Promise.reject(failure)
+      resolver.resolve = () => Promise.reject(failure)
 
       const reply = await new HttpKernel(new App(resolver), {
         onError: (reportedError) => {
@@ -929,7 +910,7 @@ test.group('HttpKernel | errors', () => {
       const http = new HttpDataFactory().merge({ method: 'POST' }).create()
 
       const resolver = new InMemoryResolver()
-      resolver[kind] = () => Promise.reject(failure)
+      resolver.resolve = () => Promise.reject(failure)
 
       await new HttpKernel(new App(resolver), {
         onError: (reportedError, ctx) => {
@@ -940,7 +921,6 @@ test.group('HttpKernel | errors', () => {
       assert.lengthOf(reported, 1)
       assert.strictEqual(reported[0]?.error, failure)
       assert.instanceOf(reported[0]?.ctx, Context)
-      assert.equal(reported[0]?.ctx.protocol, 'backlit')
       assert.equal(reported[0]?.ctx.kind, kind)
       assert.equal(reported[0]?.ctx.resource, 'invoices')
       assert.equal(reported[0]?.ctx.name, 'index')
@@ -951,13 +931,13 @@ test.group('HttpKernel | errors', () => {
   test('return 500 for an unexpected body parser error', async ({ assert }) => {
     const failure = new Error('socket reset')
     const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'update' },
-      { isPublic: true, params: [], call: async () => ({ ...refreshResponse }) }
+      { resource: 'invoices', name: 'update' },
+      { isPublic: true, execute: async () => ({ ...refreshResponse }) }
     )
     const http = new HttpDataFactory()
       .merge({
         method: 'POST',
-        bodyparser: { body: () => Promise.reject(failure) },
+        body: () => Promise.reject(failure),
       })
       .create()
 
@@ -993,11 +973,11 @@ test.group('HttpKernel | errors', () => {
     const failure = new RangeError('The body is larger than the limit of the framework')
     const reported: { error: unknown; ctx: Context }[] = []
     const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'update' },
-      { isPublic: true, params: [], call: async () => ({ ...refreshResponse }) }
+      { resource: 'invoices', name: 'update' },
+      { isPublic: true, execute: async () => ({ ...refreshResponse }) }
     )
     const http = new HttpDataFactory()
-      .merge({ method: 'POST', bodyparser: { body: () => Promise.reject(failure) } })
+      .merge({ method: 'POST', body: () => Promise.reject(failure) })
       .create()
 
     await new HttpKernel(new App(resolver), {
@@ -1012,6 +992,33 @@ test.group('HttpKernel | errors', () => {
     assert.isTrue(reported[0]?.ctx.isPublic)
     assert.strictEqual(reported[0]?.ctx.http, http)
   })
+
+  test('report non-serializable single responses to onError and return 500', async ({ assert }) => {
+    const reported: unknown[] = []
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', name: 'index' },
+      {
+        isPublic: true,
+        execute: async () =>
+          ({ ...successResponse, count: 1n }) as unknown as typeof successResponse,
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (error) => {
+        reported.push(error)
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+
+    assert.equal(reply.status, 500)
+    assert.lengthOf(reported, 1)
+    assert.instanceOf(reported[0], TypeError)
+  })
 })
 
 test.group('HttpKernel | cookies', () => {
@@ -1021,8 +1028,8 @@ test.group('HttpKernel | cookies', () => {
       return next()
     }
     const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', view: 'index' },
-      { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
+      { resource: 'invoices', name: 'index' },
+      { isPublic: true, execute: async () => ({ ...successResponse }) }
     )
     const cookies = new InMemoryCookies()
     const http = new HttpDataFactory().merge({ cookies }).create()
@@ -1038,50 +1045,6 @@ test.group('HttpKernel | cookies', () => {
   })
 })
 
-test.group('HttpKernel | options', () => {
-  test('throw when onError is not a function', ({ assert }) => {
-    assert.throws(
-      () =>
-        new HttpKernel(new App(new InMemoryResolver()), {
-          /** @ts-expect-error -- JavaScript callers can pass a string instead of a function */
-          onError: 'log',
-        }),
-      InvalidArgumentsException,
-      'Invalid HttpKernel options. The "onError" option must be a function'
-    )
-  })
-
-  test('throw when middleware is not an array', ({ assert }) => {
-    assert.throws(
-      () =>
-        new HttpKernel(new App(new InMemoryResolver()), {
-          onError: (reportedError: unknown) => {
-            throw reportedError
-          },
-          /** @ts-expect-error -- pass a single function instead of an array */
-          middleware: async () => ({ ...successResponse }),
-        }),
-      InvalidArgumentsException,
-      'Invalid HttpKernel options. The "middleware" option must be an array of functions'
-    )
-  })
-
-  test('throw when a middleware entry is not a function', ({ assert }) => {
-    assert.throws(
-      () =>
-        new HttpKernel(new App(new InMemoryResolver()), {
-          onError: (reportedError: unknown) => {
-            throw reportedError
-          },
-          /** @ts-expect-error -- the second entry is a string instead of a function */
-          middleware: [async () => ({ ...successResponse }), 'auth'],
-        }),
-      InvalidArgumentsException,
-      'Invalid HttpKernel options. Each item of the "middleware" option must be a function'
-    )
-  })
-})
-
 test.group('HttpKernel | tracing', (group) => {
   // beacon-allow server/tracing.md: Bun before oven-sh/bun#49415 has no hasSubscribers; tracing is not supported there
   group.tap((t) =>
@@ -1091,11 +1054,11 @@ test.group('HttpKernel | tracing', (group) => {
     )
   )
 
-  test('publish the call kind, resource and name when the trace starts', async ({ assert }) => {
+  test('publish the handler kind, resource and name when the trace starts', async ({ assert }) => {
     const events = recordTraces()
     const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', view: 'index' },
-      { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
+      { resource: 'invoices', name: 'index' },
+      { isPublic: true, execute: async () => ({ ...successResponse }) }
     )
 
     await new HttpKernel(new App(resolver), {
@@ -1118,11 +1081,10 @@ test.group('HttpKernel | tracing', (group) => {
   }) => {
     const events = recordTraces()
     const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'update' },
+      { resource: 'invoices', name: 'update' },
       {
         isPublic: true,
-        params: [],
-        call: async () => ({
+        execute: async () => ({
           backlit: packageJson.version,
           type: 'error',
           status: 422,
@@ -1139,7 +1101,7 @@ test.group('HttpKernel | tracing', (group) => {
       new HttpDataFactory()
         .merge({
           method: 'POST',
-          bodyparser: new InMemoryBodyParser('{"amount":10}', 'application/json'),
+          body: new InMemoryBodyParser('{"amount":10}', 'application/json').body,
         })
         .create(),
       { kind: 'action', resource: 'invoices', name: 'update', args: [] }
@@ -1149,7 +1111,7 @@ test.group('HttpKernel | tracing', (group) => {
       events.map(({ event }) => event),
       ['start', 'end', 'asyncStart', 'asyncEnd']
     )
-    assert.deepEqual(events[3]?.data, {
+    assert.include(events[3]?.data, {
       kind: 'action',
       resource: 'invoices',
       name: 'update',
@@ -1157,18 +1119,23 @@ test.group('HttpKernel | tracing', (group) => {
     })
   })
 
-  test('publish an error event when onError receives an error from {source}')
+  test('record status 500 when onError handles an error from {source}')
     .with([
       {
         source: 'the resolver',
         setup: (failure: Error) => {
           const resolver = new InMemoryResolver()
-          resolver.view = () => Promise.reject(failure)
+          resolver.resolve = () => Promise.reject(failure)
           return {
             middleware: [] as Middleware[],
             resolver,
             http: new HttpDataFactory().merge({ method: 'POST' }).create(),
-            address: { kind: 'view', resource: 'invoices', name: 'index', args: [] } as HttpAddress,
+            address: {
+              kind: 'view',
+              resource: 'invoices',
+              name: 'index',
+              args: [],
+            } as HandlerAddress,
           }
         },
       },
@@ -1177,18 +1144,18 @@ test.group('HttpKernel | tracing', (group) => {
         setup: (failure: Error) => ({
           middleware: [] as Middleware[],
           resolver: new InMemoryResolver().addAction(
-            { resource: 'invoices', action: 'update' },
-            { isPublic: true, params: [], call: async () => ({ ...refreshResponse }) }
+            { resource: 'invoices', name: 'update' },
+            { isPublic: true, execute: async () => ({ ...refreshResponse }) }
           ),
           http: new HttpDataFactory()
-            .merge({ method: 'POST', bodyparser: { body: () => Promise.reject(failure) } })
+            .merge({ method: 'POST', body: () => Promise.reject(failure) })
             .create(),
           address: {
             kind: 'action',
             resource: 'invoices',
             name: 'update',
             args: [],
-          } as HttpAddress,
+          } as HandlerAddress,
         }),
       },
       {
@@ -1200,11 +1167,16 @@ test.group('HttpKernel | tracing', (group) => {
             },
           ] as Middleware[],
           resolver: new InMemoryResolver().addView(
-            { resource: 'invoices', view: 'index' },
-            { isPublic: true, params: [], call: async () => ({ ...successResponse }) }
+            { resource: 'invoices', name: 'index' },
+            { isPublic: true, execute: async () => ({ ...successResponse }) }
           ),
           http: new HttpDataFactory().merge({ method: 'POST' }).create(),
-          address: { kind: 'view', resource: 'invoices', name: 'index', args: [] } as HttpAddress,
+          address: {
+            kind: 'view',
+            resource: 'invoices',
+            name: 'index',
+            args: [],
+          } as HandlerAddress,
         }),
       },
       {
@@ -1212,17 +1184,21 @@ test.group('HttpKernel | tracing', (group) => {
         setup: (failure: Error) => ({
           middleware: [] as Middleware[],
           resolver: new InMemoryResolver().addView(
-            { resource: 'invoices', view: 'index' },
+            { resource: 'invoices', name: 'index' },
             {
               isPublic: true,
-              params: [],
-              call: async () => {
+              execute: async () => {
                 throw failure
               },
             }
           ),
           http: new HttpDataFactory().merge({ method: 'POST' }).create(),
-          address: { kind: 'view', resource: 'invoices', name: 'index', args: [] } as HttpAddress,
+          address: {
+            kind: 'view',
+            resource: 'invoices',
+            name: 'index',
+            args: [],
+          } as HandlerAddress,
         }),
       },
       {
@@ -1230,11 +1206,10 @@ test.group('HttpKernel | tracing', (group) => {
         setup: (failure: Error) => ({
           middleware: [] as Middleware[],
           resolver: new InMemoryResolver().addAction(
-            { resource: 'invoices', action: 'update' },
+            { resource: 'invoices', name: 'update' },
             {
               isPublic: true,
-              params: [],
-              call: async () => {
+              execute: async () => {
                 throw failure
               },
             }
@@ -1245,7 +1220,7 @@ test.group('HttpKernel | tracing', (group) => {
             resource: 'invoices',
             name: 'update',
             args: [],
-          } as HttpAddress,
+          } as HandlerAddress,
         }),
       },
     ])
@@ -1264,53 +1239,11 @@ test.group('HttpKernel | tracing', (group) => {
 
       assert.deepEqual(
         events.map(({ event }) => event),
-        ['start', 'end', 'error', 'asyncStart', 'asyncEnd']
+        ['start', 'end', 'asyncStart', 'asyncEnd']
       )
-      assert.strictEqual(events[2]?.data.error, failure)
-      assert.equal(events[4]?.data.status, 500)
+      assert.equal(events[3]?.data.status, 500)
       assert.deepEqual(reported, [failure])
     })
-
-  test('publish an error event if reading the stream fails', async ({ assert }) => {
-    const events = recordTraces()
-    const failure = new RangeError('Lost the connection to the database')
-    const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'import' },
-      {
-        isPublic: true,
-        params: [],
-        call: async function* () {
-          yield { ...successResponse }
-          throw failure
-        },
-      }
-    )
-
-    const reply = await new HttpKernel(new App(resolver), {
-      onError: (reportedError) => {
-        /** Let the trace finish after the stream fails. */
-        if (reportedError !== failure) {
-          throw reportedError
-        }
-      },
-    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
-      kind: 'action',
-      resource: 'invoices',
-      name: 'import',
-      args: [],
-    })
-    if (typeof reply.body === 'string') {
-      return assert.fail('Expected an event stream')
-    }
-    await collectStream(reply.body)
-
-    assert.deepEqual(
-      events.map(({ event }) => event),
-      ['start', 'end', 'error', 'asyncStart', 'asyncEnd']
-    )
-    assert.strictEqual(events[2]?.data.error, failure)
-    assert.equal(events[4]?.data.status, 200)
-  })
 
   test('record status {status} without publishing an error event')
     .with([
@@ -1322,12 +1255,12 @@ test.group('HttpKernel | tracing', (group) => {
       const events = recordTraces()
       const resolver = new InMemoryResolver()
         .addView(
-          { resource: 'invoices', view: 'index' },
-          { isPublic: false, params: [], call: async () => ({ ...successResponse }) }
+          { resource: 'invoices', name: 'index' },
+          { isPublic: false, execute: async () => ({ ...successResponse }) }
         )
         .addAction(
-          { resource: 'invoices', action: 'update' },
-          { isPublic: true, params: [], call: async () => ({ ...refreshResponse }) }
+          { resource: 'invoices', name: 'update' },
+          { isPublic: true, execute: async () => ({ ...refreshResponse }) }
         )
 
       const reply = await new HttpKernel(new App(resolver), {
@@ -1338,7 +1271,7 @@ test.group('HttpKernel | tracing', (group) => {
         new HttpDataFactory()
           .merge({
             method: 'POST',
-            bodyparser: new InMemoryBodyParser(body, 'application/json'),
+            body: new InMemoryBodyParser(body, 'application/json').body,
           })
           .create(),
         { kind, resource: 'invoices', name, args: [] }
@@ -1352,14 +1285,13 @@ test.group('HttpKernel | tracing', (group) => {
       assert.equal(events[3]?.data.status, status)
     })
 
-  test('keep the span open until the last stream event is read', async ({ assert }) => {
+  test('end the span with status 200 when handle returns a stream', async ({ assert }) => {
     const events = recordTraces()
     const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'import' },
+      { resource: 'invoices', name: 'import' },
       {
         isPublic: true,
-        params: [],
-        async *call() {
+        async *execute() {
           yield { ...successResponse }
           yield { ...refreshResponse }
         },
@@ -1376,58 +1308,16 @@ test.group('HttpKernel | tracing', (group) => {
       name: 'import',
       args: [],
     })
-    const namesAtReply = events.map(({ event }) => event)
     if (typeof reply.body === 'string') {
       return assert.fail('Expected an event stream')
     }
+
+    assert.deepEqual(
+      events.map(({ event }) => event),
+      ['start', 'end', 'asyncStart', 'asyncEnd']
+    )
+    assert.equal(events[3]?.data.status, 200)
     await collectStream(reply.body)
-
-    assert.deepEqual(namesAtReply, ['start', 'end'])
-    assert.deepEqual(
-      events.map(({ event }) => event),
-      ['start', 'end', 'asyncStart', 'asyncEnd']
-    )
-    assert.equal(events[3]?.data.status, 200)
-  })
-
-  test('end the span of a stream when the adapter cancels it', async ({ assert }) => {
-    const events = recordTraces()
-    const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'import' },
-      {
-        isPublic: true,
-        params: [],
-        async *call() {
-          yield { ...successResponse }
-          yield { ...refreshResponse }
-        },
-      }
-    )
-
-    const reply = await new HttpKernel(new App(resolver), {
-      onError: (reportedError) => {
-        throw reportedError
-      },
-    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
-      kind: 'action',
-      resource: 'invoices',
-      name: 'import',
-      args: [],
-    })
-    if (typeof reply.body === 'string') {
-      return assert.fail('Expected an event stream')
-    }
-    const iterator = reply.body[Symbol.asyncIterator]()
-    await iterator.next()
-    const namesAfterFirstEvent = events.map(({ event }) => event)
-    await iterator.return?.()
-
-    assert.deepEqual(namesAfterFirstEvent, ['start', 'end'])
-    assert.deepEqual(
-      events.map(({ event }) => event),
-      ['start', 'end', 'asyncStart', 'asyncEnd']
-    )
-    assert.equal(events[3]?.data.status, 200)
   })
 
   test('trace and propagate errors thrown by onError', async ({ assert }) => {
@@ -1435,7 +1325,7 @@ test.group('HttpKernel | tracing', (group) => {
     const failure = new RangeError('Lost the connection to the database')
     const reporterFailure = new RangeError('The error tracker is down')
     const resolver = new InMemoryResolver()
-    resolver.view = () => Promise.reject(failure)
+    resolver.resolve = () => Promise.reject(failure)
 
     await assert.rejects(
       () =>
@@ -1454,16 +1344,16 @@ test.group('HttpKernel | tracing', (group) => {
 
     assert.deepEqual(
       events.map(({ event }) => event),
-      ['start', 'end', 'error', 'error', 'asyncStart', 'asyncEnd']
+      ['start', 'end', 'error', 'asyncStart', 'asyncEnd']
     )
-    assert.strictEqual(events[3]?.data.error, reporterFailure)
+    assert.strictEqual(events[2]?.data.error, reporterFailure)
   })
 
   test('publish the zone kind without exposing route arguments', async ({ assert }) => {
     const events = recordTraces()
     const resolver = new InMemoryResolver().addZone(
-      { resource: 'invoices', zone: 'payments' },
-      { isPublic: true, params: ['id'], call: async () => ({ ...successResponse }) }
+      { resource: 'invoices', name: 'payments' },
+      { isPublic: true, execute: async () => ({ ...successResponse }) }
     )
 
     await new HttpKernel(new App(resolver), {
@@ -1481,9 +1371,11 @@ test.group('HttpKernel | tracing', (group) => {
       event: 'start',
       data: { kind: 'zone', resource: 'invoices', name: 'payments' },
     })
-    assert.deepEqual(events.at(-1), {
-      event: 'asyncEnd',
-      data: { kind: 'zone', resource: 'invoices', name: 'payments', status: 200 },
+    assert.include(events.at(-1)?.data, {
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'payments',
+      status: 200,
     })
   })
 
@@ -1502,11 +1394,10 @@ test.group('HttpKernel | tracing', (group) => {
   test('skip tracing if the call starts without a subscriber', async ({ assert }) => {
     let events: ReturnType<typeof recordTraces> = []
     const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', view: 'index' },
+      { resource: 'invoices', name: 'index' },
       {
         isPublic: true,
-        params: [],
-        call: async () => {
+        execute: async () => {
           events = recordTraces()
           return { ...successResponse }
         },
@@ -1526,168 +1417,5 @@ test.group('HttpKernel | tracing', (group) => {
 
     assert.equal(reply.status, 200)
     assert.deepEqual(events, [])
-  })
-
-  test('throw InvalidArgumentsException when options is not an object', ({ assert }) => {
-    const app = new App(new InMemoryResolver())
-
-    assert.throws(
-      // @ts-expect-error runtime guard for untyped callers
-      () => new HttpKernel(app, null),
-      'Invalid HttpKernel options. The options must be an object'
-    )
-    assert.throws(
-      // @ts-expect-error runtime guard for untyped callers
-      () => new HttpKernel(app),
-      'Invalid HttpKernel options. The options must be an object'
-    )
-  })
-
-  test('report non-serializable single responses to onError and return 500', async ({ assert }) => {
-    const reported: unknown[] = []
-    const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', view: 'index' },
-      {
-        isPublic: true,
-        params: [],
-        call: async () => ({ ...successResponse, count: 1n }) as unknown as typeof successResponse,
-      }
-    )
-
-    const reply = await new HttpKernel(new App(resolver), {
-      onError: (error) => {
-        reported.push(error)
-      },
-    }).handle(new HttpDataFactory().create(), {
-      kind: 'view',
-      resource: 'invoices',
-      name: 'index',
-      args: [],
-    })
-
-    assert.equal(reply.status, 500)
-    assert.lengthOf(reported, 1)
-    assert.instanceOf(reported[0], TypeError)
-  })
-
-  test('close the stream span when cancelled before the first read', async ({ assert }) => {
-    const events = recordTraces()
-    const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'import' },
-      {
-        isPublic: true,
-        params: [],
-        async *call() {
-          yield { ...successResponse }
-        },
-      }
-    )
-
-    const reply = await new HttpKernel(new App(resolver), {
-      onError: (reportedError) => {
-        throw reportedError
-      },
-    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
-      kind: 'action',
-      resource: 'invoices',
-      name: 'import',
-      args: [],
-    })
-    if (typeof reply.body === 'string') {
-      return assert.fail('Expected an event stream')
-    }
-    const iterator = reply.body[Symbol.asyncIterator]()
-    await iterator.return?.()
-
-    assert.deepEqual(
-      events.map(({ event }) => event),
-      ['start', 'end', 'asyncStart', 'asyncEnd']
-    )
-    assert.equal(events[3]?.data.status, 200)
-  })
-
-  test('publish reporter error and close the span when onError throws during a stream', async ({
-    assert,
-  }) => {
-    const events = recordTraces()
-    const streamFailure = new RangeError('Stream broke')
-    const reporterFailure = new RangeError('Error tracker down')
-    const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'import' },
-      {
-        isPublic: true,
-        params: [],
-        async *call() {
-          yield { ...successResponse }
-          throw streamFailure
-        },
-      }
-    )
-
-    const reply = await new HttpKernel(new App(resolver), {
-      onError: () => {
-        throw reporterFailure
-      },
-    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
-      kind: 'action',
-      resource: 'invoices',
-      name: 'import',
-      args: [],
-    })
-    if (typeof reply.body === 'string') {
-      return assert.fail('Expected an event stream')
-    }
-    const iterator = reply.body[Symbol.asyncIterator]()
-    await iterator.next()
-    await assert.rejects(() => iterator.next(), 'Error tracker down')
-
-    assert.deepEqual(
-      events.map(({ event }) => event),
-      ['start', 'end', 'error', 'error', 'asyncStart', 'asyncEnd']
-    )
-    assert.strictEqual(events[2]?.data.error, streamFailure)
-    assert.strictEqual(events[3]?.data.error, reporterFailure)
-  })
-
-  test('close the stream span even if middleware replaces ctx.http', async ({ assert }) => {
-    const events = recordTraces()
-    const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', action: 'import' },
-      {
-        isPublic: true,
-        params: [],
-        async *call() {
-          yield { ...successResponse }
-        },
-      }
-    )
-
-    const reply = await new HttpKernel(new App(resolver), {
-      middleware: [
-        (ctx, next) => {
-          ctx.http = new HttpDataFactory().create()
-          return next()
-        },
-      ],
-      onError: (reportedError) => {
-        throw reportedError
-      },
-    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
-      kind: 'action',
-      resource: 'invoices',
-      name: 'import',
-      args: [],
-    })
-    if (typeof reply.body === 'string') {
-      return assert.fail('Expected an event stream')
-    }
-    for await (const _event of reply.body) {
-      // consume stream
-    }
-
-    assert.deepEqual(
-      events.map(({ event }) => event),
-      ['start', 'end', 'asyncStart', 'asyncEnd']
-    )
   })
 })

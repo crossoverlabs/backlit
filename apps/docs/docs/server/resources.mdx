@@ -289,24 +289,36 @@ export default invoices
 
 When you build a custom resolver or inspect a resource in scripts and tests, a resource instance provides six lookup methods:
 
-- `findView(name)`, `findZone(name)`, and `findAction(name)` return the matching definition as a `Handler`, or `null` if the resource does not define that name.
-- `findViewOrFail(name)`, `findZoneOrFail(name)`, and `findActionOrFail(name)` return the matching `Handler`, and throw `InvalidArgumentsException` if the name is not defined.
+- `findView(name)`, `findZone(name)`, and `findAction(name)` return the matching `ViewDefinition`, `ZoneDefinition`, or `ActionDefinition`, or `null` if the resource does not define that name.
+- `findViewOrFail(name)`, `findZoneOrFail(name)`, and `findActionOrFail(name)` return the matching definition, and throw `InvalidArgumentsException` if the name is not defined.
 
-In the following example, a custom resolver delegates each lookup to the `invoices` resource instance:
+In the following example, a custom resolver delegates lookups to the `invoices` resource instance:
 
 ```ts title="app/backlit/resolver.ts"
-import type { ResolverContract } from '@usebacklit/sdk'
+import type { HandlerContext, ResolverContract } from '@usebacklit/sdk'
 import invoices from './invoices.ts'
 
 export const resolver: ResolverContract = {
-  async view(address) {
-    return address.resource === 'invoices' ? invoices.findView(address.view) : null // [!code highlight]
-  },
-  async zone(address) {
-    return address.resource === 'invoices' ? invoices.findZone(address.zone) : null // [!code highlight]
-  },
-  async action(address) {
-    return address.resource === 'invoices' ? invoices.findAction(address.action) : null // [!code highlight]
+  async resolve(address) {
+    if (address.resource !== 'invoices') {
+      return null
+    }
+
+    const definition =
+      address.kind === 'view'
+        ? invoices.findView(address.name) // [!code highlight]
+        : address.kind === 'zone'
+          ? invoices.findZone(address.name) // [!code highlight]
+          : invoices.findAction(address.name) // [!code highlight]
+
+    if (definition === null || definition.params.length !== address.args.length) {
+      return null
+    }
+
+    return {
+      isPublic: definition.isPublic,
+      execute: (ctx, input) => definition.execute(ctx as HandlerContext, input),
+    }
   },
 }
 ```

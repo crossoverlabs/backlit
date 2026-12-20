@@ -7,26 +7,30 @@
  * file that was distributed with this source code.
  */
 
-import type { BodyparserContract } from '../types.ts'
-
 /**
- * Parse an in-memory body with the Fetch API. Invalid JSON throws a
- * `SyntaxError` and invalid form data throws a `TypeError`. Return form
- * fields as an object and other content as text. Count every parse attempt,
- * including failures, in `parseAttemptCount`.
+ * Parse an in-memory body with the Fetch API and cache the promise on first
+ * read. Invalid JSON throws a `SyntaxError` and invalid form data throws a
+ * `TypeError`. Return form fields as an object and other content as text.
  */
-export class InMemoryBodyParser implements BodyparserContract {
-  parseAttemptCount = 0
+export class InMemoryBodyParser {
   #body: string
   #contentType: string
+  #promise: Promise<unknown> | undefined
 
   constructor(body: string, contentType: string) {
     this.#body = body
     this.#contentType = contentType
   }
 
-  async body() {
-    this.parseAttemptCount++
+  /**
+   * Parse the body once and reuse the promise on subsequent calls.
+   */
+  body = (): Promise<unknown> => {
+    this.#promise ??= this.#parse()
+    return this.#promise
+  }
+
+  async #parse(): Promise<unknown> {
     const response = new Response(this.#body, { headers: { 'content-type': this.#contentType } })
     if (this.#contentType.includes('json')) {
       return response.json()

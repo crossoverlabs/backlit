@@ -135,7 +135,7 @@ Single responses are written with `Content-Type: application/vnd.backlit+json` a
 
 The adapter uses your AdonisJS request and response to populate `ctx.http`.
 
-- **Cookies**. `ctx.http.cookies.get(name)` calls `request.cookie(name)` and returns `null` for a missing or non-string cookie. `getOrFail(name)` throws `errors.E_MISSING_COOKIE` for a missing cookie. The adapter calls `response.cookie` for `set` and `response.clearCookie` for `delete`. Your AdonisJS cookie settings still apply.
+- **Cookies**. `ctx.http.cookies.get(name)` calls `request.cookie(name)` and returns `null` for a missing or non-string cookie. The adapter calls `response.cookie` for `set` and `response.clearCookie` for `delete`. Your AdonisJS cookie settings still apply.
 - **Request body**. AdonisJS parses JSON, URL-encoded forms and multipart requests before the Backlit route runs. `ctx.http.body()` returns `request.body()` unchanged. Nested fields are objects, repeated fields are arrays and uploads are `MultipartFile` instances. For invalid JSON, AdonisJS returns 400 before Backlit or `onError` runs.
 - **Client IP**. The adapter reads `ctx.http.ip` from `request.ip()`, which respects your trusted proxy settings.
 - **Headers and URL**. The adapter creates `ctx.http.headers` and `ctx.http.url` from `request.headers()` and `request.completeUrl(true)` using the standard `Headers` and `URL` APIs.
@@ -176,6 +176,6 @@ Ensure your project resolves a single copy of `@adonisjs/core` (for example, che
 ## Next steps
 
 - Learn how to define resources, views, zones, and actions in [Resources, views, zones, and actions](/server/resources).
-- Extend `User`, `Context`, and `HttpData` with module augmentation and macros in [Context, middleware, and macros](/server/context-and-middleware).
+- Extend `User` and `Context` with module augmentation and macros in [Context, middleware, and macros](/server/context-and-middleware).
 - Troubleshoot routes and requests with `DEBUG=backlit:*` in [Debugging and tracing](/server/debugging-and-tracing).
 - Build an adapter for another web framework or transport in [Building an integration](/adapters/building-an-integration).

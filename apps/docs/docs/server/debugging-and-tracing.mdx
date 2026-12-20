@@ -33,22 +33,21 @@ DEBUG=backlit:sdk node bin/server.js
 
 ### What `backlit:foundation` logs
 
-Set `DEBUG=backlit:foundation` to follow a request through `App`, `HttpKernel` and `MiddlewareRunner`.
+Set `DEBUG=backlit:foundation` to follow a request through `App` and `HttpKernel`.
 
 - App initialization (whether a manifest is configured) and manifest replies (`200` or `404`).
-- Middleware runner initialization (count of deduplicated middleware) and errors converted into results by the error handler.
-- Unknown addresses and parameter count mismatches (`404`, showing expected and received argument counts without logging argument values).
+- HTTP kernel initialization (count of deduplicated middleware).
+- Unknown addresses (`404`).
 - Unauthenticated requests to private views, zones, or actions (`401`).
 - Invalid JSON or form-data request bodies (`400`, showing only the error class).
-- Errors that turn into `500` responses (from the resolver, body parser, middleware chain, or stream), including the error class and message.
+- Errors that turn into `500` responses (from the resolver, body parser, middleware chain, response serialization, or stream), including the error class and message.
 - Requests that start a server-sent event stream (`200`).
 
 ```txt
 backlit:foundation app created with a manifest
 backlit:foundation registered middleware count: 2
 backlit:foundation serving manifest (200)
-backlit:foundation view "invoices.show" argument count mismatch (expected 1, received 0)
-backlit:foundation no matching handler for view "invoices.show" (404)
+backlit:foundation unknown view "invoices.show" (404)
 backlit:foundation private view "invoices.index" requires authentication (401)
 backlit:foundation invalid request body for action "invoices.approve" (400): SyntaxError
 backlit:foundation error in the middleware chain for view "invoices.index" (500): TypeError "Lost the connection to the database"
@@ -92,9 +91,9 @@ Use Node’s built-in `tracingChannel` in application code. If your integration 
 
 Each trace event carries an `HttpHandleTracingData` object:
 
-- At `start`, the trace identifies the handler by `kind`, `resource` and `name`. Backlit runs the handler within `runStores` so database and HTTP spans can nest under the request span.
-- When Backlit calls `onError`, it publishes an `error` event with the original error. Expected responses such as 400, 401 and 404 set the status without publishing an error event.
-- At `asyncEnd`, `status` holds the HTTP status code. A single response ends the span when the kernel returns the reply. A stream keeps the span open until it finishes, fails or the client cancels it. The HTTP status stays at 200 for streams.
+- At `start`, the trace identifies the handler by `kind`, `resource` and `name`. `HttpKernel.handle` wraps request handling with `tracePromise` so downstream spans can nest under the request span.
+- At `asyncEnd`, `status` holds the HTTP status code of the reply returned by `HttpKernel.handle` (`200` for streams, `500` when an unexpected error is caught and reported to `onError`).
+- `error` fires if `HttpKernel.handle` rejects (for example, when `onError` itself throws).
 
 Requests to `GET <prefix>/manifest` are not traced because they serve static startup data without running middleware or handlers.
 

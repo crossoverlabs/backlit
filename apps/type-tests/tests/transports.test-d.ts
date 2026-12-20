@@ -1,13 +1,14 @@
 import { expectTypeOf, test } from 'vitest'
 import {
   App,
+  defineResource,
   isStream,
   type NumberFieldOptions,
   type BacklitResponse,
   type Context,
-  type Handler,
   type Middleware,
   type Next,
+  type ResolvedHandler,
   type ResolverContract,
   type User,
 } from '@usebacklit/sdk'
@@ -49,21 +50,24 @@ test('refuses a user that does not have the merged fields', () => {
   void login
 })
 
-test('accepts a resolver whose action handler has one id parameter', () => {
+test('accepts a custom resolver and types merged Context fields in resource handlers', () => {
+  const invoices = defineResource('invoices')
+  invoices.action('approve', ['id']).use(async (ctx) => {
+    expectTypeOf(ctx).toExtend<Context>()
+    expectTypeOf(ctx.tenant).toEqualTypeOf<string | undefined>()
+    expectTypeOf(ctx.params).toEqualTypeOf<{ readonly id: string }>()
+    expectTypeOf(ctx.args).toEqualTypeOf<[string]>()
+    // @ts-expect-error -- the handler declares only `id`
+    void ctx.params.slug
+    return { backlit: '0.3.0', type: 'success', status: 200 }
+  })
+
   const resolver: ResolverContract = {
-    view: async () => null,
-    zone: async () => null,
-    action: async () => {
-      const handler: Handler<['id']> = {
+    resolve: async () => {
+      const handler: ResolvedHandler = {
         isPublic: false,
-        params: ['id'],
-        call: async (ctx) => {
-          expectTypeOf(ctx).toExtend<Context>()
+        execute: async (ctx) => {
           expectTypeOf(ctx.tenant).toEqualTypeOf<string | undefined>()
-          expectTypeOf(ctx.params).toEqualTypeOf<{ readonly id: string }>()
-          expectTypeOf(ctx.args).toEqualTypeOf<[string]>()
-          // @ts-expect-error -- the handler declares only `id`
-          void ctx.params.slug
           return { backlit: '0.3.0', type: 'success', status: 200 }
         },
       }

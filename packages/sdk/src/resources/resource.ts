@@ -9,7 +9,6 @@
 
 import { InvalidArgumentsException } from '@poppinss/exception'
 import type { StandardSchemaV1 } from '@standard-schema/spec'
-import type { Handler } from '@usebacklit/foundation/types'
 
 import debug from '../debug.ts'
 import type { DefinitionKind, InferActionInput } from '../types/resources.ts'
@@ -49,17 +48,17 @@ export class Resource<Name extends string = string> {
   /**
    * Views indexed by name.
    */
-  #views = new Map<string, Handler>()
+  #views = new Map<string, ViewDefinition>()
 
   /**
    * Zones indexed by name.
    */
-  #zones = new Map<string, Handler>()
+  #zones = new Map<string, ZoneDefinition>()
 
   /**
    * Actions indexed by name.
    */
-  #actions = new Map<string, Handler>()
+  #actions = new Map<string, ActionDefinition>()
 
   /**
    * @param name - The name of the resource, the first part of each address
@@ -103,7 +102,7 @@ export class Resource<Name extends string = string> {
   ): ViewDefinition<Params> {
     this.#assertNewName('view', this.#views, name)
     const definition = new ViewDefinition(this.name, name, params ?? ([] as unknown as Params))
-    this.#views.set(name, definition)
+    this.#views.set(name, definition as unknown as ViewDefinition)
     debug('resource "%s" defines the view "%s"', this.name, name)
     return definition
   }
@@ -126,7 +125,7 @@ export class Resource<Name extends string = string> {
   ): ZoneDefinition<Params> {
     this.#assertNewName('zone', this.#zones, name)
     const definition = new ZoneDefinition(this.name, name, params ?? ([] as unknown as Params))
-    this.#zones.set(name, definition)
+    this.#zones.set(name, definition as unknown as ZoneDefinition)
     debug('resource "%s" defines the zone "%s"', this.name, name)
     return definition
   }
@@ -161,7 +160,7 @@ export class Resource<Name extends string = string> {
       params ?? ([] as unknown as Params),
       schema as StandardSchemaV1<unknown, InferActionInput<Schema>> | undefined
     )
-    this.#actions.set(name, definition)
+    this.#actions.set(name, definition as unknown as ActionDefinition)
     debug(
       'resource "%s" defines the action "%s" %s',
       this.name,
@@ -172,7 +171,7 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Return the named view handler, or `null` if the view is missing.
+   * Return the named view definition, or `null` if the view is missing.
    *
    * @param name - The name of the view in the resource
    *
@@ -181,8 +180,7 @@ export class Resource<Name extends string = string> {
    * const show = invoices.findView('show')
    * ```
    */
-  // beacon-allow server-api-design: the person settled on https://github.com/crossoverlabs/backlit/pull/146 that a lookup gives the definition itself as the handler, with no plain object from `toJSON()`
-  findView(name: string): Handler | null {
+  findView(name: string): ViewDefinition | null {
     return this.#views.get(name) ?? null
   }
 
@@ -197,19 +195,19 @@ export class Resource<Name extends string = string> {
    * const show = invoices.findViewOrFail('show')
    * ```
    */
-  findViewOrFail(name: string): Handler {
-    const handler = this.findView(name)
-    if (handler === null) {
+  findViewOrFail(name: string): ViewDefinition {
+    const view = this.findView(name)
+    if (view === null) {
       throw new InvalidArgumentsException(
         `Cannot find the view "${name}" in the resource "${this.name}". Define it with ".view()"`
       )
     }
 
-    return handler
+    return view
   }
 
   /**
-   * Return the named zone handler, or `null` if the zone is missing.
+   * Return the named zone definition, or `null` if the zone is missing.
    *
    * @param name - The name of the zone in the resource
    *
@@ -218,8 +216,7 @@ export class Resource<Name extends string = string> {
    * const payments = invoices.findZone('payments')
    * ```
    */
-  // beacon-allow server-api-design: the person settled on https://github.com/crossoverlabs/backlit/pull/146 that a lookup gives the definition itself as the handler, with no plain object from `toJSON()`
-  findZone(name: string): Handler | null {
+  findZone(name: string): ZoneDefinition | null {
     return this.#zones.get(name) ?? null
   }
 
@@ -234,19 +231,19 @@ export class Resource<Name extends string = string> {
    * const payments = invoices.findZoneOrFail('payments')
    * ```
    */
-  findZoneOrFail(name: string): Handler {
-    const handler = this.findZone(name)
-    if (handler === null) {
+  findZoneOrFail(name: string): ZoneDefinition {
+    const zone = this.findZone(name)
+    if (zone === null) {
       throw new InvalidArgumentsException(
         `Cannot find the zone "${name}" in the resource "${this.name}". Define it with ".zone()"`
       )
     }
 
-    return handler
+    return zone
   }
 
   /**
-   * Return the named action handler, or `null` if the action is missing.
+   * Return the named action definition, or `null` if the action is missing.
    *
    * @param name - The name of the action in the resource
    *
@@ -255,8 +252,7 @@ export class Resource<Name extends string = string> {
    * const approve = invoices.findAction('approve')
    * ```
    */
-  // beacon-allow server-api-design: the person settled on https://github.com/crossoverlabs/backlit/pull/146 that a lookup gives the definition itself as the handler, with no plain object from `toJSON()`
-  findAction(name: string): Handler | null {
+  findAction(name: string): ActionDefinition | null {
     return this.#actions.get(name) ?? null
   }
 
@@ -271,15 +267,15 @@ export class Resource<Name extends string = string> {
    * const approve = invoices.findActionOrFail('approve')
    * ```
    */
-  findActionOrFail(name: string): Handler {
-    const handler = this.findAction(name)
-    if (handler === null) {
+  findActionOrFail(name: string): ActionDefinition {
+    const action = this.findAction(name)
+    if (action === null) {
       throw new InvalidArgumentsException(
         `Cannot find the action "${name}" in the resource "${this.name}". Define it with ".action()"`
       )
     }
 
-    return handler
+    return action
   }
 }
 

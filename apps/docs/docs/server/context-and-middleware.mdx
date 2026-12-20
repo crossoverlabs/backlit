@@ -6,15 +6,15 @@ description: Read HTTP request data on ctx.http, write middleware, type User and
 This guide covers how to use and extend `Context` with `@usebacklit/sdk`. You will learn how to:
 
 - Read the handler name and arguments from `ctx` and HTTP request data from `ctx.http`
-- Read, set, and delete cookies with `ctx.http.cookies`, and catch `errors.E_MISSING_COOKIE`
+- Read, set, and delete cookies with `ctx.http.cookies`
 - Write middleware with `Middleware`, `Next`, and `isStream`
 - Add your app's fields to `User` and `Context` with module augmentation
-- Add custom methods and getters to `Context` and `HttpData` with `macro` and `getter`
+- Add custom methods and getters to `Context` with `macro` and `getter`
 - Import server types from `@usebacklit/sdk` or `@usebacklit/sdk/types`
 
 ## Overview
 
-Backlit passes a **`Context`** instance (`ctx`) to each middleware function and to the view, zone or action handler. It identifies the resource and the view, zone or action being requested. You can read properties such as `ctx.resource` and `ctx.args` regardless of how the caller reached your handler. For transport-specific data, use `ctx.http` for HTTP requests and `ctx.stdio` for standard input and output.
+Backlit passes a **`Context`** instance (`ctx`) to each middleware function and to the view, zone or action handler. It identifies the resource and the view, zone or action being requested. You can read properties such as `ctx.resource` and `ctx.args` regardless of how the caller reached your handler, and read HTTP request data through `ctx.http`.
 
 Import classes, functions and types from `@usebacklit/sdk`. You can also import types from `@usebacklit/sdk/types`. The SDK provides everything you need here, so you can skip installing `@usebacklit/foundation` and `@usebacklit/protocol` directly.
 
@@ -24,7 +24,6 @@ Each `Context` instance exposes the following properties:
 
 | Property   | Type                                  | Meaning                                                                                    |
 | ---------- | ------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `protocol` | `Protocol`                            | Protocol selected by the integration, such as `'backlit'`.                                 |
 | `kind`     | `'view' \| 'zone' \| 'action'`        | The handler type (view, zone or action).                                                   |
 | `resource` | `string`                              | Name of the target resource.                                                               |
 | `name`     | `string`                              | Name of the view, zone, or action within the resource.                                     |
@@ -33,19 +32,18 @@ Each `Context` instance exposes the following properties:
 | `isPublic` | `boolean`                             | Whether the target was marked public with `.public()`.                                     |
 | `user`     | `User \| undefined`                   | Authenticated user set by your middleware.                                                 |
 | `http`     | `HttpData \| undefined`               | Request data supplied by the HTTP adapter.                                                 |
-| `stdio`    | `StdioData \| undefined`              | Data supplied by the standard input and output adapter.                                    |
 
-HTTP adapters set `ctx.http`. Standard input and output adapters set `ctx.stdio`. Tests and scripts can omit both. Check for `ctx.http` before using it in shared middleware or handlers.
+HTTP adapters set `ctx.http`. Tests and scripts can omit it. Check for `ctx.http` before using it in shared middleware or handlers.
 
 ## Reading HTTP data with `ctx.http`
 
-For HTTP requests, `ctx.http` is an `HttpData` instance populated by your framework adapter:
+For HTTP requests, `ctx.http` is an `HttpData` object populated by your framework adapter:
 
 - `ctx.http.method`: HTTP method string, such as `'GET'` or `'POST'`.
 - `ctx.http.url`: standard `URL` object, including `searchParams` for query strings.
 - `ctx.http.headers`: standard `Headers` instance (case-insensitive lookups).
 - `ctx.http.ip`: client IP string resolved by the framework (respecting its trusted proxy configuration), or `undefined`.
-- `ctx.http.cookies`: a `CookieJar` delegating to the framework's cookie implementation.
+- `ctx.http.cookies`: a `CookiesContract` delegating to the framework's cookie implementation.
 - `ctx.http.body()`: returns a cached `Promise<unknown>` of the parsed request body (JSON or form data), read lazily on first call.
 - `ctx.http.raw`: the underlying framework request or context object, typed as `unknown`. Use an adapter's typed escape hatch, such as `adonisContext(ctx)` from `@usebacklit/sdk/adonisjs`, instead of casting `raw` directly.
 
@@ -54,14 +52,13 @@ For HTTP requests, `ctx.http` is an `HttpData` instance populated by your framew
 `ctx.http.cookies` delegates cookie operations to your framework, which applies its signing, encryption and default cookie options:
 
 - `get(name)` returns the cookie value as a `string`, or `null` when the cookie is not set.
-- `getOrFail(name)` returns the cookie value as a `string`, and throws `errors.E_MISSING_COOKIE` when the cookie is not set.
 - `set(name, value, options?)` sets a cookie with optional `maxAge`, `expires`, `path`, `domain`, `secure`, `httpOnly`, and `sameSite` options.
 - `delete(name, options?)` clears a cookie, accepting `path` and `domain` options that match how the cookie was set.
 
-In the following example, the `readSession` middleware reads an optional preference cookie with `get`, reads a required session cookie with `getOrFail`, and catches `errors.E_MISSING_COOKIE` from `@usebacklit/sdk`:
+In the following example, the `readSession` middleware reads an optional preference cookie and a required session cookie with `get`:
 
 ```ts title="app/backlit/middleware/session.ts"
-import { errors, type Middleware } from '@usebacklit/sdk'
+import type { Middleware } from '@usebacklit/sdk'
 
 export const readSession: Middleware = async (ctx, next) => {
   const theme = ctx.http?.cookies.get('theme') ?? 'light'
@@ -71,18 +68,13 @@ export const readSession: Middleware = async (ctx, next) => {
     return next()
   }
 
-  try {
-    const sessionId = ctx.http?.cookies.getOrFail('session') // [!code highlight]
-    if (sessionId !== undefined) {
-      ctx.user = await loadUserFromSession(sessionId)
-    }
-    return next()
-  } catch (error) {
-    if (error instanceof errors.E_MISSING_COOKIE) {
-      return ctx.redirect({ url: '/login' }) // [!code highlight]
-    }
-    throw error
+  const sessionId = ctx.http?.cookies.get('session') // [!code highlight]
+  if (sessionId === null || sessionId === undefined) {
+    return ctx.redirect({ url: '/login' }) // [!code highlight]
   }
+
+  ctx.user = await loadUserFromSession(sessionId)
+  return next()
 }
 ```
 
@@ -146,23 +138,19 @@ export {}
 
 ## Adding methods and getters with macros
 
-Both `Context` and `HttpData` extend `Macroable`, so your application or an auth package can add reusable methods with `.macro(name, fn)` and computed properties with `.getter(name, fn, singleton?)`. Passing `true` as the third argument to `.getter` caches the computed value once per instance so repeated reads within the same request do not recompute it.
+`Context` extends `Macroable`, so your application or an auth package can add reusable methods with `.macro(name, fn)` and computed properties with `.getter(name, fn, singleton?)`. Passing `true` as the third argument to `.getter` caches the computed value once per instance so repeated reads within the same request do not recompute it.
 
-Import `Context` and `HttpData` from `@usebacklit/sdk`. Declare your macros and getters inside `declare module '@usebacklit/sdk'` so TypeScript can check calls to them. Import your macro file once at startup, for example in an AdonisJS preload file, to register them before the first request.
+Import `Context` from `@usebacklit/sdk`. Declare your macros and getters inside `declare module '@usebacklit/sdk'` so TypeScript can check calls to them. Import your macro file once at startup, for example in an AdonisJS preload file, to register them before the first request.
 
-In the following example, you add a `can(ability)` method and a singleton `locale` getter to `Context`, plus a `requestId` singleton getter to `HttpData`:
+In the following example, you add a `can(ability)` method and a singleton `locale` getter to `Context`:
 
 ```ts title="start/backlit_macros.ts"
-import { Context, HttpData } from '@usebacklit/sdk'
+import { Context } from '@usebacklit/sdk'
 
 declare module '@usebacklit/sdk' {
   interface Context {
     can(ability: string): boolean // [!code highlight]
     locale: string // [!code highlight]
-  }
-
-  interface HttpData {
-    requestId: string // [!code highlight]
   }
 }
 
@@ -177,21 +165,13 @@ Context.getter(
   },
   true
 )
-
-HttpData.getter(
-  'requestId',
-  function (this: HttpData) {
-    return this.headers.get('x-request-id') ?? crypto.randomUUID()
-  },
-  true
-)
 ```
 
 ## Importing SDK types
 
 `@usebacklit/sdk` exports all server types that an application uses so you do not need to install `@usebacklit/foundation` or `@usebacklit/protocol`:
 
-- From `@usebacklit/sdk`: all runtime values plus `Middleware`, `Next`, `Handler`, `User`, `BacklitResponse`, and every type from `@usebacklit/sdk/types`.
+- From `@usebacklit/sdk`: all runtime values plus `Middleware`, `Next`, `HandlerAddress`, `HandlerKind`, `ResolvedHandler`, `User`, `BacklitResponse`, and every type from `@usebacklit/sdk/types`.
 - From `@usebacklit/sdk/types`: `HttpErrorReporter`, `ResolverContract`, `AdonisJsOptions`, resource types (`HandlerContext`, `ParamValues`, `ArgValues`, `DefinitionArgs`, `ContentResult`, `ContentHandlerResult`, `ContentHandler`, `ActionHandler`, `InferActionInput`, `RedirectUrl`, `DefinitionKind`, `ResourceModule`, `ResourceLoader`, `ResourceLoaders`, `ViewEntry`, `NavigationEntry`, `AppConfig`), and field and protocol types (`Field`, `FieldBase`, `FieldRole`, `GetFieldKindsForRole`, `GetFieldRolesForKind`, `GetFieldVariantsFor`, `GetFieldRoleAndVariantFor`, `NumberFormat`, `NumberFormats`, `NumberPlainOptions`, `Tone`).
 - From `@usebacklit/sdk/symbols`: the low-level field builder symbols (`NODE_FOR`, `VALUE_FOR`, `FIELD_NAME`, `FIELD_VALUE`, and `FIELD_ROW`).
 

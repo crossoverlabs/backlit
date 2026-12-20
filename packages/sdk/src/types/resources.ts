@@ -8,14 +8,26 @@
  */
 
 import type { StandardSchemaV1 } from '@standard-schema/spec'
-import type {
-  GetArgValuesFor,
-  GetParamValuesFor,
-  HandlerContext,
-} from '@usebacklit/foundation/types'
+import type { Context } from '@usebacklit/foundation'
 import type { BacklitResponse, Block, Slot, ZoneNode } from '@usebacklit/protocol'
 
 import type { Resource } from '../resources/resource.ts'
+
+/**
+ * Path arguments in declaration order, such as `[string]` for `['id']`.
+ */
+export type ArgValues<Params extends readonly string[]> = {
+  -readonly [Index in keyof Params]: string
+}
+
+/**
+ * Path arguments indexed by parameter name, such as `{ readonly id: string }`
+ * for `['id']`. If parameter names are unknown at compile time, a lookup
+ * returns `string | undefined`.
+ */
+export type ParamValues<Params extends readonly string[]> = string extends Params[number]
+  ? Record<string, string | undefined>
+  : { readonly [Name in Params[number]]: string }
 
 /**
  * Context passed to view, zone and action handlers. The declared path
@@ -27,18 +39,16 @@ import type { Resource } from '../resources/resource.ts'
  * invoices.view('show', ['id']).use(async (ctx) => findInvoice(ctx.params.id))
  * ```
  */
-export type { HandlerContext }
+export type HandlerContext<Params extends readonly string[] = readonly string[]> = Omit<
+  Context,
+  'args' | 'params'
+> & {
+  /** Arguments in declaration order. */
+  args: ArgValues<Params>
 
-/**
- * Path arguments indexed by parameter name, such as `{ id: string }` for
- * `['id']`.
- */
-export type ParamValues<Params extends readonly string[]> = GetParamValuesFor<Params>
-
-/**
- * Path arguments in declaration order, such as `[string]` for `['id']`.
- */
-export type ArgValues<Params extends readonly string[]> = GetArgValuesFor<Params>
+  /** Arguments keyed by parameter name. */
+  params: ParamValues<Params>
+}
 
 /**
  * Arguments accepted by a context helper such as `ctx.redirect(show, [id])`.

@@ -8,7 +8,6 @@
  */
 
 import { RuntimeException } from '@poppinss/exception'
-import type { Handler } from '@usebacklit/foundation/types'
 import type { BacklitResponse, ZoneNode } from '@usebacklit/protocol'
 
 import './responses.ts'
@@ -39,9 +38,7 @@ import type {
  * })
  * ```
  */
-export class ZoneDefinition<
-  Params extends readonly string[] = readonly string[],
-> implements Handler<Params> {
+export class ZoneDefinition<Params extends readonly string[] = readonly string[]> {
   /**
    * Resource name.
    *
@@ -159,10 +156,10 @@ export class ZoneDefinition<
    *
    * @example
    * ```ts
-   * const response = await payments.call(ctx)
+   * const response = await payments.execute(ctx)
    * ```
    */
-  async call(ctx: HandlerContext<Params>): Promise<BacklitResponse> {
+  async execute(ctx: HandlerContext<Params>): Promise<BacklitResponse> {
     const handler = this.#handler
 
     /**
