@@ -27,13 +27,7 @@ type BacklitTestProviderOptions = {
 export function createBacklitTestProvider(options: BacklitTestProviderOptions = {}) {
   const defects: Defect[] = []
   const router = options.router ?? createMemoryRouter(options.initialPath ?? '/')
-  const {
-    endpoint = '/backlit',
-    fetch,
-    basePath,
-    components,
-    icons,
-  } = options
+  const { endpoint = '/backlit', fetch, basePath, components, icons } = options
 
   function Provider({ children }: { children: React.ReactNode }) {
     return (

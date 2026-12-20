@@ -39,11 +39,7 @@ function useMountedQueryClient(queryClient: QueryClient): void {
  * private TanStack `QueryClient`. Queries reload only when navigation changes,
  * a hook mounts, or `useRefresh` invalidates them.
  */
-export function DataProvider({
-  endpoint,
-  fetch,
-  children,
-}: DataProviderProps): React.ReactElement {
+export function DataProvider({ endpoint, fetch, children }: DataProviderProps): React.ReactElement {
   const [queryClient] = useState(
     () =>
       new QueryClient({

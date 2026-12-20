@@ -1355,9 +1355,7 @@ test('blocks and zones keep their DOM nodes and unsaved text when the alert appe
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await expect
-    .element(
-      page.getByRole('alert').getByText('This section did not refresh.', { exact: true })
-    )
+    .element(page.getByRole('alert').getByText('This section did not refresh.', { exact: true }))
     .toBeVisible()
 
   expect(customer.element()).toBe(inputElementBefore)
@@ -1466,9 +1464,7 @@ test('blocks and zones keep their DOM nodes, unsaved text, and focus when the al
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await expect
-    .element(
-      page.getByRole('alert').getByText('This section did not refresh.', { exact: true })
-    )
+    .element(page.getByRole('alert').getByText('This section did not refresh.', { exact: true }))
     .toBeVisible()
 
   worker.resetHandlers(
@@ -2283,4 +2279,3 @@ test('floating refresh alert over server content has no axe-core violations', as
   expect(await axeViolations()).toEqual([])
   await manifestRequested.promise
 })
-

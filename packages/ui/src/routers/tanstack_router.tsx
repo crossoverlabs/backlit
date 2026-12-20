@@ -18,7 +18,11 @@ import { useCallback, useEffect, useMemo } from 'react'
 import type { NavigationBlocker, RouterAdapterContract } from '@usebacklit/ui-core'
 
 /** No navigation is currently blocked. */
-const INACTIVE_BLOCKER: NavigationBlocker = { isBlocked: false, proceed: () => {}, cancel: () => {} }
+const INACTIVE_BLOCKER: NavigationBlocker = {
+  isBlocked: false,
+  proceed: () => {},
+  cancel: () => {},
+}
 
 /**
  * The router adapter of TanStack Router. Give it to `BacklitProvider` inside
