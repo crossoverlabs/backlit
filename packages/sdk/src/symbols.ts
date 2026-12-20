@@ -26,10 +26,3 @@ export const FIELD_NAME = Symbol.for('fieldName')
  * value to this symbol.
  */
 export const FIELD_VALUE = Symbol.for('fieldValue')
-
-/**
- * Specify the record type that `VALUE_FOR` and field callbacks expect.
- * TypeScript checks that a block or relation supplies compatible rows. The
- * builder never assigns a runtime value to this symbol.
- */
-export const FIELD_ROW = Symbol.for('fieldRow')

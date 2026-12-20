@@ -201,10 +201,13 @@ test.group('Types | configure | number', () => {
     expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'seats', unknown, 'integer'>>()
   })
 
-  test('update the format type when configure switches formats', ({ expectTypeOf }) => {
-    const field = fields.number('price').configure({ format: 'currency', currency: 'EUR' })
-
-    expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'price', unknown, 'currency'>>()
+  test('reject switching formats in configure', () => {
+    void (() => {
+      // @ts-expect-error format is fixed when the field is created
+      fields.number('price').configure({ format: 'currency', currency: 'EUR' })
+      // @ts-expect-error format is fixed when the field is created
+      fields.number('price', { format: 'currency' }).configure({ format: 'integer' })
+    })
   })
 
   test('accept currency and minorUnits from currency callbacks', () => {
@@ -330,11 +333,6 @@ test.group('Types | configure | number', () => {
     void (() => {
       // @ts-expect-error a whole number has no fraction digits
       fields.number('seats', { format: 'integer' }).configure(() => ({ decimals: 2, max: 50 }))
-      fields
-        .number('seats')
-        .configure({ format: 'integer' })
-        // @ts-expect-error a whole number has no fraction digits
-        .configure(() => ({ decimals: 2 }))
     })
   })
 

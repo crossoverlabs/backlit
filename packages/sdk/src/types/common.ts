@@ -22,15 +22,13 @@ export type FieldLabelOptions = Partial<Pick<FieldBase, 'label' | 'description'>
 
 /**
  * Report a value that could not be sent. A reporter can throw, warn or collect
- * the defect. Returning `undefined` lets a remapper write `return
- * report(reason)`.
+ * the defect.
  *
  * @example
  * ```ts
  * const report: ReportDefect = (reason) => {
  *   console.warn(reason)
- *   return undefined
  * }
  * ```
  */
-export type ReportDefect = (reason: string) => undefined
+export type ReportDefect = (reason: string) => void

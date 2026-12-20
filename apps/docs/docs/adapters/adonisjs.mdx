@@ -69,7 +69,7 @@ app.mount(
 
 `adonisjs(router, options?)` accepts an optional `AdonisJsOptions` object:
 
-- `prefix`: path prefix for all Backlit routes. Defaults to `'/backlit'`. The adapter normalizes the prefix by adding a leading `/` if missing and removing any trailing `/` characters (so `'admin/'` and `'/admin//'` both become `'/admin'`). Passing an empty prefix such as `''` or `'/'` throws `InvalidArgumentsException` so Backlit routes never take over the root of your app.
+- `prefix`: path prefix for all Backlit routes. Defaults to `'/backlit'`. The adapter normalizes the prefix by adding a leading `/` if missing and removing any trailing `/` characters (so `'admin/'` and `'/admin//'` both become `'/admin'`). Passing `''` or `'/'` mounts routes directly at `/` (useful when mounting inside an AdonisJS `router.group(...).prefix('/admin')`).
 - `middleware`: array of Backlit `Middleware` functions executed in order after AdonisJS's own middleware and before your view, zone, or action handler. `GET <prefix>/manifest` never runs Backlit middleware (AdonisJS server middleware such as CORS still runs), so clients can load the shell manifest before signing in.
 - `onError`: Backlit passes the error and the request’s `Context` to this callback if a resolver, body parser, middleware function, handler or response stream fails unexpectedly. If you omit `onError`, the adapter logs `Backlit request failed` with the AdonisJS request logger. The callback can return `void` or `Promise<void>` and must not throw.
 

@@ -35,37 +35,6 @@ test.group('Resource | definitions', () => {
     assert.strictEqual(invoices.findAction('approve'), approve)
   })
 
-  test('look up views, zones and actions by name with the OrFail methods', ({ assert }) => {
-    const invoices = defineResource('invoices')
-    const show = invoices.view('show', ['id'])
-    const totals = invoices.zone('totals')
-    const approve = invoices.action('approve', ['id'])
-
-    assert.strictEqual(invoices.findViewOrFail('show'), show)
-    assert.strictEqual(invoices.findZoneOrFail('totals'), totals)
-    assert.strictEqual(invoices.findActionOrFail('approve'), approve)
-  })
-
-  test('throw InvalidArgumentsException for an unknown view, zone or action', ({ assert }) => {
-    const invoices = defineResource('invoices')
-
-    assert.throws(
-      () => invoices.findViewOrFail('show'),
-      InvalidArgumentsException,
-      'Cannot find the view "show" in the resource "invoices". Define it with ".view()"'
-    )
-    assert.throws(
-      () => invoices.findZoneOrFail('totals'),
-      InvalidArgumentsException,
-      'Cannot find the zone "totals" in the resource "invoices". Define it with ".zone()"'
-    )
-    assert.throws(
-      () => invoices.findActionOrFail('approve'),
-      InvalidArgumentsException,
-      'Cannot find the action "approve" in the resource "invoices". Define it with ".action()"'
-    )
-  })
-
   test('allow a view, a zone and an action to share a name', ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('payments')
@@ -151,7 +120,7 @@ test.group('Resource | access', () => {
     invoices
       .action('subscribe')
       .public()
-      .use(() => undefined)
+      .use(() => {})
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },

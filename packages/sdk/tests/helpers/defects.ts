@@ -14,7 +14,6 @@ export function collectDefects() {
   const reasons: string[] = []
   const report: ReportDefect = (reason) => {
     reasons.push(reason)
-    return undefined
   }
   return { report, reasons }
 }

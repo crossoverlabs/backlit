@@ -57,7 +57,7 @@ export class FieldsFactory extends Macroable {
 
   /**
    * Define a number field. The format, such as `integer`, `percent` or
-   * `currency`, determines which options and variants are available. TypeScript
+   * `currency`, determines which formatting options are available. TypeScript
    * infers `Format` from `format` because it cannot infer it through the
    * conditional type `NumberFieldOptions`.
    *

@@ -50,11 +50,8 @@ test.group('Types | resources', () => {
     invoices.action('approve')
 
     expectTypeOf(invoices.findView('show')).toEqualTypeOf<ViewDefinition | null>()
-    expectTypeOf(invoices.findViewOrFail('show')).toEqualTypeOf<ViewDefinition>()
     expectTypeOf(invoices.findZone('payments')).toEqualTypeOf<ZoneDefinition | null>()
-    expectTypeOf(invoices.findZoneOrFail('payments')).toEqualTypeOf<ZoneDefinition>()
     expectTypeOf(invoices.findAction('approve')).toEqualTypeOf<ActionDefinition | null>()
-    expectTypeOf(invoices.findActionOrFail('approve')).toEqualTypeOf<ActionDefinition>()
   })
 
   test('require one string argument per zone parameter in defaultIdFor', ({ expectTypeOf }) => {
@@ -150,7 +147,8 @@ test.group('Types | handlers', () => {
 
   test('allow actions to return a Backlit response or nothing and reject raw content', () => {
     const invoices = defineResource('invoices')
-    invoices.action('archive').use(async () => undefined)
+    invoices.action('archive').use(async () => {})
+    invoices.action('clear').use(() => {})
     invoices.action('approve').use((ctx) => ctx.refresh())
     void (() => {
       // @ts-expect-error -- actions cannot return raw content

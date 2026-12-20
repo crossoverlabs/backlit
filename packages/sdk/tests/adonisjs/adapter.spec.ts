@@ -11,7 +11,6 @@ import { setImmediate } from 'node:timers/promises'
 import { MultipartFile } from '@adonisjs/core/bodyparser'
 import { HttpContext } from '@adonisjs/core/http'
 import { test } from '@japa/runner'
-import { InvalidArgumentsException } from '@poppinss/exception'
 
 import { successResponse } from '../fixtures/responses.ts'
 import { startAdonisJsApp } from '../helpers/adonisjs.ts'
@@ -374,14 +373,23 @@ test.group('AdonisJS adapter | prefix', () => {
     })
   })
 
-  test('reject a prefix that normalizes to an empty string')
-    .with(['', '/'])
+  test('mount routes at the root when prefix is "{$self}"')
+    .with(['', '/', '///'])
     .run(async ({ assert }, prefix) => {
-      await assert.rejects(
-        () => startAdonisJsApp(new App(new InMemoryResolver()), { prefix }),
-        InvalidArgumentsException,
-        'Invalid AdonisJS adapter options. "prefix" must not be empty'
+      const resolver = new InMemoryResolver().addView(
+        { resource: 'invoices', name: 'index' },
+        { isPublic: true, execute: async () => ({ ...successResponse }) }
       )
+      const { url } = await startAdonisJsApp(new App(resolver), { prefix })
+
+      const response = await fetch(`${url}/views/invoices/index`)
+
+      assert.equal(response.status, 200)
+      assert.deepEqual(await response.json(), {
+        backlit: packageJson.version,
+        type: 'success',
+        status: 200,
+      })
     })
 })
 

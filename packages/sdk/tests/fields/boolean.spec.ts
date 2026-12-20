@@ -161,6 +161,19 @@ test.group('Field | boolean | value', () => {
       assert.deepEqual(reasons, ['the field is missing from the record'])
     })
 
+  test('read a value from a prototype getter in display roles', ({ assert }) => {
+    class Order {
+      get isPaid() {
+        return true
+      }
+    }
+    const field = fields.boolean('isPaid')
+    const { report, reasons } = collectDefects()
+
+    assert.isTrue(field[VALUE_FOR](new Order(), field[NODE_FOR]({ role: 'summary' }), report))
+    assert.deepEqual(reasons, [])
+  })
+
   test('normalize a missing key to null in the input role', ({ assert }) => {
     const field = fields.boolean('isPaid')
     const { report, reasons } = collectDefects()

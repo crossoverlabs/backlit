@@ -15,23 +15,32 @@ import type {
   NumberPlainOptions,
 } from '@usebacklit/protocol'
 
-import { CurrencyCode } from './currency_code.ts'
 import { FieldBuilder } from './field_builder.ts'
-import { MeasurementUnit } from './measurement_unit.ts'
 import { remappers } from '../field_remappers/main.ts'
 import { RecordOptions } from '../record_options/record_options.ts'
 import { FIELD_NAME, NODE_FOR, VALUE_FOR } from '../symbols.ts'
-import type { FIELD_ROW, FIELD_VALUE } from '../symbols.ts'
+import type { FIELD_VALUE } from '../symbols.ts'
 import type {
   FieldBuilderContract,
-  FieldLabelOptions,
   FieldNodeOptions,
   NumberFieldConfigureCallback,
+  NumberFieldConfigureOptions,
   NumberFieldFormat,
   NumberFieldOptions,
   NumberFieldRecordOptions,
   ReportDefect,
 } from '../types/main.ts'
+
+/**
+ * Three-letter ISO currency code checked before handing values to
+ * `Intl.NumberFormat`, which throws `RangeError` for malformed codes.
+ */
+const CURRENCY_CODE = /^[A-Za-z]{3}$/
+
+/**
+ * Simple measurement units supported by `Intl.NumberFormat` in this runtime.
+ */
+const SUPPORTED_UNITS: ReadonlySet<string> = new Set(Intl.supportedValuesOf('unit'))
 
 /**
  * Build a number field such as stock or score. Field options appear on the
@@ -76,17 +85,6 @@ export class NumberFieldBuilder<
    * ```
    */
   declare readonly [FIELD_VALUE]?: number
-
-  /**
-   * Type of the record this field reads. This member exists only for type
-   * checking.
-   *
-   * @example
-   * ```ts
-   * type Row = Parameters<NonNullable<NumberFieldBuilder[typeof FIELD_ROW]>>[0]
-   * ```
-   */
-  declare readonly [FIELD_ROW]?: (row: Row) => void
 
   /**
    * @param name - Record key that holds the field value
@@ -146,63 +144,40 @@ export class NumberFieldBuilder<
     }
   ): NumberFieldBuilder<Name, Row & NextRow, Format>
   /**
-   * Return a copy with the updated options. Keep the current format unless the
-   * caller specifies another one. TypeScript checks the options against the
-   * resulting format and infers `NextFormat` from `format`, since it cannot
-   * infer it from the conditional type `NumberFieldOptions`.
+   * Return a copy with the updated options, leaving this field unchanged. The
+   * format is fixed when the field is created.
    *
-   * @param options - Overrides for the current format or options for a new format
+   * @param options - Overrides for the current format
    *
    * @example
    * ```ts
-   * const score = fields.number('score').configure({ format: 'percent', decimals: 1 })
+   * const score = fields.number('score', { format: 'percent' }).configure({ decimals: 1 })
    * ```
    */
-  configure<NextFormat extends NumberFieldFormat = Format>(
-    options: { format?: NextFormat } & NumberFieldOptions<NoInfer<NextFormat>>
-  ): NumberFieldBuilder<Name, Row, NextFormat>
+  configure(options: NumberFieldConfigureOptions<Format>): NumberFieldBuilder<Name, Row, Format>
   configure<NextRow = Row>(
-    optionsOrCallback: NumberFieldOptions | NumberFieldConfigureCallback<NextRow>
-  ): NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat> {
+    optionsOrCallback:
+      | NumberFieldConfigureOptions<Format>
+      | NumberFieldConfigureCallback<NextRow, Format>
+  ): NumberFieldBuilder<Name, Row & NextRow, Format> {
     /**
      * Register the callback for later evaluation on each record.
      */
     if (typeof optionsOrCallback === 'function') {
-      return new NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat>(
+      return new NumberFieldBuilder<Name, Row & NextRow, Format>(
         this.#name,
-        { ...this.#options },
+        { ...this.#options } as { format?: Format } & NumberFieldOptions<NoInfer<Format>>,
         this.#recordOptions.with(optionsOrCallback)
       )
     }
 
-    const isSameFormat = this.#isSameFormat(optionsOrCallback)
-    return new NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat>(
+    return new NumberFieldBuilder<Name, Row & NextRow, Format>(
       this.#name,
-      isSameFormat
-        ? { ...this.#options, ...optionsOrCallback }
-        : { ...this.#getLabelOptions(), ...optionsOrCallback },
-      isSameFormat ? this.#recordOptions.clone() : new RecordOptions()
+      { ...this.#options, ...optionsOrCallback } as { format?: Format } & NumberFieldOptions<
+        NoInfer<Format>
+      >,
+      this.#recordOptions.clone()
     )
-  }
-
-  /**
-   * If the caller omits `format` or keeps the current format, the `configure`
-   * overloads restrict the options to those supported by `Format`.
-   */
-  #isSameFormat(options: NumberFieldOptions): options is NumberFieldOptions<Format> {
-    return !('format' in options) || options.format === this.#options.format
-  }
-
-  /**
-   * Keep the label and description when the format changes. Other options,
-   * including variants, may only apply to the previous format.
-   */
-  #getLabelOptions(): FieldLabelOptions {
-    const { label, description } = this.#options
-    return {
-      ...(label !== undefined && { label }),
-      ...(description !== undefined && { description }),
-    }
   }
 
   /**
@@ -223,8 +198,9 @@ export class NumberFieldBuilder<
 
   /**
    * Build the field node for the requested role or its fallback. Include the
-   * format and its options. Built-in formats omit tone for inputs. Custom
-   * formats retain all options, including variant settings.
+   * format and its options. Inputs omit tone. Custom formats pass through their
+   * options and omit label, description, variant settings, and (for inputs)
+   * tone.
    *
    * @param options - Requested role and optional fallback role
    *
@@ -266,7 +242,6 @@ export class NumberFieldBuilder<
    * ```
    */
   [VALUE_FOR](row: Row, node: NumberField, report: ReportDefect): unknown {
-    const record = row as Record<string, unknown>
     const recordOptions = this.#recordOptions.forRow(row)
     const variant = 'variant' in node ? node.variant : undefined
     const hasMin = node.min !== undefined || recordOptions.min !== undefined
@@ -302,7 +277,7 @@ export class NumberFieldBuilder<
       )
     }
 
-    const remapped = remappers.remapField(node, record, record[this.#name], report)
+    const remapped = remappers.remapField(node, row as Record<string, unknown>, report)
 
     /**
      * Return nonnumeric values such as `null` without record options.
@@ -330,24 +305,27 @@ export class NumberFieldBuilder<
 
   /**
    * Select the node options for the current format. For custom formats, pass
-   * through all options except label and description, which `NODE_FOR` adds.
+   * through all options except label, description, variant settings, and (for
+   * inputs) tone.
    */
   #getFormatOptions(role: FieldRole, variant: string | undefined): NumberFormatAndOptions {
     const fieldOptions = this.#options
-    const sharedOptions = this.#getSharedNumberOptions(role, variant)
 
     switch (fieldOptions.format) {
       case undefined:
-        return sharedOptions
+        return this.#getSharedNumberOptions(role, variant)
       case 'integer':
       case 'identifier':
       case 'percent':
-        return { format: fieldOptions.format, ...sharedOptions }
+        return {
+          format: fieldOptions.format,
+          ...this.#getSharedNumberOptions(role, variant),
+        }
       case 'currency': {
         const { currency, minorUnits } = fieldOptions
         return {
           format: fieldOptions.format,
-          ...sharedOptions,
+          ...this.#getSharedNumberOptions(role, variant),
           ...(currency !== undefined && { currency }),
           ...(minorUnits !== undefined && { minorUnits }),
         }
@@ -356,7 +334,7 @@ export class NumberFieldBuilder<
         const { unit } = fieldOptions
         return {
           format: fieldOptions.format,
-          ...sharedOptions,
+          ...this.#getSharedNumberOptions(role, variant),
           ...(unit !== undefined && { unit }),
         }
       }
@@ -364,7 +342,7 @@ export class NumberFieldBuilder<
         const { binary, inputUnit } = fieldOptions
         return {
           format: fieldOptions.format,
-          ...sharedOptions,
+          ...this.#getSharedNumberOptions(role, variant),
           ...(binary !== undefined && { binary }),
           ...(inputUnit !== undefined && { inputUnit }),
         }
@@ -373,7 +351,7 @@ export class NumberFieldBuilder<
         const { storedUnit, inputUnit } = fieldOptions
         return {
           format: fieldOptions.format,
-          ...sharedOptions,
+          ...this.#getSharedNumberOptions(role, variant),
           ...(storedUnit !== undefined && { storedUnit }),
           ...(inputUnit !== undefined && { inputUnit }),
         }
@@ -449,7 +427,7 @@ export class NumberFieldBuilder<
     const currency =
       ('currency' in recordOptions ? recordOptions.currency : undefined) ?? node.currency
 
-    if (!new CurrencyCode(currency).validate(report)) {
+    if (!this.#validateCurrency(currency, report)) {
       return null
     }
 
@@ -469,10 +447,68 @@ export class NumberFieldBuilder<
   ): unknown {
     const unit = ('unit' in recordOptions ? recordOptions.unit : undefined) ?? node.unit
 
-    if (!new MeasurementUnit(unit).validate(report)) {
+    if (!this.#validateUnit(unit, report)) {
       return null
     }
 
     return this.#applyRecordOptions(value, recordOptions)
+  }
+
+  /**
+   * Check that a currency code is a three-letter ISO string, reporting a defect
+   * otherwise.
+   */
+  #validateCurrency(value: unknown, report: ReportDefect): boolean {
+    if (value === undefined) {
+      report('missing currency code')
+      return false
+    }
+
+    if (typeof value !== 'string' || !CURRENCY_CODE.test(value)) {
+      report(`expected a three-letter currency code, got ${this.#renderValue(value)}`)
+      return false
+    }
+
+    return true
+  }
+
+  /**
+   * Check that a measurement unit is a supported simple unit or a `-per-` pair
+   * of supported simple units, reporting a defect otherwise.
+   */
+  #validateUnit(value: unknown, report: ReportDefect): boolean {
+    if (value === undefined) {
+      report('missing measurement unit')
+      return false
+    }
+
+    const parts = typeof value === 'string' ? value.split('-per-') : []
+    const isValid =
+      parts.length > 0 && parts.length <= 2 && parts.every((part) => SUPPORTED_UNITS.has(part))
+
+    if (!isValid) {
+      report(`expected a unit supported by Intl.NumberFormat, got ${this.#renderValue(value)}`)
+      return false
+    }
+
+    return true
+  }
+
+  /**
+   * Format an invalid runtime value for defect messages.
+   */
+  #renderValue(value: unknown): string {
+    if (typeof value === 'number' || typeof value === 'bigint' || typeof value === 'symbol') {
+      return String(value)
+    }
+
+    try {
+      return JSON.stringify(value) ?? String(value)
+    } catch (error) {
+      if (error instanceof TypeError) {
+        return String(value)
+      }
+      throw error
+    }
   }
 }

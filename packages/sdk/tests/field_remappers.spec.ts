@@ -26,7 +26,7 @@ test.group('Field remappers', () => {
       number: builtinRemappers.detail.number,
     })
 
-    assert.isTrue(registry.remapField(node, { isPaid: 'Y' }, 'Y', () => undefined))
+    assert.isTrue(registry.remapField(node, { isPaid: 'Y' }, () => {}))
   })
 
   test('replace the summary boolean remapper and keep the detail boolean remapper', ({
@@ -49,14 +49,14 @@ test.group('Field remappers', () => {
     const detail = fields.boolean('isPaid')[NODE_FOR]({ role: 'detail' })
 
     assert.deepEqual(
-      registry.remapField(summary, { isPaid: 1 }, 1, () => undefined),
+      registry.remapField(summary, { isPaid: 1 }, () => {}),
       {
         name: 'isPaid',
         record: { isPaid: 1 },
         isExpectedRegistry: true,
       }
     )
-    assert.isTrue(registry.remapField(detail, { isPaid: 1 }, 1, () => undefined))
+    assert.isTrue(registry.remapField(detail, { isPaid: 1 }, () => {}))
   })
 
   test('normalize additional values and delegate the rest to the built-in remapper', ({
@@ -82,10 +82,20 @@ test.group('Field remappers', () => {
       },
     })
 
-    assert.isTrue(registry.remapField(node, { isPaid: 't' }, 't', report))
-    assert.isFalse(registry.remapField(node, { isPaid: 0 }, 0, report))
-    assert.isUndefined(registry.remapField(node, { isPaid: 'yes' }, 'yes', report))
+    assert.isTrue(registry.remapField(node, { isPaid: 't' }, report))
+    assert.isFalse(registry.remapField(node, { isPaid: 0 }, report))
+    assert.isUndefined(registry.remapField(node, { isPaid: 'yes' }, report))
     assert.deepEqual(reasons, ['expected a boolean, got "yes"'])
+  })
+
+  test('ignore undefined entries in registerRemappers', ({ assert }) => {
+    const registry = new FieldRemappers()
+    const before = registry.get('summary', 'boolean')
+
+    // @ts-expect-error -- exactOptionalPropertyTypes rejects explicit undefined, guard it at runtime
+    registry.registerRemappers('summary', { boolean: undefined })
+
+    assert.strictEqual(registry.get('summary', 'boolean'), before)
   })
 
   test('reject remappers for an unregistered role', ({ assert }) => {
@@ -112,6 +122,7 @@ test.group('Field remappers | lookup', () => {
     const registry = new FieldRemappers()
 
     assert.isNull(registry.get('summary', 'rating'))
+    assert.isNull(registry.get('summary', 'toString'))
   })
 
   test('return the matching remapper from getOrFail', ({ assert }) => {
@@ -144,7 +155,7 @@ test.group('Field remappers | lookup', () => {
     } as unknown as Field
 
     assert.throws(
-      () => registry.remapField(node, { stars: 4 }, 4, () => undefined),
+      () => registry.remapField(node, { stars: 4 }, () => {}),
       RuntimeException,
       'No remapper for role "summary" and field kind "rating" (field "stars"). Register one ' +
         'with remappers.registerRole() or remappers.registerRemappers().'

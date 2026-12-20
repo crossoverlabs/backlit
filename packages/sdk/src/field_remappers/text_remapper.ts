@@ -19,16 +19,6 @@ export class TextRemapper {
   /**
    * Normalize text for the Summary or Detail role. Report a defect if the
    * record lacks the field.
-   *
-   * @param value - The raw value of the field in the record
-   * @param field - Field node
-   * @param record - Full record to distinguish a missing key from a null value
-   * @param report - Receives the defect when the value cannot be converted
-   *
-   * @example
-   * ```ts
-   * const title = new TextRemapper().remapForDisplay(record.title, node, record, report)
-   * ```
    */
   remapForDisplay(
     value: unknown,
@@ -38,9 +28,11 @@ export class TextRemapper {
   ): string | null | undefined {
     /**
      * A missing key indicates incomplete data, even when the field allows null.
+     * Use `in` so class instances and ORM models with prototype getters work.
      */
-    if (!Object.hasOwn(record, field.name)) {
-      return report('the field is missing from the record')
+    if (!(field.name in record)) {
+      report('the field is missing from the record')
+      return undefined
     }
 
     return this.normalizeValue(value, report)
@@ -49,50 +41,22 @@ export class TextRemapper {
   /**
    * Preserve strings and convert finite numbers and bigints to strings. Map
    * `null` and `undefined` to `null`. Report other values as defects.
-   *
-   * The Input role calls this method directly because a new form may have no
-   * record.
-   *
-   * @param value - The raw value to read
-   * @param report - Receives a defect if the remapper cannot normalize the value
-   *
-   * @example
-   * ```ts
-   * const title = new TextRemapper().normalizeValue(42, report)
-   * ```
    */
   normalizeValue(value: unknown, report: ReportDefect): string | null | undefined {
-    const isFiniteNumber = typeof value === 'number' && Number.isFinite(value)
-
-    /**
-     * Treat null and undefined as missing values.
-     */
     if (value === null || value === undefined) {
       return null
     }
 
-    /**
-     * Return the value without conversion.
-     */
     if (typeof value === 'string') {
       return value
     }
 
-    /**
-     * Convert finite numbers to text.
-     */
-    if (isFiniteNumber) {
+    if ((typeof value === 'number' && Number.isFinite(value)) || typeof value === 'bigint') {
       return String(value)
     }
 
-    /**
-     * Convert bigints directly to text to preserve every digit.
-     */
-    if (typeof value === 'bigint') {
-      return String(value)
-    }
-
-    return report(`expected a string, got ${this.#renderValue(value)}`)
+    report(`expected a string, got ${this.#renderValue(value)}`)
+    return undefined
   }
 
   #renderValue(value: unknown): string {

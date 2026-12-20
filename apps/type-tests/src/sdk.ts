@@ -14,13 +14,7 @@ import {
   type GetFieldRoleOptionsFor,
   type ReportDefect,
 } from '@usebacklit/sdk'
-import {
-  FIELD_NAME,
-  NODE_FOR,
-  VALUE_FOR,
-  type FIELD_ROW,
-  type FIELD_VALUE,
-} from '@usebacklit/sdk/symbols'
+import { FIELD_NAME, NODE_FOR, VALUE_FOR, type FIELD_VALUE } from '@usebacklit/sdk/symbols'
 
 import type { RatingField } from './protocol.ts'
 
@@ -37,8 +31,6 @@ export class RatingFieldBuilder<Name extends string = string, Row = unknown>
   #options: RatingFieldOptions
 
   declare readonly [FIELD_VALUE]?: number
-
-  declare readonly [FIELD_ROW]?: (row: Row) => void
 
   constructor(name: Name, options: RatingFieldOptions = {}) {
     super()
@@ -63,8 +55,7 @@ export class RatingFieldBuilder<Name extends string = string, Row = unknown>
   }
 
   [VALUE_FOR](row: Row, node: RatingField, report: ReportDefect): unknown {
-    const record = row as Record<string, unknown>
-    return remappers.remapField(node, record, record[this.#name], report)
+    return remappers.remapField(node, row as Record<string, unknown>, report)
   }
 }
 
@@ -85,7 +76,8 @@ function normalizeRating(value: unknown, field: RatingField, report: ReportDefec
   }
   const max = field.max ?? 5
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > max) {
-    return report(`expected a whole number from 0 to ${max}`)
+    report(`expected a whole number from 0 to ${max}`)
+    return undefined
   }
   return value
 }

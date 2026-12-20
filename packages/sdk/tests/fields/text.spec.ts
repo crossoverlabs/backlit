@@ -181,6 +181,19 @@ test.group('Field | text | value', () => {
       assert.deepEqual(reasons, ['the field is missing from the record'])
     })
 
+  test('read a value from a prototype getter in display roles', ({ assert }) => {
+    class User {
+      get name() {
+        return 'Ada'
+      }
+    }
+    const field = fields.text('name')
+    const { report, reasons } = collectDefects()
+
+    assert.equal(field[VALUE_FOR](new User(), field[NODE_FOR]({ role: 'summary' }), report), 'Ada')
+    assert.deepEqual(reasons, [])
+  })
+
   test('normalize a missing key to null in the input role', ({ assert }) => {
     const field = fields.text('name')
     const { report, reasons } = collectDefects()

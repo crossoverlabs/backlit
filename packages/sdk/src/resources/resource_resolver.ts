@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
+import { RuntimeException } from '@poppinss/exception'
 import type {
   HandlerAddress,
   ResolvedHandler,
@@ -15,7 +15,7 @@ import type {
 } from '@usebacklit/foundation/types'
 
 import debug from '../debug.ts'
-import type { HandlerContext, ResourceLoaders } from '../types/resources.ts'
+import type { HandlerContext, ResourceLoader, ResourceLoaders } from '../types/resources.ts'
 import type { ActionDefinition } from './action_definition.ts'
 import { Resource } from './resource.ts'
 import type { ViewDefinition } from './view_definition.ts'
@@ -25,7 +25,6 @@ import type { ZoneDefinition } from './zone_definition.ts'
  * `defineApp` creates this resolver to load resources on demand. Concurrent
  * lookups for the same resource share one import. The resolver caches successful
  * imports for the lifetime of the app and retries failed imports on the next lookup.
- * The constructor throws `InvalidArgumentsException` for invalid entries.
  *
  * @example
  * ```ts
@@ -37,7 +36,7 @@ export class ResourceResolver implements ResolverContract {
   /**
    * Resource import functions keyed by resource name.
    */
-  #resources: ResourceLoaders
+  #resources: Map<string, ResourceLoader>
 
   /**
    * Cache pending and successful imports by resource name.
@@ -53,36 +52,7 @@ export class ResourceResolver implements ResolverContract {
    * ```
    */
   constructor(resources: ResourceLoaders) {
-    this.#assertResources(resources)
-    this.#resources = resources
-  }
-
-  /**
-   * Validate the resource map at runtime for callers that bypass TypeScript.
-   * Each entry must be a function that imports a resource module.
-   */
-  #assertResources(resources: ResourceLoaders): void {
-    /**
-     * The map is one object
-     */
-    const isObject =
-      typeof resources === 'object' && resources !== null && !Array.isArray(resources)
-    if (!isObject) {
-      throw new InvalidArgumentsException(
-        'Invalid defineApp options. The "resources" option must be an object'
-      )
-    }
-
-    /**
-     * Each value imports the module of a resource
-     */
-    Object.entries(resources).forEach(([name, importer]) => {
-      if (typeof importer !== 'function') {
-        throw new InvalidArgumentsException(
-          `Invalid defineApp options. The "resources.${name}" option must be a function that imports the resource module, such as "() => import('#backlit/${name}')"`
-        )
-      }
-    })
+    this.#resources = new Map(Object.entries(resources))
   }
 
   /**
@@ -90,10 +60,7 @@ export class ResourceResolver implements ResolverContract {
    * or start an import. Remove rejected promises so the next lookup can retry.
    */
   #loadResource(name: string): Promise<Resource> | null {
-    /**
-     * Ignore inherited properties such as `constructor`.
-     */
-    const importer = Object.hasOwn(this.#resources, name) ? this.#resources[name] : undefined
+    const importer = this.#resources.get(name)
     if (importer === undefined) {
       return null
     }
@@ -115,30 +82,20 @@ export class ResourceResolver implements ResolverContract {
 
   /**
    * Return the resource exported by the module. Throw `RuntimeException`
-   * if the default export is missing or the resource name differs from
-   * its key in the map.
+   * if the default export is not a `Resource` or the resource name differs
+   * from its key in the map.
    */
-  async #importResource(name: string, importer: ResourceLoaders[string]): Promise<Resource> {
+  async #importResource(name: string, importer: ResourceLoader): Promise<Resource> {
     debug('importing resource "%s"', name)
     const resourceModule = await importer()
-
-    /**
-     * The module does not export its resource as default
-     */
     const resource: unknown = resourceModule?.default
-    const isResourceMissing = resource === undefined || resource === null
-    if (isResourceMissing) {
-      throw new RuntimeException(
-        `The module registered as "${name}" has no default export. Set the default export to defineResource('${name}')`
-      )
-    }
 
     /**
      * The default export must be a `Resource` created with `defineResource()`.
      */
     if (!(resource instanceof Resource)) {
       throw new RuntimeException(
-        `The module registered as "${name}" does not export a Resource. Set the default export to defineResource('${name}')`
+        `The module registered as "${name}" must export a Resource as its default export. Set the default export to defineResource('${name}')`
       )
     }
 
