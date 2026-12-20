@@ -8,7 +8,7 @@
  */
 
 import type { Conditioned } from '../conditions.ts'
-import type { LinkTargetAddress } from '../targets.ts'
+import type { Link } from '../addresses.ts'
 
 export type FieldBase = Conditioned & {
   /** The field's name — the key its value travels under in data and initial values. */
@@ -21,5 +21,5 @@ export type FieldBase = Conditioned & {
    */
   description?: string
   /** Navigation attached to the field's complete display value. */
-  link?: LinkTargetAddress
+  link?: Link
 }

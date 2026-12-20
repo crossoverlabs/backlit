@@ -38,8 +38,5 @@
     "oxlint-tsgolint": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:"
-  },
-  "dependencies": {
-    "@poppinss/types": "catalog:"
   }
 }

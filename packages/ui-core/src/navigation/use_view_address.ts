@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { ViewTargetAddress } from '@usebacklit/protocol'
+import type { ViewAddress } from '@usebacklit/protocol'
 import { useMemo } from 'react'
 
 import { useManifest } from '../queries/use_manifest.ts'
@@ -19,7 +19,7 @@ import { useBrowserUrls, useRouter } from '../router/router_provider.tsx'
  * has invalid percent-encoding. Visiting `basePath` alone maps to the
  * manifest's home view (or `null` until the manifest loads).
  */
-export function useViewAddress(): ViewTargetAddress | null {
+export function useViewAddress(): ViewAddress | null {
   const urls = useBrowserUrls()
   const { pathname } = useRouter().useLocation()
   const { manifest } = useManifest()
@@ -48,7 +48,9 @@ export function useViewAddress(): ViewTargetAddress | null {
 
     const [resource, view, ...args] = segments
     if (resource === undefined) {
-      return home === null ? null : { resource: home.resource, view: home.view, args: [] }
+      return home === null
+        ? null
+        : { resource: home.resource, view: home.view, args: home.args ?? [] }
     }
     if (view === undefined) {
       return null

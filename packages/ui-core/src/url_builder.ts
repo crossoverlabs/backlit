@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { ViewEntryAddress, ViewTargetAddress, ZoneTargetAddress } from '@usebacklit/protocol'
+import type { ViewAddress, ZoneAddress } from '@usebacklit/protocol'
 
 /**
  * Builds percent-encoded browser paths and Backlit server endpoint URLs from
@@ -22,9 +22,8 @@ export class UrlBuilder {
   }
 
   /** Build a browser route path for a view: `<basePath>/<resource>/<view>/<args...>`. */
-  viewPath(address: ViewEntryAddress | ViewTargetAddress): string {
-    const args = 'args' in address ? (address.args ?? []) : []
-    return this.#join([address.resource, address.view, ...args])
+  viewPath(address: ViewAddress): string {
+    return this.#join([address.resource, address.view, ...(address.args ?? [])])
   }
 
   /** Build the server URL for the manifest: `<basePath>/manifest`. */
@@ -33,12 +32,12 @@ export class UrlBuilder {
   }
 
   /** Build the server URL for a view: `<basePath>/views/<resource>/<view>/<args...>`. */
-  viewEndpoint(address: ViewTargetAddress): string {
+  viewEndpoint(address: ViewAddress): string {
     return this.#join(['views', address.resource, address.view, ...(address.args ?? [])])
   }
 
   /** Build the server URL for a zone: `<basePath>/zones/<resource>/<zone>/<args...>`. */
-  zoneEndpoint(address: ZoneTargetAddress): string {
+  zoneEndpoint(address: ZoneAddress): string {
     return this.#join(['zones', address.resource, address.zone, ...(address.args ?? [])])
   }
 

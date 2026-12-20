@@ -12,7 +12,7 @@ import type {
   ErrorResponse,
   Manifest,
   Slot,
-  ViewTargetAddress,
+  ViewAddress,
   ZoneNode,
 } from '@usebacklit/protocol'
 
@@ -55,7 +55,7 @@ export class BacklitClient {
    * Fetch a view from `<endpoint>/views/<resource>/<view>/<args...>`.
    * Returns an empty slot for responses without content.
    */
-  async getView(address: ViewTargetAddress, signal: AbortSignal): Promise<Slot> {
+  async getView(address: ViewAddress, signal: AbortSignal): Promise<Slot> {
     const response = await this.#readResponse(
       await this.#fetch(this.#urls.viewEndpoint(address), { signal })
     )

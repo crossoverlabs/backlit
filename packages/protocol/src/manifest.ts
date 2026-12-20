@@ -7,14 +7,14 @@
  * file that was distributed with this source code.
  */
 
-import type { ViewEntryAddress } from './targets.ts'
+import type { ViewAddress } from './addresses.ts'
 
 /**
  * Configuration the client loads before rendering its first view.
  *
  * ```json
  * {
- *   "backlit": "0.3.0",
+ *   "backlit": "0.4.0",
  *   "title": "Acme admin",
  *   "home": { "resource": "invoices", "view": "index" },
  *   "navigation": [{ "label": "Invoices", "to": { "resource": "invoices", "view": "index" } }]
@@ -27,7 +27,7 @@ export type Manifest = {
   /** The title of the app. */
   title: string
   /** The view that the client renders at its root. */
-  home: ViewEntryAddress
+  home: ViewAddress
   /** The entries of the navigation, in their order. Each entry points to a view. */
-  navigation: { label: string; to: ViewEntryAddress }[]
+  navigation: { label: string; to: ViewAddress }[]
 }

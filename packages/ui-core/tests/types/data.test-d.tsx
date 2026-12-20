@@ -1,4 +1,4 @@
-import type { Manifest, Slot, ViewTargetAddress, ZoneNode } from '@usebacklit/protocol'
+import type { Manifest, Slot, ViewAddress, ZoneNode } from '@usebacklit/protocol'
 import type React from 'react'
 import { expectTypeOf, test } from 'vitest'
 
@@ -84,7 +84,7 @@ test('useView and useZone give the content, the state and the error', () => {
 })
 
 test('useView takes a view address or null', () => {
-  expectTypeOf(useView).parameters.toEqualTypeOf<[address: ViewTargetAddress | null]>()
+  expectTypeOf(useView).parameters.toEqualTypeOf<[address: ViewAddress | null]>()
 })
 
 test('useView refuses the address of a zone', () => {
@@ -130,7 +130,7 @@ test('ZoneScope refuses a missing id', () => {
 
 test('useViewAddress gives a view address or null', () => {
   expectTypeOf(useViewAddress).parameters.toEqualTypeOf<[]>()
-  expectTypeOf(useViewAddress).returns.toEqualTypeOf<ViewTargetAddress | null>()
+  expectTypeOf(useViewAddress).returns.toEqualTypeOf<ViewAddress | null>()
 })
 
 test('E_MISSING_DATA_PROVIDER is an error with a code', () => {
@@ -140,7 +140,7 @@ test('E_MISSING_DATA_PROVIDER is an error with a code', () => {
 test('useRefresh gives a function that takes an optional refresh target and returns a promise', () => {
   expectTypeOf(useRefresh).parameters.toEqualTypeOf<[]>()
   expectTypeOf(useRefresh).returns.toEqualTypeOf<(target?: RefreshTarget) => Promise<void>>()
-  expectTypeOf<RefreshTarget>().toEqualTypeOf<ViewTargetAddress | { zones: string[] }>()
+  expectTypeOf<RefreshTarget>().toEqualTypeOf<ViewAddress | { zones: string[] }>()
 })
 
 test('useRefresh accepts no target, zones by ID, or a view address', () => {

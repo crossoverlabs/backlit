@@ -7,8 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { Prettify } from '@poppinss/types'
-
+import type { Prettify } from '../common.ts'
 import type { FieldBase } from './base.ts'
 import type { GetFieldRoleAndVariantFor } from './roles.ts'
 

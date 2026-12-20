@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { Manifest, Slot, ViewTargetAddress } from '@usebacklit/protocol'
+import type { Manifest, Slot, ViewAddress } from '@usebacklit/protocol'
 import type React from 'react'
 
 /** A problem in the data or setup that the client can report without stopping. */
@@ -124,7 +124,7 @@ export type DataProviderProps = {
  * What `useRefresh` reloads: a view by its address, or the zones with these
  * IDs.
  */
-export type RefreshTarget = ViewTargetAddress | { zones: string[] }
+export type RefreshTarget = ViewAddress | { zones: string[] }
 
 /** One entry of the navigation, with its label and the path it links to. */
 export type NavigationEntry = {

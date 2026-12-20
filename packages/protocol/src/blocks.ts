@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { ZoneTargetAddress } from './targets.ts'
+import type { ZoneAddress } from './addresses.ts'
 
 /**
  * Register block node types by kind. Both built-in and third-party blocks extend
@@ -46,7 +46,7 @@ export type BlockShape = {
  * ```json
  * {
  *   "kind": "zone",
- *   "id": "invoices.totals:42",
+ *   "id": "invoices_totals_42",
  *   "address": { "resource": "invoices", "zone": "totals", "args": ["42"] },
  *   "slots": { "content": [] }
  * }
@@ -57,7 +57,7 @@ export type ZoneNode = {
   /** Identifies the zone to refresh on the page. */
   id: string
   /** The address to request when refreshing the zone. */
-  address: ZoneTargetAddress
+  address: ZoneAddress
   slots: { content: Slot }
 }
 

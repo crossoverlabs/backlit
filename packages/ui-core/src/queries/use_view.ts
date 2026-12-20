@@ -8,7 +8,7 @@
  */
 
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
-import type { Slot, ViewTargetAddress } from '@usebacklit/protocol'
+import type { Slot, ViewAddress } from '@usebacklit/protocol'
 
 import type { ContentResult } from '../types.ts'
 import { useData } from './data_provider.tsx'
@@ -25,7 +25,7 @@ const NO_CONTENT: Slot = []
  * Starting a view fetch cancels any in-flight zone requests, and a successful
  * response resets zone query overrides so zones render the new parent tree.
  */
-export function useView(address: ViewTargetAddress | null): ContentResult {
+export function useView(address: ViewAddress | null): ContentResult {
   const { backlitClient, queryClient } = useData()
   const key =
     address === null ? ['view'] : ['view', address.resource, address.view, ...(address.args ?? [])]

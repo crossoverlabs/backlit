@@ -3,14 +3,15 @@ import type {
   Block,
   BlockShape,
   ErrorResponse,
+  Link,
+  LinkMode,
   Manifest,
   RefreshResponse,
   Slot,
   SuccessResponse,
-  ViewEntryAddress,
-  ViewTargetAddress,
+  ViewAddress,
+  ZoneAddress,
   ZoneNode,
-  ZoneTargetAddress,
 } from '@usebacklit/protocol'
 
 import type { NoteBlock } from '../src/protocol.ts'
@@ -60,13 +61,13 @@ test('ZoneNode requires a zone kind, ID, address and content slot', () => {
   expectTypeOf<ZoneNode>().toEqualTypeOf<{
     kind: 'zone'
     id: string
-    address: ZoneTargetAddress
+    address: ZoneAddress
     slots: { content: Slot }
   }>()
 })
 
 test('a zone address requires resource and zone names and accepts optional string arguments', () => {
-  expectTypeOf<ZoneTargetAddress>().toEqualTypeOf<{
+  expectTypeOf<ZoneAddress>().toEqualTypeOf<{
     resource: string
     zone: string
     args?: string[]
@@ -76,7 +77,7 @@ test('a zone address requires resource and zone names and accepts optional strin
 test('a zone address can omit args', () => {
   const zone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.summary',
+    id: 'invoices_summary',
     address: { resource: 'invoices', zone: 'summary' },
     slots: { content: [] },
   }
@@ -85,7 +86,7 @@ test('a zone address can omit args', () => {
 
 test('refuses zone args that are not strings', () => {
   // @ts-expect-error -- each arg is a string
-  const address: ZoneTargetAddress = { resource: 'invoices', zone: 'totals', args: [42] }
+  const address: ZoneAddress = { resource: 'invoices', zone: 'totals', args: [42] }
   void address
 })
 
@@ -110,35 +111,33 @@ test('Manifest requires backlit, title, home and navigation', () => {
   expectTypeOf<Manifest>().toEqualTypeOf<{
     backlit: string
     title: string
-    home: ViewEntryAddress
-    navigation: { label: string; to: ViewEntryAddress }[]
+    home: ViewAddress
+    navigation: { label: string; to: ViewAddress }[]
   }>()
 })
 
-test('ViewEntryAddress contains only the resource and view names', () => {
-  expectTypeOf<ViewEntryAddress>().toEqualTypeOf<{ resource: string; view: string }>()
-})
+test('ViewAddress requires resource and view names and accepts optional string arguments', () => {
+  expectTypeOf<ViewAddress>().toEqualTypeOf<{
+    resource: string
+    view: string
+    args?: string[]
+  }>()
 
-test('refuses args in a view entry address', () => {
-  const entry: ViewEntryAddress = {
-    resource: 'invoices',
-    view: 'index',
-    // @ts-expect-error -- the manifest points to a view with no args
-    args: ['42'],
-  }
-  void entry
-})
-
-test('ViewTargetAddress.args is an optional array of strings', () => {
-  expectTypeOf<ViewTargetAddress['args']>().toEqualTypeOf<string[] | undefined>()
-
-  const address: ViewTargetAddress = { resource: 'invoices', view: 'show', args: ['42'] }
+  const address: ViewAddress = { resource: 'invoices', view: 'show', args: ['42'] }
   void address
+})
+
+test('Link pairs a ViewAddress with an optional LinkMode', () => {
+  expectTypeOf<LinkMode>().toEqualTypeOf<'page' | 'modal' | 'drawer'>()
+  expectTypeOf<Link>().toEqualTypeOf<{
+    to: ViewAddress
+    mode?: LinkMode
+  }>()
 })
 
 test('refuses args that are not strings', () => {
   // @ts-expect-error -- each arg is a string
-  const address: ViewTargetAddress = { resource: 'invoices', view: 'show', args: [42] }
+  const address: ViewAddress = { resource: 'invoices', view: 'show', args: [42] }
   void address
 })
 
