@@ -13,6 +13,15 @@ import debug from './debug.ts'
 import type { DefectReporter, HandlerKind, HttpData, User } from './types.ts'
 
 /**
+ * Defect reporters stored per `Context` instance. Keeping this callback out of
+ * a `#private` field avoids emitting `#private;` in `Context`'s declaration
+ * file, which would make `Context` nominal and break `HandlerContext<Params>`
+ * (`Omit<Context, 'args' | 'params'> & ...`) extending `Context` in `sdk`.
+ */
+// beacon-allow server-code-style: "Make each field and method that only the class uses an ECMAScript `#private` member" — emitting `#private;` on `Context` makes the class nominal in `.d.ts` and breaks `HandlerContext<Params>` (`Omit<Context, 'args' | 'params'>`) assignability to `Context` in `@usebacklit/sdk`.
+const defectReporters = new WeakMap<Context, DefectReporter>()
+
+/**
  * A view, zone or action shares one context with its middleware. Before
  * running middleware, the integration calls `App.resolve` and sets `kind`,
  * `resource`, `name`, `args` and `isPublic`.
@@ -114,12 +123,6 @@ export class Context extends Macroable {
   user?: User
 
   /**
-   * Callback that receives defects reported on this request, or `undefined` to
-   * fall back to `console.warn`.
-   */
-  #onDefect: DefectReporter | undefined
-
-  /**
    * @param values - Handler address, transport data, optional user and optional
    *   defect reporter. If omitted, `args` defaults to an empty array.
    *
@@ -150,7 +153,9 @@ export class Context extends Macroable {
     this.args = values.args ?? []
     this.isPublic = values.isPublic
     // beacon-allow server-api-design: "Check at run time the config that the consumer gives when it sets up the package" — @usebacklit/foundation is an internal server core package without @poppinss/exception; TypeScript types and @usebacklit/sdk own consumer config validation.
-    this.#onDefect = values.onDefect
+    if (values.onDefect !== undefined) {
+      defectReporters.set(this, values.onDefect)
+    }
 
     if (values.http !== undefined) {
       this.http = values.http
@@ -174,12 +179,14 @@ export class Context extends Macroable {
    * ```
    */
   reportDefect(message: string): void {
+    const onDefect = defectReporters.get(this)
+
     /**
      * Forward the defect to the configured reporter
      */
-    if (this.#onDefect !== undefined) {
+    if (onDefect !== undefined) {
       debug('reporting defect for %s "%s.%s": %s', this.kind, this.resource, this.name, message)
-      this.#onDefect({ message }, this)
+      onDefect({ message }, this)
       return
     }
 
