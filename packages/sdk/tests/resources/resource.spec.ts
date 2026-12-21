@@ -26,9 +26,12 @@ test.group('Resource | definitions', () => {
 
   test('find each view, zone and action by its name', ({ assert }) => {
     const invoices = defineResource('invoices')
-    const show = invoices.view('show', ['id'])
-    const totals = invoices.zone('totals').public()
-    const approve = invoices.action('approve', ['id'])
+    const show = invoices.view('show', ['id']).use(() => ({ kind: 'note', title: 'Invoice' }))
+    const totals = invoices
+      .zone('totals')
+      .public()
+      .use(() => ({ kind: 'note', title: 'Totals' }))
+    const approve = invoices.action('approve', ['id']).use(() => undefined)
 
     assert.strictEqual(invoices.findView('show'), show)
     assert.strictEqual(invoices.findZone('totals'), totals)
@@ -37,9 +40,9 @@ test.group('Resource | definitions', () => {
 
   test('allow a view, a zone and an action to share a name', ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.view('payments')
-    invoices.zone('payments')
-    invoices.action('payments')
+    invoices.view('payments').use(() => ({ kind: 'note', title: 'Payments' }))
+    invoices.zone('payments').use(() => ({ kind: 'note', title: 'Payments' }))
+    invoices.action('payments').use(() => undefined)
 
     assert.isNotNull(invoices.findView('payments'))
     assert.isNotNull(invoices.findZone('payments'))
@@ -48,7 +51,7 @@ test.group('Resource | definitions', () => {
 
   test('reject duplicate view names', ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.view('show', ['id'])
+    invoices.view('show', ['id']).use(() => ({ kind: 'note', title: 'Invoice' }))
 
     assert.throws(
       () => invoices.view('show'),
@@ -59,7 +62,7 @@ test.group('Resource | definitions', () => {
 
   test('reject duplicate zone names', ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.zone('totals')
+    invoices.zone('totals').use(() => ({ kind: 'note', title: 'Totals' }))
 
     assert.throws(
       () => invoices.zone('totals'),
@@ -70,7 +73,7 @@ test.group('Resource | definitions', () => {
 
   test('reject duplicate action names', ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.action('approve')
+    invoices.action('approve').use(() => undefined)
 
     assert.throws(
       () => invoices.action('approve'),

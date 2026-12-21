@@ -26,11 +26,13 @@ import { ZoneDefinition } from './zone_definition.ts'
  * ```ts
  * const invoices = defineResource('invoices')
  *
- * const show = invoices.view('show', ['id'])
- * const approve = invoices.action('approve', ['id'])
+ * const show = invoices
+ *   .view('show', ['id'])
+ *   .use(async (ctx) => note.title(`Invoice ${ctx.params.id}`))
  *
- * show.use(async (ctx) => note.title(`Invoice ${ctx.params.id}`))
- * approve.use(async (ctx) => ctx.redirect(show, [ctx.params.id]))
+ * invoices
+ *   .action('approve', ['id'])
+ *   .use(async (ctx) => ctx.redirect(show, [ctx.params.id]))
  *
  * export default invoices
  * ```
@@ -94,7 +96,9 @@ export class Resource<Name extends string = string> {
    *
    * @example
    * ```ts
-   * const show = invoices.view('show', ['id'])
+   * const show = invoices
+   *   .view('show', ['id'])
+   *   .use(async (ctx) => note.title(`Invoice ${ctx.params.id}`))
    * ```
    */
   view<const Params extends readonly string[] = []>(
@@ -117,7 +121,9 @@ export class Resource<Name extends string = string> {
    *
    * @example
    * ```ts
-   * const payments = invoices.zone('payments', ['id'])
+   * const payments = invoices
+   *   .zone('payments', ['id'])
+   *   .use(async (ctx) => note.title(`Payments of ${ctx.params.id}`))
    * ```
    */
   zone<const Params extends readonly string[] = []>(
@@ -143,7 +149,12 @@ export class Resource<Name extends string = string> {
    *
    * @example
    * ```ts
-   * const approve = invoices.action('approve', ['id'], z.object({ note: z.string() }))
+   * const approve = invoices
+   *   .action('approve', ['id'], z.object({ note: z.string() }))
+   *   .use(async (ctx, input) => {
+   *     await Invoice.approve(ctx.params.id, input.note)
+   *     return ctx.refresh()
+   *   })
    * ```
    */
   action<

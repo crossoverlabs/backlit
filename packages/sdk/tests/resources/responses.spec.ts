@@ -61,7 +61,9 @@ test.group('Context helpers | success', () => {
 
 test.group('Context helpers | redirect', () => {
   test('redirect to a view with the supplied arguments', ({ assert }) => {
-    const show = defineResource('invoices').view('show', ['id'])
+    const show = defineResource('invoices')
+      .view('show', ['id'])
+      .use(() => ({ kind: 'note', title: 'Invoice' }))
 
     assert.deepEqual(
       new ContextFactory().merge({ kind: 'action' }).create().redirect(show, ['7']),
@@ -75,7 +77,9 @@ test.group('Context helpers | redirect', () => {
   })
 
   test('redirect to a parameterless view without arguments', ({ assert }) => {
-    const index = defineResource('invoices').view('index')
+    const index = defineResource('invoices')
+      .view('index')
+      .use(() => ({ kind: 'note', title: 'Invoices' }))
 
     assert.deepEqual(new ContextFactory().merge({ kind: 'action' }).create().redirect(index), {
       backlit: packageJson.version,
@@ -161,7 +165,9 @@ test.group('Context helpers | refresh', () => {
   })
 
   test('request a zone refresh using the default zone ID', ({ assert }) => {
-    const payments = defineResource('invoices').zone('payments', ['id'])
+    const payments = defineResource('invoices')
+      .zone('payments', ['id'])
+      .use(() => ({ kind: 'note', title: 'Payments' }))
 
     assert.deepEqual(
       new ContextFactory().merge({ kind: 'action' }).create().refreshZone(payments, ['7']),
@@ -175,7 +181,9 @@ test.group('Context helpers | refresh', () => {
   })
 
   test('request a refresh for a parameterless zone', ({ assert }) => {
-    const totals = defineResource('invoices').zone('totals')
+    const totals = defineResource('invoices')
+      .zone('totals')
+      .use(() => ({ kind: 'note', title: 'Totals' }))
 
     assert.deepEqual(new ContextFactory().merge({ kind: 'action' }).create().refreshZone(totals), {
       backlit: packageJson.version,
