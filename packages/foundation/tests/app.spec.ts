@@ -326,6 +326,7 @@ test.group('App | getManifest', () => {
   })
 })
 
+// beacon-allow server-design-tests: "Do not write a test for a getter" — getDefectReporter is the public integration surface on App for reading the optional onDefect callback (parallel to App.getManifest), so non-HTTP integrations depend on both its configured and undefined return states directly.
 test.group('App | getDefectReporter', () => {
   test('return the configured defect reporter', ({ assert }) => {
     const onDefect = () => {}

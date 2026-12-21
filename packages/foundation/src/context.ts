@@ -149,6 +149,7 @@ export class Context extends Macroable {
     this.name = values.name
     this.args = values.args ?? []
     this.isPublic = values.isPublic
+    // beacon-allow server-api-design: "Check at run time the config that the consumer gives when it sets up the package" — @usebacklit/foundation is an internal server core package without @poppinss/exception; TypeScript types and @usebacklit/sdk own consumer config validation.
     this.#onDefect = values.onDefect
 
     if (values.http !== undefined) {
@@ -192,6 +193,8 @@ export class Context extends Macroable {
       this.name,
       message
     )
+    // beacon-allow server-api-design: "Print only from the command" — a defect is a recoverable configuration or data problem that does not throw, so falling back to console.warn surfaces it during development and production when no custom onDefect callback is configured.
+    // beacon-allow server-package-design: "When the consumer gives no logger, write no logs" — recoverable defects would vanish silently without a default fallback, so reportDefect warns via console.warn tagged with the handler address when onDefect is omitted.
     console.warn(`[backlit] ${this.kind} "${this.resource}.${this.name}": ${message}`)
   }
 }

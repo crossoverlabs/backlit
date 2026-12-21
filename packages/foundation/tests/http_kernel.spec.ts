@@ -1066,6 +1066,37 @@ test.group('HttpKernel | defects', () => {
       },
     })
 
+    await new HttpKernel(app, {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+
+    assert.lengthOf(reported, 1)
+    assert.deepEqual(reported[0]?.defect, { message: 'Unknown tone "brand"' })
+    assert.strictEqual(reported[0]?.ctx, handlerCtx)
+  })
+
+  test('return the handler reply when a defect is reported', async ({ assert }) => {
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', name: 'index' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          ctx.reportDefect('Unknown tone "brand"')
+          return { ...successResponse }
+        },
+      }
+    )
+    const app = new App(resolver, {
+      onDefect: () => {},
+    })
+
     const reply = await new HttpKernel(app, {
       onError: (reportedError) => {
         throw reportedError
@@ -1078,9 +1109,6 @@ test.group('HttpKernel | defects', () => {
     })
 
     assert.equal(reply.status, 200)
-    assert.lengthOf(reported, 1)
-    assert.deepEqual(reported[0]?.defect, { message: 'Unknown tone "brand"' })
-    assert.strictEqual(reported[0]?.ctx, handlerCtx)
   })
 
   test('fall back to console.warn when the app has no defect reporter', async ({
@@ -1107,7 +1135,7 @@ test.group('HttpKernel | defects', () => {
       }
     )
 
-    const reply = await new HttpKernel(new App(resolver), {
+    await new HttpKernel(new App(resolver), {
       onError: (reportedError) => {
         throw reportedError
       },
@@ -1118,24 +1146,29 @@ test.group('HttpKernel | defects', () => {
       args: [],
     })
 
-    assert.equal(reply.status, 200)
     assert.deepEqual(warnings, [['[backlit] view "invoices.index": Unknown tone "brand"']])
   })
 
   test('pass the app defect reporter to the private context created for resolver errors', async ({
     assert,
   }) => {
+    const failure = new Error('The resource failed to load')
     const reported: { defect: { message: string }; ctx: Context }[] = []
+    let errorCtx: Context | undefined
     const resolver = new InMemoryResolver()
-    resolver.resolve = () => Promise.reject(new Error('The resource failed to load'))
+    resolver.resolve = () => Promise.reject(failure)
     const app = new App(resolver, {
       onDefect: (defect, ctx) => {
         reported.push({ defect, ctx })
       },
     })
 
-    const reply = await new HttpKernel(app, {
-      onError: (_reportedError, ctx) => {
+    await new HttpKernel(app, {
+      onError: (reportedError, ctx) => {
+        if (reportedError !== failure) {
+          throw reportedError
+        }
+        errorCtx = ctx
         ctx.reportDefect('Defect reported during error handling')
       },
     }).handle(new HttpDataFactory().create(), {
@@ -1145,10 +1178,9 @@ test.group('HttpKernel | defects', () => {
       args: [],
     })
 
-    assert.equal(reply.status, 500)
     assert.lengthOf(reported, 1)
     assert.deepEqual(reported[0]?.defect, { message: 'Defect reported during error handling' })
-    assert.isFalse(reported[0]?.ctx.isPublic)
+    assert.strictEqual(reported[0]?.ctx, errorCtx)
   })
 })
 

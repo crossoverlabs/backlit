@@ -80,6 +80,7 @@ export class App {
   constructor(resolver: ResolverContract, options: AppOptions = {}) {
     this.#resolver = resolver
     this.#manifest = options.manifest
+    // beacon-allow server-api-design: "Check at run time the config that the consumer gives when it sets up the package" — @usebacklit/foundation is an internal server core package without @poppinss/exception; TypeScript types and @usebacklit/sdk own consumer config validation.
     this.#onDefect = options.onDefect
     debug(
       'app created %s, %s',
@@ -124,6 +125,7 @@ export class App {
    * const onDefect = app.getDefectReporter()
    * ```
    */
+  // beacon-allow server-api-design: "Return null from a lookup that finds nothing, not undefined" — getDefectReporter returns the optional AppOptions.onDefect callback for integrations forwarding it to Context({ onDefect }), matching the optional property type instead of converting undefined to null and back.
   getDefectReporter(): DefectReporter | undefined {
     return this.#onDefect
   }
