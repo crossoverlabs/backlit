@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { Slot } from './blocks.ts'
+import type { Slot } from './blocks/main.ts'
 import type { ViewAddress } from './addresses.ts'
 
 /**
