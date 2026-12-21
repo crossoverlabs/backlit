@@ -1,39 +1,18 @@
 ---
-title: Defining your app
-description: Declare your app title, lazy-loaded resources, home view, and navigation manifest in one place with defineApp.
+title: App & Navigation
+description: Register your resources, set the landing screen and sidebar navigation, and mount your Backlit app on your server.
 ---
 
-This guide covers how to assemble your resources and client startup manifest with `defineApp` from `@usebacklit/sdk`. You will learn how to:
+`defineApp` is the top-level entry point of a Backlit backend. It registers which [resources](/server/resources) exist on your server and supplies the React client with your app's title, landing screen, and sidebar links when the browser first loads:
 
-- Declare your app title, lazy resource map, home view, and navigation with `defineApp`
-- Understand how Backlit lazily imports, caches, and retries resource modules
-- Rely on TypeScript checks for resource names in `home` and `navigation`
-- Mount the returned `App` instance on a framework adapter
-
-## Overview
-
-Before the client opens a view, it needs the app title, home screen and navigation links. Backlit sends these settings in a **manifest**.
-
-Use `defineApp` to declare the manifest and register your resources in one file, such as `app/backlit/app.ts`. It returns an `App` instance. The server can send the manifest immediately because it only imports a resource when a request needs it.
-
-Register middleware when you mount the app, for example with `adonisjs(router, { middleware })`. Each integration can then run its own middleware. An HTTP request and a CLI command can use different authentication methods.
-
-## Declaring your app
-
-Call `defineApp({ title, resources, home, navigation })` from `@usebacklit/sdk` and export the returned `App` instance so your router or server entry point can mount it.
-
-Each key in `resources` names a resource. Its value is a function that imports the module, such as `() => import('#backlit/invoices')`. Export the result of `defineResource(name)` as the module’s default export. For `home` and each navigation link’s `to` address, choose a view without parameters and supply `{ resource, view }`.
-
-In the following example, `app/backlit/app.ts` defines the `Acme admin` app with two lazy-loaded resources, sets `invoices.index` as the home view, and lists both resources in the navigation:
-
-```ts title="app/backlit/app.ts"
+```ts title="app.ts"
 import { defineApp } from '@usebacklit/sdk'
 
 export default defineApp({
   title: 'Acme admin',
   resources: {
-    invoices: () => import('#backlit/invoices'), // [!code highlight]
-    customers: () => import('#backlit/customers'), // [!code highlight]
+    invoices: () => import('./invoices.js'),
+    customers: () => import('./customers.js'),
   },
   home: { resource: 'invoices', view: 'index' },
   navigation: [
@@ -43,80 +22,27 @@ export default defineApp({
 })
 ```
 
-### Type safety on `home` and `navigation`
+## Registering resources
 
-TypeScript checks `home.resource` and each navigation link’s `to.resource` against the keys in `resources`. A typo such as `'invoicse'` fails at compile time.
+Each entry in `resources` is a dynamic import (`() => import(...)`) so Backlit loads a resource file only when a request needs it. Keep two rules in mind when adding a resource:
 
-TypeScript accepts any string for the view name. The SDK builds the manifest before importing your resources, so it checks the view when the client requests it. The client receives a 404 if the view is missing or requires parameters.
+- **Default export required.** Every resource file must export the result of `defineResource(...)` as its default export.
+- **Matching names.** The key in `resources` must match the name passed to `defineResource(...)` (for example, key `invoices` with `defineResource('invoices')`), or Backlit throws when that resource is first requested.
 
-## How lazy resource loading works
+You do not need to list every resource in `navigation`. Registering a resource without a sidebar entry is useful for screens reached only from links inside another view, such as an audit log or line-item editor.
 
-The first request for a view, zone or action loads its resource. Later requests reuse it.
+## Home screen and sidebar navigation
 
-1. Backlit checks the keys you declared in `resources`. An unknown name returns 404 without importing a module.
-2. Backlit calls the import function and caches the promise. Concurrent requests for the same resource share that promise.
-3. Backlit checks that the module exports a default resource and that its name matches the key in `resources`. A successful import stays cached for the lifetime of the app.
-4. If the import or validation fails, Backlit removes the promise so the next request can retry. For HTTP requests, the kernel passes the original error to `onError` and returns 500.
+`home` sets the view rendered at the root of your admin panel, and `navigation` defines the sidebar links in display order. Both target views that take no path parameters, such as an `index` or `dashboard` view.
 
-:::warning
-If the module lacks a default export or the name passed to `defineResource` differs from the map key, the resolver throws `RuntimeException` on the first request.
+TypeScript checks every `resource` name in `home` and `navigation` against the keys of `resources`. Backlit checks view names when a user opens them and returns `404` if a view does not exist.
 
-Use the same resource name in both files.
-
-```ts title="app/backlit/invoices.ts"
-import { defineResource } from '@usebacklit/sdk'
-
-const invoices = defineResource('invoices') // [!code highlight]
-export default invoices // [!code highlight]
-```
-
-```ts title="app/backlit/app.ts"
-import { defineApp } from '@usebacklit/sdk'
-
-export default defineApp({
-  title: 'Acme admin',
-  resources: {
-    invoices: () => import('#backlit/invoices'), // [!code highlight]
-  },
-  home: { resource: 'invoices', view: 'index' },
-  navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
-})
-```
-
+:::tip
+Need to add custom React pages, reorder, rename, or hide sidebar links on the client? Pass `transformNavigation` to Backlit's built-in layout component, `DefaultShell` (see [Layout & Navigation](/client/layout)).
 :::
 
-## The client manifest
+## Mounting and multiple apps
 
-`defineApp` sets the manifest’s `backlit` property to the package version. On the server, `app.getManifest()` returns `Manifest | null` without calling the resolver. A client can fetch the manifest with `GET <prefix>/manifest`. The server responds with status `200` and content type `application/vnd.backlit+json` without importing any resources.
+`defineApp` returns an app instance that you mount on your HTTP server with `app.mount(...)` using a framework adapter. See [Installation](/getting-started/installation) or the [AdonisJS](/server/adonisjs) guide for mounting examples.
 
-```json
-{
-  "backlit": "0.3.0",
-  "title": "Acme admin",
-  "home": { "resource": "invoices", "view": "index" },
-  "navigation": [
-    { "label": "Invoices", "to": { "resource": "invoices", "view": "index" } },
-    { "label": "Customers", "to": { "resource": "customers", "view": "index" } }
-  ]
-}
-```
-
-## Mounting the app
-
-Pass any adapter to `app.mount(adapter)` to attach your Backlit app to a framework router or transport. `mount` hands the `App` instance to the adapter's `attach(app)` method.
-
-In the following example, `start/routes.ts` imports `app` from `app/backlit/app.ts` and mounts it on the AdonisJS router:
-
-```ts title="start/routes.ts"
-import router from '@adonisjs/core/services/router'
-import { adonisjs } from '@usebacklit/sdk/adonisjs'
-import app from '#backlit/app'
-
-app.mount(adonisjs(router, { prefix: '/admin' })) // [!code highlight]
-```
-
-## Next steps
-
-- Configure routes, authentication middleware, cookies, and error reporting with the [AdonisJS adapter](/adapters/adonisjs).
-- Learn how to write middleware and extend `Context` in [Context, middleware, and macros](/server/context-and-middleware).
-- Define views, zones, and actions inside each resource in [Resources, views, zones, and actions](/server/resources).
+If your backend serves more than one admin panel (such as separate operations and billing consoles), create an independent app with `defineApp` for each one and mount them under different route prefixes.

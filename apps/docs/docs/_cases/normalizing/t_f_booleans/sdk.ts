@@ -1,11 +1,14 @@
 import { builtinRemappers, remappers } from '@usebacklit/sdk'
 
 /** The database driver returns booleans as "t" or "f". */
-const STORED_BOOLEANS: Record<string, boolean> = { t: true, f: false }
+const STORED_BOOLEANS = new Map<string, boolean>([
+  ['t', true],
+  ['f', false],
+])
 
 /** Normalizes "t" and "f" to booleans, and leaves all other values for the built-in remapper. */
 function fromDriver(value: unknown): unknown {
-  return typeof value === 'string' ? (STORED_BOOLEANS[value] ?? value) : value
+  return typeof value === 'string' ? (STORED_BOOLEANS.get(value) ?? value) : value
 }
 
 remappers.registerRemappers('summary', {

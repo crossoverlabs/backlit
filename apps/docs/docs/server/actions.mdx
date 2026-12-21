@@ -1,0 +1,165 @@
+---
+title: Actions & Validation
+description: Define server-side actions with Standard Schema validation and control what the client does after an action runs.
+---
+
+An **action** is any named server-side operation triggered by a user in the UI, such as clicking a button, submitting a form, or running a workflow.
+
+Actions are not limited to CRUD (`create`, `update`, `delete`). You name actions after the domain operations your team actually performs: approving an invoice, issuing a Stripe refund, sending a password reset email, replaying a failed webhook, or archiving a customer.
+
+When a user triggers an action, the React client sends a `POST` request with the submitted payload to your server. Backlit runs your middleware, validates the payload against your schema (if you provided one), invokes your handler with the validated `input`, and follows whatever response your handler returns: reload the page, reload one zone, redirect, display an error, or finish quietly.
+
+Define an action on a [resource](/server/resources) with `.action(...)` and register its handler with `.use()`:
+
+```ts title="invoices.ts"
+import { defineResource } from '@usebacklit/sdk'
+import * as z from 'zod'
+import { Invoice } from './models/invoice.js'
+
+const invoices = defineResource('invoices')
+
+export const approve = invoices
+  .action('approve', ['id'], z.object({ note: z.string().trim().min(3) }))
+  .use(async (ctx, input) => {
+    // input is the validated request payload, typed as { note: string }
+    await Invoice.approve(ctx.params.id, input.note)
+    return ctx.refresh()
+  })
+
+export default invoices
+```
+
+Assigning an action to a constant (such as `export const approve`) lets you reference it elsewhere with type-checked parameters and input, for example when wiring up a button or form in a view.
+
+Both path parameters and the input schema are optional. Pass `[]` for parameters when an action validates input without path parameters, or omit the schema when an action needs no validation:
+
+```ts title="invoices.ts"
+import { defineResource } from '@usebacklit/sdk'
+import * as z from 'zod'
+import { Invoice } from './models/invoice.js'
+
+const invoices = defineResource('invoices')
+
+const show = invoices.view('show', ['id']).use(async () => {
+  return []
+})
+
+// Validated input without path parameters
+invoices
+  .action('create', [], z.object({ customerId: z.string(), amount: z.number().positive() }))
+  .use(async (ctx, input) => {
+    const invoice = await Invoice.create(input)
+    return ctx.redirect(show, [invoice.id])
+  })
+
+// Path parameters without a schema (input is the raw payload, typed as unknown)
+invoices.action('archive', ['id']).use(async (ctx) => {
+  await Invoice.archive(ctx.params.id)
+  return ctx.refresh()
+})
+
+export default invoices
+```
+
+## Validating input with Standard Schema
+
+Backlit accepts any [Standard Schema](https://standardschema.dev) validator as the third argument to `.action(...)`, including Zod, VineJS, Valibot, and ArkType.
+
+You write validation rules once on the server instead of duplicating them in the frontend. When input fails validation, Backlit skips your handler and returns `422` with error messages grouped by dot-separated field path (such as `note` or `lines.1.amount`) so forms can display each message next to its matching input. When input passes, Backlit hands your handler the schema's transformed output (such as trimmed strings, coerced numbers, or applied defaults) as `input`.
+
+Here is the same `approve` action using VineJS:
+
+```ts title="invoices.ts"
+import { defineResource } from '@usebacklit/sdk'
+import vine from '@vinejs/vine'
+import { Invoice } from './models/invoice.js'
+
+const invoices = defineResource('invoices')
+
+const approveSchema = vine.create({
+  note: vine.string().trim().minLength(3),
+})
+
+invoices.action('approve', ['id'], approveSchema).use(async (ctx, input) => {
+  await Invoice.approve(ctx.params.id, input.note)
+  return ctx.refresh()
+})
+
+export default invoices
+```
+
+## Action responses
+
+After your handler finishes its work, return a response helper to tell the client what should happen next on the screen. If your handler returns nothing (or `ctx.success()`), Backlit signals success without navigating or reloading:
+
+```ts title="invoices.ts"
+import { defineResource } from '@usebacklit/sdk'
+import { Invoice } from './models/invoice.js'
+
+const invoices = defineResource('invoices')
+
+const index = invoices.view('index').use(async () => [])
+const show = invoices.view('show', ['id']).use(async () => [])
+const payments = invoices.zone('payments', ['id']).use(async () => [])
+
+// Reload the current view
+invoices.action('approve', ['id']).use(async (ctx) => {
+  await Invoice.approve(ctx.params.id)
+  return ctx.refresh()
+})
+
+// Reload only one zone on the screen
+invoices.action('recordPayment', ['id']).use(async (ctx) => {
+  await Invoice.recordPayment(ctx.params.id)
+  return ctx.refreshZone(payments, [ctx.params.id])
+})
+
+// Return an error or redirect to a parameterless view
+invoices.action('delete', ['id']).use(async (ctx) => {
+  const invoice = await Invoice.find(ctx.params.id)
+  if (!invoice) {
+    return ctx.notFound('Invoice not found')
+  }
+
+  if (invoice.isPaid) {
+    return ctx.fail('Paid invoices cannot be deleted', 409)
+  }
+
+  await Invoice.delete(ctx.params.id)
+  return ctx.redirect(index)
+})
+
+// Redirect to a parameterized view or any URL (in-app path or external URL)
+invoices.action('duplicate', ['id']).use(async (ctx) => {
+  const copy = await Invoice.duplicate(ctx.params.id)
+  return ctx.redirect(show, [copy.id])
+})
+
+invoices.action('openPortal', ['id']).use(async (ctx) => {
+  const url = await Invoice.billingPortalUrl(ctx.params.id)
+  return ctx.redirect({ url })
+})
+
+export default invoices
+```
+
+## Public actions
+
+Actions are private by default: unless your authentication middleware sets `ctx.user`, Backlit rejects unauthenticated requests with `401`. Chain `.public()` on any action that guests should be allowed to run:
+
+```ts title="newsletter.ts"
+import { defineResource } from '@usebacklit/sdk'
+import * as z from 'zod'
+import { Subscriber } from './models/subscriber.js'
+
+const newsletter = defineResource('newsletter')
+
+newsletter
+  .action('unsubscribe', [], z.object({ token: z.string() }))
+  .public()
+  .use(async (_ctx, input) => {
+    await Subscriber.unsubscribe(input.token)
+  })
+
+export default newsletter
+```

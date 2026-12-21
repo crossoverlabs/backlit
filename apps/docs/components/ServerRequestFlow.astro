@@ -1,0 +1,122 @@
+---
+/**
+ * Visual pipeline showing how a Backlit server handles incoming view, zone,
+ * and action requests from the framework adapter through middleware, auth,
+ * validation, and the resource handler. Uses Blume's theme tokens so it adapts
+ * cleanly to light and dark mode with zero client JavaScript.
+ */
+const stages = [
+  {
+    step: '01',
+    title: 'Framework adapter',
+    badge: '404 if unknown',
+    description:
+      'Routes incoming requests under your mounted prefix (default /backlit) to the matching view, zone, or action.',
+    highlight: false,
+  },
+  {
+    step: '02',
+    title: 'Middleware',
+    badge: 'Sets ctx.user',
+    description:
+      'Runs your middleware stack with a fresh request context so you can read the signed-in session, attach ctx.user, or guard routes.',
+    highlight: false,
+  },
+  {
+    step: '03',
+    title: 'Auth and validation',
+    badge: '401 / 422',
+    description:
+      'Rejects unauthenticated requests to private handlers with 401 and validates action payloads against your schema (Zod, VineJS, Valibot, etc.) before your code runs.',
+    highlight: false,
+  },
+  {
+    step: '04',
+    title: 'Resource handler',
+    badge: 'JSON response',
+    description:
+      'Runs your view, zone, or action with typed ctx.params (and validated input for actions), returning UI blocks or a response helper such as ctx.redirect() or ctx.refresh().',
+    highlight: true,
+  },
+]
+---
+
+<figure
+  class="not-prose my-7 overflow-hidden rounded-blume border border-border bg-background"
+  aria-label="Backlit server request lifecycle from framework adapter to resource handler"
+>
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/20 px-5 py-3">
+    <span class="text-xs font-semibold uppercase tracking-wider text-foreground">
+      Server request lifecycle
+    </span>
+    <span class="rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] text-muted-foreground">
+      Views, zones, and actions
+    </span>
+  </div>
+
+  <ol class="m-0 list-none space-y-3 p-5">
+    {
+      stages.map((stage, index) => (
+        <li class="relative">
+          <div
+            class:list={[
+              'rounded-blume border p-4',
+              stage.highlight
+                ? 'border-accent/30 bg-accent/6'
+                : 'border-border bg-muted/20',
+            ]}
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span
+                  class:list={[
+                    'inline-flex h-5 min-w-6 items-center justify-center rounded font-mono text-[11px] font-medium',
+                    stage.highlight
+                      ? 'bg-foreground text-background'
+                      : 'border border-border bg-background text-muted-foreground',
+                  ]}
+                >
+                  {stage.step}
+                </span>
+                <span class="text-sm font-medium text-foreground">{stage.title}</span>
+              </div>
+              <span
+                class:list={[
+                  'rounded-full border px-2.5 py-0.5 font-mono text-[11px]',
+                  stage.highlight
+                    ? 'border-accent/30 bg-background font-medium text-foreground'
+                    : 'border-border bg-background text-muted-foreground',
+                ]}
+              >
+                {stage.badge}
+              </span>
+            </div>
+            <p class="mt-2 pl-8.5 text-xs leading-relaxed text-muted-foreground">
+              {stage.description}
+            </p>
+          </div>
+          {index < stages.length - 1 && (
+            <div class="flex justify-center pt-1.5 text-muted-foreground/70" aria-hidden="true">
+              <svg
+                class="size-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 5v14" />
+                <path d="m19 12-7 7-7-7" />
+              </svg>
+            </div>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+
+  <figcaption class="border-t border-border bg-muted/20 px-5 py-2.5 text-xs text-muted-foreground">
+    Every view, zone, and action request passes through the same pipeline before a response leaves your server.
+  </figcaption>
+</figure>

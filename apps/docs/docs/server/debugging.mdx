@@ -1,0 +1,70 @@
+---
+title: Debugging & Tracing
+description: Enable safe server debug logs, capture unexpected errors with onError, and trace Backlit requests with Node.js diagnostics_channel.
+---
+
+Backlit includes three ways to see what your server is doing in development and production: on-demand debug logs, an error-reporting hook for unexpected failures, and Node.js `diagnostics_channel` tracing for APM and OpenTelemetry tools.
+
+## Debug logs
+
+Set the `DEBUG` environment variable to turn on Backlit's built-in server logs when diagnosing routes, missing views, auth rejections, or validation failures:
+
+```sh title="Terminal"
+DEBUG=backlit:* npm run dev
+```
+
+You can narrow the output to one namespace when you want quieter logs:
+
+- `DEBUG=backlit:sdk` logs mounted routes, resource loading, validation failures, and field formatting options.
+- `DEBUG=backlit:foundation` logs incoming request handling, auth rejections, and HTTP status codes (from Backlit's internal HTTP layer, bundled with `@usebacklit/sdk`).
+
+Backlit omits request bodies, cookies, headers, user records, path argument values, and field values from its debug output so logs stay safe to inspect and share.
+
+## Capturing unexpected errors
+
+When middleware, a handler, or a resource import throws an unexpected error, Backlit catches it, passes the error and request `Context` to your adapter's `onError` callback, and returns a generic `500` response to the client so stack traces stay off the browser.
+
+Expected client and domain outcomes (`401` unauthenticated, `404` unknown routes, `422` validation failures, `400` malformed request bodies, and `ctx.fail(...)` / `ctx.notFound()` responses) do not trigger `onError`, keeping your error tracker focused on real server bugs.
+
+See [AdonisJS error reporting](/server/adonisjs#error-reporting) for wiring `onError` to Sentry or a custom logger.
+
+## Tracing requests with `diagnostics_channel`
+
+For production latency metrics, OpenTelemetry spans, or APM integrations, Backlit publishes every view, zone, and action request on Node.js's built-in `diagnostics_channel` under `'backlit.foundation.http.handle'`. When no subscriber is attached, Backlit skips tracing completely.
+
+Subscribe directly with Node's `node:diagnostics_channel` module at startup:
+
+```ts title="tracing.ts"
+import diagnosticsChannel from 'node:diagnostics_channel'
+
+interface BacklitTraceData {
+  kind: 'view' | 'zone' | 'action'
+  resource: string
+  name: string
+  status?: number
+  // Added by your start() hook below to measure duration
+  startedAt?: number
+}
+
+const channel = diagnosticsChannel.tracingChannel<BacklitTraceData>(
+  'backlit.foundation.http.handle'
+)
+
+channel.subscribe({
+  start(data) {
+    data.startedAt = performance.now()
+  },
+  asyncEnd(data) {
+    const durationMs = data.startedAt ? performance.now() - data.startedAt : 0
+    console.log(
+      `[backlit] ${data.kind} ${data.resource}.${data.name} -> ${data.status} (${durationMs.toFixed(1)}ms)`
+    )
+  },
+})
+```
+
+A few details to keep in mind when building spans or metrics:
+
+- **Inspect `data.status` for failures.** Handled errors (including `401`, `404`, `422`, and caught `500` replies) resolve cleanly and finish in `asyncEnd` with `data.status` set.
+- **No sensitive parameters.** Trace payloads include only `kind`, `resource`, `name`, and `status`, never path argument values or request bodies.
+- **Startup config is excluded.** Requests for the initial app configuration (title, home screen, and sidebar links) do not publish trace events.

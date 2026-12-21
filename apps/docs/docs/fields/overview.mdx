@@ -1,0 +1,140 @@
+---
+title: Overview
+description: Declare reusable fields once on the server and render them across lists, detail views, and forms with consistent formatting and variants.
+---
+
+A **field** describes a single piece of data on a record (such as an invoice total, a payment status, or an active flag) and how Backlit should display or edit it in the browser.
+
+In a hand-built admin panel, the same piece of data gets formatted and wired up three separate times: once as a compact table cell, once on a detail page, and once as a form input. In Backlit, you declare a field once on the server with `fields`, and pass it to the blocks in your views and zones. Backlit handles value normalization, formatting, and choosing the right React component for each screen.
+
+A field is not a database column definition or an action validation schema. It describes how a value on any object (a database model, a query result, or an API response) should appear in your UI.
+
+## Declaring a field
+
+Import `fields` from `@usebacklit/sdk` and pass the property name on your record (including getters on class instances and ORM models) along with any options:
+
+```ts title="fields/invoice.ts"
+import { fields } from '@usebacklit/sdk'
+
+export const isPaid = fields.boolean('isPaid', {
+  label: 'Paid',
+  description: 'Marked paid once funds settle',
+  summaryVariant: 'badge',
+  inputVariant: 'toggle',
+})
+
+export const status = fields.text('status', {
+  label: 'Status',
+  summaryVariant: 'badge',
+  detailVariant: 'badge',
+  tone: 'info',
+})
+
+export const total = fields.number('total', {
+  label: 'Total',
+  format: 'currency',
+  currency: 'USD',
+  minorUnits: true,
+})
+```
+
+## One field, three roles
+
+Every built-in field adapts to three **roles**, chosen automatically by the screen or block rendering it:
+
+- **`summary`**: compact display in dense views such as tables, lists, or timelines.
+- **`detail`**: fuller display on a single record's detail screen.
+- **`input`**: an editable form control when creating or updating data.
+
+Each role has a sensible default presentation, called a **variant** (for example, a boolean renders as a check mark in `summary` and `detail`, and as a checkbox in `input`). Set `summaryVariant`, `detailVariant`, or `inputVariant` when you want a different look for a specific role, such as `summaryVariant: 'badge'` or `inputVariant: 'toggle'` in the example above.
+
+Number fields also support a **`format`** that defines what the value represents and how it behaves across all three roles. For example, setting `format: 'currency'` with `minorUnits: true` tells Backlit that `4900` means `$49.00` when displayed and converts user input back into minor units when edited.
+
+## Reusing and customizing fields
+
+Fields are immutable. Calling `.configure(...)` returns a new copy with your overrides applied and leaves the original field untouched.
+
+This lets you define a shared field once and tailor copies for specific screens without duplicating options or risking side effects:
+
+```ts title="fields/invoice.ts"
+import { fields } from '@usebacklit/sdk'
+
+export const total = fields.number('total', {
+  label: 'Total',
+  format: 'currency',
+  currency: 'USD',
+  minorUnits: true,
+})
+
+// Compact variant for dense overview tables; `total` stays unchanged
+export const compactTotal = total.configure({
+  summaryVariant: 'compact',
+})
+```
+
+:::note
+On number fields, `format` is fixed when the field is created because each format unlocks its own TypeScript options (such as `currency` for monetary amounts or `storedUnit` for durations). To use a different format, create a separate field with `fields.number(...)`.
+:::
+
+## Setting options per record
+
+Static options apply identically to every record. When an option depends on the individual row (such as choosing a badge color from `invoice.status`, or formatting `invoice.total` in each invoice's own `invoice.currency`), pass a callback to `.configure((row) => ...)`:
+
+```ts title="fields/invoice.ts"
+import { fields } from '@usebacklit/sdk'
+import type { Tone } from '@usebacklit/sdk'
+
+interface Invoice {
+  status: 'draft' | 'paid' | 'overdue'
+  total: number
+  currency: string
+}
+
+const statusTones: Record<Invoice['status'], Tone> = {
+  draft: 'neutral',
+  paid: 'success',
+  overdue: 'danger',
+}
+
+export const status = fields
+  .text('status', { label: 'Status', summaryVariant: 'badge', detailVariant: 'badge' })
+  .configure((invoice: Invoice) => ({
+    tone: statusTones[invoice.status],
+  }))
+
+export const total = fields
+  .number('total', { label: 'Total', format: 'currency', minorUnits: true })
+  .configure((invoice: Invoice) => ({
+    currency: invoice.currency,
+  }))
+```
+
+Per-record callbacks work on text fields (for `tone` on toned display variants such as `badge`) and number fields (for any formatting option supported by that field's format, such as `currency`, `unit`, `tone`, `min`, or `max`; labels and variants stay static). Your callback's `row` type tells TypeScript which record shape the field requires, and the returned object is checked against that field's allowed per-record options.
+
+Callbacks run whenever Backlit renders a field with a record (including edit forms, though `tone` is ignored in `input` roles). When a form has no existing record, such as a create form, Backlit uses the field's static options.
+
+You can chain multiple `.configure((row) => ...)` calls on the same field. Backlit evaluates them in order and applies the last defined value for each option; returning `undefined` for a key leaves any earlier value intact.
+
+## How Backlit normalizes stored values
+
+Databases and ORMs often return the same type of value in different shapes: SQLite stores booleans as `0` and `1`, PostgreSQL returns `NUMERIC` and `DECIMAL` columns as strings like `"49.95"`, and counters may arrive as `bigint`.
+
+Backlit normalizes common database representations automatically before sending values to the React client:
+
+- **Boolean fields** accept `true`, `false`, `1`, `0`, and their case-insensitive string forms (`"true"`, `"false"`, `"1"`, `"0"`).
+- **Text fields** accept strings, finite numbers, and `bigint` values (converted to strings).
+- **Number fields** accept finite numbers, `bigint` values within JavaScript's safe integer range, and plain decimal strings such as `"49.95"` (strings with leading zeros like `"0042"` or integers outside the safe range are not coerced, so identifiers are never silently corrupted).
+
+All three built-in fields normalize `null` and `undefined` to an empty value. In display roles, number fields render a muted dash so missing numbers stay distinct from zero, while boolean and text fields render nothing.
+
+If a value cannot be normalized (or if a field's property key is completely absent from a record in `summary` or `detail`), Backlit does not throw or crash the screen. It omits the invalid value, renders the field empty, and reports the issue so you can catch schema drift during development.
+
+## Built-in fields
+
+| Field            | Use for                                                           | Default variants (`summary` / `detail` / `input`) |
+| ---------------- | ----------------------------------------------------------------- | ------------------------------------------------- |
+| `fields.boolean` | Yes/no flags, statuses, and feature toggles                       | `check` / `check` / `checkbox`                    |
+| `fields.text`    | Names, descriptions, codes, and status labels                     | `plain` / `plain` / `input`                       |
+| `fields.number`  | Counts, IDs, percentages, money, units, file sizes, and durations | `plain` / `plain` / `input`                       |
+
+Read the next pages in this section for live previews and every option of [Boolean](/fields/boolean), [Text](/fields/text), [Number](/fields/number), and [Tones](/fields/tones).

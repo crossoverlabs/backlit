@@ -1,0 +1,171 @@
+---
+title: Custom Pages
+description: Build bespoke React pages inside Backlit's layout, add them to sidebar navigation, fetch data, refresh Backlit views, and warn on unsaved changes.
+---
+
+Most admin screens follow repeatable patterns that belong on the server, but some screens need bespoke frontend interactivity: an interactive analytics dashboard, a drag-and-drop workflow builder, or a live chart explorer.
+
+Because Backlit mounts inside your existing React router, you can add standard React pages right alongside your server-driven views. Custom pages share the same `DefaultShell` header, sidebar navigation, loading bar, and styling.
+
+## Registering a custom route
+
+Declare a dedicated route alongside your index and catch-all `BacklitView` routes. Because the route renders inside `DefaultShell`, it inherits the admin layout automatically.
+
+With TanStack Router, add your page route to the same `rootRoute` tree as `BacklitView`:
+
+```tsx {22-26} title="main.tsx"
+import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
+import { BacklitProvider, BacklitView, DefaultShell } from '@usebacklit/ui'
+import { tanstackRouter } from '@usebacklit/ui/tanstack-router'
+import { ReportsPage } from './pages/reports'
+
+const rootRoute = createRootRoute({
+  component: () => (
+    <BacklitProvider router={tanstackRouter} endpoint="/backlit" basePath="/admin">
+      <DefaultShell>
+        <Outlet />
+      </DefaultShell>
+    </BacklitProvider>
+  ),
+})
+
+const adminIndexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin',
+  component: BacklitView,
+})
+
+const reportsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin/reports',
+  component: ReportsPage,
+})
+
+const adminCatchAllRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin/$',
+  component: BacklitView,
+})
+
+export const router = createRouter({
+  routeTree: rootRoute.addChildren([adminIndexRoute, reportsRoute, adminCatchAllRoute]),
+})
+```
+
+With Next.js App Router, create a static route folder alongside your optional catch-all page (for example, `app/admin/reports/page.tsx` next to `app/admin/[[...slug]]/page.tsx`). Next.js matches the static route before the catch-all and wraps it in your existing `app/admin/layout.tsx`.
+
+## Adding the page to sidebar navigation
+
+Pass `transformNavigation` to `DefaultShell` to add your custom page to the sidebar. Backlit resolves your server-defined links into an array of `{ label: string, to: string }` entries (already prefixed with your `basePath`) and lets you append, insert, rename, or filter them:
+
+```tsx title="main.tsx"
+import { Outlet } from '@tanstack/react-router'
+import { BacklitProvider, DefaultShell, type NavigationEntry } from '@usebacklit/ui'
+import { tanstackRouter } from '@usebacklit/ui/tanstack-router'
+
+function addCustomLinks(entries: NavigationEntry[]): NavigationEntry[] {
+  return [...entries, { label: 'Reports', to: '/admin/reports' }]
+}
+
+export function AdminLayout() {
+  return (
+    <BacklitProvider router={tanstackRouter} endpoint="/backlit" basePath="/admin">
+      <DefaultShell transformNavigation={addCustomLinks}>
+        <Outlet />
+      </DefaultShell>
+    </BacklitProvider>
+  )
+}
+```
+
+Use the full browser path (including your `basePath`, such as `/admin/reports`) in `to`. When a user visits `/admin/reports`, Backlit automatically highlights **Reports** in the sidebar and shows **Reports** in the header breadcrumb.
+
+## Fetching data and refreshing Backlit views
+
+Inside a custom page, fetch data from your own backend endpoints with `fetch`, TanStack Query, or whichever client library your project uses.
+
+When your custom page creates or updates records that Backlit views also display, call `useRefresh()` afterward so Backlit's cached views reload fresh data. Use your app's own router (`Link`, `useNavigate`, etc.) as usual to navigate back to any Backlit view:
+
+```tsx title="pages/reports.tsx"
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useRefresh } from '@usebacklit/ui'
+
+interface MonthlyReport {
+  month: string
+  totalCents: number
+}
+
+export function ReportsPage() {
+  const [reports, setReports] = useState<MonthlyReport[]>([])
+  const refresh = useRefresh()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    void fetch('/api/reports')
+      .then((response) => response.json())
+      .then((data: MonthlyReport[]) => setReports(data))
+  }, [])
+
+  async function handleCloseMonth(month: string) {
+    await fetch(`/api/reports/${month}/close`, { method: 'POST' })
+    // Reload cached Backlit views so the invoices list reflects the closed month
+    await refresh({ resource: 'invoices', view: 'index' })
+    void navigate({ to: '/admin/invoices/index' })
+  }
+
+  return (
+    <div>
+      <h1>Monthly reports</h1>
+      <Link to="/admin/invoices/index">Back to invoices</Link>
+      <ul>
+        {reports.map((report) => (
+          <li key={report.month}>
+            <span>{report.month}</span>
+            <button type="button" onClick={() => void handleCloseMonth(report.month)}>
+              Close month
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+```
+
+Calling `refresh()` with no arguments reloads every cached Backlit view; passing `{ resource, view, args? }` (for example, `{ resource: 'invoices', view: 'show', args: ['42'] }`) reloads only that specific view.
+
+## Warning users about unsaved changes
+
+If your custom page has a form or editor with unsaved edits, call `useNavigationBlocker(isDirty)` to pause navigation until the user confirms:
+
+```tsx title="pages/report_editor.tsx"
+import { useState } from 'react'
+import { useNavigationBlocker } from '@usebacklit/ui'
+
+export function ReportEditorPage() {
+  const [title, setTitle] = useState('')
+  const isDirty = title.length > 0
+  const blocker = useNavigationBlocker(isDirty)
+
+  return (
+    <div>
+      <input value={title} onChange={(event) => setTitle(event.target.value)} />
+
+      {blocker.isBlocked && (
+        <div role="dialog" aria-label="Unsaved changes">
+          <p>You have unsaved changes. Leave this page?</p>
+          <button type="button" onClick={blocker.cancel}>
+            Stay
+          </button>
+          <button type="button" onClick={blocker.proceed}>
+            Leave without saving
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+```
+
+`useNavigationBlocker` works with routers that support navigation blocking, such as TanStack Router. See [Routing](/client/routing#nextjs-app-router) for Next.js App Router limitations.

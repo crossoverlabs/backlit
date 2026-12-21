@@ -1,0 +1,121 @@
+---
+title: Value Normalization
+description: Customize how Backlit normalizes stored database values with field remappers, change default variants across your app, and test custom remappers in isolation.
+---
+
+When Backlit reads a field from a record, it passes the raw value through a **remapper** registered for that field's `(role, kind)` pair. The built-in remappers already handle common database shapes (`0`/`1` booleans, decimal strings, safe `bigint`s).
+
+Register custom remappers on `remappers` from `@usebacklit/sdk` when your database driver, ORM, or legacy API returns encodings Backlit does not recognize out of the box (such as `'t'`/`'f'` flags, `'YES'`/`'NO'` strings, or custom `Decimal` objects), or when you want to change a field kind's default variant across your entire app.
+
+## Extending a built-in remapper
+
+Use `remappers.registerRemappers(role, entries)` to replace individual field kinds on an already-registered role (`'summary'`, `'detail'`, or `'input'`).
+
+Spread `builtinRemappers.<role>.<kind>` and delegate standard values to its `remap` function so you keep all built-in normalization rules, `null` handling, and missing-key checks intact:
+
+<FieldVariation
+  case="normalizing/t_f_booleans/field"
+  role="summary"
+  variant="check"
+  record={{ isPaid: 't' }}
+>
+  Translates PostgreSQL `'t'` / `'f'` strings into booleans across all three built-in roles while
+  delegating all other values to `builtinRemappers`.
+</FieldVariation>
+
+Register the remapper for every role where your encoding appears (`summary`, `detail`, and `input`), and import that setup module once at server startup before requests arrive.
+
+## Remapper signature and rules
+
+A remapper function receives five arguments (`value`, `field`, `record`, `registry`, `report`). Here is a number remapper that converts `decimal.js` instances into strings before delegating to the built-in number remapper:
+
+```ts title="remappers/decimal.ts"
+import { Decimal } from 'decimal.js'
+import { builtinRemappers, remappers, type FieldRemapper } from '@usebacklit/sdk'
+
+const remapDecimal: FieldRemapper<'summary', 'number'> = (
+  value,
+  field,
+  record,
+  registry,
+  report
+) => {
+  if (value instanceof Decimal) {
+    return builtinRemappers.summary.number.remap(value.toFixed(), field, record, registry, report)
+  }
+
+  return builtinRemappers.summary.number.remap(value, field, record, registry, report)
+}
+
+// Register for 'detail' and 'input' as well if Decimal values appear there
+remappers.registerRemappers('summary', {
+  number: {
+    ...builtinRemappers.summary.number,
+    remap: remapDecimal,
+  },
+})
+```
+
+Keep four rules in mind when writing a remapper:
+
+- **Normalize empty values to `null`.** When the field key exists on the record and its value is `null` or `undefined`, return `null` so Backlit renders an empty state.
+- **Report invalid values instead of throwing.** Call `report('expected ...')` and return `undefined` so Backlit omits the bad value and logs the issue without crashing the screen.
+- **Check key presence on display roles.** In `summary` and `detail`, use `!(field.name in record)` if you want missing keys flagged separately from explicit `null` values (delegating to `builtinRemappers` does this for you).
+- **Use `registry` for nested fields.** Composite custom fields can call `registry.remapField(childField, childRecord, report)` to normalize child values with the active registry.
+
+## Changing app-wide default variants
+
+Each remapper entry also declares the `defaultVariant` used when a field does not set `summaryVariant`, `detailVariant`, or `inputVariant` explicitly. Override `defaultVariant` without changing the normalization logic to change defaults globally:
+
+```ts title="remappers/defaults.ts"
+import { builtinRemappers, remappers } from '@usebacklit/sdk'
+
+remappers.registerRemappers('summary', {
+  boolean: {
+    ...builtinRemappers.summary.boolean,
+    defaultVariant: 'badge',
+  },
+})
+
+remappers.registerRemappers('input', {
+  boolean: {
+    ...builtinRemappers.input.boolean,
+    defaultVariant: 'toggle',
+  },
+})
+```
+
+## Registering a complete role
+
+`remappers.registerRemappers(role, entries)` throws if `role` has not been registered yet. When adding a custom role to `FieldRoleRegistry`, register all of its field kinds first with `remappers.registerRole(role, entries)`, which replaces any previous registration for that role. See [Adding a custom role](/extending/fields#adding-a-custom-role) for a full example.
+
+## Testing remappers in isolation
+
+To unit-test custom remappers without mutating the process-wide `remappers` singleton, instantiate `FieldRemappers` directly. Each instance starts pre-populated with `builtinRemappers` for `summary`, `detail`, and `input`:
+
+```ts title="tests/remappers.spec.ts"
+import { builtinRemappers, FieldRemappers } from '@usebacklit/sdk'
+
+const registry = new FieldRemappers()
+registry.registerRemappers('summary', {
+  boolean: {
+    ...builtinRemappers.summary.boolean,
+    remap: (value, field, record, reg, report) =>
+      builtinRemappers.summary.boolean.remap(
+        value === 'Y' ? true : value,
+        field,
+        record,
+        reg,
+        report
+      ),
+  },
+})
+
+const defects: string[] = []
+const normalized = registry.remapField(
+  { kind: 'boolean', name: 'isPaid', label: 'Paid', role: 'summary', variant: 'check' },
+  { isPaid: 'Y' },
+  (reason) => defects.push(reason)
+)
+// normalized === true, defects === []
+```

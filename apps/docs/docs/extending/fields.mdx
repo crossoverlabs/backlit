@@ -1,0 +1,143 @@
+---
+title: Custom Fields, Variants & Tones
+description: Replace built-in field components, add custom variants, field kinds, roles, number formats, and semantic tones across the protocol, SDK, and React UI.
+---
+
+Backlit's field system is open at every layer. Depending on how much you want to change, you can:
+
+- **Replace a built-in component** on the client when you only want different React markup for an existing field.
+- **Add a variant** to an existing field kind without modifying server builders.
+- **Add a custom field kind** with its own builder on `fields`, value normalizer, and React renderers.
+- **Add a custom role** (such as `'print'`) for specialized surfaces.
+- **Add a custom number format or semantic tone** using declaration merging.
+
+On the client, register field components by passing a `FieldRegistry` object to `BacklitProvider`'s `fields` prop. Each key combines the field kind and capitalized role (for example, `booleanSummary`, `booleanDetail`, `booleanInput`, `ratingSummary`, or `booleanPrint`), and any entry you provide overrides the built-in component while leaving the rest intact.
+
+## Replacing a built-in field component
+
+To change how an existing field renders in one role without changing protocol types or server code, implement a component matching `FieldValueProps` (for display roles) or `FieldInputProps` (for `input`) and pass it to `BacklitProvider`'s `fields` prop:
+
+<FieldVariation
+  case="extending/replace_component/field"
+  role="detail"
+  variant="check"
+  record={{ isPaid: true }}
+>
+  Replaces the built-in `booleanDetail` renderer with plain `"Yes"` / `"No"` text.
+</FieldVariation>
+
+Pass the exported `components` map to `<BacklitProvider fields={components} ... />` in your admin entry point.
+
+## Adding a variant to an existing field
+
+Every built-in role variant map in `@usebacklit/protocol` is an open interface (such as `BooleanSummaryVariants`, `TextDetailVariants`, or `NumberInputVariants`).
+
+Augment the variant interface in your shared protocol file, then override that role's component on the client. Delegate all existing variants to `builtinFields` from `@usebacklit/ui` so built-in presentations keep working unchanged:
+
+<FieldVariation
+  case="extending/dot_variant/field"
+  role="summary"
+  variant="dot"
+  record={{ isPaid: true }}
+>
+  Adds a `'dot'` variant to `fields.boolean` for the `summary` role while delegating `'check'` and
+  `'badge'` to `builtinFields.booleanSummary`.
+</FieldVariation>
+
+## Adding a custom field kind
+
+Adding a brand-new field kind (such as `fields.rating`) connects all three layers:
+
+1. **Protocol (`@usebacklit/protocol`):** declare the field type (combining `FieldBase`, `kind`, custom options, and `GetFieldRoleAndVariantFor<'rating'>`) and merge it into `Fields` plus each role variant map it supports (`SummaryRoleVariants`, `DetailRoleVariants`, `InputRoleVariants`).
+2. **SDK (`@usebacklit/sdk`):** subclass `FieldBuilder`, implement `FIELD_NAME`, `NODE_FOR`, and `VALUE_FOR` from `@usebacklit/sdk/symbols`, attach the factory method with `FieldsFactory.macro(...)` plus its module augmentation, and register remappers with `remappers.registerRemappers(...)`.
+3. **UI (`@usebacklit/ui`):** render each supported role (`ratingSummary`, `ratingDetail`) and pass the map to `BacklitProvider`'s `fields` prop.
+
+<FieldVariation
+  case="extending/rating_kind/field"
+  role="summary"
+  variant="stars"
+  record={{ rating: 4 }}
+>
+  Registers `fields.rating` end-to-end with `'stars'` (default) and `'number'` variants.
+</FieldVariation>
+
+Import your SDK setup module once at server startup so the macro and remappers register before requests run.
+
+## Adding a custom role
+
+When a custom surface needs its own presentation rules (such as a print-friendly layout), augment `FieldRoleRegistry` in `@usebacklit/protocol`, register the role's remappers and default variants on the server with `remappers.registerRole(...)`, and register its components (`booleanPrint`, and so on) on `BacklitProvider`:
+
+<FieldVariation
+  case="extending/print_role/field"
+  role="print"
+  variant="yes_no"
+  record={{ isPaid: true }}
+>
+  Adds a `'print'` role for boolean fields with `'yes_no'` (default) and `'check'` variants.
+</FieldVariation>
+
+Every built-in field builder automatically picks up the `<role>Variant` option (such as `printVariant`) from `FieldRoleRegistry`.
+
+## Adding a custom number format
+
+Number formats live in the open `NumberFormats` interface in `@usebacklit/protocol`. Augment `NumberFormats` with your format name and allowed options (reusing or omitting keys from `NumberPlainOptions`, and adding any custom keys you need):
+
+```ts title="shared/backlit-protocol.d.ts"
+import type { NumberPlainOptions } from '@usebacklit/protocol'
+
+declare module '@usebacklit/protocol' {
+  interface NumberFormats {
+    rank: Omit<NumberPlainOptions, 'decimals'>
+  }
+}
+```
+
+`fields.number('position', { format: 'rank' })` accepts the custom format and forwards all non-variant options (including any custom keys you added to `NumberFormats`) straight into the protocol node.
+
+On the client, override the number roles you want to customize (`numberSummary`, `numberDetail`, or `numberInput`) and delegate all other formats to `builtinFields`. Any role you do not override renders the value as a plain number:
+
+```tsx title="fields/number_summary.tsx"
+import type { NumberField } from '@usebacklit/protocol'
+import { builtinFields, type FieldRegistry, type FieldValueProps } from '@usebacklit/ui'
+
+const BuiltinNumberSummary = builtinFields.numberSummary
+
+function NumberSummary(props: FieldValueProps<Extract<NumberField, { role: 'summary' }>>) {
+  if (props.field.format !== 'rank') {
+    return <BuiltinNumberSummary {...props} />
+  }
+
+  return typeof props.value === 'number' ? <span>#{props.value}</span> : null
+}
+
+export const numberFields = {
+  numberSummary: NumberSummary,
+} satisfies FieldRegistry
+```
+
+## Adding a custom tone
+
+Augment `Tones` in `@usebacklit/protocol` so TypeScript accepts your tone name across server fields and client components, then define `--tone` (fills and indicators) and `--tone-foreground` (text) in your admin stylesheet:
+
+```ts title="shared/backlit-protocol.d.ts"
+import '@usebacklit/protocol'
+
+declare module '@usebacklit/protocol' {
+  interface Tones {
+    brand: 'brand'
+  }
+}
+```
+
+```css title="app.css"
+[data-tone='brand'] {
+  --tone: #7c3aed;
+  --tone-foreground: #6d28d9;
+}
+
+.dark [data-tone='brand'] {
+  --tone-foreground: #a78bfa;
+}
+```
+
+Any tone without a matching CSS rule falls back to `neutral` styling automatically.

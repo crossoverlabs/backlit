@@ -1,41 +1,40 @@
 ---
 title: Introduction
-description: Build admin panels and internal apps by declaring your UI once on the server.
+description: Build admin panels and internal apps with a protocol-first, server-driven UI SDK.
+sidebar:
+  label: Introduction
+  order: 0
 ---
 
-Backlit is an admin SDK. Use `@usebacklit/sdk` to declare resources, views, zones, actions and fields on the server. The SDK sends JSON that `@usebacklit/ui` renders in React, so you can build an admin panel without writing a custom API and frontend from scratch.
+Backlit is a **Server-Driven UI (SDUI)** SDK for building admin panels and internal apps. You describe your resources, views, fields, and actions once on the server using a type-safe SDK, and Backlit renders them in React.
 
-## Getting started
+Admin panels rarely need bespoke visual design on every screen. Lists, detail pages, forms, and operational actions follow the same patterns across every resource. Instead of building a custom API endpoint and a separate frontend screen for each one, Backlit lets you describe the UI once on the server and keep your entire admin panel in sync from one place.
 
-- [Installation](/installation): Install `@usebacklit/sdk` on your server and `@usebacklit/ui` in your Vite and Tailwind CSS frontend.
+## Why Backlit
 
-## Server
+- **Describe instead of rebuilding.** When screens share the same structure, describing what a view contains on the server eliminates repetitive internal APIs, duplicated types, and client-side state plumbing. You add a field or update a screen in one place.
+- **Security stays on the server.** Your server checks permissions, hides restricted actions, and redacts sensitive data before sending a response. No custom permission logic lives in the frontend: the UI only translates the server's response into React components.
+- **Extensible, with a direct escape hatch to React.** Every part of Backlit is extensible, from theme tokens and icons to custom components and layouts. When a screen needs bespoke UI, you can drop straight into React and write custom pages in JSX while reusing Backlit's routing, navigation, and layout hooks.
+- **Protocol-first.** Your server sends structured JSON descriptions over HTTP rather than web-only HTML or JSX. The same backend definitions that render your React web app today can also power native mobile apps (coming soon) without rewriting your server code.
 
-- [Resources, views, zones, and actions](/server/resources): Define resources with typed route parameters, validated actions, refreshable zones, and `ctx` response helpers.
-- [Defining your app](/server/app): Declare your app's title, lazy-loaded resources, home view, and navigation manifest with `defineApp`.
-- [Context, middleware, and macros](/server/context-and-middleware): Read `ctx.http`, write middleware, type `User` and `Context`, and add methods or getters with macros.
-- [Debugging and tracing](/server/debugging-and-tracing): Inspect runtime decisions with `DEBUG` logs and trace HTTP requests with `node:diagnostics_channel`.
+## How it fits into your stack
 
-## Adapters
+A Backlit app has two halves:
 
-- [AdonisJS adapter](/adapters/adonisjs): Mount your Backlit app on an AdonisJS router with cookies, body parsing, middleware, error handling, and `adonisContext`.
-- [Building an integration](/adapters/building-an-integration): Build a framework adapter or non-HTTP transport on the public API of `@usebacklit/foundation`.
+- **Server (`@usebacklit/sdk`)**: Define your resources, views, fields, and actions alongside your existing server code. Mount Backlit on your web framework and load data from any ORM, query builder, or external API.
+- **Client (`@usebacklit/ui`)**: A thin React package (typically run in a fresh Vite app, or inside Next.js) that renders your admin panel using Backlit's built-in layout and Tailwind CSS theme.
 
-## Core concepts
+## Start here
 
-- [Blocks and zones](/explanations/blocks): Declare block kinds in `@usebacklit/protocol`, register block components on `BacklitProvider`, and render trees and zones with `Slot`.
-- [Fields](/explanations/fields): Learn how a single field declaration adapts across tables, show pages, and forms through roles, variants, and per-record configuration.
-- [Normalizing values](/explanations/values): Understand how remappers normalize stored database values into consistent protocol values.
-- [Tones](/explanations/tones): Give semantic colour meaning to badges, indicators, numbers, and progress bars with built-in, per-record, and custom tones.
-- [Data inconsistencies](/explanations/inconsistencies): Learn how Backlit reports recoverable data and configuration defects while keeping your admin panel running, and which mistakes throw instead.
-- [Extending Backlit](/explanations/extending): Replace components or icons, add variants, or define your own field kinds and roles.
-
-## Field reference
-
-- [Boolean field](/fields/boolean): Display and edit true-or-false values as check marks, badges, checkboxes, or toggles.
-- [Text field](/fields/text): Display and edit strings as plain text, badges, indicators, single-line inputs, or text areas.
-- [Number field](/fields/number): Format numbers, currencies, percentages, file sizes and durations. The Summary role supports plain numbers, bars and compact notation. The Detail role supports plain numbers and bars. The Input role supports number inputs and sliders.
-
-## Forms
-
-- [Conditions](/forms/conditions): Show, hide, enable, and disable parts of a form based on user input, and evaluate conditions with `ConditionCheck`.
+<CardGroup cols={3}>
+  <Card title="Core Concepts" href="/getting-started/core-concepts" icon="book-open">
+    Understand how resources, views, actions, fields, and the React client fit together.
+  </Card>
+  <Card title="Installation" href="/getting-started/installation" icon="download">
+    Install the server SDK and React UI in your project and set up Tailwind CSS.
+  </Card>
+  <Card title="Quick Start" href="/getting-started/quick-start" icon="rocket">
+    Coming soon: a hands-on tutorial building a real admin feature once built-in tables and forms
+    ship.
+  </Card>
+</CardGroup>

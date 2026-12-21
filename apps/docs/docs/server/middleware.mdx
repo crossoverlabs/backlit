@@ -1,0 +1,172 @@
+---
+title: Middleware & Context
+description: Authenticate users, enforce access rules, read HTTP headers and cookies, and extend Backlit's request Context with custom properties, macros, and getters.
+---
+
+**Middleware** runs around every view, zone, and action request in your admin panel. Unlike your web framework's general HTTP middleware, Backlit middleware runs after Backlit matches the incoming request to a view, zone, or action, so it already knows what is being called (for example, on `/invoices/show/42`, `ctx.resource` is `'invoices'`, `ctx.name` is `'show'`, `ctx.args` is `['42']`, and `ctx.isPublic` is `false`).
+
+Every request receives a fresh **`Context`** (`ctx`) shared across your middleware chain and the final handler. Middleware uses `ctx` to authenticate the visitor (`ctx.user`), load request-scoped data (such as the active tenant), guard access, or log activity.
+
+## Writing middleware and setting `ctx.user`
+
+A middleware function receives `ctx` and `next`. Return `next()` to continue to the next middleware and the handler, or return a response helper such as `ctx.fail(...)` without calling `next()` to stop the request early.
+
+Views, zones, and actions require `ctx.user` by default (returning `401` when missing). Here is a middleware that reads a session cookie, loads the signed-in user, and attaches it to `ctx.user`:
+
+```ts title="middleware/auth.ts"
+import type { Middleware } from '@usebacklit/sdk'
+import { Session } from '../services/session.js'
+
+// Adds your user shape to ctx.user across all middleware and resources
+declare module '@usebacklit/sdk' {
+  interface User {
+    id: number
+    email: string
+    role: 'admin' | 'support'
+  }
+}
+
+export const authenticate: Middleware = async (ctx, next) => {
+  const token = ctx.http?.cookies.get('session')
+  if (token) {
+    const user = await Session.findUser(token)
+    if (user) {
+      // Only assign when authenticated; leave ctx.user undefined for guests
+      ctx.user = user
+    }
+  }
+
+  return next()
+}
+```
+
+Register middleware in execution order on your framework adapter (see [Installation](/getting-started/installation) for framework wiring).
+
+:::note
+Backlit serves the initial app configuration (title, home screen, and sidebar navigation) without running middleware so the React client can bootstrap.
+:::
+
+## Guarding routes and handling `.public()` endpoints
+
+Backlit runs all middleware before its built-in `401` auth check, including on `.public()` endpoints and unauthenticated requests. In authorization guards, skip public endpoints with `ctx.isPublic` and let missing users fall through (`if (!ctx.user) return next()`) so Backlit can return `401` instead of your guard returning `403`:
+
+```ts title="middleware/require_admin.ts"
+import type { Middleware } from '@usebacklit/sdk'
+
+export const requireAdmin: Middleware = async (ctx, next) => {
+  if (ctx.isPublic || !ctx.user) {
+    return next()
+  }
+
+  if (ctx.resource === 'billing' && ctx.user.role !== 'admin') {
+    return ctx.fail('Only admins can access billing', 403)
+  }
+
+  return next()
+}
+```
+
+You can also inspect `ctx.kind` (`'view'`, `'zone'`, or `'action'`), `ctx.name`, and `ctx.args` in middleware. Backlit populates named `ctx.params` right before the resource handler runs, so read path segments by position from `ctx.args` (a string array in declaration order, such as `['42']`) while inside middleware.
+
+## Reading HTTP data and cookies
+
+When a request arrives over HTTP, `ctx.http` gives you access to request details such as headers, URL, client IP, and cookies. Because handlers can also run outside HTTP (for example, in tests), access `ctx.http` with optional chaining:
+
+```ts title="middleware/audit.ts"
+import type { Middleware } from '@usebacklit/sdk'
+import { AuditLog } from '../services/audit_log.js'
+
+export const logActions: Middleware = async (ctx, next) => {
+  const response = await next()
+
+  if (ctx.kind === 'action' && ctx.user) {
+    await AuditLog.record({
+      actorId: ctx.user.id,
+      action: `${ctx.resource}.${ctx.name}`,
+      ip: ctx.http?.ip,
+      userAgent: ctx.http?.headers.get('user-agent'),
+    })
+  }
+
+  return response
+}
+```
+
+Use `ctx.http.cookies` (`get`, `set`, and `delete`) to manage cookies without touching raw headers. Backlit forwards the options you pass and delegates signing, encryption, and defaults to your web framework:
+
+```ts title="middleware/locale.ts"
+import type { Middleware } from '@usebacklit/sdk'
+
+export const rememberLocale: Middleware = async (ctx, next) => {
+  const requested = ctx.http?.url.searchParams.get('locale')
+  if (requested === 'default') {
+    ctx.http?.cookies.delete('locale', { path: '/' })
+  } else if (requested) {
+    ctx.http?.cookies.set('locale', requested, { path: '/', httpOnly: true, sameSite: 'lax' })
+  }
+
+  return next()
+}
+```
+
+## Extending `Context`
+
+You can attach request-scoped properties, reusable helper methods, or lazy getters to `Context` so every view, zone, and action can use them with full TypeScript support.
+
+### Custom properties
+
+Declare custom properties on the `Context` interface in the middleware file that populates them. Mark a property optional when some requests (such as `.public()` routes) may skip setting it:
+
+```ts title="middleware/tenant.ts"
+import type { Middleware } from '@usebacklit/sdk'
+import { Tenant } from '../models/tenant.js'
+
+declare module '@usebacklit/sdk' {
+  interface Context {
+    tenant?: Tenant
+  }
+}
+
+export const loadTenant: Middleware = async (ctx, next) => {
+  const slug = ctx.http?.headers.get('x-tenant')
+  if (slug) {
+    const tenant = await Tenant.findBySlug(slug)
+    if (tenant) {
+      ctx.tenant = tenant
+    }
+  }
+
+  return next()
+}
+```
+
+### Macros and getters
+
+Use `Context.macro` to add methods and `Context.getter` to add computed properties to every `ctx` instance:
+
+```ts title="context.ts"
+import { Context } from '@usebacklit/sdk'
+import { policy } from './services/policy.js'
+
+declare module '@usebacklit/sdk' {
+  interface Context {
+    can(ability: string): boolean
+    locale: string
+  }
+}
+
+Context.macro('can', function (this: Context, ability: string) {
+  return policy.allows(this.user, ability)
+})
+
+Context.getter(
+  'locale',
+  function (this: Context) {
+    return this.http?.cookies.get('locale') ?? this.http?.headers.get('accept-language') ?? 'en'
+  },
+  // Cache the result for the rest of the request (defaults to false)
+  true
+)
+```
+
+Import `context.ts` once at application startup so the macros and getters register before requests arrive.

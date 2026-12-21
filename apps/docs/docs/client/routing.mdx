@@ -1,0 +1,109 @@
+---
+title: Routing
+description: Connect Backlit to TanStack Router or Next.js App Router so browser URLs map cleanly to your server views.
+---
+
+Backlit does not ship its own router or touch `window.history` directly. Instead, you connect your router (such as TanStack Router or Next.js App Router) to `BacklitProvider`, and Backlit uses it for links, reading the current URL, programmatic navigation, loading indicators, and unsaved-changes prompts.
+
+## How URLs map to views
+
+Every Backlit view maps to a predictable URL under your `basePath`:
+
+- Visiting `basePath` alone (such as `/admin`, or `/` when `basePath` is omitted) opens your app's `home` view.
+- Visiting `<basePath>/<resource>/<view>/<args...>` opens that view with its path arguments (for example, `/admin/invoices/show/42`).
+
+Mount `BacklitView` on both your base route (for the `home` view) and a catch-all route (for every `<resource>/<view>/<args...>` screen). For single-page apps, also configure your web server to serve your HTML entry point for `<basePath>/*` so direct links and browser reloads work.
+
+## TanStack Router
+
+Install `@tanstack/react-router` and import `tanstackRouter` from `@usebacklit/ui/tanstack-router`. Render `BacklitProvider` inside TanStack Router's `<RouterProvider>`:
+
+```tsx title="main.tsx"
+import './app.css'
+import { createRoot } from 'react-dom/client'
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from '@tanstack/react-router'
+import { BacklitProvider, BacklitView, DefaultShell } from '@usebacklit/ui'
+import { tanstackRouter } from '@usebacklit/ui/tanstack-router'
+
+const rootRoute = createRootRoute({
+  component: () => (
+    <BacklitProvider router={tanstackRouter} endpoint="/backlit" basePath="/admin">
+      <DefaultShell>
+        <Outlet />
+      </DefaultShell>
+    </BacklitProvider>
+  ),
+})
+
+const adminIndexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin',
+  component: BacklitView,
+})
+
+const adminCatchAllRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin/$',
+  component: BacklitView,
+})
+
+const router = createRouter({
+  routeTree: rootRoute.addChildren([adminIndexRoute, adminCatchAllRoute]),
+})
+
+createRoot(document.getElementById('root')!).render(<RouterProvider router={router} />)
+```
+
+`tanstackRouter` supports every Backlit router feature, including pending navigation state and unsaved-changes blockers across links, programmatic navigation, browser Back/Forward, and tab close.
+
+## Next.js App Router
+
+Import `nextRouter` from `@usebacklit/ui/next` inside a Client Component layout, and mount `BacklitView` on an optional catch-all page (`[[...slug]]/page.tsx`) so both `/admin` and `/admin/...` render through Backlit.
+
+Wrap the provider in `<Suspense>` because `nextRouter` reads `useSearchParams()` from `next/navigation`:
+
+```tsx title="app/admin/layout.tsx"
+'use client'
+
+import { Suspense } from 'react'
+import { BacklitProvider, DefaultShell } from '@usebacklit/ui'
+import { nextRouter } from '@usebacklit/ui/next'
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense>
+      <BacklitProvider router={nextRouter} endpoint="/backlit" basePath="/admin">
+        <DefaultShell>{children}</DefaultShell>
+      </BacklitProvider>
+    </Suspense>
+  )
+}
+```
+
+```tsx title="app/admin/[[...slug]]/page.tsx"
+'use client'
+
+import { BacklitView } from '@usebacklit/ui'
+
+export default function AdminPage() {
+  return <BacklitView />
+}
+```
+
+:::note
+Two features are not supported with `nextRouter` because Next.js App Router does not expose global APIs for them:
+
+- **Pending route transitions:** Next.js App Router does not expose global transition events, so route changes do not drive the top loading bar. Backlit view and zone fetches still drive the loading bar and global busy state (`useIsBacklitBusy`).
+- **Unsaved-changes prompts:** Navigation blocking (`useNavigationBlocker`) cannot intercept route changes, because Next.js App Router has no API to block browser Back/Forward transitions.
+
+:::
+
+## Using another router
+
+If your app uses React Router or another routing library, you can connect it with a custom router integration. See [Custom Routers](/extending/routers).

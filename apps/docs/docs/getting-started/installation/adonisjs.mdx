@@ -1,0 +1,318 @@
+---
+title: AdonisJS
+description: Install and run Backlit in an AdonisJS app using @adonisjs/vite, React, TanStack Router, and Tailwind CSS.
+---
+
+Install Backlit inside your **AdonisJS** application. AdonisJS serves your server definitions and uses `@adonisjs/vite` to bundle and serve the React admin frontend from the same origin, so session cookies, `npm run dev`, and `npm run build` work without a separate dev server or proxy.
+
+## Requirements
+
+- Node.js 26 or later
+- AdonisJS 7.7.2 or later with `@adonisjs/vite` and `edge.js`
+- React 19 and Tailwind CSS 4
+
+If your project does not have `@adonisjs/vite` and Edge configured yet (for example, if you started from the API starter kit), add them first:
+
+```sh title="Terminal"
+node ace add edge.js
+node ace add @adonisjs/vite
+```
+
+## 1. Install packages
+
+Install the server SDK, React UI, design system (required by `@usebacklit/ui` for base components and theme tokens), TanStack Router, and Tailwind CSS in your AdonisJS project:
+
+```sh title="Terminal"
+npm install @usebacklit/sdk @usebacklit/ui @usebacklit/design-system react react-dom @tanstack/react-router tailwindcss @tailwindcss/vite
+npm install -D @vitejs/plugin-react @types/react @types/react-dom
+```
+
+Keep `@usebacklit/ui` and `@usebacklit/design-system` on the same version, since Backlit releases them together.
+
+:::tip
+If your AdonisJS project already uses the React starter kit, `react`, `react-dom`, `@vitejs/plugin-react`, `@types/react`, and `@types/react-dom` are already installed.
+:::
+
+## 2. Add the `#admin` import alias
+
+Backlit server definitions live in `app/admin` and the React frontend lives in `resources/admin`:
+
+```text title="Project structure"
+app/
+└── admin/
+    ├── app.ts              # Backlit app entry point
+    ├── invoices.ts         # Resource definitions
+    └── middleware/
+        └── auth.ts         # Backlit authentication middleware
+resources/
+├── admin/
+│   ├── app.css             # Tailwind CSS and Backlit styles
+│   ├── main.tsx            # React entry point and router
+│   └── tsconfig.json       # Browser and JSX TypeScript config
+└── views/
+    └── pages/
+        └── admin.edge      # Edge template mounting the admin app
+```
+
+Add a `#admin/*` entry to the `"imports"` map in `package.json` alongside AdonisJS's existing import aliases:
+
+```json {6} title="package.json"
+{
+  "imports": {
+    "#controllers/*": "./app/controllers/*.js",
+    "#models/*": "./app/models/*.js",
+    "#start/*": "./start/*.js",
+    "#admin/*": "./app/admin/*.js"
+  }
+}
+```
+
+## 3. Configure Vite
+
+Add the React and Tailwind CSS plugins to your existing `vite.config.ts`, and register `resources/admin/main.tsx` as an entry point in the AdonisJS Vite plugin:
+
+```ts title="vite.config.ts"
+import { defineConfig } from 'vite'
+import adonisjs from '@adonisjs/vite/client'
+import react from '@vitejs/plugin-react' // [!code highlight]
+import tailwindcss from '@tailwindcss/vite' // [!code highlight]
+
+export default defineConfig({
+  plugins: [
+    react(), // [!code highlight]
+    tailwindcss(), // [!code highlight]
+    adonisjs({
+      entryPoints: [
+        'resources/css/app.css',
+        'resources/js/app.js',
+        'resources/admin/main.tsx', // [!code highlight]
+      ],
+      reload: ['resources/views/**/*.edge'],
+    }),
+  ],
+})
+```
+
+## 4. Configure TypeScript for the admin frontend
+
+AdonisJS's root `tsconfig.json` targets Node.js only. Exclude `resources/admin/**` from the root config and add a dedicated `resources/admin/tsconfig.json` for browser and JSX types:
+
+```json {7} title="tsconfig.json"
+{
+  "extends": "@adonisjs/tsconfig/tsconfig.app.json",
+  "compilerOptions": {
+    "rootDir": "./",
+    "outDir": "./build"
+  },
+  "exclude": ["resources/admin/**"]
+}
+```
+
+```json title="resources/admin/tsconfig.json"
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["vite/client"]
+  },
+  "include": ["./**/*"]
+}
+```
+
+## 5. Load styles and add the Edge template
+
+Create `resources/admin/app.css` to import Tailwind CSS and Backlit's stylesheet. Backlit's stylesheet brings in the default theme and registers the source paths Tailwind needs to generate component classes automatically:
+
+```css title="resources/admin/app.css"
+@import 'tailwindcss';
+@import '@usebacklit/ui/styles.css';
+```
+
+Create an Edge view that mounts the admin entry point. Include `@viteReactRefresh()` before `@vite` so React Fast Refresh works during `npm run dev`:
+
+```edge title="resources/views/pages/admin.edge"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin</title>
+    @viteReactRefresh()
+    @vite(['resources/admin/main.tsx'])
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
+```
+
+## 6. Create the React entry point
+
+Create `resources/admin/main.tsx` to connect `BacklitProvider` to TanStack Router and render `DefaultShell` around the route outlet. Use separate URL prefixes for the browser app (`/admin`) and Backlit's server endpoints (`/backlit`) so they do not collide. Pass `endpoint="/backlit"` and `basePath="/admin"` to `BacklitProvider` so the client sends API requests to `/backlit` and generates links under `/admin`. Both `/admin` and `/admin/$` render `BacklitView`, which fetches and displays whichever view matches the current URL:
+
+```tsx title="resources/admin/main.tsx"
+import './app.css'
+import { createRoot } from 'react-dom/client'
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from '@tanstack/react-router'
+import { BacklitProvider, BacklitView, DefaultShell } from '@usebacklit/ui'
+import { tanstackRouter } from '@usebacklit/ui/tanstack-router'
+
+const rootRoute = createRootRoute({
+  component: () => (
+    <BacklitProvider router={tanstackRouter} endpoint="/backlit" basePath="/admin">
+      <DefaultShell>
+        <Outlet />
+      </DefaultShell>
+    </BacklitProvider>
+  ),
+})
+
+const adminIndexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin',
+  component: BacklitView,
+})
+
+const adminCatchAllRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin/$',
+  component: BacklitView,
+})
+
+const router = createRouter({
+  routeTree: rootRoute.addChildren([adminIndexRoute, adminCatchAllRoute]),
+})
+
+createRoot(document.getElementById('root')!).render(<RouterProvider router={router} />)
+```
+
+## 7. Create your Backlit app and mount it
+
+Create a minimal resource and register it in `app/admin/app.ts`. Start with `.public()` on the view so you can verify the setup immediately; you will connect AdonisJS authentication in step 9:
+
+```ts title="app/admin/invoices.ts"
+import { defineResource } from '@usebacklit/sdk'
+
+const invoices = defineResource('invoices')
+
+invoices
+  .view('index')
+  .public()
+  .use(async () => {
+    // Minimal empty screen to verify the setup
+    return []
+  })
+
+export default invoices
+```
+
+```ts title="app/admin/app.ts"
+import { defineApp } from '@usebacklit/sdk'
+
+export default defineApp({
+  title: 'Acme admin',
+  resources: {
+    invoices: () => import('#admin/invoices'),
+  },
+  home: { resource: 'invoices', view: 'index' },
+  navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
+})
+```
+
+Mount the Backlit app on the AdonisJS router and serve the Edge template at `/admin` and `/admin/*`. `adonisjs(router)` mounts Backlit's server endpoints under `/backlit` by default:
+
+```ts title="start/routes.ts"
+import router from '@adonisjs/core/services/router'
+import { adonisjs } from '@usebacklit/sdk/adonisjs'
+import backlitApp from '#admin/app'
+
+backlitApp.mount(adonisjs(router)) // [!code highlight]
+router.on('/admin').render('pages/admin') // [!code highlight]
+router.on('/admin/*').render('pages/admin') // [!code highlight]
+```
+
+## 8. Verify the setup
+
+Start your AdonisJS dev server:
+
+```sh title="Terminal"
+npm run dev
+```
+
+Open `http://localhost:3333/admin` in your browser. You will see the **Acme admin** header, the **Invoices** link in the sidebar, and **Invoices** in the breadcrumb.
+
+## 9. Connect AdonisJS authentication
+
+This step assumes your AdonisJS app uses `@adonisjs/auth` with session authentication (run `node ace add @adonisjs/auth` if you have not set it up yet).
+
+Views, zones, and actions are private by default and require `ctx.user` to be set. Create a Backlit middleware that reads the signed-in user from AdonisJS's `auth` service via `adonisContext(ctx)`:
+
+```ts title="app/admin/middleware/auth.ts"
+import type { Middleware } from '@usebacklit/sdk'
+import { adonisContext } from '@usebacklit/sdk/adonisjs'
+
+// Types ctx.user across all resources and middleware
+declare module '@usebacklit/sdk' {
+  interface User {
+    id: number
+    email: string
+  }
+}
+
+export const authenticateBacklit: Middleware = async (ctx, next) => {
+  // Returns null if a handler runs outside AdonisJS (for example, in unit tests)
+  const adonis = adonisContext(ctx)
+  if (adonis && (await adonis.auth.check()) && adonis.auth.user) {
+    ctx.user = {
+      id: adonis.auth.user.id,
+      email: adonis.auth.user.email,
+    }
+  }
+
+  return next()
+}
+```
+
+Pass `authenticateBacklit` to `adonisjs(router, ...)` and protect the `/admin` routes with AdonisJS's `auth` middleware so signed-out visitors are redirected to your login page:
+
+```ts title="start/routes.ts"
+import { middleware } from '#start/kernel'
+import router from '@adonisjs/core/services/router'
+import { adonisjs } from '@usebacklit/sdk/adonisjs'
+import backlitApp from '#admin/app'
+import { authenticateBacklit } from '#admin/middleware/auth' // [!code highlight]
+
+backlitApp.mount(adonisjs(router, { middleware: [authenticateBacklit] })) // [!code highlight]
+
+router
+  .group(() => {
+    router.on('/admin').render('pages/admin')
+    router.on('/admin/*').render('pages/admin')
+  })
+  .use(middleware.auth()) // [!code highlight]
+```
+
+Remove `.public()` from `app/admin/invoices.ts`. Unauthenticated requests to your views, zones, and actions now receive `401` automatically, while signed-in AdonisJS users access `/admin` with their existing session cookie.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Resources, Views & Zones" href="/server/resources" icon="layers">
+    Define screens, path parameters, refreshable zones, and error responses.
+  </Card>
+  <Card title="Actions & Validation" href="/server/actions" icon="zap">
+    Handle server-side mutations with Standard Schema validation and client redirects or refreshes.
+  </Card>
+</CardGroup>
