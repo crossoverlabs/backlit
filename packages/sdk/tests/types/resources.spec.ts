@@ -45,9 +45,9 @@ test.group('Types | resources', () => {
 
   test('return concrete definition instances from Resource lookup methods', ({ expectTypeOf }) => {
     const invoices = defineResource('invoices')
-    invoices.view('show', ['id'])
-    invoices.zone('payments')
-    invoices.action('approve')
+    invoices.view('show', ['id']).use(() => ({ kind: 'note', title: 'Invoice' }))
+    invoices.zone('payments').use(() => ({ kind: 'note', title: 'Payments' }))
+    invoices.action('approve').use(() => undefined)
 
     expectTypeOf(invoices.findView('show')).toEqualTypeOf<ViewDefinition | null>()
     expectTypeOf(invoices.findZone('payments')).toEqualTypeOf<ZoneDefinition | null>()
@@ -55,7 +55,9 @@ test.group('Types | resources', () => {
   })
 
   test('require one string argument per zone parameter in defaultIdFor', ({ expectTypeOf }) => {
-    const payments = defineResource('invoices').zone('payments', ['id'])
+    const payments = defineResource('invoices')
+      .zone('payments', ['id'])
+      .use(() => ({ kind: 'note', title: 'Payments' }))
 
     expectTypeOf(payments.defaultIdFor(['7'])).toEqualTypeOf<string>()
     void (() => {
@@ -202,8 +204,8 @@ test.group('Types | handlers', () => {
 test.group('Types | ctx helpers', () => {
   test('infer the response type of each context helper', ({ expectTypeOf }) => {
     const invoices = defineResource('invoices')
-    const show = invoices.view('show', ['id'])
-    const totals = invoices.zone('totals')
+    const show = invoices.view('show', ['id']).use(() => ({ kind: 'note', title: 'Invoice' }))
+    const totals = invoices.zone('totals').use(() => ({ kind: 'note', title: 'Totals' }))
     const checkResponseTypes = (ctx: Context) => {
       expectTypeOf(ctx.success()).toEqualTypeOf<SuccessResponse>()
       expectTypeOf(ctx.success([{ kind: 'note', title: 'Paid' }])).toEqualTypeOf<SuccessResponse>()
@@ -219,8 +221,10 @@ test.group('Types | ctx helpers', () => {
 
   test('reject the wrong number of arguments for a view', () => {
     const invoices = defineResource('invoices')
-    const index = invoices.view('index')
-    const line = invoices.view('line', ['invoiceId', 'lineId'])
+    const index = invoices.view('index').use(() => ({ kind: 'note', title: 'Invoices' }))
+    const line = invoices
+      .view('line', ['invoiceId', 'lineId'])
+      .use(() => ({ kind: 'note', title: 'Line' }))
     const checkViewArguments = (ctx: Context) => {
       ctx.redirect(index)
       ctx.redirect(index, [])
@@ -239,7 +243,9 @@ test.group('Types | ctx helpers', () => {
 
   test('reject the wrong number of arguments for a zone', () => {
     const invoices = defineResource('invoices')
-    const payments = invoices.zone('payments', ['id'])
+    const payments = invoices
+      .zone('payments', ['id'])
+      .use(() => ({ kind: 'note', title: 'Payments' }))
     const checkZoneArguments = (ctx: Context) => {
       ctx.refreshZone(payments, ['7'])
       // @ts-expect-error -- the zone takes one arg
@@ -252,8 +258,8 @@ test.group('Types | ctx helpers', () => {
 
   test('reject redirects to zones, actions and objects without a URL', () => {
     const invoices = defineResource('invoices')
-    const payments = invoices.zone('payments')
-    const approve = invoices.action('approve')
+    const payments = invoices.zone('payments').use(() => ({ kind: 'note', title: 'Payments' }))
+    const approve = invoices.action('approve').use(() => undefined)
     const checkRedirectTargets = (ctx: Context) => {
       // @ts-expect-error -- a redirect goes to a view
       ctx.redirect(payments)

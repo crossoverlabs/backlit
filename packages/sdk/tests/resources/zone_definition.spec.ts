@@ -164,7 +164,9 @@ test.group('ZoneDefinition', () => {
   })
 
   test('derive the default zone ID from the supplied arguments', ({ assert }) => {
-    const payments = defineResource('invoices').zone('payments', ['id'])
+    const payments = defineResource('invoices')
+      .zone('payments', ['id'])
+      .use(() => ({ kind: 'note', title: 'Payments' }))
 
     assert.equal(payments.defaultIdFor(['7']), 'invoices_payments_7')
   })

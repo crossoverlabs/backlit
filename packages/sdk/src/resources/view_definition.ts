@@ -23,9 +23,7 @@ import type { ContentHandler, HandlerContext, ContentHandlerResult } from '../ty
  *
  * @example
  * ```ts
- * const show = invoices.view('show', ['id'])
- *
- * show.use(async (ctx) => {
+ * const show = invoices.view('show', ['id']).use(async (ctx) => {
  *   const invoice = await Invoice.find(ctx.params.id)
  *   if (!invoice) {
  *     return ctx.notFound('Invoice not found')
@@ -103,7 +101,9 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
    *
    * @example
    * ```ts
-   * show.use(async (ctx) => note.title(`Invoice ${ctx.params.id}`))
+   * const show = invoices
+   *   .view('show', ['id'])
+   *   .use(async (ctx) => note.title(`Invoice ${ctx.params.id}`))
    * ```
    */
   use(handler: ContentHandler<Params>): this {

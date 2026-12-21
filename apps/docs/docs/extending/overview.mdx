@@ -1,0 +1,47 @@
+---
+title: Overview
+description: How Backlit's protocol, SDK, UI, and foundation packages fit together so you can add custom blocks, fields, remappers, routers, and framework adapters.
+---
+
+If you only need a bespoke screen inside your admin panel, mount a React route with [Custom Pages](/client/custom-pages). Reach for **Extending** when you want to teach Backlit itself new capabilities that work end-to-end across your server and React client: new UI blocks, custom field kinds or variants, database value normalization rules, another React router, or a server framework adapter.
+
+## How the four packages fit together
+
+Every extension touches one or more of Backlit's four public packages:
+
+| Package                  | Role                                                    | When you touch it                                                                                                          |
+| ------------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `@usebacklit/protocol`   | Type-only wire contract with open TypeScript interfaces | Augment with `declare module '@usebacklit/protocol'` when adding custom blocks, fields, roles, variants, formats, or tones |
+| `@usebacklit/sdk`        | Server builders and value-normalization registry        | Add custom field builders on `fields`, or register value normalization rules                                               |
+| `@usebacklit/ui`         | React client runtime and component registries           | Pass custom `blocks`, `fields`, `icons`, or `router` implementations to `BacklitProvider`                                  |
+| `@usebacklit/foundation` | Framework-agnostic HTTP kernel and adapter contract     | Build an adapter to mount Backlit on another server framework                                                              |
+
+Install `@usebacklit/protocol` (as a `devDependency`) in projects that augment protocol types, and install `@usebacklit/foundation` when building a custom server framework adapter. Because `@usebacklit/protocol` ships only TypeScript types and zero runtime code, the same open interfaces drive autocompletion and type checking on both your server and your client.
+
+## Sharing protocol types between server and client
+
+When you extend `@usebacklit/protocol` through declaration merging (for example, adding a new block or field kind), both your server and your React client need to see the same `declare module '@usebacklit/protocol'` declarations.
+
+Put your augmentations in a shared `.ts` or `.d.ts` file included by both your server `tsconfig.json` and your client `tsconfig.json` (or in a shared workspace package imported by both):
+
+```ts title="shared/backlit-protocol.d.ts"
+import '@usebacklit/protocol'
+
+declare module '@usebacklit/protocol' {
+  interface Tones {
+    brand: 'brand'
+  }
+}
+```
+
+Once both TypeScript projects include that file, `'brand'` becomes a valid `Tone` in server field builders and in client components automatically.
+
+## What you can extend
+
+The guides in this section cover each extension point in detail:
+
+- **[Custom Blocks](/extending/blocks):** define new server-driven UI blocks in `@usebacklit/protocol`, render nested children, read request and routing state, and register block renderers on `BacklitProvider`.
+- **[Custom Fields, Variants & Tones](/extending/fields):** add custom field kinds on `fields`, add variants or roles to existing fields, register custom number formats, and declare custom tones.
+- **[Value Normalization](/extending/normalization):** customize how the SDK normalizes stored database values for built-in fields, custom fields, and custom roles.
+- **[Custom Routers](/extending/routers):** connect React Router or another routing library by implementing `RouterAdapterContract`, and test custom integrations with `createMemoryRouter`.
+- **[Framework Adapters](/extending/framework-adapters):** mount Backlit on Express, Fastify, Hono, or any other HTTP server using `@usebacklit/foundation`.

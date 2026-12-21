@@ -1,0 +1,49 @@
+---
+title: Overview
+description: How Backlit's server side handles requests, connects to your existing backend, and enforces security defaults.
+---
+
+Your Backlit server is plain TypeScript running inside your existing backend. You mount it on your web framework's router and query your own database, ORM, services, or external APIs directly from your handlers.
+
+## How a request flows
+
+When the React client loads a [view](/server/resources), refreshes a [zone](/server/resources#refreshable-zones), or submits an [action](/server/actions), your server processes the request in four stages:
+
+<ServerRequestFlow />
+
+## Bring your own data layer
+
+Backlit does not wrap your database or require special models. A resource groups related admin screens and actions around a part of your domain (such as `invoices` or `customers`), and each handler is a normal async function that calls whatever data layer you already use:
+
+```ts title="invoices.ts"
+import { defineResource } from '@usebacklit/sdk'
+import { Invoice } from './models/invoice.js'
+
+const invoices = defineResource('invoices')
+
+invoices.view('show', ['id']).use(async (ctx) => {
+  const invoice = await Invoice.find(ctx.params.id)
+  if (!invoice) {
+    return ctx.notFound('Invoice not found')
+  }
+
+  // Return UI blocks describing the invoice screen
+  return []
+})
+
+export default invoices
+```
+
+Your server never imports React or UI code. Views and zones return UI blocks (or errors like `ctx.notFound()` and `ctx.fail()`). Actions return what the client should do next, such as `ctx.refresh()`, `ctx.refreshZone()`, or `ctx.redirect()`, and Backlit sends the result as JSON for the React client to render.
+
+## Security defaults
+
+Backlit enforces three safeguards across every server endpoint:
+
+- **Private by default.** Every view, zone, and action returns `401` unless [middleware](/server/middleware) sets `ctx.user` or you mark it with `.public()`.
+- **Strict route parameters.** Every path parameter declared on a view, zone, or action is required. Backlit returns `404` for requests with missing or extra segments before middleware or handlers run.
+- **Safe error handling.** When a handler throws an unexpected error, Backlit forwards it to your framework adapter's [`onError`](/server/debugging#capturing-unexpected-errors) callback and returns a generic `500` response without exposing stack traces to the client.
+
+:::note
+Backlit serves the initial app configuration (title, home screen, and sidebar navigation) without running middleware so the React client can bootstrap. Keep sensitive data inside views, zones, and actions rather than navigation labels.
+:::

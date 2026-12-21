@@ -1,0 +1,167 @@
+---
+title: Core Concepts
+description: Learn how Backlit separates server screen definitions from React rendering using resources, views, actions, and fields.
+---
+
+## Describe on the server, render on the client
+
+Building a custom admin panel from scratch means maintaining two apps in parallel: an internal API on the server, and a frontend that mirrors its routes, state, validation, and screens.
+
+Backlit replaces that second app with a thin React client. Your server code loads data, checks permissions, and describes each screen using the type-safe SDK. The SDK serializes those definitions into JSON responses over HTTP, and the client renders them into React components.
+
+<SduiComparison />
+
+Because every screen starts on the server, authorization stays in one place. If a user is not allowed to see a salary column or trigger a refund action, your server omits it before anything reaches the browser. No custom permission checks live in the UI.
+
+## Resources, views, zones, and actions
+
+On the server, you organize your admin panel into **resources**. Each resource groups the screens and operations for one area of your domain, such as `invoices` or `customers`. A resource is not tied to a database table or ORM model: you can load data from Postgres, call an internal service, or combine both.
+
+Inside a resource, you define three kinds of endpoints:
+
+- **Views** are full screens that users navigate to, such as an `index` list or a `show` page for a single record. Views read data and never modify state.
+- **Zones** are named regions inside a view that refresh independently without reloading the page. For example, you can place payment history inside a `payments` zone on an invoice view so approving a payment reloads only that section.
+- **Actions** are named operations that change state, such as `approve` or `archive`. An action validates its input on the server using any Standard Schema library (such as Zod, VineJS, or Valibot), runs your mutation logic, and tells the client what to do next: redirect to another view, refresh the current view, or refresh a specific zone.
+
+Views, zones, and actions require a signed-in user (`ctx.user`, populated by your server's auth middleware) by default. Chain `.public()` on any endpoint that guests should access without signing in.
+
+Chain `.use()` to attach the handler function, and pass parameter names as an array (such as `['id']`) to read them with full typing on `ctx.params`:
+
+```ts title="invoices.ts"
+import { defineResource } from '@usebacklit/sdk'
+import * as z from 'zod'
+import { Invoice } from './models/invoice.js'
+
+const invoices = defineResource('invoices')
+
+invoices.view('index').use(async () => {
+  // Return the UI blocks that make up the invoices list screen
+  return []
+})
+
+invoices.view('show', ['id']).use(async (ctx) => {
+  const invoice = await Invoice.find(ctx.params.id)
+  if (!invoice) {
+    return ctx.notFound('Invoice not found')
+  }
+  // Return the UI blocks (including the payments zone) for this screen
+  return []
+})
+
+const payments = invoices.zone('payments', ['id']).use(async () => {
+  // Return the UI blocks rendered inside the payments zone
+  return []
+})
+
+invoices
+  .action('approve', ['id'], z.object({ note: z.string().min(3) }))
+  .use(async (ctx, input) => {
+    await Invoice.approve(ctx.params.id, input.note)
+    // Pass parameter values in declaration order to refresh only the payments zone
+    return ctx.refreshZone(payments, [ctx.params.id])
+  })
+
+export default invoices
+```
+
+## App setup and navigation
+
+`defineApp` is the top-level entry point of your Backlit backend, connecting your resources on the server and supplying the React client with its title, landing screen, and sidebar links:
+
+```ts title="app.ts"
+import { defineApp } from '@usebacklit/sdk'
+
+export default defineApp({
+  title: 'Acme admin',
+  resources: {
+    invoices: () => import('./invoices.js'),
+    customers: () => import('./customers.js'),
+  },
+  home: { resource: 'invoices', view: 'index' },
+  navigation: [
+    { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
+    { label: 'Customers', to: { resource: 'customers', view: 'index' } },
+  ],
+})
+```
+
+## Blocks
+
+Views and zones return **blocks** to describe what appears on screen. Blocks represent UI units such as headings, cards, tables, forms, or custom React components you register yourself, and container blocks can nest other blocks and refreshable zones inside them.
+
+:::note
+Built-in blocks (tables, detail views, and forms) are in development. Today you can register custom React blocks on `BacklitProvider` and return them from your views and zones.
+:::
+
+## Fields, roles, and tones
+
+Admin screens display and edit the same pieces of data in multiple places. An order's `isPaid` status might appear as a compact check mark in a table, a `"Yes"` badge on the order's detail page, and a toggle switch in an edit form.
+
+Instead of repeating that configuration three times, you declare a **field** once on the server and pass it into the blocks that render your records. Each block selects the appropriate **role**:
+
+- **`summary`**: Compact presentation for lists and tables where space is tight.
+- **`detail`**: Full presentation for a record's show page where values can wrap and show in full.
+- **`input`**: Editable control for forms.
+
+Inside each role, you can pick a **variant** to control how the field renders, and use `.configure((row) => ...)` to adjust options per record as each row is rendered. For semantic color, Backlit uses **tones** (`neutral`, `info`, `success`, `warning`, `danger`) so your server describes meaning while your client's Tailwind theme supplies light and dark mode colors:
+
+```ts title="invoices.ts"
+import { fields } from '@usebacklit/sdk'
+
+export const isPaid = fields.boolean('isPaid', {
+  label: 'Paid',
+  // summaryVariant defaults to 'check' for compact tables
+  detailVariant: 'badge',
+  inputVariant: 'toggle',
+})
+
+export const total = fields
+  .number('total', {
+    label: 'Total',
+    format: 'currency',
+  })
+  .configure((row: { currency: string; isOverdue: boolean }) => ({
+    currency: row.currency,
+    tone: row.isOverdue ? 'danger' : 'neutral',
+  }))
+```
+
+## The React client and routing
+
+The Backlit client is a thin React library you mount inside a Vite or Next.js frontend and point at your server endpoint. Out of the box, the client gives you three components to mount your admin panel:
+
+- **`BacklitProvider`**: Connects your admin UI to your server endpoint and router.
+- **`DefaultShell`**: Renders the sidebar navigation, header, and main content area.
+- **`BacklitView`**: Fetches and renders the current view along with its loading and error states.
+
+Connect a router such as TanStack Router or Next.js App Router, and your entire admin UI mounts in a handful of lines:
+
+```tsx title="src/app.tsx"
+import { Outlet } from '@tanstack/react-router'
+import { BacklitProvider, DefaultShell } from '@usebacklit/ui'
+import { tanstackRouter } from '@usebacklit/ui/tanstack-router'
+
+// Your index and catch-all routes render <BacklitView /> inside <Outlet />
+export function AdminLayout() {
+  return (
+    <BacklitProvider router={tanstackRouter} endpoint="/backlit">
+      <DefaultShell>
+        <Outlet />
+      </DefaultShell>
+    </BacklitProvider>
+  )
+}
+```
+
+Whenever you want a custom layout, you can replace `DefaultShell` with your own React layout using Backlit's hooks for navigation, app metadata, loading indicators, and refreshing data. And whenever a screen needs bespoke interactivity, you can write that page directly in React JSX alongside your Backlit views.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" href="/getting-started/installation" icon="download">
+    Install the server SDK and set up the React admin frontend in your project.
+  </Card>
+  <Card title="Server guides" href="/server/overview" icon="server">
+    Learn how to structure resources, views, zones, actions, and middleware on the server.
+  </Card>
+</CardGroup>

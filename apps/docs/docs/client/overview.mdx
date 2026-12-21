@@ -1,0 +1,111 @@
+---
+title: Overview
+description: Understand how Backlit's React client connects to your server, renders views, handles loading and error states, and lets you customize fetch and error reporting.
+---
+
+Backlit's React client is a thin frontend that turns your server's views, zones, and actions into an interactive admin panel. Instead of writing API hooks, cache layers, and page components for every resource, you mount three components and let Backlit manage routing integration, state, caching, and error recovery.
+
+## Mounting your admin UI
+
+An admin panel mounts around three components:
+
+- **`BacklitProvider`** connects your admin UI to your server endpoint and router, and manages its data cache.
+- **`DefaultShell`** renders the built-in app frame: a top header with your app brand and active breadcrumb, a collapsible sidebar, a top loading bar, and the main content area.
+- **`BacklitView`** reads the current browser URL, fetches the matching server view, renders its blocks, and manages loading and error states.
+
+In your root layout, wrap your router outlet with `BacklitProvider` and `DefaultShell`, and mount `BacklitView` on your admin index and catch-all routes (see [Routing](/client/routing) for full TanStack Router and Next.js setups):
+
+```tsx title="app.tsx"
+import './app.css' // Imports tailwindcss and @usebacklit/ui/styles.css
+import { Outlet } from '@tanstack/react-router'
+import { BacklitProvider, DefaultShell } from '@usebacklit/ui'
+import { tanstackRouter } from '@usebacklit/ui/tanstack-router'
+
+export function AdminLayout() {
+  return (
+    <BacklitProvider router={tanstackRouter} endpoint="/backlit" basePath="/admin">
+      <DefaultShell>
+        <Outlet />
+      </DefaultShell>
+    </BacklitProvider>
+  )
+}
+```
+
+### `endpoint` vs `basePath`
+
+`endpoint` is the server route prefix where Backlit handles data requests (such as `"/backlit"`). `basePath` is the browser URL prefix where your admin UI lives (default `""` if your admin sits at the root of a domain, or `"/admin"` if it shares a domain with your main site).
+
+Keeping them separate avoids collisions between your React app's catch-all route (`/admin/*`) and Backlit's server endpoints (`/backlit/*`).
+
+## Built-in loading and error handling
+
+`BacklitView` handles loading, refreshes, and network or server failures without extra boilerplate:
+
+- **Loading and refreshing** keep the current view visible while the next screen loads, softly dim content during refreshes, and drive the top progress bar in `DefaultShell`.
+- **First-load failures** render an error screen in the content area tailored to the problem: a `404` screen with a link back to your home view, an offline state with a retry button when the server is unreachable, or an error screen showing the server's message for statuses such as `401` or `500`.
+- **Refresh failures** keep your current screen mounted so users do not lose focus or form state, and show a floating retry banner at the bottom of the view.
+
+## Customizing `fetch`
+
+By default, `BacklitProvider` uses the browser's `fetch`. Pass a custom `fetch` wrapper when requests need extra headers (such as a bearer token or CSRF header) or cross-origin cookies:
+
+```tsx title="app.tsx"
+import { Outlet } from '@tanstack/react-router'
+import { BacklitProvider, DefaultShell } from '@usebacklit/ui'
+import { tanstackRouter } from '@usebacklit/ui/tanstack-router'
+
+const apiFetch: typeof fetch = (input, init) => {
+  const headers = new Headers(init?.headers)
+  headers.set('x-tenant', 'acme')
+
+  return fetch(input, {
+    ...init,
+    credentials: 'include',
+    headers,
+  })
+}
+
+export function AdminLayout() {
+  return (
+    <BacklitProvider router={tanstackRouter} endpoint="/backlit" fetch={apiFetch}>
+      <DefaultShell>
+        <Outlet />
+      </DefaultShell>
+    </BacklitProvider>
+  )
+}
+```
+
+## Reporting client-side issues
+
+When the client encounters a non-fatal mismatch (such as an unrecognized block type or malformed block data), Backlit logs a warning to the browser console once per distinct message.
+
+Pass `onDefect` to `BacklitProvider` to receive each `{ message }` report and forward it to your error tracker in production or throw during tests:
+
+```tsx title="app.tsx"
+import { Outlet } from '@tanstack/react-router'
+import { BacklitProvider, DefaultShell } from '@usebacklit/ui'
+import { tanstackRouter } from '@usebacklit/ui/tanstack-router'
+import * as Sentry from '@sentry/react'
+
+export function AdminLayout() {
+  return (
+    <BacklitProvider
+      router={tanstackRouter}
+      endpoint="/backlit"
+      onDefect={({ message }) => {
+        Sentry.captureMessage(message, 'warning')
+      }}
+    >
+      <DefaultShell>
+        <Outlet />
+      </DefaultShell>
+    </BacklitProvider>
+  )
+}
+```
+
+## Mixing custom React pages with Backlit views
+
+Because Backlit uses your existing React router, you are never locked into server-driven screens. Any route you declare alongside your catch-all `BacklitView` route renders a standard React component inside `DefaultShell`, sharing the same sidebar navigation, loading bar, and styling. See [Custom Pages](/client/custom-pages) for registering routes, adding sidebar links, and keeping Backlit views in sync.

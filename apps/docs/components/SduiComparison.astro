@@ -1,0 +1,162 @@
+---
+/**
+ * Visual comparison between a traditional custom API + frontend admin panel
+ * and Backlit's Server-Driven UI architecture. Uses Blume's theme tokens so
+ * it adapts cleanly to light and dark mode with zero client JavaScript.
+ */
+---
+
+<figure
+  class="not-prose my-7 overflow-hidden rounded-blume border border-border bg-background"
+  aria-label="Comparison between a traditional custom admin panel and Backlit's server-driven UI"
+>
+  <div class="bg-muted/20 p-5">
+    <div class="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="size-2 rounded-full bg-muted-foreground/50" aria-hidden="true"></span>
+        <span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Traditional custom admin
+        </span>
+      </div>
+      <span class="rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] text-muted-foreground">
+        Two apps to maintain
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 items-stretch gap-3 md:grid-cols-[1fr_auto_1fr]">
+      <div class="rounded-blume border border-border bg-background p-4">
+        <div class="text-sm font-medium text-foreground">Custom API server</div>
+        <ul class="mt-2.5 space-y-1.5 text-xs text-muted-foreground">
+          <li class="flex items-start gap-2">
+            <span class="mt-1.5 size-1 shrink-0 rounded-full bg-muted-foreground/60" aria-hidden="true"></span>
+            <span>REST or RPC endpoints for every screen</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="mt-1.5 size-1 shrink-0 rounded-full bg-muted-foreground/60" aria-hidden="true"></span>
+            <span>Payload serializers and response types</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="mt-1.5 size-1 shrink-0 rounded-full bg-muted-foreground/60" aria-hidden="true"></span>
+            <span>Auth and permission checks</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="flex flex-row items-center justify-center gap-2 py-1 text-muted-foreground md:flex-col md:px-1 md:py-0">
+        <span class="rounded-full border border-dashed border-border bg-background px-2.5 py-0.5 font-mono text-[11px]">
+          API + types
+        </span>
+        <svg
+          class="size-4 rotate-90 md:rotate-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M8 7l-5 5 5 5"></path>
+          <path d="M16 7l5 5-5 5"></path>
+          <path d="M3 12h18"></path>
+        </svg>
+        <span class="text-[11px] text-muted-foreground/80">kept in sync</span>
+      </div>
+
+      <div class="rounded-blume border border-border bg-background p-4">
+        <div class="text-sm font-medium text-foreground">Custom frontend app</div>
+        <ul class="mt-2.5 space-y-1.5 text-xs text-muted-foreground">
+          <li class="flex items-start gap-2">
+            <span class="mt-1.5 size-1 shrink-0 rounded-full bg-muted-foreground/60" aria-hidden="true"></span>
+            <span>Client routes and navigation wiring</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="mt-1.5 size-1 shrink-0 rounded-full bg-muted-foreground/60" aria-hidden="true"></span>
+            <span>Fetching, loading, and cache state</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="mt-1.5 size-1 shrink-0 rounded-full bg-muted-foreground/60" aria-hidden="true"></span>
+            <span>Duplicated display and validation logic</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="mt-1.5 size-1 shrink-0 rounded-full bg-muted-foreground/60" aria-hidden="true"></span>
+            <span>Hand-built React screens per resource</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="border-t border-border bg-background p-5">
+    <div class="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="size-2 rounded-full bg-foreground" aria-hidden="true"></span>
+        <span class="text-xs font-semibold uppercase tracking-wider text-foreground">
+          With Backlit (SDUI)
+        </span>
+      </div>
+      <span class="rounded-full border border-accent/30 bg-accent/6 px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+        Single source of truth
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 items-stretch gap-3 md:grid-cols-[1fr_auto_1fr]">
+      <div class="rounded-blume border border-accent/30 bg-accent/6 p-4">
+        <div class="text-sm font-medium text-foreground">Your server</div>
+        <div class="mt-0.5 font-mono text-[11px] text-muted-foreground">@usebacklit/sdk</div>
+        <ul class="mt-2.5 space-y-1.5 text-xs text-foreground/85">
+          <li class="flex items-start gap-2">
+            <span class="mt-1.5 size-1 shrink-0 rounded-full bg-foreground/70" aria-hidden="true"></span>
+            <span>Load data from any database or API</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="mt-1.5 size-1 shrink-0 rounded-full bg-foreground/70" aria-hidden="true"></span>
+            <span>Enforce auth and redact sensitive values</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="mt-1.5 size-1 shrink-0 rounded-full bg-foreground/70" aria-hidden="true"></span>
+            <span>Describe screens, fields, and actions</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="flex flex-row items-center justify-center gap-2 py-1 text-foreground md:flex-col md:px-1 md:py-0">
+        <span class="rounded-full border border-border bg-muted/40 px-2.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
+          Backlit protocol
+        </span>
+        <svg
+          class="size-4 rotate-90 text-muted-foreground md:rotate-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14"></path>
+          <path d="M13 6l6 6-6 6"></path>
+        </svg>
+      </div>
+
+      <div class="rounded-blume border border-border bg-muted/20 p-4">
+        <div class="text-sm font-medium text-foreground">Thin client</div>
+        <div class="mt-0.5 font-mono text-[11px] text-muted-foreground">@usebacklit/ui</div>
+        <ul class="mt-2.5 space-y-1.5 text-xs text-muted-foreground">
+          <li class="flex items-start gap-2">
+            <span class="mt-1.5 size-1 shrink-0 rounded-full bg-muted-foreground/60" aria-hidden="true"></span>
+            <span>Renders server definitions into React UI</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="mt-1.5 size-1 shrink-0 rounded-full bg-muted-foreground/60" aria-hidden="true"></span>
+            <span>State management, routing, and caching built in</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="border-t border-border bg-muted/20 px-5 py-2.5 text-xs text-muted-foreground">
+    Backlit keeps data, permissions, and screen definitions on the server so the frontend stays thin.
+  </figcaption>
+</figure>

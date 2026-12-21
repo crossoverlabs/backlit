@@ -1,0 +1,271 @@
+---
+title: Framework Adapters
+description: Build a server framework adapter on @usebacklit/foundation using AdapterContract, HttpKernel, HttpData, and CookiesContract.
+---
+
+Backlit ships a built-in server adapter for AdonisJS (see [AdonisJS](/server/adonisjs)). To mount a Backlit app on Hono, Express, Fastify, or any other HTTP server, install `@usebacklit/foundation` and build an adapter that bridges your framework's router to `HttpKernel`.
+
+`HttpKernel` handles routing resolution, Backlit middleware, default-private authentication (`401`), action body error mapping (`400`), unexpected error reporting (`500`), SSE streaming, and `diagnostics_channel` tracing. Your adapter only registers the HTTP routes, converts each incoming request into `HttpData`, and writes back the `HttpReply`.
+
+## The foundation interfaces
+
+Import `HttpKernel` and `App` from `@usebacklit/foundation`, and import the adapter contracts from `@usebacklit/foundation/types`:
+
+```ts title="Foundation adapter contracts"
+import type { App } from '@usebacklit/foundation'
+
+export interface AdapterContract {
+  // Called by app.mount(adapter) to register routes or listeners
+  attach(app: App): void
+}
+
+export type CookieOptions = {
+  maxAge?: number
+  expires?: Date
+  path?: string
+  domain?: string
+  secure?: boolean
+  httpOnly?: boolean
+  sameSite?: 'strict' | 'lax' | 'none'
+}
+
+export type DeleteCookieOptions = {
+  path?: string
+  domain?: string
+}
+
+export interface CookiesContract {
+  get(name: string): string | null
+  set(name: string, value: string, options?: CookieOptions): void
+  delete(name: string, options?: DeleteCookieOptions): void
+}
+
+export type HttpData = {
+  method: string
+  url: URL
+  headers: Headers
+  ip: string | undefined
+  cookies: CookiesContract
+  // Reject with SyntaxError (invalid JSON) or TypeError (invalid form data) so HttpKernel returns 400
+  body: () => Promise<unknown>
+  // Native framework request or context, exposed to middleware via a typed helper
+  raw: unknown
+}
+
+export type HttpReply =
+  | { status: number; contentType: 'application/vnd.backlit+json'; body: string }
+  | { status: 200; contentType: 'text/event-stream'; body: AsyncIterable<string> }
+```
+
+## Routes your adapter must register
+
+Under your adapter's configurable `prefix` (default `'/backlit'`, normalizing `''` and `'/'` to `''`), register four endpoints:
+
+| Method & Path                                      | Kernel call                                                     | Purpose                                                    |
+| -------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------- |
+| `GET <prefix>/manifest`                            | `kernel.manifest()`                                             | Public app configuration (bypasses middleware and tracing) |
+| `GET <prefix>/views/:resource/:view` and `/*`      | `kernel.handle(http, { kind: 'view', resource, name, args })`   | Render a view                                              |
+| `GET <prefix>/zones/:resource/:zone` and `/*`      | `kernel.handle(http, { kind: 'zone', resource, name, args })`   | Refresh a zone                                             |
+| `POST <prefix>/actions/:resource/:action` and `/*` | `kernel.handle(http, { kind: 'action', resource, name, args })` | Run an action                                              |
+
+Each path segment after the view, zone, or action name becomes one entry in `args`, decoded with `decodeURIComponent` so encoded slashes (`%2F`) stay within a single argument.
+
+## Building a Hono adapter
+
+Here is a complete adapter for Hono (using `hono` and `hono/cookie`) that supports custom prefixes, Backlit middleware, error reporting, cookies, JSON/form bodies, and SSE streaming:
+
+```ts title="hono_adapter.ts"
+import type { Context as HonoContext, Hono } from 'hono'
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
+import { type App, type Context, HttpKernel } from '@usebacklit/foundation'
+import type {
+  AdapterContract,
+  CookieOptions,
+  HandlerKind,
+  HttpData,
+  HttpErrorReporter,
+  HttpReply,
+  Middleware,
+} from '@usebacklit/foundation/types'
+
+export interface HonoAdapterOptions {
+  prefix?: string
+  middleware?: Middleware[]
+  onError?: HttpErrorReporter
+}
+
+const SAME_SITE = {
+  strict: 'Strict',
+  lax: 'Lax',
+  none: 'None',
+} as const
+
+function normalizePrefix(prefix: string): string {
+  const withLeadingSlash = prefix.startsWith('/') ? prefix : `/${prefix}`
+  return withLeadingSlash.replace(/\/+$/, '')
+}
+
+function parsePathArgs(c: HonoContext, pathname: string): string[] | null {
+  if (!c.req.routePath.endsWith('/*')) {
+    return []
+  }
+
+  // Count matched segments before `*` so sub-router mounts (e.g. app.route('/api', sub)) work too
+  const baseSegments = c.req.routePath.split('/').filter(Boolean).length - 1
+  const rawSegments = pathname.replace(/\/+$/, '').split('/').filter(Boolean).slice(baseSegments)
+  try {
+    return rawSegments.map((segment) => decodeURIComponent(segment))
+  } catch {
+    return null
+  }
+}
+
+async function readBody(request: Request): Promise<unknown> {
+  const contentType = request.headers.get('content-type') ?? ''
+  if (
+    contentType.includes('multipart/form-data') ||
+    contentType.includes('application/x-www-form-urlencoded')
+  ) {
+    const formData = await request.formData()
+    const body: Record<string, unknown> = {}
+    for (const [key, value] of formData.entries()) {
+      const existing = Object.hasOwn(body, key) ? body[key] : undefined
+      body[key] =
+        existing === undefined
+          ? value
+          : Array.isArray(existing)
+            ? [...existing, value]
+            : [existing, value]
+    }
+    return body
+  }
+
+  const text = await request.text()
+  return text === '' ? {} : JSON.parse(text)
+}
+
+function toResponse(c: HonoContext, reply: HttpReply): Response {
+  // Carry forward headers set by the framework (such as Set-Cookie)
+  const headers = new Headers(c.res.headers)
+  headers.set('content-type', reply.contentType)
+
+  if (reply.contentType === 'text/event-stream') {
+    headers.set('cache-control', 'no-cache')
+    const encoder = new TextEncoder()
+    const iterator = reply.body[Symbol.asyncIterator]()
+    const stream = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        const next = await iterator.next()
+        if (next.done) {
+          controller.close()
+        } else {
+          controller.enqueue(encoder.encode(next.value))
+        }
+      },
+      async cancel() {
+        await iterator.return?.()
+      },
+    })
+    return new Response(stream, { status: 200, headers })
+  }
+
+  return new Response(reply.body, { status: reply.status, headers })
+}
+
+export function hono(router: Hono, options: HonoAdapterOptions = {}): AdapterContract {
+  const prefix = normalizePrefix(options.prefix ?? '/backlit')
+  const onError: HttpErrorReporter =
+    options.onError ??
+    ((error, ctx) => {
+      console.error(`[backlit] ${ctx.kind} ${ctx.resource}.${ctx.name} failed`, error)
+    })
+
+  return {
+    attach(app: App) {
+      const kernel = new HttpKernel(app, {
+        middleware: options.middleware ?? [],
+        onError,
+      })
+
+      router.get(`${prefix}/manifest`, (c) => toResponse(c, kernel.manifest()))
+
+      const register = (method: 'get' | 'post', kind: HandlerKind) => {
+        const base = `${prefix}/${kind}s/:resource/:${kind}`
+        const handler = async (c: HonoContext) => {
+          const url = new URL(c.req.url)
+          const args = parsePathArgs(c, url.pathname)
+          if (args === null) {
+            return c.text('Bad request', 400)
+          }
+
+          const http: HttpData = {
+            method: c.req.method,
+            url,
+            headers: new Headers(c.req.raw.headers),
+            // Populate from your runtime (such as getConnInfo(c) in @hono/node-server)
+            ip: undefined,
+            cookies: {
+              get: (name) => getCookie(c, name) ?? null,
+              set: (name, value, opts?: CookieOptions) => {
+                const { sameSite, ...rest } = opts ?? {}
+                setCookie(c, name, value, {
+                  ...rest,
+                  ...(sameSite && { sameSite: SAME_SITE[sameSite] }),
+                })
+              },
+              delete: (name, opts) => {
+                deleteCookie(c, name, opts)
+              },
+            },
+            body: () => readBody(c.req.raw),
+            raw: c,
+          }
+
+          const reply = await kernel.handle(http, {
+            kind,
+            resource: c.req.param('resource') ?? '',
+            name: c.req.param(kind) ?? '',
+            args,
+          })
+          return toResponse(c, reply)
+        }
+
+        router[method](base, handler)
+        router[method](`${base}/*`, handler)
+      }
+
+      register('get', 'view')
+      register('get', 'zone')
+      register('post', 'action')
+    },
+  }
+}
+
+export function honoContext(ctx: Context): HonoContext | null {
+  const raw = ctx.http?.raw
+  return raw !== null && typeof raw === 'object' && 'req' in raw && 'res' in raw
+    ? (raw as HonoContext)
+    : null
+}
+```
+
+Mount your Backlit app on Hono the same way as any built-in adapter:
+
+```ts title="server.ts"
+import { Hono } from 'hono'
+import backlitApp from './admin/app.js'
+import { hono } from './hono_adapter.js'
+
+const server = new Hono()
+backlitApp.mount(hono(server, { prefix: '/backlit' }))
+```
+
+## Rules for custom adapters
+
+Keep five requirements in mind when implementing an adapter for any framework:
+
+- **Normalize the prefix consistently.** Add a leading slash if omitted and strip trailing slashes so `''` and `'/'` mount cleanly at `/manifest`, `/views/...`, `/zones/...`, and `/actions/...`.
+- **Keep `onError` from throwing.** `HttpKernel` lets exceptions thrown inside `onError` propagate instead of returning a `500` response. Make sure your default reporter never throws and document the same requirement for app-supplied `onError` callbacks.
+- **Close SSE iterators on disconnect.** When `reply.contentType === 'text/event-stream'`, set `Cache-Control: no-cache`, write each yielded event immediately, and call `iterator.return?.()` if the client disconnects so the server stops producing events.
+- **Match Fetch API body errors.** `HttpKernel` converts `SyntaxError` (malformed JSON) and `TypeError` (malformed form data) thrown from `http.body()` into `400 Bad request` without calling `onError`. Any other thrown error is treated as an unexpected `500`.
+- **Forward cookies and headers.** Copy request headers into a standard `Headers` instance and ensure cookies written via `ctx.http.cookies.set` / `delete` are included on the final HTTP response.

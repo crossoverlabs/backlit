@@ -1,0 +1,134 @@
+---
+title: Layout & Navigation
+description: Customize Backlit's built-in DefaultShell layout or build your own admin frame using Backlit's navigation, app metadata, and busy-state hooks.
+---
+
+`DefaultShell` gives you a complete admin frame out of the box: a top header with your app brand and active breadcrumb, a collapsible sidebar with loading placeholders, a top loading bar, and a main content panel.
+
+You can customize `DefaultShell` directly, or replace it with your own React layout whenever your admin panel needs custom chrome such as a user menu, search bar, or top-navigation layout.
+
+## Customizing `DefaultShell`
+
+### Filtering, renaming, or reordering sidebar links
+
+Pass `transformNavigation` to reshape the sidebar links loaded from your server. Backlit passes the resolved `{ label: string, to: string }` entries (already prefixed with your `basePath`) and uses your returned list to render the sidebar and match active breadcrumbs:
+
+```tsx title="main.tsx"
+import { useCallback } from 'react'
+import { Outlet } from '@tanstack/react-router'
+import { BacklitProvider, DefaultShell, type NavigationEntry } from '@usebacklit/ui'
+import { tanstackRouter } from '@usebacklit/ui/tanstack-router'
+import { useCurrentUser } from './auth'
+
+export function AdminLayout() {
+  const user = useCurrentUser()
+
+  const filterNavigation = useCallback(
+    (entries: NavigationEntry[]) => {
+      return entries.filter((entry) => {
+        if (entry.to.endsWith('/billing/index') && user.role !== 'admin') {
+          return false
+        }
+        return true
+      })
+    },
+    [user.role]
+  )
+
+  return (
+    <BacklitProvider router={tanstackRouter} endpoint="/backlit" basePath="/admin">
+      <DefaultShell transformNavigation={filterNavigation}>
+        <Outlet />
+      </DefaultShell>
+    </BacklitProvider>
+  )
+}
+```
+
+You can also use `transformNavigation` to add links to [custom React pages](/client/custom-pages).
+
+### Controlling the sidebar state
+
+By default, `DefaultShell` manages whether the sidebar is open or collapsed internally. Pass `sidebarOpen` and `onSidebarOpenChange` to control it yourself, for example to remember the user's preference in `localStorage`:
+
+```tsx title="main.tsx"
+import { useState } from 'react'
+import { Outlet } from '@tanstack/react-router'
+import { BacklitProvider, DefaultShell } from '@usebacklit/ui'
+import { tanstackRouter } from '@usebacklit/ui/tanstack-router'
+
+export function AdminLayout() {
+  const [sidebarOpen, setSidebarOpen] = useState(
+    () => localStorage.getItem('admin.sidebar') !== 'closed'
+  )
+
+  function handleSidebarChange(open: boolean) {
+    setSidebarOpen(open)
+    localStorage.setItem('admin.sidebar', open ? 'open' : 'closed')
+  }
+
+  return (
+    <BacklitProvider router={tanstackRouter} endpoint="/backlit" basePath="/admin">
+      <DefaultShell sidebarOpen={sidebarOpen} onSidebarOpenChange={handleSidebarChange}>
+        <Outlet />
+      </DefaultShell>
+    </BacklitProvider>
+  )
+}
+```
+
+## Building a custom layout
+
+When you want full control over the header, sidebar, or page chrome, replace `DefaultShell` with your own component inside `BacklitProvider`. Backlit exports the same hooks `DefaultShell` uses internally:
+
+- **`useManifest()`** loads your server's app configuration (`title`, `home`, and `navigation`) once on startup, returning `{ manifest, state, error }` where `state` is `'loading'`, `'ready'`, or `'error'`.
+- **`useNavigation(transform?)`** returns sidebar items as `{ label, to, active }[]`. An item is marked `active` when its path matches the current URL, or when the user visits any other view of the same resource (so `/admin/invoices/show/42` keeps **Invoices** highlighted). Pass an optional `transform` callback (with the same signature as `DefaultShell`'s `transformNavigation`) to add, rename, reorder, or filter entries.
+- **`useIsBacklitBusy()`** returns `true` while any view, zone, or route transition is loading, so you can drive your own loading bar or spinner.
+
+```tsx title="layout.tsx"
+import { Link } from '@tanstack/react-router'
+import { useIsBacklitBusy, useManifest, useNavigation } from '@usebacklit/ui'
+
+export function CustomLayout({ children }: { children: React.ReactNode }) {
+  const { manifest, state } = useManifest()
+  const entries = useNavigation()
+  const isBusy = useIsBacklitBusy()
+
+  return (
+    <div className="flex min-h-screen">
+      <aside className="w-56 border-r p-4">
+        <div className="mb-6 font-semibold">{manifest?.title ?? 'Loading...'}</div>
+        {state === 'loading' ? (
+          <p>Loading menu...</p>
+        ) : (
+          <nav aria-label="Main">
+            <ul className="space-y-1">
+              {entries.map((entry) => (
+                <li key={entry.to}>
+                  <Link
+                    to={entry.to}
+                    aria-current={entry.active ? 'page' : undefined}
+                    className={entry.active ? 'font-semibold' : undefined}
+                  >
+                    {entry.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </aside>
+
+      <div className="flex flex-1 flex-col">
+        <header className="flex h-14 items-center justify-between border-b px-6">
+          <span>{entries.find((entry) => entry.active)?.label}</span>
+          {isBusy && <span className="text-xs text-muted-foreground">Loading...</span>}
+        </header>
+        <main className="flex-1 p-6">{children}</main>
+      </div>
+    </div>
+  )
+}
+```
+
+Mount `CustomLayout` inside `BacklitProvider` anywhere you would otherwise render `DefaultShell`.

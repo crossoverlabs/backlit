@@ -71,7 +71,8 @@ function normalizeRating(
     return null
   }
   const max = field.max ?? 5
-  const rating = typeof value === 'string' ? Number(value.trim()) : value
+  const rating =
+    typeof value === 'string' ? (value.trim() === '' ? Number.NaN : Number(value.trim())) : value
   if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 0 || rating > max) {
     report(`expected a whole number from 0 to ${max}, got ${JSON.stringify(value)}`)
     return undefined

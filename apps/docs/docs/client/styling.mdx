@@ -1,0 +1,145 @@
+---
+title: Styling, Themes & Icons
+description: Customize Backlit's Tailwind CSS theme tokens, enable dark mode, add multiple themes, tune semantic tones, and replace built-in icons.
+---
+
+Backlit styles its components with Tailwind CSS 4 and CSS custom properties. You can match your brand's colors, typography, and border radius directly in your stylesheet without rewriting components or fighting specificity.
+
+## Loading styles
+
+Import Tailwind CSS and Backlit's stylesheet in your admin CSS file:
+
+```css title="app.css"
+@import 'tailwindcss';
+@import '@usebacklit/ui/styles.css';
+```
+
+Importing `@usebacklit/ui/styles.css` loads the default light and dark themes, bundles the default fonts (`IBM Plex Sans` and `JetBrains Mono`), and tells Tailwind where to scan for Backlit's utility classes.
+
+## Customizing colors, fonts, and radius
+
+Override Backlit's CSS custom properties after the `@import` lines to customize the look of your entire admin panel:
+
+```css title="app.css"
+@import 'tailwindcss';
+@import '@usebacklit/ui/styles.css';
+
+:root {
+  /* Brand highlight accents such as the top loading progress bar */
+  --accent: #0f766e;
+  --accent-foreground: #ffffff;
+
+  /* Active controls such as checkboxes, toggles, and primary actions */
+  --primary: #134e4a;
+  --primary-foreground: #ffffff;
+
+  --radius: 0.5rem;
+  --font-sans: 'Inter', system-ui, sans-serif;
+
+  /* Header, sidebar, and main content panel in DefaultShell */
+  --shell-header: #ffffff;
+  --shell-body: #f4f4f5;
+  --shell-panel: #ffffff;
+  --sidebar: #f4f4f5;
+}
+```
+
+Updating `--radius` scales every rounded corner across inputs, cards, dialogs, and panels proportionally. You can override other surface, text, border, and typography tokens (`--background`, `--foreground`, `--border`, `--muted`, `--destructive`, `--font-mono`) the same way.
+
+## Dark mode
+
+Backlit switches to dark mode whenever the `.dark` class is present on `<html>` (or any ancestor wrapping your admin UI):
+
+```html title="index.html"
+<html lang="en" class="dark"></html>
+```
+
+Toggle `document.documentElement.classList.toggle('dark')` to switch modes at runtime. When you customize colors in `:root`, add matching dark-mode overrides under `.dark`:
+
+```css title="app.css"
+.dark {
+  --accent: #14b8a6;
+  --accent-foreground: #042f2e;
+  --primary: #ccfbf1;
+  --primary-foreground: #042f2e;
+  --shell-header: #18181b;
+  --shell-body: #09090b;
+  --shell-panel: #18181b;
+  --sidebar: #09090b;
+}
+```
+
+## Multiple themes
+
+If you need more than one theme (for example, customer-specific branding or a high-contrast mode), scope token overrides under a `data-theme` attribute on `<html>`:
+
+```css title="app.css"
+[data-theme='ocean'] {
+  --accent: #0284c7;
+  --accent-foreground: #ffffff;
+  --sidebar: #f0f9ff;
+  --shell-body: #f0f9ff;
+}
+
+.dark[data-theme='ocean'] {
+  --accent: #38bdf8;
+  --accent-foreground: #082f49;
+  --sidebar: #0c1929;
+  --shell-body: #0c1929;
+}
+```
+
+Switch themes at runtime by setting `document.documentElement.dataset.theme = 'ocean'` (or removing the attribute to return to the default theme).
+
+## Semantic tones
+
+Backlit UI and server fields describe status with semantic tone names (`neutral`, `info`, `success`, `warning`, `danger`) rather than raw colors. Each tone sets two variables: `--tone` for fills and borders, and `--tone-foreground` for text and icons.
+
+Override any built-in tone (or define your own custom tone and apply it via `data-tone="..."` in your components) using `[data-tone='...']` and `.dark [data-tone='...']`:
+
+```css title="app.css"
+[data-tone='success'] {
+  --tone: #16a34a;
+  --tone-foreground: #15803d;
+}
+
+.dark [data-tone='success'] {
+  --tone-foreground: #4ade80;
+}
+```
+
+## Replacing built-in icons
+
+Backlit renders its built-in UI icons (`check`, `chevron-up`, `chevron-down`, `warning`, `not-found`, `offline`, and `sidebar`) with Hugeicons by default.
+
+Pass an `icons` object to `BacklitProvider` to override any or all of them with your preferred icon library, such as `lucide-react`. Any icon you omit keeps its default:
+
+```tsx title="main.tsx"
+import { Outlet } from '@tanstack/react-router'
+import { AlertTriangle, Check, PanelLeft } from 'lucide-react'
+import { BacklitProvider, DefaultShell } from '@usebacklit/ui'
+import { tanstackRouter } from '@usebacklit/ui/tanstack-router'
+
+export function AdminLayout() {
+  return (
+    <BacklitProvider
+      router={tanstackRouter}
+      endpoint="/backlit"
+      basePath="/admin"
+      icons={{
+        check: Check,
+        warning: AlertTriangle,
+        sidebar: PanelLeft,
+      }}
+    >
+      <DefaultShell>
+        <Outlet />
+      </DefaultShell>
+    </BacklitProvider>
+  )
+}
+```
+
+Any React icon component that accepts `className`, `style`, `aria-hidden`, and `data-slot` works directly (including `lucide-react` and `@heroicons/react`). If you use `@hugeicons/core-free-icons`, wrap each Hugeicons icon with `createIcon(SomeIcon)` from `@usebacklit/ui` to turn it into a React component matching Backlit's default stroke width.
+
+You can also render any of the 7 built-in icon names inside your custom pages or layouts by importing `Icon` from `@usebacklit/ui`: `<Icon name="warning" className="size-4" />`.

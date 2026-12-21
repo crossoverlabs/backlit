@@ -1,0 +1,137 @@
+---
+title: AdonisJS
+description: Mount Backlit on an AdonisJS router, configure route prefixes and error reporting, and access AdonisJS's HttpContext from middleware and handlers.
+---
+
+The AdonisJS adapter mounts a Backlit app onto your AdonisJS router. Because Backlit registers standard AdonisJS routes, incoming requests pass through your existing AdonisJS middleware stack (body parser, session, auth, Shield, rate limiting) and reuse AdonisJS's cookies, logger, and trusted-proxy IP configuration.
+
+If you have not installed Backlit in your AdonisJS project yet, start with the [AdonisJS installation guide](/getting-started/installation/adonisjs).
+
+## Mounting and options
+
+Import `adonisjs` from `@usebacklit/sdk/adonisjs` and pass it to `app.mount(...)` in `start/routes.ts`:
+
+```ts title="start/routes.ts"
+import router from '@adonisjs/core/services/router'
+import { adonisjs } from '@usebacklit/sdk/adonisjs'
+import backlitApp from '#admin/app'
+import { authenticateBacklit } from '#admin/middleware/auth'
+
+backlitApp.mount(
+  adonisjs(router, {
+    // Defaults to '/backlit'
+    prefix: '/backlit',
+    middleware: [authenticateBacklit],
+  })
+)
+```
+
+Whenever you change `prefix`, pass the same path to `endpoint` on `<BacklitProvider>` in your React frontend.
+
+### Inside an AdonisJS route group
+
+You can mount Backlit inside `router.group(...)` to share a group prefix, domain constraint, or AdonisJS middleware such as rate limiting. Pass `prefix: '/'` so the adapter mounts directly at the group's prefix instead of appending `/backlit`:
+
+```ts title="start/routes.ts"
+import router from '@adonisjs/core/services/router'
+import { adonisjs } from '@usebacklit/sdk/adonisjs'
+import backlitApp from '#admin/app'
+import { authenticateBacklit } from '#admin/middleware/auth'
+
+router
+  .group(() => {
+    backlitApp.mount(adonisjs(router, { prefix: '/', middleware: [authenticateBacklit] }))
+  })
+  .prefix('/internal/backlit')
+  .domain('admin.example.com')
+```
+
+:::note
+Do not apply AdonisJS's `middleware.auth()` to the mounted Backlit endpoints: the React client expects JSON responses rather than HTML login redirects, and Backlit middleware needs to run so `.public()` views, zones, and actions stay reachable. If your entire admin panel is private, protect your `/admin` HTML entry route with `middleware.auth()`; if you expose `.public()` views, leave the `/admin` HTML route open and let Backlit middleware guard private views.
+:::
+
+### Mounting multiple Backlit apps
+
+If your AdonisJS backend serves more than one admin panel (such as separate operations and billing consoles), call `app.mount(...)` for each app with its own prefix:
+
+```ts title="start/routes.ts"
+import router from '@adonisjs/core/services/router'
+import { adonisjs } from '@usebacklit/sdk/adonisjs'
+import billingApp from '#billing/app'
+import opsApp from '#ops/app'
+
+billingApp.mount(adonisjs(router, { prefix: '/backlit/billing' }))
+opsApp.mount(adonisjs(router, { prefix: '/backlit/ops' }))
+```
+
+## Accessing AdonisJS's `HttpContext`
+
+Backlit handlers and middleware receive Backlit's framework-agnostic `Context`. Call `adonisContext(ctx)` whenever you need the underlying AdonisJS `HttpContext` (such as `auth`, `bouncer`, `session`, `logger`, or `i18n`):
+
+```ts title="app/admin/middleware/auth.ts"
+import type { Middleware } from '@usebacklit/sdk'
+import { adonisContext } from '@usebacklit/sdk/adonisjs'
+
+declare module '@usebacklit/sdk' {
+  interface User {
+    id: number
+    email: string
+  }
+}
+
+export const authenticateBacklit: Middleware = async (ctx, next) => {
+  const adonis = adonisContext(ctx)
+  if (adonis && (await adonis.auth.check()) && adonis.auth.user) {
+    ctx.user = {
+      id: adonis.auth.user.id,
+      email: adonis.auth.user.email,
+    }
+  }
+
+  return next()
+}
+```
+
+`adonisContext(ctx)` returns `null` when a handler runs outside AdonisJS (for example, when calling a resource directly in unit tests), so check for `null` before reading properties from it.
+
+## Error reporting
+
+By default, when middleware or a handler throws an unexpected error, the adapter logs it with AdonisJS's request logger (`adonis.logger.error`) and sends a generic `500` response.
+
+Pass an `onError` callback to forward unexpected errors to an error tracker such as Sentry. Passing `onError` replaces the default request logger, so log the error yourself if you still want it in AdonisJS logs:
+
+```ts title="start/routes.ts"
+import router from '@adonisjs/core/services/router'
+import { adonisContext, adonisjs } from '@usebacklit/sdk/adonisjs'
+import * as Sentry from '@sentry/node'
+import backlitApp from '#admin/app'
+import { authenticateBacklit } from '#admin/middleware/auth'
+
+backlitApp.mount(
+  adonisjs(router, {
+    middleware: [authenticateBacklit],
+    onError: (error, ctx) => {
+      adonisContext(ctx)?.logger.error({ err: error }, 'Backlit request failed')
+      try {
+        Sentry.captureException(error, {
+          extra: { resource: ctx.resource, name: ctx.name, kind: ctx.kind },
+        })
+      } catch {
+        // Keep error reporting from throwing and interrupting the 500 response
+      }
+    },
+  })
+)
+```
+
+:::warning
+Make sure `onError` never throws. If `onError` throws an exception, Backlit lets it propagate instead of returning the `500` response. Wrap external error-reporting calls in a `try/catch`.
+:::
+
+## Middleware order, cookies, and request bodies
+
+Because the adapter delegates directly to AdonisJS, your existing AdonisJS configuration continues to work with zero extra glue:
+
+- **Middleware order:** AdonisJS's server and router middleware run first, followed by Backlit's `middleware` array after Backlit matches the target view, zone, or action.
+- **Cookies:** `ctx.http.cookies` delegates to AdonisJS's `request.cookie`, `response.cookie`, and `response.clearCookie`, applying your cookie signing and defaults from `config/app.ts`.
+- **Request bodies and uploads:** Action payloads come from AdonisJS's body parser (`@adonisjs/bodyparser`), supporting JSON, nested fields, arrays, and `MultipartFile` uploads.

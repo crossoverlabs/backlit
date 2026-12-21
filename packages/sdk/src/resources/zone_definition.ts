@@ -30,9 +30,7 @@ import type {
  *
  * @example
  * ```ts
- * const payments = invoices.zone('payments', ['id'])
- *
- * payments.use(async (ctx) => {
+ * const payments = invoices.zone('payments', ['id']).use(async (ctx) => {
  *   const total = await Payment.totalOf(ctx.params.id)
  *   return note.title(`Paid ${total}`)
  * })
@@ -107,7 +105,9 @@ export class ZoneDefinition<Params extends readonly string[] = readonly string[]
    *
    * @example
    * ```ts
-   * payments.use(async (ctx) => note.title(`Payments of ${ctx.params.id}`))
+   * const payments = invoices
+   *   .zone('payments', ['id'])
+   *   .use(async (ctx) => note.title(`Payments of ${ctx.params.id}`))
    * ```
    */
   use(handler: ContentHandler<Params>): this {

@@ -27,12 +27,12 @@ import type { ActionHandler, HandlerContext } from '../types/resources.ts'
  *
  * @example
  * ```ts
- * const approve = invoices.action('approve', ['id'], z.object({ note: z.string() }))
- *
- * approve.use(async (ctx, input) => {
- *   await Invoice.approve(ctx.params.id, input.note)
- *   return ctx.refresh()
- * })
+ * const approve = invoices
+ *   .action('approve', ['id'], z.object({ note: z.string() }))
+ *   .use(async (ctx, input) => {
+ *     await Invoice.approve(ctx.params.id, input.note)
+ *     return ctx.refresh()
+ *   })
  * ```
  */
 export class ActionDefinition<
@@ -119,10 +119,12 @@ export class ActionDefinition<
    *
    * @example
    * ```ts
-   * approve.use(async (ctx, input) => {
-   *   await Invoice.approve(ctx.params.id, input.note)
-   *   return ctx.refresh()
-   * })
+   * const approve = invoices
+   *   .action('approve', ['id'], z.object({ note: z.string() }))
+   *   .use(async (ctx, input) => {
+   *     await Invoice.approve(ctx.params.id, input.note)
+   *     return ctx.refresh()
+   *   })
    * ```
    */
   use(handler: ActionHandler<Params, Input>): this {

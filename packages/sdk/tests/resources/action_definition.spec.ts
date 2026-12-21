@@ -254,7 +254,9 @@ test.group('ActionDefinition', () => {
 
   test('preserve the response returned by the handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    const show = invoices.view('show', ['id'])
+    const show = invoices
+      .view('show', ['id'])
+      .use((ctx) => ({ kind: 'note', title: `Invoice ${ctx.params.id}` }))
     invoices.action('approve', ['id']).use((ctx) => ctx.redirect(show, [ctx.params.id]))
     const app = defineApp({
       title: 'Test',

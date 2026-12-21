@@ -1,0 +1,84 @@
+---
+title: Tones
+description: Communicate status and severity across text and number fields with semantic tones that adapt automatically to light mode, dark mode, and custom themes.
+---
+
+Instead of sending hex colors or CSS classes from your server, Backlit fields describe visual meaning with **tones**: `'neutral'`, `'info'`, `'success'`, `'warning'`, and `'danger'`.
+
+The React client maps each tone to theme-aware CSS variables, so your status badges, indicators, numbers, and progress bars automatically stay legible across light mode, dark mode, and custom brand themes without touching server code.
+
+## Built-in tones
+
+| Tone        | Default palette                                    | Typical use                                               |
+| ----------- | -------------------------------------------------- | --------------------------------------------------------- |
+| `'neutral'` | Muted gray (or standard text on formatted numbers) | Drafts, archived records, inactive states, default labels |
+| `'info'`    | Blue                                               | Active plans, informational tags, in-progress states      |
+| `'success'` | Emerald                                            | Paid invoices, verified accounts, healthy metrics         |
+| `'warning'` | Amber                                              | Low stock, pending review, approaching limits             |
+| `'danger'`  | Rose                                               | Overdue balances, failed jobs, critical alerts            |
+
+## Where tones apply
+
+Tones are display-only. Form inputs always ignore `tone` so error validation states stay distinct from display styling.
+
+- **[Text](/fields/text):** applies to `badge` and `indicator` variants in `summary` and `detail` (defaults to `'neutral'`). Ignored by `plain` and form inputs (`input`, `textarea`).
+- **[Number](/fields/number):** applies to `summary` and `detail` on both formatted values (including `prefix` and `suffix`) and `bar` fills, except `format: 'identifier'`. On formatted numbers, `'neutral'` keeps standard body text color so muted text stays reserved for empty dashes. Ignored by form inputs (`input`, `slider`).
+- **[Boolean](/fields/boolean):** does not accept a `tone` option. Its `badge` variant automatically uses `'success'` for **Yes** and `'neutral'` for **No**.
+
+## Static and per-record tones
+
+Pass `tone` in the field options when every row shares the same meaning, or pass a callback to `.configure((row) => ...)` when the tone depends on each record's data. Import the `Tone` type from `@usebacklit/sdk` when typing lookup maps:
+
+```ts title="fields/invoice.ts"
+import { fields } from '@usebacklit/sdk'
+import type { Tone } from '@usebacklit/sdk'
+
+interface Invoice {
+  status: 'draft' | 'paid' | 'overdue'
+  balance: number
+}
+
+const statusTones: Record<Invoice['status'], Tone> = {
+  draft: 'neutral',
+  paid: 'success',
+  overdue: 'danger',
+}
+
+export const status = fields
+  .text('status', {
+    label: 'Status',
+    summaryVariant: 'badge',
+    detailVariant: 'badge',
+  })
+  .configure((invoice: Invoice) => ({
+    tone: statusTones[invoice.status],
+  }))
+
+export const balance = fields
+  .number('balance', {
+    label: 'Balance due',
+    format: 'currency',
+    currency: 'USD',
+    minorUnits: true,
+  })
+  .configure((invoice: Invoice) => ({
+    tone: invoice.balance > 0 ? 'warning' : 'neutral',
+  }))
+```
+
+Returning `{ tone: undefined }` from a callback falls back to any earlier callback or the static `tone` set on the field.
+
+<FieldVariation
+  case="fields/number_tone_configure"
+  role="summary"
+  variant="plain"
+  record={{ stock: 4 }}
+>
+  Highlights low stock counts in `'warning'` while leaving normal stock in standard text color.
+</FieldVariation>
+
+## Customizing tone colors
+
+Because tones map to CSS custom properties (`--tone` for fills and indicators, `--tone-foreground` for text), you can adjust any built-in tone's palette in your admin stylesheet without changing server code. See [Semantic tones](/client/styling#semantic-tones) for the CSS overrides.
+
+If your app needs additional tone names beyond the five built-ins (such as `'brand'` or `'vip'`), see [Adding a custom tone](/extending/fields#adding-a-custom-tone).
