@@ -18,8 +18,9 @@ import type { ContentHandler, HandlerContext, ContentHandlerResult } from '../ty
  * Define a screen such as `index` or `show` with `Resource.view`. Register the
  * handler with `.use()`.
  *
- * The SDK wraps a node or list of nodes in a success response. A handler can
- * also return a Backlit response directly, such as `ctx.notFound()`.
+ * The SDK wraps a block builder or list of block builders in a success
+ * response. A handler can also return a Backlit response directly, such as
+ * `ctx.notFound()`.
  *
  * @example
  * ```ts
@@ -28,7 +29,7 @@ import type { ContentHandler, HandlerContext, ContentHandlerResult } from '../ty
  *   if (!invoice) {
  *     return ctx.notFound('Invoice not found')
  *   }
- *   return note.title(invoice.number)
+ *   return blocks.callout(invoice.number)
  * })
  * ```
  */
@@ -103,7 +104,7 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
    * ```ts
    * const show = invoices
    *   .view('show', ['id'])
-   *   .use(async (ctx) => note.title(`Invoice ${ctx.params.id}`))
+   *   .use(async (ctx) => blocks.callout(`Invoice ${ctx.params.id}`))
    * ```
    */
   use(handler: ContentHandler<Params>): this {
@@ -119,7 +120,7 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
    *
    * @example
    * ```ts
-   * invoices.view('pricing').public().use(() => note.title('Pricing'))
+   * invoices.view('pricing').public().use(() => blocks.callout('Pricing'))
    * ```
    */
   public(): this {

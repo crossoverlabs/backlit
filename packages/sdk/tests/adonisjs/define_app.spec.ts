@@ -11,7 +11,7 @@ import { test } from '@japa/runner'
 
 import { startAdonisJsApp } from '../helpers/adonisjs.ts'
 import { ResourceLoadersFactory } from '../factories/resource_loaders_factory.ts'
-import { defineApp, type Context } from '../../src/main.ts'
+import { blocks, defineApp, defineResource, type Context, type Defect } from '../../src/main.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('AdonisJS adapter | defineApp', () => {
@@ -92,8 +92,43 @@ test.group('AdonisJS adapter | defineApp', () => {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
-      content: [{ kind: 'note', title: 'Invoices' }],
+      content: [{ kind: 'callout', title: 'Invoices' }],
     })
     assert.deepEqual(importAttempts, ['invoices', 'invoices'])
+  })
+
+  test('deliver defects reported during a request to the onDefect callback of defineApp', async ({
+    assert,
+  }) => {
+    const reported: { defect: Defect; kind: string; resource: string; name: string }[] = []
+    const invoices = defineResource('invoices')
+    invoices
+      .view('index')
+      .public()
+      .use((ctx) => {
+        ctx.reportDefect('Unknown tone "brand"')
+        return blocks.callout('Invoices')
+      })
+    const app = defineApp({
+      title: 'Acme admin',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+      onDefect: (defect, ctx) => {
+        reported.push({ defect, kind: ctx.kind, resource: ctx.resource, name: ctx.name })
+      },
+    })
+    const { url } = await startAdonisJsApp(app)
+
+    await fetch(`${url}/backlit/views/invoices/index`)
+
+    assert.deepEqual(reported, [
+      {
+        defect: { message: 'Unknown tone "brand"' },
+        kind: 'view',
+        resource: 'invoices',
+        name: 'index',
+      },
+    ])
   })
 })

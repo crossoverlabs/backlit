@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import { defineResource } from '../../../src/main.ts'
+import { blocks, defineResource } from '../../../src/main.ts'
 
 /**
  * Export a resource with a view, a zone and an action as the default export.
@@ -17,12 +17,12 @@ const invoices = defineResource('invoices')
 invoices
   .view('index')
   .public()
-  .use(() => ({ kind: 'note', title: 'Invoices' }))
+  .use(() => blocks.callout('Invoices'))
 
 invoices
   .zone('payments', ['id'])
   .public()
-  .use((ctx) => ({ kind: 'note', title: `Payments of invoice ${ctx.params.id}` }))
+  .use((ctx) => blocks.callout(`Payments of invoice ${ctx.params.id}`))
 
 invoices
   .action('approve', ['id'])

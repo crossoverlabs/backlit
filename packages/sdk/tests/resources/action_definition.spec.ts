@@ -11,7 +11,7 @@ import { test } from '@japa/runner'
 import { RuntimeException } from '@poppinss/exception'
 import * as z from 'zod'
 
-import { defineApp, defineResource } from '../../src/main.ts'
+import { blocks, defineApp, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
@@ -256,7 +256,7 @@ test.group('ActionDefinition', () => {
     const invoices = defineResource('invoices')
     const show = invoices
       .view('show', ['id'])
-      .use((ctx) => ({ kind: 'note', title: `Invoice ${ctx.params.id}` }))
+      .use((ctx) => blocks.callout(`Invoice ${ctx.params.id}`))
     invoices.action('approve', ['id']).use((ctx) => ctx.redirect(show, [ctx.params.id]))
     const app = defineApp({
       title: 'Test',

@@ -10,16 +10,15 @@
 import { test } from '@japa/runner'
 import { RuntimeException } from '@poppinss/exception'
 
-import { defineApp, defineResource } from '../../src/main.ts'
+import { blocks, defineApp, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
+import { NoteBlockBuilder } from '../helpers/note_block_builder.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ViewDefinition', () => {
-  test('wrap a single node from the handler in a success response', async ({ assert }) => {
+  test('wrap a single block from the handler in a success response', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices
-      .view('show', ['id'])
-      .use((ctx) => ({ kind: 'note', title: `Invoice ${ctx.params.id}` }))
+    invoices.view('show', ['id']).use((ctx) => blocks.callout(`Invoice ${ctx.params.id}`))
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -41,16 +40,13 @@ test.group('ViewDefinition', () => {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
-      content: [{ kind: 'note', title: 'Invoice 7' }],
+      content: [{ kind: 'callout', title: 'Invoice 7' }],
     })
   })
 
-  test('wrap a list of nodes from the handler in a success response', async ({ assert }) => {
+  test('wrap a list of blocks from the handler in a success response', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.view('index').use(async () => [
-      { kind: 'note', title: 'Paid' },
-      { kind: 'note', title: 'Due' },
-    ])
+    invoices.view('index').use(async () => [blocks.callout('Paid'), blocks.callout('Due')])
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -73,10 +69,40 @@ test.group('ViewDefinition', () => {
       type: 'success',
       status: 200,
       content: [
-        { kind: 'note', title: 'Paid' },
-        { kind: 'note', title: 'Due' },
+        { kind: 'callout', title: 'Paid' },
+        { kind: 'callout', title: 'Due' },
       ],
     })
+  })
+
+  test('pass the request context to each block builder when serializing view content', async ({
+    assert,
+  }) => {
+    const seenContexts: unknown[] = []
+    const invoices = defineResource('invoices')
+    invoices.view('index').use(
+      () =>
+        new NoteBlockBuilder('Paid', (ctx) => {
+          seenContexts.push(ctx)
+        })
+    )
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+    const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+    await resolved?.execute(ctx)
+
+    assert.deepEqual(seenContexts, [ctx])
   })
 
   test('preserve the response returned by the handler', async ({ assert }) => {
@@ -111,8 +137,8 @@ test.group('ViewDefinition', () => {
     const invoices = defineResource('invoices')
     invoices
       .view('index')
-      .use(() => ({ kind: 'note', title: 'First' }))
-      .use(() => ({ kind: 'note', title: 'Second' }))
+      .use(() => blocks.callout('First'))
+      .use(() => blocks.callout('Second'))
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -134,7 +160,7 @@ test.group('ViewDefinition', () => {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
-      content: [{ kind: 'note', title: 'Second' }],
+      content: [{ kind: 'callout', title: 'Second' }],
     })
   })
 

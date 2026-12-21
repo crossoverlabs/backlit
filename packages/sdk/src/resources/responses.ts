@@ -9,6 +9,7 @@
 
 import { Context } from '@usebacklit/foundation'
 import type {
+  Block,
   ErrorResponse,
   RedirectResponse,
   RefreshResponse,
@@ -16,6 +17,8 @@ import type {
 } from '@usebacklit/protocol'
 
 import packageJson from '../../package.json' with { type: 'json' }
+import debug from '../debug.ts'
+import { TO_NODE } from '../symbols.ts'
 import type { ContentResult, DefinitionArgs, RedirectUrl } from '../types/resources.ts'
 import type { ViewDefinition } from './view_definition.ts'
 import type { ZoneDefinition } from './zone_definition.ts'
@@ -35,16 +38,16 @@ declare module '@usebacklit/sdk' {
   interface Context {
     /**
      * Return success without navigating away. Views and zones can include a
-     * single node or a list of nodes.
+     * single block builder or a list of block builders.
      *
      * @param content - The content of a view or a zone
      *
      * @example
      * ```ts
-     * return ctx.success(note.title('Paid'))
+     * return await ctx.success(blocks.callout('Paid'))
      * ```
      */
-    success(content?: ContentResult): SuccessResponse
+    success(content?: ContentResult): Promise<SuccessResponse>
 
     /**
      * Redirect the client to a view with the supplied arguments or to a URL.
@@ -126,26 +129,44 @@ declare module '@usebacklit/sdk' {
 const backlit = packageJson.version
 
 /**
- * Return the view or zone content as a list of nodes. Actions can return
- * success without content.
+ * Serialize view or zone block builders into protocol nodes and return a
+ * success response. Actions can return success without content.
  *
  * @param content - The content of a view or a zone
  */
-Context.macro('success', function (content?: ContentResult): SuccessResponse {
-  /**
-   * Return success without a content payload.
-   */
-  if (content === undefined) {
-    return { backlit, type: 'success', status: 200 }
-  }
+Context.macro(
+  'success',
+  async function (this: Context, content?: ContentResult): Promise<SuccessResponse> {
+    /**
+     * Return success without a content payload.
+     */
+    if (content === undefined) {
+      debug('building empty success response for %s "%s.%s"', this.kind, this.resource, this.name)
+      return { backlit, type: 'success', status: 200 }
+    }
 
-  return {
-    backlit,
-    type: 'success',
-    status: 200,
-    content: Array.isArray(content) ? content : [content],
+    const builders = Array.isArray(content) ? content : [content]
+    debug(
+      'building success response with %d block(s) for %s "%s.%s"',
+      builders.length,
+      this.kind,
+      this.resource,
+      this.name
+    )
+
+    const nodes: Block[] = []
+    for (const builder of builders) {
+      nodes.push(await builder[TO_NODE](this))
+    }
+
+    return {
+      backlit,
+      type: 'success',
+      status: 200,
+      content: nodes,
+    }
   }
-})
+)
 
 /**
  * Redirect the client to a view with the supplied arguments or to a URL.

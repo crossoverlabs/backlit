@@ -9,16 +9,22 @@
 
 import { test } from '@japa/runner'
 import type {
+  Block,
   ErrorResponse,
   RedirectResponse,
   RefreshResponse,
+  Slot,
   SuccessResponse,
+  ZoneNode,
 } from '@usebacklit/protocol'
 import * as z from 'zod'
 
 import {
+  blocks,
   defineResource,
   type ActionDefinition,
+  type BlockBuilderContract,
+  type ContentResult,
   type Context,
   type Middleware,
   type Resource,
@@ -45,8 +51,8 @@ test.group('Types | resources', () => {
 
   test('return concrete definition instances from Resource lookup methods', ({ expectTypeOf }) => {
     const invoices = defineResource('invoices')
-    invoices.view('show', ['id']).use(() => ({ kind: 'note', title: 'Invoice' }))
-    invoices.zone('payments').use(() => ({ kind: 'note', title: 'Payments' }))
+    invoices.view('show', ['id']).use(() => blocks.callout('Invoice'))
+    invoices.zone('payments').use(() => blocks.callout('Payments'))
     invoices.action('approve').use(() => undefined)
 
     expectTypeOf(invoices.findView('show')).toEqualTypeOf<ViewDefinition | null>()
@@ -57,7 +63,7 @@ test.group('Types | resources', () => {
   test('require one string argument per zone parameter in defaultIdFor', ({ expectTypeOf }) => {
     const payments = defineResource('invoices')
       .zone('payments', ['id'])
-      .use(() => ({ kind: 'note', title: 'Payments' }))
+      .use(() => blocks.callout('Payments'))
 
     expectTypeOf(payments.defaultIdFor(['7'])).toEqualTypeOf<string>()
     void (() => {
@@ -92,7 +98,7 @@ test.group('Types | ctx.params', () => {
         }>()
         expectTypeOf(ctx.params.invoiceId).toEqualTypeOf<string>()
         expectTypeOf(ctx.args).toEqualTypeOf<[string, string]>()
-        return { kind: 'note', title: ctx.params.lineId }
+        return blocks.callout(ctx.params.lineId)
       })
   })
 
@@ -100,11 +106,11 @@ test.group('Types | ctx.params', () => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => {
       // @ts-expect-error -- the view declares only `id`
-      return { kind: 'note', title: ctx.params.slug }
+      return blocks.callout(ctx.params.slug)
     })
     invoices.zone('totals').use((ctx) => {
       // @ts-expect-error -- the zone declares no param
-      return { kind: 'note', title: ctx.params.id }
+      return blocks.callout(ctx.params.id)
     })
     invoices.action('approve', ['id']).use((ctx) => {
       // @ts-expect-error -- the action declares only `id`
@@ -120,41 +126,48 @@ test.group('Types | ctx.params', () => {
         expectTypeOf(ctx.resource).toEqualTypeOf<string>()
         expectTypeOf(ctx.http).toEqualTypeOf<Context['http']>()
         expectTypeOf(ctx.user).toEqualTypeOf<Context['user']>()
-        return { kind: 'note', title: ctx.params.id }
+        return blocks.callout(ctx.params.id)
       })
   })
 })
 
 test.group('Types | handlers', () => {
-  test('allow views and zones to return one node, a list of nodes or a Backlit response', () => {
-    const invoices = defineResource('invoices')
-    invoices.view('one').use(() => ({ kind: 'note', title: 'One' }))
-    invoices.view('many').use(async () => [
-      { kind: 'note', title: 'One' },
-      { kind: 'note', title: 'Two' },
-    ])
-    invoices.view('missing').use((ctx) => ctx.notFound())
-    invoices.zone('totals').use(async () => ({ kind: 'note', title: 'Total' }))
+  test('type ContentResult as a single block builder or a list of block builders', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf<ContentResult>().toEqualTypeOf<BlockBuilderContract | BlockBuilderContract[]>()
   })
 
-  test('restrict view results to content or a Backlit response', () => {
+  test('allow views and zones to return one block builder, a list of block builders or a Backlit response', () => {
+    const invoices = defineResource('invoices')
+    invoices.view('one').use(() => blocks.callout('One'))
+    invoices.view('many').use(async () => [blocks.callout('One'), blocks.callout('Two')])
+    invoices.view('missing').use((ctx) => ctx.notFound())
+    invoices.zone('totals').use(async () => blocks.callout('Total'))
+  })
+
+  test('restrict view and zone results to block builders or a Backlit response', () => {
     const invoices = defineResource('invoices')
     void (() => {
-      // @ts-expect-error -- a view returns content or a Backlit response
+      // @ts-expect-error -- a view returns block builders or a Backlit response
       invoices.view('index').use(() => 'Invoices')
-      // @ts-expect-error -- a zone returns content or a Backlit response
+      // @ts-expect-error -- a view rejects raw protocol block nodes
+      invoices.view('raw').use(() => ({ kind: 'callout', title: 'Invoices' }))
+      // @ts-expect-error -- a zone returns block builders or a Backlit response
       invoices.zone('totals').use(() => 42)
+      // @ts-expect-error -- a zone rejects raw protocol block nodes
+      invoices.zone('raw').use(() => ({ kind: 'callout', title: 'Total' }))
     })
   })
 
-  test('allow actions to return a Backlit response or nothing and reject raw content', () => {
+  test('allow actions to return a Backlit response or nothing and reject block builders', () => {
     const invoices = defineResource('invoices')
     invoices.action('archive').use(async () => {})
     invoices.action('clear').use(() => {})
     invoices.action('approve').use((ctx) => ctx.refresh())
     void (() => {
-      // @ts-expect-error -- actions cannot return raw content
-      invoices.action('preview').use(() => ({ kind: 'note', title: 'Preview' }))
+      // @ts-expect-error -- actions cannot return block builders
+      invoices.action('preview').use(() => blocks.callout('Preview'))
     })
   })
 
@@ -204,11 +217,12 @@ test.group('Types | handlers', () => {
 test.group('Types | ctx helpers', () => {
   test('infer the response type of each context helper', ({ expectTypeOf }) => {
     const invoices = defineResource('invoices')
-    const show = invoices.view('show', ['id']).use(() => ({ kind: 'note', title: 'Invoice' }))
-    const totals = invoices.zone('totals').use(() => ({ kind: 'note', title: 'Totals' }))
+    const show = invoices.view('show', ['id']).use(() => blocks.callout('Invoice'))
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
     const checkResponseTypes = (ctx: Context) => {
-      expectTypeOf(ctx.success()).toEqualTypeOf<SuccessResponse>()
-      expectTypeOf(ctx.success([{ kind: 'note', title: 'Paid' }])).toEqualTypeOf<SuccessResponse>()
+      expectTypeOf(ctx.success()).toEqualTypeOf<Promise<SuccessResponse>>()
+      expectTypeOf(ctx.success(blocks.callout('Paid'))).toEqualTypeOf<Promise<SuccessResponse>>()
+      expectTypeOf(ctx.success([blocks.callout('Paid')])).toEqualTypeOf<Promise<SuccessResponse>>()
       expectTypeOf(ctx.redirect(show, ['7'])).toEqualTypeOf<RedirectResponse>()
       expectTypeOf(ctx.redirect({ url: 'https://example.com' })).toEqualTypeOf<RedirectResponse>()
       expectTypeOf(ctx.notFound()).toEqualTypeOf<ErrorResponse>()
@@ -221,10 +235,8 @@ test.group('Types | ctx helpers', () => {
 
   test('reject the wrong number of arguments for a view', () => {
     const invoices = defineResource('invoices')
-    const index = invoices.view('index').use(() => ({ kind: 'note', title: 'Invoices' }))
-    const line = invoices
-      .view('line', ['invoiceId', 'lineId'])
-      .use(() => ({ kind: 'note', title: 'Line' }))
+    const index = invoices.view('index').use(() => blocks.callout('Invoices'))
+    const line = invoices.view('line', ['invoiceId', 'lineId']).use(() => blocks.callout('Line'))
     const checkViewArguments = (ctx: Context) => {
       ctx.redirect(index)
       ctx.redirect(index, [])
@@ -243,9 +255,7 @@ test.group('Types | ctx helpers', () => {
 
   test('reject the wrong number of arguments for a zone', () => {
     const invoices = defineResource('invoices')
-    const payments = invoices
-      .zone('payments', ['id'])
-      .use(() => ({ kind: 'note', title: 'Payments' }))
+    const payments = invoices.zone('payments', ['id']).use(() => blocks.callout('Payments'))
     const checkZoneArguments = (ctx: Context) => {
       ctx.refreshZone(payments, ['7'])
       // @ts-expect-error -- the zone takes one arg
@@ -258,7 +268,7 @@ test.group('Types | ctx helpers', () => {
 
   test('reject redirects to zones, actions and objects without a URL', () => {
     const invoices = defineResource('invoices')
-    const payments = invoices.zone('payments').use(() => ({ kind: 'note', title: 'Payments' }))
+    const payments = invoices.zone('payments').use(() => blocks.callout('Payments'))
     const approve = invoices.action('approve').use(() => undefined)
     const checkRedirectTargets = (ctx: Context) => {
       // @ts-expect-error -- a redirect goes to a view
@@ -271,10 +281,25 @@ test.group('Types | ctx helpers', () => {
     void checkRedirectTargets
   })
 
-  test('reject invalid content and nonnumeric status codes', () => {
+  test('reject raw nodes, invalid content and nonnumeric status codes', () => {
+    const rawBlock: Block = { kind: 'callout', title: 'Paid' }
+    const rawZone: ZoneNode = {
+      kind: 'zone',
+      id: 'invoices_totals',
+      address: { resource: 'invoices', zone: 'totals' },
+      slots: { content: [] },
+    }
+    const rawSlot: Slot = [rawBlock]
+
     const checkResponseArguments = (ctx: Context) => {
-      // @ts-expect-error -- the content is a node or a list of nodes
-      ctx.success('Paid')
+      // @ts-expect-error -- content must be a block builder or a list of block builders
+      void ctx.success('Paid')
+      // @ts-expect-error -- ctx.success rejects raw protocol blocks
+      void ctx.success(rawBlock)
+      // @ts-expect-error -- ctx.success rejects raw zone nodes
+      void ctx.success(rawZone)
+      // @ts-expect-error -- ctx.success rejects raw slot arrays
+      void ctx.success(rawSlot)
       // @ts-expect-error -- the status is a number
       ctx.fail('Locked', '423')
     }

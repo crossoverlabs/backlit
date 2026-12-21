@@ -10,8 +10,9 @@
 import { test } from '@japa/runner'
 import { RuntimeException } from '@poppinss/exception'
 
-import { defineApp, defineResource } from '../../src/main.ts'
+import { blocks, defineApp, defineResource } from '../../src/main.ts'
 import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
+import { NoteBlockBuilder } from '../helpers/note_block_builder.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ZoneDefinition', () => {
@@ -19,7 +20,7 @@ test.group('ZoneDefinition', () => {
     const invoices = defineResource('invoices')
     invoices
       .zone('payments', ['id', 'year'])
-      .use((ctx) => ({ kind: 'note', title: `Paid ${ctx.params.id} ${ctx.params.year}` }))
+      .use((ctx) => blocks.callout(`Paid ${ctx.params.id} ${ctx.params.year}`))
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -46,7 +47,7 @@ test.group('ZoneDefinition', () => {
           kind: 'zone',
           id: 'invoices_payments_7_2026',
           address: { resource: 'invoices', zone: 'payments', args: ['7', '2026'] },
-          slots: { content: [{ kind: 'note', title: 'Paid 7 2026' }] },
+          slots: { content: [{ kind: 'callout', title: 'Paid 7 2026' }] },
         },
       ],
     })
@@ -54,10 +55,7 @@ test.group('ZoneDefinition', () => {
 
   test('use the x-backlit-zone-id header as the zone ID', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.zone('payments', ['id']).use(() => [
-      { kind: 'note', title: 'Paid' },
-      { kind: 'note', title: 'Due' },
-    ])
+    invoices.zone('payments', ['id']).use(() => [blocks.callout('Paid'), blocks.callout('Due')])
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -95,8 +93,8 @@ test.group('ZoneDefinition', () => {
           address: { resource: 'invoices', zone: 'payments', args: ['7'] },
           slots: {
             content: [
-              { kind: 'note', title: 'Paid' },
-              { kind: 'note', title: 'Due' },
+              { kind: 'callout', title: 'Paid' },
+              { kind: 'callout', title: 'Due' },
             ],
           },
         },
@@ -104,9 +102,41 @@ test.group('ZoneDefinition', () => {
     })
   })
 
+  test('pass the request context to each block builder when serializing zone content', async ({
+    assert,
+  }) => {
+    const seenContexts: unknown[] = []
+    const invoices = defineResource('invoices')
+    invoices.zone('totals').use(() => [
+      new NoteBlockBuilder('First', (ctx) => {
+        seenContexts.push(ctx)
+      }),
+      new NoteBlockBuilder('Second', (ctx) => {
+        seenContexts.push(ctx)
+      }),
+    ])
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+    const ctx = new ContextFactory().merge({ kind: 'zone', user: {} }).create()
+
+    const resolved = await app.resolve({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      args: [],
+    })
+    await resolved?.execute(ctx)
+
+    assert.deepEqual(seenContexts, [ctx, ctx])
+  })
+
   test('fall back to the default ID when x-backlit-zone-id is empty', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.zone('totals').use(() => ({ kind: 'note', title: 'Total' }))
+    invoices.zone('totals').use(() => blocks.callout('Total'))
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -166,7 +196,7 @@ test.group('ZoneDefinition', () => {
   test('derive the default zone ID from the supplied arguments', ({ assert }) => {
     const payments = defineResource('invoices')
       .zone('payments', ['id'])
-      .use(() => ({ kind: 'note', title: 'Payments' }))
+      .use(() => blocks.callout('Payments'))
 
     assert.equal(payments.defaultIdFor(['7']), 'invoices_payments_7')
   })

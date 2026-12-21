@@ -205,10 +205,10 @@ export class ActionDefinition<
   /**
    * Use a success response when the handler returns nothing.
    */
-  #defaultToSuccess(
+  async #defaultToSuccess(
     response: BacklitResponse | void,
     ctx: HandlerContext<Params>
-  ): BacklitResponse {
+  ): Promise<BacklitResponse> {
     /**
      * The handler completed without an explicit response.
      */

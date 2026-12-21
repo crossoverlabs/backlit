@@ -9,53 +9,66 @@
 
 import { test } from '@japa/runner'
 
-import { defineResource } from '../../src/main.ts'
+import { blocks, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
+import { NoteBlockBuilder } from '../helpers/note_block_builder.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('Context helpers | success', () => {
-  test('return a success response without content', ({ assert }) => {
-    assert.deepEqual(new ContextFactory().merge({ kind: 'action' }).create().success(), {
+  test('return a success response without content', async ({ assert }) => {
+    assert.deepEqual(await new ContextFactory().merge({ kind: 'action' }).create().success(), {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
     })
   })
 
-  test('return a single node in a success response', ({ assert }) => {
+  test('serialize a single block builder into a success response', async ({ assert }) => {
     assert.deepEqual(
-      new ContextFactory()
-        .merge({ kind: 'view' })
-        .create()
-        .success({ kind: 'note', title: 'Paid' }),
+      await new ContextFactory().merge({ kind: 'view' }).create().success(blocks.callout('Paid')),
       {
         backlit: packageJson.version,
         type: 'success',
         status: 200,
-        content: [{ kind: 'note', title: 'Paid' }],
+        content: [{ kind: 'callout', title: 'Paid' }],
       }
     )
   })
 
-  test('return a list of nodes in a success response', ({ assert }) => {
+  test('serialize a list of block builders into a success response', async ({ assert }) => {
     assert.deepEqual(
-      new ContextFactory()
+      await new ContextFactory()
         .merge({ kind: 'view' })
         .create()
-        .success([
-          { kind: 'note', title: 'Paid' },
-          { kind: 'note', title: 'Due' },
-        ]),
+        .success([blocks.callout('Paid'), blocks.callout('Due')]),
       {
         backlit: packageJson.version,
         type: 'success',
         status: 200,
         content: [
-          { kind: 'note', title: 'Paid' },
-          { kind: 'note', title: 'Due' },
+          { kind: 'callout', title: 'Paid' },
+          { kind: 'callout', title: 'Due' },
         ],
       }
     )
+  })
+
+  test('pass the context to each block builder when building a success response', async ({
+    assert,
+  }) => {
+    const seenContexts: unknown[] = []
+    const ctx = new ContextFactory().merge({ kind: 'view' }).create()
+
+    await ctx.success([
+      new NoteBlockBuilder('First', async (builderCtx) => {
+        seenContexts.push(builderCtx)
+      }),
+      new NoteBlockBuilder('Second', async (builderCtx) => {
+        seenContexts.push(builderCtx)
+      }),
+    ])
+
+    assert.deepEqual(seenContexts, [ctx, ctx])
   })
 })
 
@@ -63,7 +76,7 @@ test.group('Context helpers | redirect', () => {
   test('redirect to a view with the supplied arguments', ({ assert }) => {
     const show = defineResource('invoices')
       .view('show', ['id'])
-      .use(() => ({ kind: 'note', title: 'Invoice' }))
+      .use(() => blocks.callout('Invoice'))
 
     assert.deepEqual(
       new ContextFactory().merge({ kind: 'action' }).create().redirect(show, ['7']),
@@ -79,7 +92,7 @@ test.group('Context helpers | redirect', () => {
   test('redirect to a parameterless view without arguments', ({ assert }) => {
     const index = defineResource('invoices')
       .view('index')
-      .use(() => ({ kind: 'note', title: 'Invoices' }))
+      .use(() => blocks.callout('Invoices'))
 
     assert.deepEqual(new ContextFactory().merge({ kind: 'action' }).create().redirect(index), {
       backlit: packageJson.version,
@@ -167,7 +180,7 @@ test.group('Context helpers | refresh', () => {
   test('request a zone refresh using the default zone ID', ({ assert }) => {
     const payments = defineResource('invoices')
       .zone('payments', ['id'])
-      .use(() => ({ kind: 'note', title: 'Payments' }))
+      .use(() => blocks.callout('Payments'))
 
     assert.deepEqual(
       new ContextFactory().merge({ kind: 'action' }).create().refreshZone(payments, ['7']),
@@ -183,7 +196,7 @@ test.group('Context helpers | refresh', () => {
   test('request a refresh for a parameterless zone', ({ assert }) => {
     const totals = defineResource('invoices')
       .zone('totals')
-      .use(() => ({ kind: 'note', title: 'Totals' }))
+      .use(() => blocks.callout('Totals'))
 
     assert.deepEqual(new ContextFactory().merge({ kind: 'action' }).create().refreshZone(totals), {
       backlit: packageJson.version,

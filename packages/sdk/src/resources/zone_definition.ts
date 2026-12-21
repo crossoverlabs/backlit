@@ -8,11 +8,13 @@
  */
 
 import { RuntimeException } from '@poppinss/exception'
-import type { BacklitResponse, ZoneNode } from '@usebacklit/protocol'
+import type { BacklitResponse, Block, ZoneNode } from '@usebacklit/protocol'
 
 import './responses.ts'
+import packageJson from '../../package.json' with { type: 'json' }
 import { ZONE_ID_HEADER } from '../constants.ts'
 import debug from '../debug.ts'
+import { TO_NODE } from '../symbols.ts'
 import type {
   ArgValues,
   ContentHandler,
@@ -32,7 +34,7 @@ import type {
  * ```ts
  * const payments = invoices.zone('payments', ['id']).use(async (ctx) => {
  *   const total = await Payment.totalOf(ctx.params.id)
- *   return note.title(`Paid ${total}`)
+ *   return blocks.callout(`Paid ${total}`)
  * })
  * ```
  */
@@ -107,7 +109,7 @@ export class ZoneDefinition<Params extends readonly string[] = readonly string[]
    * ```ts
    * const payments = invoices
    *   .zone('payments', ['id'])
-   *   .use(async (ctx) => note.title(`Payments of ${ctx.params.id}`))
+   *   .use(async (ctx) => blocks.callout(`Payments of ${ctx.params.id}`))
    * ```
    */
   use(handler: ContentHandler<Params>): this {
@@ -123,7 +125,7 @@ export class ZoneDefinition<Params extends readonly string[] = readonly string[]
    *
    * @example
    * ```ts
-   * invoices.zone('rates').public().use(() => note.title('Rates'))
+   * invoices.zone('rates').public().use(() => blocks.callout('Rates'))
    * ```
    */
   public(): this {
@@ -184,13 +186,24 @@ export class ZoneDefinition<Params extends readonly string[] = readonly string[]
     }
 
     debug('zone "%s.%s" wrapped the zone node in a success response', this.resource, this.name)
+    const builders = Array.isArray(result) ? result : [result]
+    const content: Block[] = []
+    for (const builder of builders) {
+      content.push(await builder[TO_NODE](ctx))
+    }
+
     const zoneNode: ZoneNode = {
       kind: 'zone',
       id: this.#resolveZoneId(ctx),
       address: { resource: this.resource, zone: this.name, args: [...ctx.args] },
-      slots: { content: Array.isArray(result) ? result : [result] },
+      slots: { content },
     }
-    return ctx.success(zoneNode)
+    return {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+      content: [zoneNode],
+    }
   }
 
   /**

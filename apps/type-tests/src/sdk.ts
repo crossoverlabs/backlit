@@ -5,10 +5,14 @@
 
 import type { FieldBase } from '@usebacklit/protocol'
 import {
+  BlocksFactory,
   builtinRemappers,
   FieldBuilder,
   FieldsFactory,
   remappers,
+  TO_NODE,
+  type BlockBuilderContract,
+  type Context,
   type FieldBuilderContract,
   type FieldNodeOptions,
   type GetFieldRoleOptionsFor,
@@ -16,7 +20,7 @@ import {
 } from '@usebacklit/sdk'
 import { FIELD_NAME, NODE_FOR, VALUE_FOR, type FIELD_VALUE } from '@usebacklit/sdk/symbols'
 
-import type { RatingField } from './protocol.ts'
+import type { NoteBlock, RatingField } from './protocol.ts'
 
 export type RatingFieldOptions = Partial<Pick<FieldBase, 'label' | 'description'>> & {
   max?: number
@@ -59,14 +63,39 @@ export class RatingFieldBuilder<Name extends string = string, Row = unknown>
   }
 }
 
+/** Builds a custom `note` block from outside Backlit. */
+export class NoteBlockBuilder implements BlockBuilderContract<NoteBlock> {
+  #title: string
+
+  constructor(title: string) {
+    this.#title = title
+  }
+
+  async [TO_NODE](_ctx: Context): Promise<NoteBlock> {
+    return {
+      kind: 'note',
+      title: this.#title,
+      slots: { content: [] },
+    }
+  }
+}
+
 declare module '@usebacklit/sdk' {
   interface FieldsFactory {
     rating<Name extends string>(name: Name, options?: RatingFieldOptions): RatingFieldBuilder<Name>
+  }
+
+  interface BlocksFactory {
+    note(title: string): NoteBlockBuilder
   }
 }
 
 FieldsFactory.macro('rating', function (name, options) {
   return new RatingFieldBuilder(name, options)
+})
+
+BlocksFactory.macro('note', function (title) {
+  return new NoteBlockBuilder(title)
 })
 
 /** Normalizes a whole number from 0 to the highest rating. */

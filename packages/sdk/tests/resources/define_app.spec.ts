@@ -12,7 +12,7 @@ import { RuntimeException } from '@poppinss/exception'
 
 import { ContextFactory } from '../../src/factories/main.ts'
 import { ResourceLoadersFactory } from '../factories/resource_loaders_factory.ts'
-import { App, defineApp, type AppConfig } from '../../src/main.ts'
+import { App, defineApp, type AppConfig, type DefectReporter } from '../../src/main.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('defineApp', () => {
@@ -123,7 +123,7 @@ test.group('defineApp', () => {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
-      content: [{ kind: 'note', title: 'Invoices' }],
+      content: [{ kind: 'callout', title: 'Invoices' }],
     })
   })
 
@@ -149,7 +149,7 @@ test.group('defineApp', () => {
           kind: 'zone',
           id: 'invoices_payments_7',
           address: { resource: 'invoices', zone: 'payments', args: ['7'] },
-          slots: { content: [{ kind: 'note', title: 'Payments of invoice 7' }] },
+          slots: { content: [{ kind: 'callout', title: 'Payments of invoice 7' }] },
         },
       ],
     })
@@ -343,9 +343,23 @@ test.group('defineApp', () => {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
-      content: [{ kind: 'note', title: 'Invoices' }],
+      content: [{ kind: 'callout', title: 'Invoices' }],
     })
     assert.deepEqual(importAttempts, ['invoices', 'invoices'])
+  })
+
+  test('forward onDefect to the created Foundation App', ({ assert }) => {
+    const onDefect: DefectReporter = () => {}
+
+    const app = defineApp({ ...appConfig, onDefect })
+
+    assert.strictEqual(app.getDefectReporter(), onDefect)
+  })
+
+  test('leave the app defect reporter undefined when onDefect is omitted', ({ assert }) => {
+    const app = defineApp(appConfig)
+
+    assert.isUndefined(app.getDefectReporter())
   })
 
   test('accept an unknown view name without loading the resource', ({ assert }) => {

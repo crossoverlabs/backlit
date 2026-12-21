@@ -10,7 +10,7 @@
 import { InvalidArgumentsException } from '@poppinss/exception'
 import { test } from '@japa/runner'
 
-import { defineApp, defineResource } from '../../src/main.ts'
+import { blocks, defineApp, defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
@@ -26,11 +26,11 @@ test.group('Resource | definitions', () => {
 
   test('find each view, zone and action by its name', ({ assert }) => {
     const invoices = defineResource('invoices')
-    const show = invoices.view('show', ['id']).use(() => ({ kind: 'note', title: 'Invoice' }))
+    const show = invoices.view('show', ['id']).use(() => blocks.callout('Invoice'))
     const totals = invoices
       .zone('totals')
       .public()
-      .use(() => ({ kind: 'note', title: 'Totals' }))
+      .use(() => blocks.callout('Totals'))
     const approve = invoices.action('approve', ['id']).use(() => undefined)
 
     assert.strictEqual(invoices.findView('show'), show)
@@ -40,8 +40,8 @@ test.group('Resource | definitions', () => {
 
   test('allow a view, a zone and an action to share a name', ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.view('payments').use(() => ({ kind: 'note', title: 'Payments' }))
-    invoices.zone('payments').use(() => ({ kind: 'note', title: 'Payments' }))
+    invoices.view('payments').use(() => blocks.callout('Payments'))
+    invoices.zone('payments').use(() => blocks.callout('Payments'))
     invoices.action('payments').use(() => undefined)
 
     assert.isNotNull(invoices.findView('payments'))
@@ -51,7 +51,7 @@ test.group('Resource | definitions', () => {
 
   test('reject duplicate view names', ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.view('show', ['id']).use(() => ({ kind: 'note', title: 'Invoice' }))
+    invoices.view('show', ['id']).use(() => blocks.callout('Invoice'))
 
     assert.throws(
       () => invoices.view('show'),
@@ -62,7 +62,7 @@ test.group('Resource | definitions', () => {
 
   test('reject duplicate zone names', ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.zone('totals').use(() => ({ kind: 'note', title: 'Totals' }))
+    invoices.zone('totals').use(() => blocks.callout('Totals'))
 
     assert.throws(
       () => invoices.zone('totals'),
@@ -86,7 +86,7 @@ test.group('Resource | definitions', () => {
 test.group('Resource | access', () => {
   test('deny guests access to a private view', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.view('index').use(() => ({ kind: 'note', title: 'Invoices' }))
+    invoices.view('index').use(() => blocks.callout('Invoices'))
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -115,11 +115,11 @@ test.group('Resource | access', () => {
     invoices
       .view('pricing')
       .public()
-      .use(() => ({ kind: 'note', title: 'Pricing' }))
+      .use(() => blocks.callout('Pricing'))
     invoices
       .zone('rates')
       .public()
-      .use(() => ({ kind: 'note', title: 'Rates' }))
+      .use(() => blocks.callout('Rates'))
     invoices
       .action('subscribe')
       .public()
@@ -165,7 +165,7 @@ test.group('Resource | access', () => {
     assert,
   }) => {
     const invoices = defineResource('invoices')
-    invoices.view('show', ['id']).use((ctx) => ({ kind: 'note', title: ctx.params.id }))
+    invoices.view('show', ['id']).use((ctx) => blocks.callout(ctx.params.id))
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -191,14 +191,14 @@ test.group('Resource | access', () => {
       .use((ctx) => {
         const params = ctx.params as Record<string, unknown>
         inheritedValues.push(params.constructor, params.toString)
-        return { kind: 'note', title: ctx.params.id }
+        return blocks.callout(ctx.params.id)
       })
     invoices
       .view('proto', ['__proto__'])
       .public()
       .use((ctx) => {
         paramEntries.push(...Object.entries(ctx.params))
-        return { kind: 'note', title: ctx.args[0] }
+        return blocks.callout(ctx.args[0])
       })
     const app = defineApp({
       title: 'Test',

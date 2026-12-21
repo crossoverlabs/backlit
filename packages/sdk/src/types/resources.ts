@@ -9,8 +9,10 @@
 
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Context } from '@usebacklit/foundation'
-import type { BacklitResponse, Block, Slot, ZoneNode } from '@usebacklit/protocol'
+import type { DefectReporter } from '@usebacklit/foundation/types'
+import type { BacklitResponse } from '@usebacklit/protocol'
 
+import type { BlockBuilderContract } from './blocks.ts'
 import type { Resource } from '../resources/resource.ts'
 
 /**
@@ -60,9 +62,9 @@ export type DefinitionArgs<Params extends readonly string[]> = Params extends re
   : [args: ArgValues<Params>]
 
 /**
- * View or zone content as a single node or a list of nodes.
+ * View or zone content as a single block builder or a list of block builders.
  */
-export type ContentResult = Block | ZoneNode | Slot
+export type ContentResult = BlockBuilderContract | BlockBuilderContract[]
 
 /**
  * A view or zone handler can return content for the SDK to wrap in a success
@@ -188,4 +190,6 @@ export type AppConfig<Resources extends ResourceLoaders> = {
   home: ViewEntry<Resources>
   /** The entries of the navigation, in their order. */
   navigation: NavigationEntry<Resources>[]
+  /** Callback that receives recoverable defects reported during requests. */
+  onDefect?: DefectReporter
 }
