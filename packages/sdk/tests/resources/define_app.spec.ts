@@ -317,17 +317,18 @@ test.group('defineApp', () => {
   })
 
   test('render the view on the next lookup after a failed resource import', async ({ assert }) => {
+    const firstImportError = new Error('The disk is busy')
     const { resources } = new ResourceLoadersFactory({
       invoices: appResources.invoices,
     })
-      .rejectFirstImport('invoices', new Error('The disk is busy'))
+      .rejectFirstImport('invoices', firstImportError)
       .create()
     const app = defineApp({ ...appConfig, resources })
     await app
       .resolve({ kind: 'view', resource: 'invoices', name: 'index', args: [] })
       .catch((error: unknown) => {
         /** Ignore only the expected first-import failure from setup. */
-        if (!(error instanceof Error) || error.message !== 'The disk is busy') {
+        if (error !== firstImportError) {
           throw error
         }
       })
@@ -353,17 +354,18 @@ test.group('defineApp', () => {
   test('attempt a second import on the next lookup after a failed resource import', async ({
     assert,
   }) => {
+    const firstImportError = new Error('The disk is busy')
     const { resources, importAttempts } = new ResourceLoadersFactory({
       invoices: appResources.invoices,
     })
-      .rejectFirstImport('invoices', new Error('The disk is busy'))
+      .rejectFirstImport('invoices', firstImportError)
       .create()
     const app = defineApp({ ...appConfig, resources })
     await app
       .resolve({ kind: 'view', resource: 'invoices', name: 'index', args: [] })
       .catch((error: unknown) => {
         /** Ignore only the expected first-import failure from setup. */
-        if (!(error instanceof Error) || error.message !== 'The disk is busy') {
+        if (error !== firstImportError) {
           throw error
         }
       })

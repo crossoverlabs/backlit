@@ -69,10 +69,12 @@ test.group('AdonisJS adapter | defineApp', () => {
   })
 
   test('render the view on the next request after a failed import', async ({ assert }) => {
+    const firstImportError = new Error('The disk is busy')
+    const unexpectedErrors: unknown[] = []
     const { resources } = new ResourceLoadersFactory({
       invoices: () => import('../fixtures/resources/invoices.ts'),
     })
-      .rejectFirstImport('invoices', new Error('The disk is busy'))
+      .rejectFirstImport('invoices', firstImportError)
       .create()
     const app = defineApp({
       title: 'Acme admin',
@@ -82,9 +84,9 @@ test.group('AdonisJS adapter | defineApp', () => {
     })
     const { url } = await startAdonisJsApp(app, {
       onError: (error) => {
-        /** Ignore only the expected first-import failure from setup. */
-        if (!(error instanceof Error) || error.message !== 'The disk is busy') {
-          throw error
+        /** Record any unexpected error other than the setup import failure. */
+        if (error !== firstImportError) {
+          unexpectedErrors.push(error)
         }
       },
     })
@@ -92,6 +94,7 @@ test.group('AdonisJS adapter | defineApp', () => {
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
+    assert.deepEqual(unexpectedErrors, [])
     assert.equal(response.status, 200)
     assert.deepEqual(await response.json(), {
       backlit: packageJson.version,
@@ -104,10 +107,12 @@ test.group('AdonisJS adapter | defineApp', () => {
   test('retry importing the resource on the next request after a failed import', async ({
     assert,
   }) => {
+    const firstImportError = new Error('The disk is busy')
+    const unexpectedErrors: unknown[] = []
     const { resources, importAttempts } = new ResourceLoadersFactory({
       invoices: () => import('../fixtures/resources/invoices.ts'),
     })
-      .rejectFirstImport('invoices', new Error('The disk is busy'))
+      .rejectFirstImport('invoices', firstImportError)
       .create()
     const app = defineApp({
       title: 'Acme admin',
@@ -117,9 +122,9 @@ test.group('AdonisJS adapter | defineApp', () => {
     })
     const { url } = await startAdonisJsApp(app, {
       onError: (error) => {
-        /** Ignore only the expected first-import failure from setup. */
-        if (!(error instanceof Error) || error.message !== 'The disk is busy') {
-          throw error
+        /** Record any unexpected error other than the setup import failure. */
+        if (error !== firstImportError) {
+          unexpectedErrors.push(error)
         }
       },
     })
@@ -127,6 +132,7 @@ test.group('AdonisJS adapter | defineApp', () => {
 
     await fetch(`${url}/backlit/views/invoices/index`)
 
+    assert.deepEqual(unexpectedErrors, [])
     assert.deepEqual(importAttempts, ['invoices', 'invoices'])
   })
 

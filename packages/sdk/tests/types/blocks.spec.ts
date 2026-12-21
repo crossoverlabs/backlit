@@ -85,11 +85,11 @@ test.group('Types | blocks', () => {
 
   test('reject invalid callout titles and options', () => {
     void (() => {
-      // @ts-expect-error -- title must be a string
+      /** @ts-expect-error -- title must be a string */
       blocks.callout(42)
-      // @ts-expect-error -- unknown tone
+      /** @ts-expect-error -- unknown tone */
       blocks.callout('Overdue', { tone: 'urgent' })
-      // @ts-expect-error -- unknown option
+      /** @ts-expect-error -- unknown option */
       blocks.callout('Overdue', { icon: 'alert' })
     })
   })
@@ -104,7 +104,7 @@ test.group('Types | blocks', () => {
     expectTypeOf<ReturnType<BlocksFactory['note']>>().toExtend<BlockBuilderContract>()
 
     void (() => {
-      // @ts-expect-error -- external blocks declare each macro on `interface BlocksFactory`
+      /** @ts-expect-error -- external blocks declare each macro on `interface BlocksFactory` */
       BlocksFactory.macro('banner', () => blocks.callout('Banner'))
     })
   })
