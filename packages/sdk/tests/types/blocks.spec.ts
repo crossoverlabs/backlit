@@ -12,12 +12,12 @@ import { test } from '@japa/runner'
 import {
   blocks,
   BlocksFactory,
+  CalloutBuilder,
   defineResource,
   TO_NODE,
   type Block,
   type BlockBuilderContract,
   type CalloutBlock,
-  type CalloutBuilder,
   type CalloutOptions,
   type Context,
   type Tone,
@@ -62,7 +62,11 @@ test.group('Types | blocks', () => {
       [title: string, options?: CalloutOptions | undefined]
     >()
     expectTypeOf(blocks.callout).returns.toEqualTypeOf<CalloutBuilder>()
+    expectTypeOf(CalloutBuilder).constructorParameters.toEqualTypeOf<
+      [title: string, options?: CalloutOptions | undefined]
+    >()
     expectTypeOf<CalloutOptions>().toEqualTypeOf<{ description?: string; tone?: Tone }>()
+    expectTypeOf<sdkTypes.CalloutOptions>().toEqualTypeOf<CalloutOptions>()
   })
 
   test('implement BlockBuilderContract<CalloutBlock> and clone on CalloutBuilder without configure or setters', ({

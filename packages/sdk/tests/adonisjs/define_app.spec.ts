@@ -68,22 +68,27 @@ test.group('AdonisJS adapter | defineApp', () => {
     assert.strictEqual(reported[0], importError)
   })
 
-  test('retry a failed import and render the view on the next request', async ({ assert }) => {
-    const { resources, importAttempts } = new ResourceLoadersFactory({
+  test('render the view on the next request after a failed import', async ({ assert }) => {
+    const { resources } = new ResourceLoadersFactory({
       invoices: () => import('../fixtures/resources/invoices.ts'),
     })
       .rejectFirstImport('invoices', new Error('The disk is busy'))
       .create()
-
     const app = defineApp({
       title: 'Acme admin',
       resources,
       home: { resource: 'invoices', view: 'index' },
       navigation: [],
     })
-    const { url } = await startAdonisJsApp(app, { onError: () => undefined })
-    const firstResponse = await fetch(`${url}/backlit/views/invoices/index`)
-    assert.equal(firstResponse.status, 500)
+    const { url } = await startAdonisJsApp(app, {
+      onError: (error) => {
+        /** Ignore only the expected first-import failure from setup. */
+        if (!(error instanceof Error) || error.message !== 'The disk is busy') {
+          throw error
+        }
+      },
+    })
+    await fetch(`${url}/backlit/views/invoices/index`)
 
     const response = await fetch(`${url}/backlit/views/invoices/index`)
 
@@ -94,6 +99,34 @@ test.group('AdonisJS adapter | defineApp', () => {
       status: 200,
       content: [{ kind: 'callout', title: 'Invoices' }],
     })
+  })
+
+  test('retry importing the resource on the next request after a failed import', async ({
+    assert,
+  }) => {
+    const { resources, importAttempts } = new ResourceLoadersFactory({
+      invoices: () => import('../fixtures/resources/invoices.ts'),
+    })
+      .rejectFirstImport('invoices', new Error('The disk is busy'))
+      .create()
+    const app = defineApp({
+      title: 'Acme admin',
+      resources,
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+    const { url } = await startAdonisJsApp(app, {
+      onError: (error) => {
+        /** Ignore only the expected first-import failure from setup. */
+        if (!(error instanceof Error) || error.message !== 'The disk is busy') {
+          throw error
+        }
+      },
+    })
+    await fetch(`${url}/backlit/views/invoices/index`)
+
+    await fetch(`${url}/backlit/views/invoices/index`)
+
     assert.deepEqual(importAttempts, ['invoices', 'invoices'])
   })
 

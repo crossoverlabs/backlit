@@ -13,13 +13,15 @@ import { ContextFactory } from '../../src/factories/main.ts'
 import { blocks, CalloutBuilder, TO_NODE } from '../../src/main.ts'
 import type { CalloutOptions } from '../../src/types/main.ts'
 
-test.group('CalloutBuilder | TO_NODE', () => {
+test.group('BlocksFactory | callout', () => {
   test('return a CalloutBuilder from blocks.callout', ({ assert }) => {
     const callout = blocks.callout('Payment overdue')
 
     assert.instanceOf(callout, CalloutBuilder)
   })
+})
 
+test.group('CalloutBuilder | TO_NODE', () => {
   test('build a callout node with only kind and title when options are omitted', async ({
     assert,
   }) => {
@@ -31,6 +33,36 @@ test.group('CalloutBuilder | TO_NODE', () => {
       kind: 'callout',
       title: 'Payment overdue',
     })
+  })
+
+  test('include description and omit tone when only description is provided', async ({
+    assert,
+  }) => {
+    const ctx = new ContextFactory().merge({ kind: 'view' }).create()
+
+    const node = await blocks
+      .callout('Payment overdue', { description: 'Send a reminder.' })
+      [TO_NODE](ctx)
+
+    assert.deepEqual(node, {
+      kind: 'callout',
+      title: 'Payment overdue',
+      description: 'Send a reminder.',
+    })
+    assert.notProperty(node, 'tone')
+  })
+
+  test('include tone and omit description when only tone is provided', async ({ assert }) => {
+    const ctx = new ContextFactory().merge({ kind: 'view' }).create()
+
+    const node = await blocks.callout('Payment overdue', { tone: 'warning' })[TO_NODE](ctx)
+
+    assert.deepEqual(node, {
+      kind: 'callout',
+      title: 'Payment overdue',
+      tone: 'warning',
+    })
+    assert.notProperty(node, 'description')
   })
 
   test('include description and tone when provided', async ({ assert }) => {

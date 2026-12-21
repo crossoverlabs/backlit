@@ -24,17 +24,27 @@ test.group('Resource | definitions', () => {
     assert.isNull(invoices.findAction('approve'))
   })
 
-  test('find each view, zone and action by its name', ({ assert }) => {
+  test('find a view by its name', ({ assert }) => {
     const invoices = defineResource('invoices')
     const show = invoices.view('show', ['id']).use(() => blocks.callout('Invoice'))
+
+    assert.strictEqual(invoices.findView('show'), show)
+  })
+
+  test('find a zone by its name', ({ assert }) => {
+    const invoices = defineResource('invoices')
     const totals = invoices
       .zone('totals')
       .public()
       .use(() => blocks.callout('Totals'))
+
+    assert.strictEqual(invoices.findZone('totals'), totals)
+  })
+
+  test('find an action by its name', ({ assert }) => {
+    const invoices = defineResource('invoices')
     const approve = invoices.action('approve', ['id']).use(() => undefined)
 
-    assert.strictEqual(invoices.findView('show'), show)
-    assert.strictEqual(invoices.findZone('totals'), totals)
     assert.strictEqual(invoices.findAction('approve'), approve)
   })
 
@@ -110,20 +120,12 @@ test.group('Resource | access', () => {
     })
   })
 
-  test('allow guests to run public views, zones and actions', async ({ assert }) => {
+  test('allow guests to run a public view', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices
       .view('pricing')
       .public()
       .use(() => blocks.callout('Pricing'))
-    invoices
-      .zone('rates')
-      .public()
-      .use(() => blocks.callout('Rates'))
-    invoices
-      .action('subscribe')
-      .public()
-      .use(() => {})
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -137,27 +139,59 @@ test.group('Resource | access', () => {
       name: 'pricing',
       args: [],
     })
+    const view = await resolvedView?.execute(new ContextFactory().merge({ kind: 'view' }).create())
+
+    assert.equal((view as { type: string }).type, 'success')
+  })
+
+  test('allow guests to run a public zone', async ({ assert }) => {
+    const invoices = defineResource('invoices')
+    invoices
+      .zone('rates')
+      .public()
+      .use(() => blocks.callout('Rates'))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
     const resolvedZone = await app.resolve({
       kind: 'zone',
       resource: 'invoices',
       name: 'rates',
       args: [],
     })
+    const zone = await resolvedZone?.execute(new ContextFactory().merge({ kind: 'zone' }).create())
+
+    assert.equal((zone as { type: string }).type, 'success')
+  })
+
+  test('allow guests to run a public action', async ({ assert }) => {
+    const invoices = defineResource('invoices')
+    invoices
+      .action('subscribe')
+      .public()
+      .use(() => {})
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
     const resolvedAction = await app.resolve({
       kind: 'action',
       resource: 'invoices',
       name: 'subscribe',
       args: [],
     })
-    const view = await resolvedView?.execute(new ContextFactory().merge({ kind: 'view' }).create())
-    const zone = await resolvedZone?.execute(new ContextFactory().merge({ kind: 'zone' }).create())
     const action = await resolvedAction?.execute(
       new ContextFactory().merge({ kind: 'action' }).create(),
       undefined
     )
 
-    assert.equal((view as { type: string }).type, 'success')
-    assert.equal((zone as { type: string }).type, 'success')
     assert.equal((action as { type: string }).type, 'success')
   })
 
@@ -179,11 +213,8 @@ test.group('Resource | access', () => {
     )
   })
 
-  test('keep undeclared parameters undefined and preserve __proto__ parameters', async ({
-    assert,
-  }) => {
+  test('keep undeclared parameter names undefined on ctx.params', async ({ assert }) => {
     const inheritedValues: unknown[] = []
-    const paramEntries: unknown[] = []
     const invoices = defineResource('invoices')
     invoices
       .view('show', ['id'])
@@ -192,13 +223,6 @@ test.group('Resource | access', () => {
         const params = ctx.params as Record<string, unknown>
         inheritedValues.push(params.constructor, params.toString)
         return blocks.callout(ctx.params.id)
-      })
-    invoices
-      .view('proto', ['__proto__'])
-      .public()
-      .use((ctx) => {
-        paramEntries.push(...Object.entries(ctx.params))
-        return blocks.callout(ctx.args[0])
       })
     const app = defineApp({
       title: 'Test',
@@ -213,16 +237,36 @@ test.group('Resource | access', () => {
       name: 'show',
       args: ['7'],
     })
+    await resolvedShow?.execute(new ContextFactory().create())
+
+    assert.deepEqual(inheritedValues, [undefined, undefined])
+  })
+
+  test('preserve __proto__ as a declared parameter on ctx.params', async ({ assert }) => {
+    const paramEntries: unknown[] = []
+    const invoices = defineResource('invoices')
+    invoices
+      .view('proto', ['__proto__'])
+      .public()
+      .use((ctx) => {
+        paramEntries.push(...Object.entries(ctx.params))
+        return blocks.callout(ctx.args[0])
+      })
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
     const resolvedProto = await app.resolve({
       kind: 'view',
       resource: 'invoices',
       name: 'proto',
       args: ['7'],
     })
-    await resolvedShow?.execute(new ContextFactory().create())
     await resolvedProto?.execute(new ContextFactory().create())
 
-    assert.deepEqual(inheritedValues, [undefined, undefined])
     assert.deepEqual(paramEntries, [['__proto__', '7']])
   })
 })

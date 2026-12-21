@@ -316,18 +316,21 @@ test.group('defineApp', () => {
     assert.strictEqual(await resolvePromise.catch((error: unknown) => error), importError)
   })
 
-  test('retry a failed resource import on the next lookup', async ({ assert }) => {
-    const { resources, importAttempts } = new ResourceLoadersFactory({
+  test('render the view on the next lookup after a failed resource import', async ({ assert }) => {
+    const { resources } = new ResourceLoadersFactory({
       invoices: appResources.invoices,
     })
       .rejectFirstImport('invoices', new Error('The disk is busy'))
       .create()
-
     const app = defineApp({ ...appConfig, resources })
-    await assert.rejects(
-      () => app.resolve({ kind: 'view', resource: 'invoices', name: 'index', args: [] }),
-      'The disk is busy'
-    )
+    await app
+      .resolve({ kind: 'view', resource: 'invoices', name: 'index', args: [] })
+      .catch((error: unknown) => {
+        /** Ignore only the expected first-import failure from setup. */
+        if (!(error instanceof Error) || error.message !== 'The disk is busy') {
+          throw error
+        }
+      })
 
     const resolved = await app.resolve({
       kind: 'view',
@@ -345,6 +348,33 @@ test.group('defineApp', () => {
       status: 200,
       content: [{ kind: 'callout', title: 'Invoices' }],
     })
+  })
+
+  test('attempt a second import on the next lookup after a failed resource import', async ({
+    assert,
+  }) => {
+    const { resources, importAttempts } = new ResourceLoadersFactory({
+      invoices: appResources.invoices,
+    })
+      .rejectFirstImport('invoices', new Error('The disk is busy'))
+      .create()
+    const app = defineApp({ ...appConfig, resources })
+    await app
+      .resolve({ kind: 'view', resource: 'invoices', name: 'index', args: [] })
+      .catch((error: unknown) => {
+        /** Ignore only the expected first-import failure from setup. */
+        if (!(error instanceof Error) || error.message !== 'The disk is busy') {
+          throw error
+        }
+      })
+
+    await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+
     assert.deepEqual(importAttempts, ['invoices', 'invoices'])
   })
 
