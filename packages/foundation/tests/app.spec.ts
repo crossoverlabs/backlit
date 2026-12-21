@@ -325,3 +325,16 @@ test.group('App | getManifest', () => {
     assert.isNull(new App(new InMemoryResolver()).getManifest())
   })
 })
+
+test.group('App | getDefectReporter', () => {
+  test('return the configured defect reporter', ({ assert }) => {
+    const onDefect = () => {}
+    const app = new App(new InMemoryResolver(), { onDefect })
+
+    assert.strictEqual(app.getDefectReporter(), onDefect)
+  })
+
+  test('return undefined when the app has no defect reporter', ({ assert }) => {
+    assert.isUndefined(new App(new InMemoryResolver()).getDefectReporter())
+  })
+})

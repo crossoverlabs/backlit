@@ -15,6 +15,7 @@ import debug from './debug.ts'
 import type {
   AdapterContract,
   AppOptions,
+  DefectReporter,
   HandlerAddress,
   HandlerResult,
   ResolvedHandler,
@@ -63,18 +64,28 @@ export class App {
   #manifest: Manifest | undefined
 
   /**
+   * Callback that receives defects reported on each request
+   */
+  #onDefect: DefectReporter | undefined
+
+  /**
    * @param resolver - Finds the handler for each address
-   * @param options - Optional client manifest
+   * @param options - Optional client manifest and defect reporter
    *
    * @example
    * ```ts
-   * const app = new App(resolver, { manifest })
+   * const app = new App(resolver, { manifest, onDefect })
    * ```
    */
   constructor(resolver: ResolverContract, options: AppOptions = {}) {
     this.#resolver = resolver
     this.#manifest = options.manifest
-    debug('app created %s', this.#manifest === undefined ? 'with no manifest' : 'with a manifest')
+    this.#onDefect = options.onDefect
+    debug(
+      'app created %s, %s',
+      this.#manifest === undefined ? 'with no manifest' : 'with a manifest',
+      this.#onDefect === undefined ? 'with default defect reporter' : 'with custom defect reporter'
+    )
   }
 
   /**
@@ -102,6 +113,19 @@ export class App {
    */
   getManifest(): Manifest | null {
     return this.#manifest ?? null
+  }
+
+  /**
+   * Return the defect reporter configured for the app, or `undefined` if none
+   * was given.
+   *
+   * @example
+   * ```ts
+   * const onDefect = app.getDefectReporter()
+   * ```
+   */
+  getDefectReporter(): DefectReporter | undefined {
+    return this.#onDefect
   }
 
   /**

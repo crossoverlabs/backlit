@@ -18,7 +18,9 @@ test.group('Types | ContextFactory', () => {
     expectTypeOf<ContextFactory['merge']>()
       .parameter(0)
       .toEqualTypeOf<Partial<ConstructorParameters<typeof Context>[0]>>()
-    expectTypeOf(new ContextFactory().merge({ kind: 'action' })).toEqualTypeOf<ContextFactory>()
+    expectTypeOf(
+      new ContextFactory().merge({ kind: 'action', onDefect: (_defect, _ctx) => {} })
+    ).toEqualTypeOf<ContextFactory>()
   })
 
   test('return a Context instance from create', ({ expectTypeOf }) => {

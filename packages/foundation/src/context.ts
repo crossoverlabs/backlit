@@ -9,7 +9,8 @@
 
 import Macroable from '@poppinss/macroable'
 
-import type { HandlerKind, HttpData, User } from './types.ts'
+import debug from './debug.ts'
+import type { DefectReporter, HandlerKind, HttpData, User } from './types.ts'
 
 /**
  * A view, zone or action shares one context with its middleware. Before
@@ -113,8 +114,24 @@ export class Context extends Macroable {
   user?: User
 
   /**
-   * @param values - Handler address, transport data and optional user.
-   *   If omitted, `args` defaults to an empty array.
+   * Callback that receives defects reported on this request, or `undefined` to
+   * fall back to `console.warn`.
+   */
+  #onDefect: DefectReporter | undefined
+
+  /**
+   * @param values - Handler address, transport data, optional user and optional
+   *   defect reporter. If omitted, `args` defaults to an empty array.
+   *
+   * @example
+   * ```ts
+   * const ctx = new Context({
+   *   kind: 'view',
+   *   resource: 'invoices',
+   *   name: 'index',
+   *   isPublic: true,
+   * })
+   * ```
    */
   constructor(values: {
     kind: HandlerKind
@@ -124,6 +141,7 @@ export class Context extends Macroable {
     isPublic: boolean
     http?: HttpData
     user?: User
+    onDefect?: DefectReporter
   }) {
     super()
     this.kind = values.kind
@@ -131,6 +149,7 @@ export class Context extends Macroable {
     this.name = values.name
     this.args = values.args ?? []
     this.isPublic = values.isPublic
+    this.#onDefect = values.onDefect
 
     if (values.http !== undefined) {
       this.http = values.http
@@ -138,5 +157,41 @@ export class Context extends Macroable {
     if (values.user !== undefined) {
       this.user = values.user
     }
+  }
+
+  /**
+   * Report a recoverable defect on this request. Calls the configured
+   * `onDefect` callback with `{ message }` and this context, or writes a
+   * tagged `console.warn` when no reporter is configured. Reports every call
+   * without deduplication.
+   *
+   * @param message - Human-readable description of the defect
+   *
+   * @example
+   * ```ts
+   * ctx.reportDefect('Unknown tone "brand"; falling back to neutral')
+   * ```
+   */
+  reportDefect(message: string): void {
+    /**
+     * Forward the defect to the configured reporter
+     */
+    if (this.#onDefect !== undefined) {
+      debug('reporting defect for %s "%s.%s": %s', this.kind, this.resource, this.name, message)
+      this.#onDefect({ message }, this)
+      return
+    }
+
+    /**
+     * Fall back to console.warn when no reporter is configured
+     */
+    debug(
+      'no defect reporter configured for %s "%s.%s", falling back to console.warn: %s',
+      this.kind,
+      this.resource,
+      this.name,
+      message
+    )
+    console.warn(`[backlit] ${this.kind} "${this.resource}.${this.name}": ${message}`)
   }
 }

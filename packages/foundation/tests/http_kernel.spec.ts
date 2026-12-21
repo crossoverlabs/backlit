@@ -1045,6 +1045,113 @@ test.group('HttpKernel | cookies', () => {
   })
 })
 
+test.group('HttpKernel | defects', () => {
+  test('pass the app defect reporter to the request context', async ({ assert }) => {
+    const reported: { defect: { message: string }; ctx: Context }[] = []
+    let handlerCtx: Context | undefined
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', name: 'index' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          handlerCtx = ctx
+          ctx.reportDefect('Unknown tone "brand"')
+          return { ...successResponse }
+        },
+      }
+    )
+    const app = new App(resolver, {
+      onDefect: (defect, ctx) => {
+        reported.push({ defect, ctx })
+      },
+    })
+
+    const reply = await new HttpKernel(app, {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+
+    assert.equal(reply.status, 200)
+    assert.lengthOf(reported, 1)
+    assert.deepEqual(reported[0]?.defect, { message: 'Unknown tone "brand"' })
+    assert.strictEqual(reported[0]?.ctx, handlerCtx)
+  })
+
+  test('fall back to console.warn when the app has no defect reporter', async ({
+    assert,
+    cleanup,
+  }) => {
+    const warnings: unknown[][] = []
+    const originalWarn = console.warn
+    console.warn = (...args: unknown[]) => {
+      warnings.push(args)
+    }
+    cleanup(() => {
+      console.warn = originalWarn
+    })
+
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', name: 'index' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          ctx.reportDefect('Unknown tone "brand"')
+          return { ...successResponse }
+        },
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+
+    assert.equal(reply.status, 200)
+    assert.deepEqual(warnings, [['[backlit] view "invoices.index": Unknown tone "brand"']])
+  })
+
+  test('pass the app defect reporter to the private context created for resolver errors', async ({
+    assert,
+  }) => {
+    const reported: { defect: { message: string }; ctx: Context }[] = []
+    const resolver = new InMemoryResolver()
+    resolver.resolve = () => Promise.reject(new Error('The resource failed to load'))
+    const app = new App(resolver, {
+      onDefect: (defect, ctx) => {
+        reported.push({ defect, ctx })
+      },
+    })
+
+    const reply = await new HttpKernel(app, {
+      onError: (_reportedError, ctx) => {
+        ctx.reportDefect('Defect reported during error handling')
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+
+    assert.equal(reply.status, 500)
+    assert.lengthOf(reported, 1)
+    assert.deepEqual(reported[0]?.defect, { message: 'Defect reported during error handling' })
+    assert.isFalse(reported[0]?.ctx.isPublic)
+  })
+})
+
 test.group('HttpKernel | tracing', (group) => {
   // beacon-allow server/tracing.md: Bun before oven-sh/bun#49415 has no hasSubscribers; tracing is not supported there
   group.tap((t) =>
