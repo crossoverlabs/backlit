@@ -1165,6 +1165,7 @@ test.group('HttpKernel | defects', () => {
 
     await new HttpKernel(app, {
       onError: (reportedError, ctx) => {
+        /** Rethrow any unexpected error so only the simulated resolver failure reports a defect. */
         if (reportedError !== failure) {
           throw reportedError
         }
