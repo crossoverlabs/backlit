@@ -14,7 +14,7 @@ import { refreshResponse, successResponse } from './fixtures/responses.ts'
 import { collectStream } from './helpers/collect_stream.ts'
 import { InMemoryAdapter } from './helpers/in_memory_adapter.ts'
 import { ContextFactory, InMemoryResolver } from '../src/factories/main.ts'
-import { App, isStream, type Context } from '../src/main.ts'
+import { App, HandlerExecutor, isStream, type Context } from '../src/main.ts'
 import packageJson from '../package.json' with { type: 'json' }
 
 test.group('App | mount', () => {
@@ -64,6 +64,7 @@ test.group('App | resolve', () => {
     })
 
     assert.isNotNull(resolved)
+    assert.instanceOf(resolved, HandlerExecutor)
     assert.isTrue(resolved?.isPublic)
     assert.isFalse(hasHandlerRun)
   })
@@ -272,6 +273,34 @@ test.group('App | execute', () => {
 
     assert.deepEqual(result, { backlit: packageJson.version, type: 'refresh', status: 200 })
     assert.deepEqual(received, { ctx, args: ['7'], input: { note: 'Paid' } })
+  })
+
+  test('populate ctx.params when the resolved handler declares parameter names', async ({
+    assert,
+  }) => {
+    let receivedParams: Record<string, string | undefined> | undefined
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', name: 'show' },
+      {
+        isPublic: true,
+        params: ['id'],
+        execute: async (ctx) => {
+          receivedParams = ctx.params
+          return { ...successResponse }
+        },
+      }
+    )
+
+    const resolved = await new App(resolver).resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'show',
+      args: ['42'],
+    })
+    await resolved?.execute(new ContextFactory().create())
+
+    assert.isNull(Object.getPrototypeOf(receivedParams))
+    assert.equal(receivedParams?.id, '42')
   })
 
   test('return the stream from a handler', async ({ assert }) => {

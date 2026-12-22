@@ -9,6 +9,7 @@
 
 export { App } from './app.ts'
 export { Context } from './context.ts'
-export { isStream } from './is_stream.ts'
+export { HandlerExecutor } from './handler_executor.ts'
 export { HttpKernel } from './http_kernel.ts'
+export { isStream } from './is_stream.ts'
 export * as tracingChannels from './tracing_channels.ts'

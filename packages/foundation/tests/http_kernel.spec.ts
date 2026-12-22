@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import { RuntimeException } from '@poppinss/exception'
 import { test } from '@japa/runner'
 
 import { appManifest } from './fixtures/manifest.ts'
@@ -19,7 +20,7 @@ import {
   InMemoryCookies,
   InMemoryResolver,
 } from '../src/factories/main.ts'
-import { App, Context, HttpKernel, tracingChannels } from '../src/main.ts'
+import { App, Context, HandlerExecutor, HttpKernel, tracingChannels } from '../src/main.ts'
 import type { HandlerAddress, Middleware } from '../src/types.ts'
 import packageJson from '../package.json' with { type: 'json' }
 
@@ -1868,5 +1869,85 @@ test.group('HttpKernel | source zone', () => {
       zone: 'totals',
       args: ['42'],
     })
+  })
+})
+
+test.group('HttpKernel | handler execution', () => {
+  test('leave ctx.params empty during middleware and populate it before invoking the handler', async ({
+    assert,
+  }) => {
+    const snapshots: { stage: string; params: Record<string, string | undefined> }[] = []
+    const inspect: Middleware = async (ctx, next) => {
+      snapshots.push({ stage: 'middleware', params: { ...ctx.params } })
+      return next()
+    }
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', name: 'show' },
+      {
+        isPublic: true,
+        params: ['id', 'tab'],
+        execute: async (ctx) => {
+          snapshots.push({ stage: 'handler', params: { ...ctx.params } })
+          return { ...successResponse }
+        },
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), {
+      middleware: [inspect],
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'show',
+      args: ['42', 'payments'],
+    })
+
+    assert.equal(reply.status, 200)
+    assert.deepEqual(snapshots, [
+      { stage: 'middleware', params: {} },
+      { stage: 'handler', params: { id: '42', tab: 'payments' } },
+    ])
+  })
+
+  test('report a cyclic embedded zone RuntimeException to onError and return 500', async ({
+    assert,
+  }) => {
+    const reported: unknown[] = []
+    const selfEmbed = new HandlerExecutor(
+      { kind: 'zone', resource: 'invoices', name: 'loop', args: [] },
+      {
+        isPublic: true,
+        execute: async () => ({ ...successResponse }),
+      }
+    )
+    const resolver = new InMemoryResolver().addZone(
+      { resource: 'invoices', name: 'loop' },
+      {
+        isPublic: true,
+        execute: async (ctx) => selfEmbed.executeChild(ctx),
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        reported.push(reportedError)
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'loop',
+      args: [],
+    })
+
+    assert.equal(reply.status, 500)
+    assert.lengthOf(reported, 1)
+    assert.instanceOf(reported[0], RuntimeException)
+    assert.equal(
+      (reported[0] as RuntimeException).message,
+      'Circular zone embed detected for "invoices.loop" (invoices.loop -> invoices.loop). Remove the cycle between embedded zones'
+    )
   })
 })

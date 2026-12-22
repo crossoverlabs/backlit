@@ -14,6 +14,7 @@ import type { App } from './app.ts'
 import { Context } from './context.ts'
 import { createErrorResponse } from './create_error_response.ts'
 import debug from './debug.ts'
+import type { HandlerExecutor } from './handler_executor.ts'
 import { isStream } from './is_stream.ts'
 import { httpHandle } from './tracing_channels.ts'
 import type {
@@ -25,7 +26,6 @@ import type {
   HttpKernelOptions,
   HttpReply,
   Middleware,
-  ResolvedHandler,
   ZoneAddress,
 } from './types.ts'
 
@@ -147,9 +147,9 @@ export class HttpKernel {
    * Resolve the handler, read action input, run middleware and format the reply.
    */
   async #handleRequest(http: HttpData, address: HandlerAddress): Promise<HttpReply> {
-    let resolved: ResolvedHandler | null
+    let executor: HandlerExecutor | null
     try {
-      resolved = await this.#app.resolve(address)
+      executor = await this.#app.resolve(address)
       /* oxlint-disable-next-line backlit/catch-rethrows -- Decision 0061 maps resolver errors to a 500 response. */
     } catch (error) {
       debug(
@@ -158,10 +158,10 @@ export class HttpKernel {
         address.resource,
         address.name
       )
-      return this.#serverError('the resolver', error, this.#createContext(http, address, false))
+      return this.#serverError('the resolver', error, this.#createFallbackContext(http, address))
     }
 
-    if (resolved === null) {
+    if (executor === null) {
       debug('unknown %s "%s.%s" (404)', address.kind, address.resource, address.name)
       return this.#createErrorReply(
         404,
@@ -169,7 +169,13 @@ export class HttpKernel {
       )
     }
 
-    const ctx = this.#createContext(http, address, resolved.isPublic)
+    const onDefect = this.#app.getDefectReporter()
+    const sourceZone = this.#parseSourceZone(http, address)
+    const ctx = executor.createContext({
+      http,
+      ...(onDefect !== undefined && { onDefect }),
+      ...(sourceZone !== undefined && { sourceZone }),
+    })
     let input: unknown
     if (address.kind === 'action') {
       try {
@@ -196,7 +202,7 @@ export class HttpKernel {
 
     const rawResult: unknown = await this.#middleware
       .runner()
-      .finalHandler(async () => resolved.execute(ctx, input))
+      .finalHandler(async () => executor.execute(ctx, input))
       .errorHandler(async (error: unknown) => {
         await this.#reportError('the middleware chain', error, ctx)
         return createErrorResponse(500, 'Server error')
@@ -240,9 +246,10 @@ export class HttpKernel {
   }
 
   /**
-   * Build the context from the route and HTTP request.
+   * Build a private fallback context for `onError` when the resolver throws
+   * before a `HandlerExecutor` exists.
    */
-  #createContext(http: HttpData, address: HandlerAddress, isPublic: boolean): Context {
+  #createFallbackContext(http: HttpData, address: HandlerAddress): Context {
     const onDefect = this.#app.getDefectReporter()
     const sourceZone = this.#parseSourceZone(http, address)
     return new Context({
@@ -250,7 +257,7 @@ export class HttpKernel {
       resource: address.resource,
       name: address.name,
       args: address.args,
-      isPublic,
+      isPublic: false,
       http,
       ...(onDefect !== undefined && { onDefect }),
       ...(sourceZone !== undefined && { sourceZone }),

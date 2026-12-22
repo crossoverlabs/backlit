@@ -13,6 +13,11 @@ import debug from './debug.ts'
 import type { DefectReporter, HandlerKind, HttpData, User, ZoneAddress } from './types.ts'
 
 /**
+ * Shared empty frozen ancestor-zone chain for top-level request contexts.
+ */
+const EMPTY_ANCESTOR_ZONES: readonly string[] = Object.freeze([])
+
+/**
  * Own properties on `Context` that `child()` replaces or resets instead of
  * copying from the parent context.
  */
@@ -25,6 +30,7 @@ const CHILD_EXCLUDED_KEYS = new Set([
   'isPublic',
   'sourceZone',
   'embedData',
+  'ancestorZones',
 ])
 
 /**
@@ -104,7 +110,7 @@ export class Context extends Macroable {
 
   /**
    * Arguments keyed by parameter name. Middleware starts with an empty map.
-   * Before running the handler, the resolver populates the map using the
+   * Before running the handler, `HandlerExecutor` populates the map using the
    * handler’s parameter names. The map has no prototype, so undeclared names
    * such as `constructor` return `undefined`.
    */
@@ -168,6 +174,19 @@ export class Context extends Macroable {
   embedData?: unknown
 
   /**
+   * Enclosing zone keys (`${resource}.${name}`) above this context in outer-to-inner
+   * order. Empty on top-level requests and derived automatically by `child()` so
+   * `HandlerExecutor` detects direct and indirect zone embed cycles without
+   * external state.
+   *
+   * @example
+   * ```ts
+   * const ancestors = ctx.ancestorZones
+   * ```
+   */
+  readonly ancestorZones: readonly string[] = EMPTY_ANCESTOR_ZONES
+
+  /**
    * @param values - Handler address, transport data, optional user, optional
    *   defect reporter and optional enclosing zone address. If omitted, `args`
    *   defaults to an empty array.
@@ -205,7 +224,7 @@ export class Context extends Macroable {
     if (values.user !== undefined) {
       this.user = values.user
     }
-    // beacon-allow server-api-design: "Check at run time the config that the consumer gives when it sets up the package" — @usebacklit/foundation is an internal server core package without @poppinss/exception; TypeScript types and @usebacklit/sdk own consumer config validation.
+    // beacon-allow server-api-design: "Check at run time the config that the consumer gives when it sets up the package" — Context relies on TypeScript types for optional callback validation, matching App and defineApp.
     if (values.onDefect !== undefined) {
       this.onDefect = values.onDefect
     }
@@ -218,7 +237,9 @@ export class Context extends Macroable {
    * Derive a child context for a nested handler execution such as an embedded
    * zone. Copies own enumerable properties (`user`, `http`, `onDefect` and
    * middleware properties) by reference, builds a null-prototype `params` map,
-   * and clears `sourceZone` and `embedData` to `undefined`.
+   * clears `sourceZone` and `embedData` to `undefined`, and extends
+   * `ancestorZones` with `${this.resource}.${this.name}` when `this.kind` is
+   * `'zone'`.
    *
    * @param values - Handler address, optional arguments and parameter map, and
    *   visibility for the child context
@@ -259,6 +280,21 @@ export class Context extends Macroable {
       name: values.name,
       ...(values.args !== undefined && { args: [...values.args] }),
       isPublic: values.isPublic,
+    })
+
+    /**
+     * Extend the immutable ancestor-zone chain when deriving from a zone
+     * context, and preserve it unchanged across non-zone parents.
+     */
+    const ancestorZones =
+      this.kind === 'zone'
+        ? Object.freeze([...this.ancestorZones, `${this.resource}.${this.name}`])
+        : this.ancestorZones
+    Object.defineProperty(child, 'ancestorZones', {
+      value: ancestorZones,
+      enumerable: true,
+      writable: false,
+      configurable: false,
     })
 
     /**

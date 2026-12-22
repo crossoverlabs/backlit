@@ -43,6 +43,7 @@
   },
   "dependencies": {
     "@usebacklit/protocol": "workspace:*",
+    "@poppinss/exception": "catalog:",
     "@poppinss/macroable": "catalog:",
     "@poppinss/middleware": "catalog:",
     "obug": "catalog:"

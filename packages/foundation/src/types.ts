@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { BacklitResponse, Manifest } from '@usebacklit/protocol'
+import type { BacklitResponse, Manifest, ZoneAddress } from '@usebacklit/protocol'
 
 import type { App } from './app.ts'
 import type { Context } from './context.ts'
@@ -232,12 +232,48 @@ export type ResolvedHandler = {
   readonly isPublic: boolean
 
   /**
+   * Optional path parameter names in argument order used by `HandlerExecutor`
+   * to populate `ctx.params`.
+   */
+  readonly params?: readonly string[]
+
+  /**
    * Run the handler with the request context and optional action input.
    *
    * @param ctx - The `Context` for this request
    * @param input - The input of an action, or `undefined` for a view or a zone
    */
   execute(ctx: Context, input?: unknown): Promise<HandlerResult> | HandlerResult
+}
+
+/**
+ * Optional request data passed when building a root `Context` through
+ * `HandlerExecutor.createContext`.
+ */
+export type CreateContextOptions = {
+  /** HTTP request data when handling an HTTP request. */
+  http?: HttpData
+
+  /** Authenticated user, if already known before middleware runs. */
+  user?: User
+
+  /** Callback that receives recoverable defects reported during the request. */
+  onDefect?: DefectReporter
+
+  /** Enclosing zone address when an action was invoked from inside a zone. */
+  sourceZone?: ZoneAddress
+}
+
+/**
+ * Optional input and preloaded embed data passed when executing a child
+ * handler through `HandlerExecutor.executeChild`.
+ */
+export type ExecuteChildOptions = {
+  /** Action input forwarded to the handler when executing a child action. */
+  input?: unknown
+
+  /** Preloaded data assigned onto `childCtx.embedData` after deriving the child context. */
+  embedData?: unknown
 }
 
 /**
