@@ -110,14 +110,14 @@ test.group('Types | the server API of the transports', () => {
     }
     void validOptions
     void (() => {
-      // @ts-expect-error -- CreateContextOptions requires `isPublic`
+      /** @ts-expect-error -- CreateContextOptions requires `isPublic` */
       const missingPublic: CreateContextOptions = {
         kind: 'view',
         resource: 'invoices',
         name: 'index',
       }
       const invalidKind: CreateContextOptions = {
-        // @ts-expect-error -- CreateContextOptions rejects unknown handler kinds
+        /** @ts-expect-error -- CreateContextOptions rejects unknown handler kinds */
         kind: 'page',
         resource: 'invoices',
         name: 'index',
@@ -145,7 +145,7 @@ test.group('Types | the server API of the transports', () => {
     expectTypeOf<ZonesReference['toArray']>().toEqualTypeOf<() => readonly string[]>()
     expectTypeOf<ZonesReference['clone']>().toEqualTypeOf<() => ZonesReference>()
     const checkReadonly = (ctx: Context) => {
-      // @ts-expect-error -- zonesReference is read-only on Context
+      /** @ts-expect-error -- zonesReference is read-only on Context */
       ctx.zonesReference = new ZonesReference()
     }
     void checkReadonly

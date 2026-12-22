@@ -1289,4 +1289,36 @@ test.group('ZoneEmbedBuilder | cycle detection', () => {
       'Circular zone embed detected for "invoices.loop" (invoices.loop -> invoices.loop). Remove the cycle between embedded zones'
     )
   })
+
+  test('reject a circular embed before HandlerExecutor runs authentication on the child context', async ({
+    assert,
+  }) => {
+    const invoices = defineResource('invoices')
+    const secret = invoices.zone('secret').use(() => blocks.callout('Secret'))
+    invoices
+      .view('landing')
+      .public()
+      .use(() => blocks.embed(secret))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'landing' },
+      navigation: [],
+    })
+    const ctx = new ContextFactory().merge({ kind: 'view', isPublic: true }).create()
+    ctx.zonesReference.track('invoices', 'secret')
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'landing',
+      args: [],
+    })
+
+    await assert.rejects(
+      async () => resolved?.execute(ctx),
+      RuntimeException,
+      'Circular zone embed detected for "invoices.secret" (invoices.secret -> invoices.secret). Remove the cycle between embedded zones'
+    )
+  })
 })
