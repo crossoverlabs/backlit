@@ -1849,6 +1849,7 @@ test.group('HttpKernel | source zone', () => {
 
     await new HttpKernel(new App(resolver), {
       onError: (reportedError, ctx) => {
+        /** Rethrow any unexpected error so only the simulated resolver failure is recorded. */
         if (reportedError !== failure) {
           throw reportedError
         }
