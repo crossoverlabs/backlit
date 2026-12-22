@@ -158,7 +158,6 @@ test('useZone shows the note "Total 120" that its parent sends inline, with no r
   )
   const totalsZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.totals:42',
     address: { resource: 'invoices', zone: 'totals', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'Total 120' }] },
   }
@@ -264,13 +263,12 @@ test('useRefresh reloads the mounted view through BacklitProvider and shows its 
   ])
 })
 
-test('useRefresh with zones reloads the named zone through BacklitProvider and shows its new note "Total 180"', async ({
+test('useRefresh with zones reloads the addressed zone through BacklitProvider and shows its new note "Total 180"', async ({
   worker,
 }) => {
   const requestedUrls: string[] = []
   const totalsZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.totals:42',
     address: { resource: 'invoices', zone: 'totals', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'Total 120' }] },
   }
@@ -296,7 +294,46 @@ test('useRefresh with zones reloads the named zone through BacklitProvider and s
   )
   expect(result.current.zone.content).toEqual([{ kind: 'note', title: 'Total 120' }])
 
-  await result.current.refresh({ zones: ['invoices.totals:42'] })
+  await result.current.refresh({ zones: [{ resource: 'invoices', zone: 'totals', args: ['42'] }] })
+
+  await expect
+    .poll(() => result.current.zone.content)
+    .toEqual([{ kind: 'note', title: 'Total 180' }])
+  expect(requestedUrls).toEqual(['/backlit/zones/invoices/totals/42'])
+})
+
+test('useRefresh with zoneId reloads the mounted zone instance through BacklitProvider and shows its new note "Total 180"', async ({
+  worker,
+}) => {
+  const requestedUrls: string[] = []
+  const totalsZone: ZoneNode = {
+    kind: 'zone',
+    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+    slots: { content: [{ kind: 'note', title: 'Total 120' }] },
+  }
+  worker.use(
+    http.get('/backlit/zones/invoices/totals/42', ({ request }) => {
+      requestedUrls.push(new URL(request.url).pathname)
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...totalsZone, slots: { content: [{ kind: 'note', title: 'Total 180' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  const { Provider } = createBacklitTestProvider()
+
+  const { result } = await renderHook(
+    () => ({ zone: useZone(totalsZone), refresh: useRefresh() }),
+    {
+      wrapper: Provider,
+    }
+  )
+  expect(result.current.zone.content).toEqual([{ kind: 'note', title: 'Total 120' }])
+
+  await result.current.refresh({ zoneId: result.current.zone.id })
 
   await expect
     .poll(() => result.current.zone.content)

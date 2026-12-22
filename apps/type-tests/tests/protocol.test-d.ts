@@ -70,7 +70,6 @@ test('a block slot accepts a zone node', () => {
       content: [
         {
           kind: 'zone',
-          id: 'invoices.totals:42',
           address: { resource: 'invoices', zone: 'totals', args: ['42'] },
           slots: { content: [{ kind: 'note', title: 'Paid', slots: { content: [] } }] },
         },
@@ -86,13 +85,21 @@ test('keeps a zone node apart from Block', () => {
   expectTypeOf<ZoneNode>().not.toExtend<Block>()
 })
 
-test('ZoneNode requires a zone kind, ID, address and content slot', () => {
+test('ZoneNode requires a zone kind, address and content slot and rejects id', () => {
   expectTypeOf<ZoneNode>().toEqualTypeOf<{
     kind: 'zone'
-    id: string
     address: ZoneAddress
     slots: { content: Slot }
   }>()
+
+  const withId: ZoneNode = {
+    kind: 'zone',
+    // @ts-expect-error -- ZoneNode carries no wire id
+    id: 'invoices.totals:42',
+    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+    slots: { content: [] },
+  }
+  void withId
 })
 
 test('a zone address requires resource and zone names and accepts optional string arguments', () => {
@@ -106,7 +113,6 @@ test('a zone address requires resource and zone names and accepts optional strin
 test('a zone address can omit args', () => {
   const zone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices_summary',
     address: { resource: 'invoices', zone: 'summary' },
     slots: { content: [] },
   }
@@ -174,8 +180,40 @@ test('SuccessResponse.content is an optional Slot', () => {
   expectTypeOf<SuccessResponse['content']>().toEqualTypeOf<Slot | undefined>()
 })
 
-test('RefreshResponse.zones is an optional array of zone IDs', () => {
-  expectTypeOf<RefreshResponse['zones']>().toEqualTypeOf<string[] | undefined>()
+test('RefreshResponse supports optional scope "zone" and ZoneAddress[] zones', () => {
+  expectTypeOf<RefreshResponse['scope']>().toEqualTypeOf<'zone' | undefined>()
+  expectTypeOf<RefreshResponse['zones']>().toEqualTypeOf<ZoneAddress[] | undefined>()
+
+  const currentZone: RefreshResponse = {
+    backlit: '0.4.0',
+    type: 'refresh',
+    status: 200,
+    scope: 'zone',
+  }
+  const byAddresses: RefreshResponse = {
+    backlit: '0.4.0',
+    type: 'refresh',
+    status: 200,
+    zones: [{ resource: 'invoices', zone: 'totals', args: ['42'] }],
+  }
+  const invalidIds: RefreshResponse = {
+    backlit: '0.4.0',
+    type: 'refresh',
+    status: 200,
+    // @ts-expect-error -- RefreshResponse.zones carries ZoneAddress values, not string IDs
+    zones: ['invoices.totals:42'],
+  }
+  const invalidScope: RefreshResponse = {
+    backlit: '0.4.0',
+    type: 'refresh',
+    status: 200,
+    // @ts-expect-error -- scope only accepts 'zone'
+    scope: 'view',
+  }
+  void currentZone
+  void byAddresses
+  void invalidIds
+  void invalidScope
 })
 
 test('ErrorResponse.fields maps field names to arrays of messages and is optional', () => {

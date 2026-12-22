@@ -1,7 +1,14 @@
+import type { ZoneAddress } from '@usebacklit/protocol'
 import type React from 'react'
 import { expectTypeOf, test } from 'vitest'
 
-import { BacklitView, useRequestState, type RequestState } from '../../src/main.ts'
+import {
+  BacklitView,
+  useCurrentZone,
+  useRequestState,
+  type CurrentZone,
+  type RequestState,
+} from '../../src/main.ts'
 
 test('BacklitView takes no props and returns a React element', () => {
   expectTypeOf(BacklitView).parameters.toEqualTypeOf<[]>()
@@ -23,4 +30,15 @@ test('useRequestState takes no arguments and returns RequestState', () => {
 test('useRequestState refuses arguments', () => {
   // @ts-expect-error useRequestState takes no arguments
   useRequestState('invoices')
+})
+
+test('useCurrentZone takes no arguments and returns CurrentZone or null', () => {
+  expectTypeOf<CurrentZone>().toEqualTypeOf<{ id: string; address: ZoneAddress }>()
+  expectTypeOf(useCurrentZone).parameters.toEqualTypeOf<[]>()
+  expectTypeOf(useCurrentZone).returns.toEqualTypeOf<CurrentZone | null>()
+})
+
+test('useCurrentZone refuses arguments', () => {
+  // @ts-expect-error useCurrentZone takes no arguments
+  useCurrentZone('zone-1')
 })

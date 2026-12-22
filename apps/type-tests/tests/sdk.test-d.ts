@@ -8,9 +8,12 @@ import type {
   NumberField,
   NumberFormat,
   NumberRecordValue,
+  RefreshResponse,
   SuccessResponse,
   TextField,
   Tone,
+  ZoneAddress,
+  ZoneNode,
 } from '@usebacklit/protocol'
 import {
   blocks,
@@ -22,6 +25,7 @@ import {
   fields,
   FieldRemappers,
   TO_NODE,
+  ZoneEmbedBuilder,
   type BlockBuilderContract,
   type Context,
   type Defect,
@@ -267,5 +271,36 @@ test('types defineApp onDefect with Defect and merged Context', () => {
     home: { resource: 'invoices', view: 'index' } as never,
     navigation: [],
     onDefect,
+  })
+})
+
+test('embeds zones with typed embedData and refreshes current or addressed zones from the built sdk', () => {
+  const invoices = defineResource('invoices')
+  const payments = invoices
+    .zone('payments', ['id'])
+    .embedData<{ total: number }>()
+    .use((ctx) => {
+      expectTypeOf(ctx.embedData).toEqualTypeOf<{ total: number } | undefined>()
+      return blocks.callout(`Total: ${ctx.embedData?.total ?? 0}`)
+    })
+  const summary = invoices.zone('summary').use(() => blocks.callout('Summary'))
+
+  const embedded = blocks.embed(payments, ['42'], { total: 500 })
+  expectTypeOf(embedded).toEqualTypeOf<ZoneEmbedBuilder>()
+  expectTypeOf(embedded).toExtend<BlockBuilderContract<ZoneNode>>()
+  expectTypeOf(blocks.embed(summary)).toEqualTypeOf<ZoneEmbedBuilder>()
+
+  void (() => {
+    // @ts-expect-error -- embedData is required when undefined is not assignable to Data
+    blocks.embed(payments, ['42'])
+    // @ts-expect-error -- undeclared embedData refuses a third argument
+    blocks.embed(summary, [], { extra: true })
+  })
+
+  invoices.action('recalculate', ['id']).use((ctx) => {
+    expectTypeOf(ctx.sourceZone).toEqualTypeOf<ZoneAddress | undefined>()
+    expectTypeOf(ctx.refreshCurrentZone()).toEqualTypeOf<RefreshResponse>()
+    expectTypeOf(ctx.refreshZone(payments, [ctx.params.id])).toEqualTypeOf<RefreshResponse>()
+    return ctx.refreshCurrentZone()
   })
 })

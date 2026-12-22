@@ -8,10 +8,12 @@ import { render } from 'vitest-browser-react'
 import {
   BacklitView,
   Slot,
+  useCurrentZone,
   useRefresh,
   useRequestState,
   useRouter,
   type BlockProps,
+  type CurrentZone,
 } from '../src/main.ts'
 import {
   appManifest,
@@ -22,7 +24,7 @@ import {
 import { axeViolations } from './helpers/axe.ts'
 import { createBacklitTestProvider } from './helpers/backlit_provider.tsx'
 import type {} from './helpers/blocks.ts'
-import { elementBySlot, elementByZoneId } from './helpers/slots.ts'
+import { elementBySlot, elementByZone, elementsByZone } from './helpers/slots.ts'
 import { test } from './helpers/test.ts'
 
 test('BacklitView renders the blocks and nested zones of the current location', async ({
@@ -42,14 +44,12 @@ test('BacklitView renders the blocks and nested zones of the current location', 
             { kind: 'note', title: 'Invoice 42' },
             {
               kind: 'zone',
-              id: 'invoices.payments:42',
               address: { resource: 'invoices', zone: 'payments', args: ['42'] },
               slots: {
                 content: [
                   { kind: 'note', title: 'Paid $0' },
                   {
                     kind: 'zone',
-                    id: 'invoices.activity:42',
                     address: { resource: 'invoices', zone: 'activity', args: ['42'] },
                     slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
                   },
@@ -314,7 +314,6 @@ test('a refreshing zone sets its own data-state="refreshing" and aria-busy="true
   })
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.payments:42',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'Paid $0' }] },
   }
@@ -342,7 +341,12 @@ test('a refreshing zone sets its own data-state="refreshing" and aria-busy="true
     return (
       <>
         <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.payments:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'payments', args: ['42'] }] })
+          }
+        >
           Refresh payments
         </button>
       </>
@@ -357,7 +361,7 @@ test('a refreshing zone sets its own data-state="refreshing" and aria-busy="true
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh payments' }))
 
-  const payments = page.elementLocator(elementByZoneId('invoices.payments:42'))
+  const payments = page.elementLocator(elementByZone('invoices.payments'))
   await expect.element(payments).toHaveAttribute('data-state', 'refreshing')
   await expect.element(payments).toHaveAttribute('aria-busy', 'true')
   await expect
@@ -374,7 +378,6 @@ test('a refreshing zone keeps its old content visible while reloading', async ({
   })
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.payments:42',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'Paid $0' }] },
   }
@@ -402,7 +405,12 @@ test('a refreshing zone keeps its old content visible while reloading', async ({
     return (
       <>
         <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.payments:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'payments', args: ['42'] }] })
+          }
+        >
           Refresh payments
         </button>
       </>
@@ -418,7 +426,7 @@ test('a refreshing zone keeps its old content visible while reloading', async ({
   await userEvent.click(page.getByRole('button', { name: 'Refresh payments' }))
 
   await expect
-    .element(page.elementLocator(elementByZoneId('invoices.payments:42')))
+    .element(page.elementLocator(elementByZone('invoices.payments')))
     .toHaveAttribute('data-state', 'refreshing')
   await expect.element(page.getByRole('heading', { name: 'Paid $0' })).toBeVisible()
   await manifestRequested.promise
@@ -434,13 +442,11 @@ test('a nested zone keeps its own data-state="ready" and omits aria-busy while i
   })
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.payments:42',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: {
       content: [
         {
           kind: 'zone',
-          id: 'invoices.activity:42',
           address: { resource: 'invoices', zone: 'activity', args: ['42'] },
           slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
         },
@@ -471,7 +477,12 @@ test('a nested zone keeps its own data-state="ready" and omits aria-busy while i
     return (
       <>
         <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.payments:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'payments', args: ['42'] }] })
+          }
+        >
           Refresh payments
         </button>
       </>
@@ -487,9 +498,9 @@ test('a nested zone keeps its own data-state="ready" and omits aria-busy while i
   await userEvent.click(page.getByRole('button', { name: 'Refresh payments' }))
 
   await expect
-    .element(page.elementLocator(elementByZoneId('invoices.payments:42')))
+    .element(page.elementLocator(elementByZone('invoices.payments')))
     .toHaveAttribute('data-state', 'refreshing')
-  const activity = page.elementLocator(elementByZoneId('invoices.activity:42'))
+  const activity = page.elementLocator(elementByZone('invoices.activity'))
   await expect.element(activity).toHaveAttribute('data-state', 'ready')
   await expect.element(activity).not.toHaveAttribute('aria-busy')
   await manifestRequested.promise
@@ -1028,7 +1039,6 @@ test('a failed nested zone keeps its old content and data-state="error" and show
   const manifestRequested = Promise.withResolvers<undefined>()
   const activityZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.activity:42',
     address: { resource: 'invoices', zone: 'activity', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
   }
@@ -1044,7 +1054,6 @@ test('a failed nested zone keeps its old content and data-state="error" and show
           content: [
             {
               kind: 'zone',
-              id: 'invoices.payments:42',
               address: { resource: 'invoices', zone: 'payments', args: ['42'] },
               slots: { content: [activityZone] },
             },
@@ -1065,7 +1074,12 @@ test('a failed nested zone keeps its old content and data-state="error" and show
     return (
       <>
         <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.activity:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'activity', args: ['42'] }] })
+          }
+        >
           Refresh activity
         </button>
       </>
@@ -1091,7 +1105,7 @@ test('a failed nested zone keeps its old content and data-state="error" and show
   await expect.element(alert.getByText('500')).not.toBeInTheDocument()
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
   await expect
-    .element(page.elementLocator(elementByZoneId('invoices.activity:42')))
+    .element(page.elementLocator(elementByZone('invoices.activity')))
     .toHaveAttribute('data-state', 'error')
   await manifestRequested.promise
 })
@@ -1103,7 +1117,6 @@ test('clicking "Try again" on a single failed zone alert reloads only that zone'
   const retryRequests: string[] = []
   const activityZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.activity:42',
     address: { resource: 'invoices', zone: 'activity', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
   }
@@ -1130,7 +1143,12 @@ test('clicking "Try again" on a single failed zone alert reloads only that zone'
     return (
       <>
         <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.activity:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'activity', args: ['42'] }] })
+          }
+        >
           Refresh activity
         </button>
       </>
@@ -1177,13 +1195,11 @@ test('two failed zones each show their own alert and retrying one reloads only t
   const retryRequests: string[] = []
   const activityZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.activity:42',
     address: { resource: 'invoices', zone: 'activity', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
   }
   const notesZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.notes:42',
     address: { resource: 'invoices', zone: 'notes', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'Notes v1' }] },
   }
@@ -1216,10 +1232,20 @@ test('two failed zones each show their own alert and retrying one reloads only t
     return (
       <>
         <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.activity:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'activity', args: ['42'] }] })
+          }
+        >
           Refresh activity
         </button>
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.notes:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'notes', args: ['42'] }] })
+          }
+        >
           Refresh notes
         </button>
       </>
@@ -1235,11 +1261,9 @@ test('two failed zones each show their own alert and retrying one reloads only t
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
   await expect
-    .poll(() => elementByZoneId('invoices.activity:42').getAttribute('data-state'))
+    .poll(() => elementByZone('invoices.activity').getAttribute('data-state'))
     .toBe('error')
-  await expect
-    .poll(() => elementByZoneId('invoices.notes:42').getAttribute('data-state'))
-    .toBe('error')
+  await expect.poll(() => elementByZone('invoices.notes').getAttribute('data-state')).toBe('error')
   await expect.poll(() => page.getByRole('alert').elements().length).toBe(2)
 
   worker.resetHandlers(
@@ -1269,13 +1293,11 @@ test('blocks and zones keep their DOM nodes and unsaved text when the alert appe
   const manifestRequested = Promise.withResolvers<undefined>()
   const activityZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.activity:42',
     address: { resource: 'invoices', zone: 'activity', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
   }
   const notesZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.notes:42',
     address: { resource: 'invoices', zone: 'notes', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'Notes v1' }] },
   }
@@ -1330,10 +1352,20 @@ test('blocks and zones keep their DOM nodes and unsaved text when the alert appe
     return (
       <>
         <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.activity:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'activity', args: ['42'] }] })
+          }
+        >
           Refresh activity
         </button>
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.notes:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'notes', args: ['42'] }] })
+          }
+        >
           Refresh notes
         </button>
       </>
@@ -1349,8 +1381,8 @@ test('blocks and zones keep their DOM nodes and unsaved text when the alert appe
   await userEvent.clear(customer)
   await userEvent.type(customer, 'Typed, not saved')
   const inputElementBefore = customer.element()
-  const activityNodeBefore = elementByZoneId('invoices.activity:42')
-  const notesNodeBefore = elementByZoneId('invoices.notes:42')
+  const activityNodeBefore = elementByZone('invoices.activity')
+  const notesNodeBefore = elementByZone('invoices.notes')
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await expect
@@ -1358,8 +1390,8 @@ test('blocks and zones keep their DOM nodes and unsaved text when the alert appe
     .toBeVisible()
 
   expect(customer.element()).toBe(inputElementBefore)
-  expect(elementByZoneId('invoices.activity:42')).toBe(activityNodeBefore)
-  expect(elementByZoneId('invoices.notes:42')).toBe(notesNodeBefore)
+  expect(elementByZone('invoices.activity')).toBe(activityNodeBefore)
+  expect(elementByZone('invoices.notes')).toBe(notesNodeBefore)
   await expect.element(customer).toHaveValue('Typed, not saved')
   await manifestRequested.promise
 })
@@ -1376,13 +1408,11 @@ test('blocks and zones keep their DOM nodes, unsaved text, and focus when the al
   })
   const activityZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.activity:42',
     address: { resource: 'invoices', zone: 'activity', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
   }
   const notesZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.notes:42',
     address: { resource: 'invoices', zone: 'notes', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'Notes v1' }] },
   }
@@ -1439,10 +1469,20 @@ test('blocks and zones keep their DOM nodes, unsaved text, and focus when the al
     return (
       <>
         <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.activity:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'activity', args: ['42'] }] })
+          }
+        >
           Refresh activity
         </button>
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.notes:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'notes', args: ['42'] }] })
+          }
+        >
           Refresh notes
         </button>
       </>
@@ -1458,8 +1498,8 @@ test('blocks and zones keep their DOM nodes, unsaved text, and focus when the al
   await userEvent.clear(customer)
   await userEvent.type(customer, 'Typed, not saved')
   const inputElementBefore = customer.element()
-  const activityNodeBefore = elementByZoneId('invoices.activity:42')
-  const notesNodeBefore = elementByZoneId('invoices.notes:42')
+  const activityNodeBefore = elementByZone('invoices.activity')
+  const notesNodeBefore = elementByZone('invoices.notes')
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await expect
@@ -1491,8 +1531,8 @@ test('blocks and zones keep their DOM nodes, unsaved text, and focus when the al
   await expect.element(page.getByRole('alert')).not.toBeInTheDocument()
 
   expect(customer.element()).toBe(inputElementBefore)
-  expect(elementByZoneId('invoices.activity:42')).toBe(activityNodeBefore)
-  expect(elementByZoneId('invoices.notes:42')).toBe(notesNodeBefore)
+  expect(elementByZone('invoices.activity')).toBe(activityNodeBefore)
+  expect(elementByZone('invoices.notes')).toBe(notesNodeBefore)
   await expect.element(customer).toHaveValue('Typed, not saved')
   await expect.element(customer).toHaveFocus()
   await manifestRequested.promise
@@ -1650,14 +1690,12 @@ test('useRequestState gives "refreshing" to a nested zone when its parent zone i
   })
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.payments:42',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: {
       content: [
         { kind: 'note', title: 'payments' },
         {
           kind: 'zone',
-          id: 'invoices.activity:42',
           address: { resource: 'invoices', zone: 'activity', args: ['42'] },
           slots: { content: [{ kind: 'note', title: 'activity' }] },
         },
@@ -1666,7 +1704,6 @@ test('useRequestState gives "refreshing" to a nested zone when its parent zone i
   }
   const notesZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.notes:42',
     address: { resource: 'invoices', zone: 'notes', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'notes' }] },
   }
@@ -1702,7 +1739,12 @@ test('useRequestState gives "refreshing" to a nested zone when its parent zone i
     return (
       <>
         <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.payments:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'payments', args: ['42'] }] })
+          }
+        >
           Refresh payments
         </button>
       </>
@@ -1734,14 +1776,12 @@ test('useRequestState gives "refreshing" to zones when the parent view is refres
   })
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.payments:42',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: {
       content: [
         { kind: 'note', title: 'payments' },
         {
           kind: 'zone',
-          id: 'invoices.activity:42',
           address: { resource: 'invoices', zone: 'activity', args: ['42'] },
           slots: { content: [{ kind: 'note', title: 'activity' }] },
         },
@@ -1814,13 +1854,11 @@ test('useRequestState gives "refreshing" only to the nested zone when only the n
   })
   const activityZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.activity:42',
     address: { resource: 'invoices', zone: 'activity', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'activity' }] },
   }
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.payments:42',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'payments' }, activityZone] },
   }
@@ -1856,7 +1894,12 @@ test('useRequestState gives "refreshing" only to the nested zone when only the n
     return (
       <>
         <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.activity:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'activity', args: ['42'] }] })
+          }
+        >
           Refresh activity
         </button>
       </>
@@ -1882,13 +1925,11 @@ test('useRequestState gives "error" only to the failed zone while its parent sta
   const manifestRequested = Promise.withResolvers<undefined>()
   const activityZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.activity:42',
     address: { resource: 'invoices', zone: 'activity', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'activity' }] },
   }
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.payments:42',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'payments' }, activityZone] },
   }
@@ -1923,7 +1964,12 @@ test('useRequestState gives "error" only to the failed zone while its parent sta
     return (
       <>
         <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.activity:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'activity', args: ['42'] }] })
+          }
+        >
           Refresh activity
         </button>
       </>
@@ -1949,14 +1995,12 @@ test('useRequestState does not propagate "error" from a failed parent zone to a 
   const manifestRequested = Promise.withResolvers<undefined>()
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.payments:42',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: {
       content: [
         { kind: 'note', title: 'payments' },
         {
           kind: 'zone',
-          id: 'invoices.activity:42',
           address: { resource: 'invoices', zone: 'activity', args: ['42'] },
           slots: { content: [{ kind: 'note', title: 'activity' }] },
         },
@@ -1994,7 +2038,12 @@ test('useRequestState does not propagate "error" from a failed parent zone to a 
     return (
       <>
         <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.payments:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'payments', args: ['42'] }] })
+          }
+        >
           Refresh payments
         </button>
       </>
@@ -2020,14 +2069,12 @@ test('useRequestState does not propagate "error" from a failed view refresh to h
   const manifestRequested = Promise.withResolvers<undefined>()
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'invoices.payments:42',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: {
       content: [
         { kind: 'note', title: 'payments' },
         {
           kind: 'zone',
-          id: 'invoices.activity:42',
           address: { resource: 'invoices', zone: 'activity', args: ['42'] },
           slots: { content: [{ kind: 'note', title: 'activity' }] },
         },
@@ -2124,7 +2171,6 @@ test('ready BacklitView has no axe-core violations', async ({ worker }) => {
             { kind: 'editor', label: 'Customer', initialValue: 'Northwind' },
             {
               kind: 'zone',
-              id: 'invoices.activity:42',
               address: { resource: 'invoices', zone: 'activity', args: ['42'] },
               slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
             },
@@ -2216,7 +2262,6 @@ test('floating refresh alert over server content has no axe-core violations', as
           content: [
             {
               kind: 'zone',
-              id: 'invoices.activity:42',
               address: { resource: 'invoices', zone: 'activity', args: ['42'] },
               slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
             },
@@ -2237,7 +2282,12 @@ test('floating refresh alert over server content has no axe-core violations', as
     return (
       <>
         <BacklitView />
-        <button type="button" onClick={() => void refresh({ zones: ['invoices.activity:42'] })}>
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'activity', args: ['42'] }] })
+          }
+        >
           Refresh activity
         </button>
       </>
@@ -2254,4 +2304,683 @@ test('floating refresh alert over server content has no axe-core violations', as
 
   expect(await axeViolations()).toEqual([])
   await manifestRequested.promise
+})
+
+test('useCurrentZone returns null outside any zone in BacklitView and exposes each mounted zone id and address inside zones', async ({
+  worker,
+}) => {
+  const manifestRequested = Promise.withResolvers<undefined>()
+  const seenZones = new Map<string, CurrentZone | null>()
+  worker.resetHandlers(
+    http.get('/backlit/manifest', () => {
+      manifestRequested.resolve(undefined)
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    }),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { kind: 'note', title: 'Page' },
+            {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+              slots: {
+                content: [
+                  { kind: 'note', title: 'Payments' },
+                  {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+                    slots: { content: [{ kind: 'note', title: 'Activity' }] },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  function ZoneReader({ node }: BlockProps<Blocks['note']>) {
+    seenZones.set(node.title, useCurrentZone())
+    return <h2>{node.title}</h2>
+  }
+  const { Provider } = createBacklitTestProvider({
+    initialPath: '/invoices/show/42',
+    blocks: { note: ZoneReader },
+  })
+
+  await render(<BacklitView />, { wrapper: Provider })
+  await expect.element(page.getByRole('heading', { name: 'Activity' })).toBeVisible()
+
+  expect(seenZones.get('Page')).toBeNull()
+  expect(seenZones.get('Payments')).toEqual({
+    id: elementByZone('invoices.payments').getAttribute('data-zone-id'),
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+  })
+  expect(seenZones.get('Activity')).toEqual({
+    id: elementByZone('invoices.activity').getAttribute('data-zone-id'),
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+  })
+  await manifestRequested.promise
+})
+
+test('clicking "Try again" on one failed instance of two identical zones retries only that instance by zoneId', async ({
+  worker,
+}) => {
+  const manifestRequested = Promise.withResolvers<undefined>()
+  const retryRequests: string[] = []
+  const activityZone: ZoneNode = {
+    kind: 'zone',
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+  }
+  worker.resetHandlers(
+    http.get('/backlit/manifest', () => {
+      manifestRequested.resolve(undefined)
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    }),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [activityZone, activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/activity/42', () =>
+      HttpResponse.json(errorResponse, {
+        status: 500,
+        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
+      })
+    )
+  )
+  function Page() {
+    const refresh = useRefresh()
+    return (
+      <>
+        <BacklitView />
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'activity', args: ['42'] }] })
+          }
+        >
+          Refresh all activity
+        </button>
+      </>
+    )
+  }
+  const { Provider } = createBacklitTestProvider({
+    initialPath: '/invoices/show/42',
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
+  await render(<Page />, { wrapper: Provider })
+  await expect
+    .poll(() => page.getByRole('heading', { name: 'Activity v1' }).elements().length)
+    .toBe(2)
+  await manifestRequested.promise
+
+  await userEvent.click(page.getByRole('button', { name: 'Refresh all activity' }))
+  await expect.poll(() => page.getByRole('alert').elements().length).toBe(2)
+
+  worker.resetHandlers(
+    http.get('/backlit/zones/invoices/activity/42', ({ request }) => {
+      retryRequests.push(new URL(request.url).pathname)
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { ...activityZone, slots: { content: [{ kind: 'note', title: 'Activity v2' }] } },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  await userEvent.click(page.getByRole('button', { name: 'Try again' }).first())
+
+  await expect.element(page.getByRole('heading', { name: 'Activity v2' })).toBeVisible()
+  await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
+  await expect.poll(() => page.getByRole('alert').elements().length).toBe(1)
+  const mountedZones = elementsByZone('invoices.activity')
+  expect(mountedZones[0]?.getAttribute('data-state')).toBe('ready')
+  expect(mountedZones[1]?.getAttribute('data-state')).toBe('error')
+  expect(retryRequests).toEqual(['/backlit/zones/invoices/activity/42'])
+})
+
+test('refreshing one of 4 identical zones inside sibling cards by zoneId updates only that zone without re-rendering sibling cards or other zone instances', async ({
+  worker,
+}) => {
+  const manifestRequested = Promise.withResolvers<undefined>()
+  const zoneRequests: string[] = []
+  const cardRenderCounts = new Map<string, number>()
+  const zoneRenderCounts = new Map<string, number>()
+  const statsZone: ZoneNode = {
+    kind: 'zone',
+    address: { resource: 'invoices', zone: 'stats', args: ['42'] },
+    slots: { content: [{ kind: 'note', title: 'Stats v1' }] },
+  }
+  worker.resetHandlers(
+    http.get('/backlit/manifest', () => {
+      manifestRequested.resolve(undefined)
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    }),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { kind: 'card', title: 'Card 1', slots: { content: [statsZone] } },
+            { kind: 'card', title: 'Card 2', slots: { content: [statsZone] } },
+            { kind: 'card', title: 'Card 3', slots: { content: [statsZone] } },
+            { kind: 'card', title: 'Card 4', slots: { content: [statsZone] } },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/stats/42', ({ request }) => {
+      zoneRequests.push(new URL(request.url).pathname)
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...statsZone, slots: { content: [{ kind: 'note', title: 'Stats v2' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  function Card({ node }: BlockProps<Blocks['card']>) {
+    cardRenderCounts.set(node.title, (cardRenderCounts.get(node.title) ?? 0) + 1)
+    return (
+      <section aria-label={node.title}>
+        <Slot nodes={node.slots.content} />
+      </section>
+    )
+  }
+  function ZoneNote({ node }: BlockProps<Blocks['note']>) {
+    const currentZone = useCurrentZone()
+    const refresh = useRefresh()
+    if (currentZone !== null) {
+      zoneRenderCounts.set(currentZone.id, (zoneRenderCounts.get(currentZone.id) ?? 0) + 1)
+    }
+    return (
+      <div>
+        <h2>{node.title}</h2>
+        <button
+          type="button"
+          onClick={() => {
+            if (currentZone !== null) {
+              void refresh({ zoneId: currentZone.id })
+            }
+          }}
+        >
+          Refresh zone
+        </button>
+      </div>
+    )
+  }
+  const { Provider } = createBacklitTestProvider({
+    initialPath: '/invoices/show/42',
+    blocks: { card: Card, note: ZoneNote },
+  })
+  await render(<BacklitView />, { wrapper: Provider })
+  await expect.poll(() => page.getByRole('heading', { name: 'Stats v1' }).elements().length).toBe(4)
+  await manifestRequested.promise
+
+  const mountedZones = elementsByZone('invoices.stats')
+  expect(mountedZones).toHaveLength(4)
+  const zoneIds = mountedZones.map((zone) => zone.getAttribute('data-zone-id') ?? '')
+  expect(new Set(zoneIds).size).toBe(4)
+  const [firstZoneId, , thirdZoneId, fourthZoneId] = zoneIds
+  if (firstZoneId === undefined || thirdZoneId === undefined || fourthZoneId === undefined) {
+    throw new Error('Expected four mounted zone IDs')
+  }
+
+  const baselineCardRenders = new Map(cardRenderCounts)
+  const baselineZoneRenders = new Map(zoneRenderCounts)
+
+  await userEvent.click(
+    page.getByRole('region', { name: 'Card 2' }).getByRole('button', { name: 'Refresh zone' })
+  )
+
+  await expect
+    .element(
+      page.getByRole('region', { name: 'Card 2' }).getByRole('heading', { name: 'Stats v2' })
+    )
+    .toBeVisible()
+  await expect
+    .element(
+      page.getByRole('region', { name: 'Card 1' }).getByRole('heading', { name: 'Stats v1' })
+    )
+    .toBeVisible()
+  await expect
+    .element(
+      page.getByRole('region', { name: 'Card 3' }).getByRole('heading', { name: 'Stats v1' })
+    )
+    .toBeVisible()
+  await expect
+    .element(
+      page.getByRole('region', { name: 'Card 4' }).getByRole('heading', { name: 'Stats v1' })
+    )
+    .toBeVisible()
+  expect(zoneRequests).toEqual(['/backlit/zones/invoices/stats/42'])
+  expect(cardRenderCounts).toEqual(baselineCardRenders)
+  expect(zoneRenderCounts.get(firstZoneId)).toBe(baselineZoneRenders.get(firstZoneId))
+  expect(zoneRenderCounts.get(thirdZoneId)).toBe(baselineZoneRenders.get(thirdZoneId))
+  expect(zoneRenderCounts.get(fourthZoneId)).toBe(baselineZoneRenders.get(fourthZoneId))
+})
+
+test('refreshing one of 4 identical zones inside sibling cards by zoneId keeps sibling forms, unsaved input values, DOM nodes, and focus intact', async ({
+  worker,
+}) => {
+  const manifestRequested = Promise.withResolvers<undefined>()
+  const pendingStats = Promise.withResolvers<undefined>()
+  onTestFinished(() => {
+    pendingStats.resolve(undefined)
+  })
+  const statsZone: ZoneNode = {
+    kind: 'zone',
+    address: { resource: 'invoices', zone: 'stats', args: ['42'] },
+    slots: { content: [{ kind: 'note', title: 'Stats v1' }] },
+  }
+  worker.resetHandlers(
+    http.get('/backlit/manifest', () => {
+      manifestRequested.resolve(undefined)
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    }),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              kind: 'card',
+              title: 'Card 1',
+              slots: {
+                content: [
+                  { kind: 'editor', label: 'Card 1 draft', initialValue: 'Initial 1' },
+                  statsZone,
+                ],
+              },
+            },
+            {
+              kind: 'card',
+              title: 'Card 2',
+              slots: {
+                content: [
+                  { kind: 'editor', label: 'Card 2 draft', initialValue: 'Initial 2' },
+                  statsZone,
+                ],
+              },
+            },
+            {
+              kind: 'card',
+              title: 'Card 3',
+              slots: {
+                content: [
+                  { kind: 'editor', label: 'Card 3 draft', initialValue: 'Initial 3' },
+                  statsZone,
+                ],
+              },
+            },
+            {
+              kind: 'card',
+              title: 'Card 4',
+              slots: {
+                content: [
+                  { kind: 'editor', label: 'Card 4 draft', initialValue: 'Initial 4' },
+                  statsZone,
+                ],
+              },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/stats/42', async () => {
+      await pendingStats.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...statsZone, slots: { content: [{ kind: 'note', title: 'Stats v2' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  function Card({ node }: BlockProps<Blocks['card']>) {
+    return (
+      <section aria-label={node.title}>
+        <Slot nodes={node.slots.content} />
+      </section>
+    )
+  }
+  function FormEditor({ node }: BlockProps<Blocks['editor']>) {
+    const [value, setValue] = useState(node.initialValue)
+    return (
+      <form>
+        <label>
+          {node.label}
+          <input
+            type="text"
+            value={value}
+            onChange={(event) => {
+              setValue(event.target.value)
+            }}
+          />
+        </label>
+      </form>
+    )
+  }
+  function ZoneNote({ node }: BlockProps<Blocks['note']>) {
+    const currentZone = useCurrentZone()
+    const refresh = useRefresh()
+    return (
+      <div>
+        <h2>{node.title}</h2>
+        <button
+          type="button"
+          onClick={() => {
+            if (currentZone !== null) {
+              void refresh({ zoneId: currentZone.id })
+            }
+          }}
+        >
+          Refresh zone
+        </button>
+      </div>
+    )
+  }
+  const { Provider } = createBacklitTestProvider({
+    initialPath: '/invoices/show/42',
+    blocks: { card: Card, editor: FormEditor, note: ZoneNote },
+  })
+  await render(<BacklitView />, { wrapper: Provider })
+  await expect.poll(() => page.getByRole('heading', { name: 'Stats v1' }).elements().length).toBe(4)
+  await manifestRequested.promise
+
+  const card1Input = page.getByLabelText('Card 1 draft')
+  const card2Input = page.getByLabelText('Card 2 draft')
+  const card3Input = page.getByLabelText('Card 3 draft')
+  const card4Input = page.getByLabelText('Card 4 draft')
+  await userEvent.clear(card1Input)
+  await userEvent.type(card1Input, 'Unsaved 1')
+  await userEvent.clear(card2Input)
+  await userEvent.type(card2Input, 'Unsaved 2')
+  await userEvent.clear(card3Input)
+  await userEvent.type(card3Input, 'Unsaved 3')
+  await userEvent.clear(card4Input)
+  await userEvent.type(card4Input, 'Unsaved 4')
+  const inputNodesBefore = [
+    card1Input.element(),
+    card2Input.element(),
+    card3Input.element(),
+    card4Input.element(),
+  ]
+  const zoneNodesBefore = elementsByZone('invoices.stats')
+  const [firstZone, secondZone, thirdZone, fourthZone] = zoneNodesBefore
+  if (
+    firstZone === undefined ||
+    secondZone === undefined ||
+    thirdZone === undefined ||
+    fourthZone === undefined
+  ) {
+    throw new Error('Expected four mounted zone elements')
+  }
+
+  await userEvent.click(
+    page.getByRole('region', { name: 'Card 2' }).getByRole('button', { name: 'Refresh zone' })
+  )
+  await expect.element(page.elementLocator(secondZone)).toHaveAttribute('data-state', 'refreshing')
+  await expect.element(page.elementLocator(firstZone)).toHaveAttribute('data-state', 'ready')
+  await expect.element(page.elementLocator(thirdZone)).toHaveAttribute('data-state', 'ready')
+  await expect.element(page.elementLocator(fourthZone)).toHaveAttribute('data-state', 'ready')
+
+  await userEvent.click(card1Input)
+  await expect.element(card1Input).toHaveFocus()
+
+  pendingStats.resolve(undefined)
+  await expect
+    .element(
+      page.getByRole('region', { name: 'Card 2' }).getByRole('heading', { name: 'Stats v2' })
+    )
+    .toBeVisible()
+
+  expect([
+    card1Input.element(),
+    card2Input.element(),
+    card3Input.element(),
+    card4Input.element(),
+  ]).toEqual(inputNodesBefore)
+  expect(elementsByZone('invoices.stats')).toEqual(zoneNodesBefore)
+  await expect.element(card1Input).toHaveValue('Unsaved 1')
+  await expect.element(card2Input).toHaveValue('Unsaved 2')
+  await expect.element(card3Input).toHaveValue('Unsaved 3')
+  await expect.element(card4Input).toHaveValue('Unsaved 4')
+  await expect.element(card1Input).toHaveFocus()
+})
+
+test('refreshing by zones address reloads all matching instances without disturbing non-matching sibling cards, inputs, focus, or zones', async ({
+  worker,
+}) => {
+  const manifestRequested = Promise.withResolvers<undefined>()
+  const pendingMatching = Promise.withResolvers<undefined>()
+  onTestFinished(() => {
+    pendingMatching.resolve(undefined)
+  })
+  const requestedPaths: string[] = []
+  const cardRenderCounts = new Map<string, number>()
+  const zoneRenderCounts = new Map<string, number>()
+  const matchingStatsZone: ZoneNode = {
+    kind: 'zone',
+    address: { resource: 'invoices', zone: 'stats', args: ['42'] },
+    slots: { content: [{ kind: 'note', title: 'Stats 42 v1' }] },
+  }
+  const otherArgStatsZone: ZoneNode = {
+    kind: 'zone',
+    address: { resource: 'invoices', zone: 'stats', args: ['99'] },
+    slots: { content: [{ kind: 'note', title: 'Stats 99 v1' }] },
+  }
+  const notesZone: ZoneNode = {
+    kind: 'zone',
+    address: { resource: 'invoices', zone: 'notes', args: ['42'] },
+    slots: { content: [{ kind: 'note', title: 'Notes 42 v1' }] },
+  }
+  worker.resetHandlers(
+    http.get('/backlit/manifest', () => {
+      manifestRequested.resolve(undefined)
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    }),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              kind: 'card',
+              title: 'Card 1',
+              slots: { content: [matchingStatsZone] },
+            },
+            {
+              kind: 'card',
+              title: 'Card 2',
+              slots: { content: [matchingStatsZone] },
+            },
+            {
+              kind: 'card',
+              title: 'Card 3',
+              slots: {
+                content: [
+                  { kind: 'editor', label: 'Card 3 draft', initialValue: 'Initial 3' },
+                  otherArgStatsZone,
+                ],
+              },
+            },
+            {
+              kind: 'card',
+              title: 'Card 4',
+              slots: {
+                content: [
+                  { kind: 'editor', label: 'Card 4 draft', initialValue: 'Initial 4' },
+                  notesZone,
+                ],
+              },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/stats/42', async ({ request }) => {
+      requestedPaths.push(new URL(request.url).pathname)
+      await pendingMatching.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              ...matchingStatsZone,
+              slots: { content: [{ kind: 'note', title: 'Stats 42 v2' }] },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/*', ({ request }) => {
+      requestedPaths.push(new URL(request.url).pathname)
+      return HttpResponse.json(successResponse, {
+        headers: { 'content-type': BACKLIT_MEDIA_TYPE },
+      })
+    })
+  )
+  function Card({ node }: BlockProps<Blocks['card']>) {
+    cardRenderCounts.set(node.title, (cardRenderCounts.get(node.title) ?? 0) + 1)
+    return (
+      <section aria-label={node.title}>
+        <Slot nodes={node.slots.content} />
+      </section>
+    )
+  }
+  function FormEditor({ node }: BlockProps<Blocks['editor']>) {
+    const [value, setValue] = useState(node.initialValue)
+    return (
+      <form>
+        <label>
+          {node.label}
+          <input
+            type="text"
+            value={value}
+            onChange={(event) => {
+              setValue(event.target.value)
+            }}
+          />
+        </label>
+      </form>
+    )
+  }
+  function ZoneNote({ node }: BlockProps<Blocks['note']>) {
+    const currentZone = useCurrentZone()
+    if (currentZone !== null) {
+      zoneRenderCounts.set(currentZone.id, (zoneRenderCounts.get(currentZone.id) ?? 0) + 1)
+    }
+    return <h2>{node.title}</h2>
+  }
+  function Page() {
+    const refresh = useRefresh()
+    return (
+      <>
+        <BacklitView />
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'stats', args: ['42'] }] })
+          }
+        >
+          Refresh stats 42
+        </button>
+      </>
+    )
+  }
+  const { Provider } = createBacklitTestProvider({
+    initialPath: '/invoices/show/42',
+    blocks: { card: Card, editor: FormEditor, note: ZoneNote },
+  })
+  await render(<Page />, { wrapper: Provider })
+  await expect.element(page.getByRole('heading', { name: 'Notes 42 v1' })).toBeVisible()
+  await manifestRequested.promise
+
+  const card3Input = page.getByLabelText('Card 3 draft')
+  const card4Input = page.getByLabelText('Card 4 draft')
+  await userEvent.clear(card3Input)
+  await userEvent.type(card3Input, 'Unsaved 3')
+  await userEvent.clear(card4Input)
+  await userEvent.type(card4Input, 'Unsaved 4')
+  const card3InputNodeBefore = card3Input.element()
+  const card4InputNodeBefore = card4Input.element()
+  const statsZones = elementsByZone('invoices.stats')
+  const [firstStatsZone, secondStatsZone, thirdStatsZone] = statsZones
+  if (
+    firstStatsZone === undefined ||
+    secondStatsZone === undefined ||
+    thirdStatsZone === undefined
+  ) {
+    throw new Error('Expected three mounted stats zone elements')
+  }
+  const card3ZoneId = thirdStatsZone.getAttribute('data-zone-id') ?? ''
+  const card4ZoneId = elementByZone('invoices.notes').getAttribute('data-zone-id') ?? ''
+  const baselineCardRenders = new Map(cardRenderCounts)
+  const baselineCard3ZoneRenders = zoneRenderCounts.get(card3ZoneId)
+  const baselineCard4ZoneRenders = zoneRenderCounts.get(card4ZoneId)
+
+  await userEvent.click(page.getByRole('button', { name: 'Refresh stats 42' }))
+  await expect
+    .element(page.elementLocator(firstStatsZone))
+    .toHaveAttribute('data-state', 'refreshing')
+  await expect
+    .element(page.elementLocator(secondStatsZone))
+    .toHaveAttribute('data-state', 'refreshing')
+  await expect.element(page.elementLocator(thirdStatsZone)).toHaveAttribute('data-state', 'ready')
+  await expect
+    .element(page.elementLocator(elementByZone('invoices.notes')))
+    .toHaveAttribute('data-state', 'ready')
+
+  await userEvent.click(card3Input)
+  await expect.element(card3Input).toHaveFocus()
+
+  pendingMatching.resolve(undefined)
+  await expect
+    .element(
+      page.getByRole('region', { name: 'Card 1' }).getByRole('heading', { name: 'Stats 42 v2' })
+    )
+    .toBeVisible()
+  await expect
+    .element(
+      page.getByRole('region', { name: 'Card 2' }).getByRole('heading', { name: 'Stats 42 v2' })
+    )
+    .toBeVisible()
+  await expect
+    .element(
+      page.getByRole('region', { name: 'Card 3' }).getByRole('heading', { name: 'Stats 99 v1' })
+    )
+    .toBeVisible()
+  await expect
+    .element(
+      page.getByRole('region', { name: 'Card 4' }).getByRole('heading', { name: 'Notes 42 v1' })
+    )
+    .toBeVisible()
+  expect(requestedPaths).toEqual([
+    '/backlit/zones/invoices/stats/42',
+    '/backlit/zones/invoices/stats/42',
+  ])
+  expect(cardRenderCounts).toEqual(baselineCardRenders)
+  expect(zoneRenderCounts.get(card3ZoneId)).toBe(baselineCard3ZoneRenders)
+  expect(zoneRenderCounts.get(card4ZoneId)).toBe(baselineCard4ZoneRenders)
+  expect(card3Input.element()).toBe(card3InputNodeBefore)
+  expect(card4Input.element()).toBe(card4InputNodeBefore)
+  await expect.element(card3Input).toHaveValue('Unsaved 3')
+  await expect.element(card4Input).toHaveValue('Unsaved 4')
+  await expect.element(card3Input).toHaveFocus()
 })
