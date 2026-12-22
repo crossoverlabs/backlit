@@ -1559,3 +1559,274 @@ test.group('HttpKernel | tracing', (group) => {
     assert.deepEqual(events, [])
   })
 })
+
+test.group('HttpKernel | source zone', () => {
+  test('parse x-backlit-zone without args onto ctx.sourceZone for an action', async ({
+    assert,
+  }) => {
+    const contexts: Context[] = []
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', name: 'recalculate' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          contexts.push(ctx)
+          return { ...refreshResponse }
+        },
+      }
+    )
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        headers: new Headers({ 'x-backlit-zone': 'invoices/totals' }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'recalculate',
+      args: [],
+    })
+
+    assert.lengthOf(contexts, 1)
+    assert.deepEqual(contexts[0]?.sourceZone, { resource: 'invoices', zone: 'totals' })
+    assert.isFalse(Object.hasOwn(contexts[0]?.sourceZone ?? {}, 'args'))
+  })
+
+  test('parse x-backlit-zone with args onto ctx.sourceZone for an action', async ({ assert }) => {
+    const contexts: Context[] = []
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', name: 'recalculate' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          contexts.push(ctx)
+          return { ...refreshResponse }
+        },
+      }
+    )
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        headers: new Headers({ 'x-backlit-zone': 'invoices/totals/42/usd' }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'recalculate',
+      args: [],
+    })
+
+    assert.lengthOf(contexts, 1)
+    assert.deepEqual(contexts[0]?.sourceZone, {
+      resource: 'invoices',
+      zone: 'totals',
+      args: ['42', 'usd'],
+    })
+  })
+
+  test('percent-decode each segment of x-backlit-zone', async ({ assert }) => {
+    const contexts: Context[] = []
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', name: 'recalculate' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          contexts.push(ctx)
+          return { ...refreshResponse }
+        },
+      }
+    )
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        headers: new Headers({
+          'x-backlit-zone': 'my%20invoices/line%2Ftotals/a%2Fb/hello%20world',
+        }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'recalculate',
+      args: [],
+    })
+
+    assert.lengthOf(contexts, 1)
+    assert.deepEqual(contexts[0]?.sourceZone, {
+      resource: 'my invoices',
+      zone: 'line/totals',
+      args: ['a/b', 'hello world'],
+    })
+  })
+
+  test('expose ctx.sourceZone to middleware on action requests', async ({ assert }) => {
+    const seenSourceZones: (Context['sourceZone'] | undefined)[] = []
+    const middleware: Middleware = async (ctx, next) => {
+      seenSourceZones.push(ctx.sourceZone)
+      return next()
+    }
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', name: 'recalculate' },
+      { isPublic: true, execute: async () => ({ ...refreshResponse }) }
+    )
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        headers: new Headers({ 'x-backlit-zone': 'invoices/totals/42' }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      middleware: [middleware],
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'recalculate',
+      args: [],
+    })
+
+    assert.deepEqual(seenSourceZones, [{ resource: 'invoices', zone: 'totals', args: ['42'] }])
+  })
+
+  test('omit ctx.sourceZone when x-backlit-zone is absent on an action', async ({ assert }) => {
+    const contexts: Context[] = []
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', name: 'recalculate' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          contexts.push(ctx)
+          return { ...refreshResponse }
+        },
+      }
+    )
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'recalculate',
+      args: [],
+    })
+
+    assert.lengthOf(contexts, 1)
+    assert.isUndefined(contexts[0]?.sourceZone)
+  })
+
+  test('ignore malformed x-backlit-zone header {label} on an action')
+    .with([
+      { label: 'empty string', value: '' },
+      { label: 'single segment', value: 'invoices' },
+      { label: 'leading slash without zone', value: '/totals' },
+      { label: 'leading slash with resource and zone', value: '/invoices/totals' },
+      { label: 'empty zone segment', value: 'invoices/' },
+      { label: 'only a slash', value: '/' },
+      { label: 'malformed resource encoding', value: '%ZZ/totals' },
+      { label: 'malformed zone encoding', value: 'invoices/%E0%A4%A' },
+      { label: 'malformed arg encoding', value: 'invoices/totals/%E0%A4%A' },
+    ])
+    .run(async ({ assert }, { value }) => {
+      const contexts: Context[] = []
+      const resolver = new InMemoryResolver().addAction(
+        { resource: 'invoices', name: 'recalculate' },
+        {
+          isPublic: true,
+          execute: async (ctx) => {
+            contexts.push(ctx)
+            return { ...refreshResponse }
+          },
+        }
+      )
+      const http = new HttpDataFactory()
+        .merge({
+          method: 'POST',
+          headers: new Headers({ 'x-backlit-zone': value }),
+        })
+        .create()
+
+      const reply = await new HttpKernel(new App(resolver), {
+        onError: (reportedError) => {
+          throw reportedError
+        },
+      }).handle(http, {
+        kind: 'action',
+        resource: 'invoices',
+        name: 'recalculate',
+        args: [],
+      })
+
+      assert.equal(reply.status, 200)
+      assert.lengthOf(contexts, 1)
+      assert.isUndefined(contexts[0]?.sourceZone)
+    })
+
+  test('omit ctx.sourceZone on {kind} requests even when x-backlit-zone is present')
+    .with([{ kind: 'view' as const }, { kind: 'zone' as const }])
+    .run(async ({ assert }, { kind }) => {
+      const contexts: Context[] = []
+      const resolver =
+        kind === 'view'
+          ? new InMemoryResolver().addView(
+              { resource: 'invoices', name: 'show' },
+              {
+                isPublic: true,
+                execute: async (ctx) => {
+                  contexts.push(ctx)
+                  return { ...successResponse }
+                },
+              }
+            )
+          : new InMemoryResolver().addZone(
+              { resource: 'invoices', name: 'show' },
+              {
+                isPublic: true,
+                execute: async (ctx) => {
+                  contexts.push(ctx)
+                  return { ...successResponse }
+                },
+              }
+            )
+      const http = new HttpDataFactory()
+        .merge({
+          headers: new Headers({ 'x-backlit-zone': 'invoices/totals/42' }),
+        })
+        .create()
+
+      await new HttpKernel(new App(resolver), {
+        onError: (reportedError) => {
+          throw reportedError
+        },
+      }).handle(http, {
+        kind,
+        resource: 'invoices',
+        name: 'show',
+        args: [],
+      })
+
+      assert.lengthOf(contexts, 1)
+      assert.isUndefined(contexts[0]?.sourceZone)
+    })
+})

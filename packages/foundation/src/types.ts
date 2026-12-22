@@ -42,10 +42,10 @@ export type HttpData = {
 }
 
 /**
- * Use these protocol types for middleware results and the app manifest
- * without importing the protocol package directly.
+ * Use these protocol types for middleware results, the app manifest and
+ * request zone addresses without importing the protocol package directly.
  */
-export type { BacklitResponse, Manifest } from '@usebacklit/protocol'
+export type { BacklitResponse, Manifest, ZoneAddress } from '@usebacklit/protocol'
 
 /**
  * The authenticated user for this request. Declare the properties your

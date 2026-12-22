@@ -8,7 +8,7 @@
  */
 
 import { test } from '@japa/runner'
-import type { BacklitResponse, Manifest } from '@usebacklit/protocol'
+import type { BacklitResponse, Manifest, ZoneAddress } from '@usebacklit/protocol'
 import type { TracingChannel } from 'node:diagnostics_channel'
 
 import { appManifest } from '../fixtures/manifest.ts'
@@ -38,7 +38,7 @@ import type {
 } from '../../src/types.ts'
 
 test.group('Types | context', () => {
-  test('expose the address, transport data, user and defect reporter on Context', ({
+  test('expose the address, transport data, user, defect reporter, sourceZone and embedData on Context', ({
     expectTypeOf,
   }) => {
     expectTypeOf<Context['kind']>().toEqualTypeOf<'view' | 'zone' | 'action'>()
@@ -50,9 +50,11 @@ test.group('Types | context', () => {
     expectTypeOf<Context>().toHaveProperty('http').toEqualTypeOf<HttpData | undefined>()
     expectTypeOf<Context>().toHaveProperty('user').toEqualTypeOf<User | undefined>()
     expectTypeOf<Context>().toHaveProperty('onDefect').toEqualTypeOf<DefectReporter | undefined>()
+    expectTypeOf<Context>().toHaveProperty('sourceZone').toEqualTypeOf<ZoneAddress | undefined>()
+    expectTypeOf<Context>().toHaveProperty('embedData').toEqualTypeOf<unknown>()
   })
 
-  test('accept the handler address, optional transport data and optional defect reporter in the Context constructor', ({
+  test('accept the handler address, optional transport data, defect reporter and sourceZone in the Context constructor', ({
     expectTypeOf,
   }) => {
     expectTypeOf<ConstructorParameters<typeof Context>>().toEqualTypeOf<
@@ -66,6 +68,7 @@ test.group('Types | context', () => {
           http?: HttpData
           user?: User
           onDefect?: DefectReporter
+          sourceZone?: ZoneAddress
         },
       ]
     >()
@@ -77,6 +80,54 @@ test.group('Types | context', () => {
         isPublic: true,
       })
     ).toEqualTypeOf<Context>()
+  })
+
+  test('define Context.child and reject embedData and sourceZone options', ({ expectTypeOf }) => {
+    expectTypeOf<Context['child']>().toEqualTypeOf<
+      (values: {
+        kind: HandlerKind
+        resource: string
+        name: string
+        args?: string[]
+        params?: Record<string, string>
+        isPublic: boolean
+      }) => Context
+    >()
+
+    const ctx = new ContextFactory().create()
+    /** Type-check invalid child calls without running them. */
+    void (() => {
+      ctx.child({
+        kind: 'zone',
+        resource: 'invoices',
+        name: 'totals',
+        isPublic: false,
+        // @ts-expect-error -- `child` does not accept `embedData`
+        embedData: { total: 10 },
+      })
+      ctx.child({
+        kind: 'zone',
+        resource: 'invoices',
+        name: 'totals',
+        isPublic: false,
+        // @ts-expect-error -- `child` does not accept `sourceZone`
+        sourceZone: { resource: 'invoices', zone: 'totals' },
+      })
+    })
+  })
+
+  test('keep Context structurally assignable from narrowed handler contexts', ({
+    expectTypeOf,
+  }) => {
+    type NarrowedContext = Omit<Context, 'args' | 'params'> & {
+      args: [string]
+      params: { readonly id: string }
+    }
+    expectTypeOf<NarrowedContext>().toExtend<Context>()
+  })
+
+  test('re-export ZoneAddress from the types subpath', ({ expectTypeOf }) => {
+    expectTypeOf<FoundationTypes.ZoneAddress>().toEqualTypeOf<ZoneAddress>()
   })
 
   test('define Defect, DefectReporter and Context.reportDefect', ({ expectTypeOf }) => {

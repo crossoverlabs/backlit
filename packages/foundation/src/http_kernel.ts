@@ -26,6 +26,7 @@ import type {
   HttpReply,
   Middleware,
   ResolvedHandler,
+  ZoneAddress,
 } from './types.ts'
 
 /**
@@ -243,6 +244,7 @@ export class HttpKernel {
    */
   #createContext(http: HttpData, address: HandlerAddress, isPublic: boolean): Context {
     const onDefect = this.#app.getDefectReporter()
+    const sourceZone = address.kind === 'action' ? this.#parseSourceZone(http) : undefined
     return new Context({
       kind: address.kind,
       resource: address.resource,
@@ -251,7 +253,59 @@ export class HttpKernel {
       isPublic,
       http,
       ...(onDefect !== undefined && { onDefect }),
+      ...(sourceZone !== undefined && { sourceZone }),
     })
+  }
+
+  /**
+   * Parse the `x-backlit-zone` header into a `ZoneAddress`, omitting `args`
+   * when empty. Returns `undefined` when the header is missing or malformed.
+   */
+  #parseSourceZone(http: HttpData): ZoneAddress | undefined {
+    const header = http.headers.get('x-backlit-zone')
+
+    /**
+     * Ignore requests without a source zone header
+     */
+    if (header === null || header === '') {
+      return undefined
+    }
+
+    const rawSegments = header.split('/')
+
+    /**
+     * Require at least resource and zone segments
+     */
+    if (rawSegments.length < 2) {
+      debug('ignoring malformed x-backlit-zone header: fewer than two segments')
+      return undefined
+    }
+
+    let segments: string[]
+    try {
+      segments = rawSegments.map((segment) => decodeURIComponent(segment))
+    } catch (error) {
+      if (error instanceof URIError) {
+        debug('ignoring malformed x-backlit-zone header: invalid percent-encoding')
+        return undefined
+      }
+      throw error
+    }
+
+    const [resource, zone, ...args] = segments
+    const hasEmptyIdentifier =
+      resource === undefined || resource === '' || zone === undefined || zone === ''
+
+    /**
+     * Require non-empty resource and zone names
+     */
+    if (hasEmptyIdentifier) {
+      debug('ignoring malformed x-backlit-zone header: empty resource or zone')
+      return undefined
+    }
+
+    debug('parsed source zone "%s.%s" (%d args)', resource, zone, args.length)
+    return args.length > 0 ? { resource, zone, args } : { resource, zone }
   }
 
   /**

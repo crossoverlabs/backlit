@@ -10,7 +10,22 @@
 import Macroable from '@poppinss/macroable'
 
 import debug from './debug.ts'
-import type { DefectReporter, HandlerKind, HttpData, User } from './types.ts'
+import type { DefectReporter, HandlerKind, HttpData, User, ZoneAddress } from './types.ts'
+
+/**
+ * Own properties on `Context` that `child()` replaces or resets instead of
+ * copying from the parent context.
+ */
+const CHILD_EXCLUDED_KEYS = new Set([
+  'kind',
+  'resource',
+  'name',
+  'args',
+  'params',
+  'isPublic',
+  'sourceZone',
+  'embedData',
+])
 
 /**
  * A view, zone or action shares one context with its middleware. Before
@@ -129,8 +144,33 @@ export class Context extends Macroable {
   onDefect?: DefectReporter
 
   /**
-   * @param values - Handler address, transport data, optional user and optional
-   *   defect reporter. If omitted, `args` defaults to an empty array.
+   * Address of the enclosing zone when an action was invoked from inside a
+   * zone. Parsed by `HttpKernel` from the `x-backlit-zone` header.
+   *
+   * @example
+   * ```ts
+   * if (ctx.sourceZone?.zone === 'totals') {
+   *   return ctx.refreshCurrentZone()
+   * }
+   * ```
+   */
+  sourceZone?: ZoneAddress
+
+  /**
+   * Preloaded data passed when embedding a zone. Always `undefined` on
+   * top-level requests and fresh child contexts.
+   *
+   * @example
+   * ```ts
+   * const invoice = ctx.embedData ?? (await findInvoice(ctx.params.id))
+   * ```
+   */
+  embedData?: unknown
+
+  /**
+   * @param values - Handler address, transport data, optional user, optional
+   *   defect reporter and optional enclosing zone address. If omitted, `args`
+   *   defaults to an empty array.
    *
    * @example
    * ```ts
@@ -151,6 +191,7 @@ export class Context extends Macroable {
     http?: HttpData
     user?: User
     onDefect?: DefectReporter
+    sourceZone?: ZoneAddress
   }) {
     super()
     this.kind = values.kind
@@ -168,6 +209,84 @@ export class Context extends Macroable {
     if (values.onDefect !== undefined) {
       this.onDefect = values.onDefect
     }
+    if (values.sourceZone !== undefined) {
+      this.sourceZone = values.sourceZone
+    }
+  }
+
+  /**
+   * Derive a child context for a nested handler execution such as an embedded
+   * zone. Copies own enumerable properties (`user`, `http`, `onDefect` and
+   * middleware properties) by reference, builds a null-prototype `params` map,
+   * and clears `sourceZone` and `embedData` to `undefined`.
+   *
+   * @param values - Handler address, optional arguments and parameter map, and
+   *   visibility for the child context
+   *
+   * @example
+   * ```ts
+   * const childCtx = ctx.child({
+   *   kind: 'zone',
+   *   resource: 'invoices',
+   *   name: 'totals',
+   *   args: ['42'],
+   *   params: { id: '42' },
+   *   isPublic: false,
+   * })
+   * ```
+   */
+  child(values: {
+    kind: HandlerKind
+    resource: string
+    name: string
+    args?: string[]
+    params?: Record<string, string>
+    isPublic: boolean
+  }): Context {
+    debug(
+      'creating child %s context "%s.%s" from %s "%s.%s"',
+      values.kind,
+      values.resource,
+      values.name,
+      this.kind,
+      this.resource,
+      this.name
+    )
+
+    const child = new Context({
+      kind: values.kind,
+      resource: values.resource,
+      name: values.name,
+      ...(values.args !== undefined && { args: [...values.args] }),
+      isPublic: values.isPublic,
+    })
+
+    /**
+     * Copy own enumerable properties (`user`, `http`, `onDefect` and
+     * middleware-attached values) by reference.
+     */
+    Object.entries(this).forEach(([key, value]) => {
+      if (CHILD_EXCLUDED_KEYS.has(key)) {
+        return
+      }
+      Object.defineProperty(child, key, {
+        value,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      })
+    })
+
+    /**
+     * Populate the null-prototype `params` map when provided.
+     */
+    if (values.params !== undefined) {
+      Object.entries(values.params).forEach(([key, value]) => {
+        child.params[key] = value
+      })
+    }
+
+    return child
   }
 
   /**
