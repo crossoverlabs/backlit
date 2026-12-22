@@ -10,14 +10,14 @@ Calling `defineResource('invoices')` simply creates a named container that group
 Create a resource and export it as the module's default export so your [app](/server/app) can register it:
 
 ```ts title="invoices.ts"
-import { defineResource } from '@usebacklit/sdk'
+import { blocks, defineResource } from '@usebacklit/sdk'
 
 const invoices = defineResource('invoices')
 
 invoices.view('index').use(async () => {
-  // Return UI blocks describing the screen (built-in blocks are in development;
-  // custom blocks registered on BacklitProvider can be returned today)
-  return []
+  return blocks.callout('Invoices', {
+    description: 'Select an invoice to review payments and approval status.',
+  })
 })
 
 export default invoices
@@ -27,12 +27,12 @@ Each view name must be unique within a resource (the same applies to zones and a
 
 ## Views and path parameters
 
-A **view** is a full, read-only screen (`GET`) that users navigate to in the browser. A view handler queries whatever data the screen needs and returns UI blocks (the visual units rendered by the React client).
+A **view** is a full, read-only screen (`GET`) that users navigate to in the browser. A view handler queries whatever data the screen needs and returns a single [block](/blocks/overview) or an array of blocks created with `blocks`.
 
 The resource name, view name, and path parameters map directly to the route users visit. For example, a `show` view on `invoices` with parameter `['id']` matches `/invoices/show/42` (under your client's `basePath`, if configured):
 
 ```ts title="invoices.ts"
-import { defineResource } from '@usebacklit/sdk'
+import { blocks, defineResource } from '@usebacklit/sdk'
 import { Invoice } from './models/invoice.js'
 
 const invoices = defineResource('invoices')
@@ -44,8 +44,14 @@ export const show = invoices.view('show', ['id']).use(async (ctx) => {
     return ctx.notFound('Invoice not found')
   }
 
-  // Return UI blocks built from `invoice`
-  return []
+  return [
+    blocks.callout(`Invoice #${invoice.number}`, {
+      description: invoice.isOverdue
+        ? 'Payment is overdue. Send a reminder to the customer.'
+        : 'Payment is on schedule.',
+      tone: invoice.isOverdue ? 'warning' : 'success',
+    }),
+  ]
 })
 
 export default invoices
@@ -59,37 +65,43 @@ Assigning a view to a constant (such as `export const show`) lets you reference 
 
 Sometimes only part of a screen needs to update after a user interacts with it, such as a payment history table or an activity feed on an invoice page. Reloading the whole view would re-fetch unrelated data and reset scroll position or open inputs elsewhere on the page.
 
-A **zone** is a named region that a view includes in its returned UI blocks so Backlit can reload just that region on its own `GET` request. When an action triggers `ctx.refreshZone(payments, [ctx.params.id])`, or when the client refreshes that zone directly, Backlit re-runs only the zone handler and swaps its content in place.
+A **zone** is a named region that Backlit can reload on its own `GET` request. When an action triggers `ctx.refreshZone(payments, [ctx.params.id])`, or when the client refreshes that zone directly, Backlit re-runs only the zone handler and swaps its content in place.
+
+:::note
+You can define, fetch, and refresh zones today, while the SDK helper for embedding a zone directly inside a view's returned blocks is in development.
+:::
 
 Define a zone on a resource with `.zone(...)` and return its blocks directly:
 
 ```ts title="invoices.ts"
-import { defineResource } from '@usebacklit/sdk'
+import { blocks, defineResource } from '@usebacklit/sdk'
 import { Payment } from './models/payment.js'
 
 const invoices = defineResource('invoices')
 
 export const payments = invoices.zone('payments', ['id']).use(async (ctx) => {
-  const rows = await Payment.forInvoice(ctx.params.id)
-  if (!rows) {
+  const summary = await Payment.summaryForInvoice(ctx.params.id)
+  if (!summary) {
     return ctx.fail('Payment service is unavailable', 503)
   }
 
-  // Return UI blocks built from `rows`
-  return []
+  return blocks.callout(`${summary.count} payments recorded`, {
+    description: `Total settled: ${summary.formattedTotal}`,
+    tone: 'info',
+  })
 })
 
 export default invoices
 ```
 
-Assigning a zone to a variable lets you reference it elsewhere, such as when placing it inside a view or refreshing it from an action with `ctx.refreshZone(payments, [ctx.params.id])`.
+Assigning a zone to a variable lets you reference it elsewhere, such as refreshing it from an action with `ctx.refreshZone(payments, [ctx.params.id])`.
 
 ## Public views and zones
 
 Views and zones are private by default: unless your [authentication middleware](/server/middleware) sets `ctx.user`, Backlit rejects unauthenticated requests with `401`. Chain `.public()` on any view or zone that guests should reach without signing in:
 
 ```ts title="status.ts"
-import { defineResource } from '@usebacklit/sdk'
+import { blocks, defineResource } from '@usebacklit/sdk'
 
 const status = defineResource('status')
 
@@ -97,25 +109,29 @@ status
   .view('index')
   .public()
   .use(async () => {
-    return []
+    return blocks.callout('All systems operational', { tone: 'success' })
   })
 
 status
   .zone('uptime')
   .public()
   .use(async () => {
-    return []
+    return blocks.callout('99.98% uptime over the last 30 days', { tone: 'info' })
   })
 
 export default status
 ```
 
-## Error responses
+## Explicit and error responses
+
+Returning block builders directly from a view handler wraps them in a success response, and returning them from a zone handler wraps them in a refreshable zone response automatically.
+
+When you need to construct a view response explicitly (for example, inside middleware or a shared helper), call `await ctx.success(content?)`. Because `ctx.success()` serializes each block builder asynchronously, always `await` it or return its promise (omitting `content` returns an empty success response). In zone handlers, always return block builders directly rather than `ctx.success(content)` so Backlit preserves the refreshable zone wrapper.
 
 Return `ctx.notFound()` or `ctx.fail()` from a view or zone handler to stop and send an error response:
 
 ```ts title="invoices.ts"
-import { defineResource } from '@usebacklit/sdk'
+import { blocks, defineResource } from '@usebacklit/sdk'
 import { Invoice } from './models/invoice.js'
 
 const invoices = defineResource('invoices')
@@ -132,7 +148,7 @@ invoices.view('show', ['id']).use(async (ctx) => {
     return ctx.fail('Archived invoices cannot be viewed here', 410)
   }
 
-  return []
+  return blocks.callout(`Invoice #${invoice.number}`, { tone: 'info' })
 })
 
 export default invoices

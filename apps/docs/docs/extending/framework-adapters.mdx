@@ -5,13 +5,13 @@ description: Build a server framework adapter on @usebacklit/foundation using Ad
 
 Backlit ships a built-in server adapter for AdonisJS (see [AdonisJS](/server/adonisjs)). To mount a Backlit app on Hono, Express, Fastify, or any other HTTP server, install `@usebacklit/foundation` and build an adapter that bridges your framework's router to `HttpKernel`.
 
-`HttpKernel` handles routing resolution, Backlit middleware, default-private authentication (`401`), action body error mapping (`400`), unexpected error reporting (`500`), SSE streaming, and `diagnostics_channel` tracing. Your adapter only registers the HTTP routes, converts each incoming request into `HttpData`, and writes back the `HttpReply`.
+`HttpKernel` handles routing resolution, Backlit middleware, default-private authentication (`401`), per-request defect reporting (`app.getDefectReporter()`), action body error mapping (`400`), unexpected error reporting (`500`), SSE streaming, and `diagnostics_channel` tracing. Your adapter only registers the HTTP routes, converts each incoming request into `HttpData`, and writes back the `HttpReply`.
 
 ## The foundation interfaces
 
 Import `HttpKernel` and `App` from `@usebacklit/foundation`, and import the adapter contracts from `@usebacklit/foundation/types`:
 
-```ts title="Foundation adapter contracts"
+```ts title="@usebacklit/foundation/types"
 import type { App } from '@usebacklit/foundation'
 
 export interface AdapterContract {

@@ -1,6 +1,6 @@
 ---
 title: App & Navigation
-description: Register your resources, set the landing screen and sidebar navigation, and mount your Backlit app on your server.
+description: Register your resources, set the landing screen and sidebar navigation, configure recoverable issue reporting, and mount your Backlit app on your server.
 ---
 
 `defineApp` is the top-level entry point of a Backlit backend. It registers which [resources](/server/resources) exist on your server and supplies the React client with your app's title, landing screen, and sidebar links when the browser first loads:
@@ -40,6 +40,29 @@ TypeScript checks every `resource` name in `home` and `navigation` against the k
 :::tip
 Need to add custom React pages, reorder, rename, or hide sidebar links on the client? Pass `transformNavigation` to Backlit's built-in layout component, `DefaultShell` (see [Layout & Navigation](/client/layout)).
 :::
+
+## Reporting recoverable issues
+
+Pass `onDefect` to `defineApp` to capture non-fatal warnings reported during requests (such as malformed field data or warnings reported through `ctx.reportDefect`), instead of letting Backlit fall back to `console.warn`:
+
+```ts title="app.ts"
+import { defineApp } from '@usebacklit/sdk'
+import { logger } from './logger.js'
+
+export default defineApp({
+  title: 'Acme admin',
+  resources: {
+    invoices: () => import('./invoices.js'),
+  },
+  home: { resource: 'invoices', view: 'index' },
+  navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
+  onDefect: ({ message }, ctx) => {
+    logger.warn({ kind: ctx.kind, resource: ctx.resource, name: ctx.name }, message)
+  },
+})
+```
+
+See [Reporting recoverable issues](/server/debugging#reporting-recoverable-issues) for how `onDefect` interacts with `ctx.reportDefect` and differs from `onError`.
 
 ## Mounting and multiple apps
 

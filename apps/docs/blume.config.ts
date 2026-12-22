@@ -50,6 +50,10 @@ export default defineConfig({
         ],
       },
       {
+        label: 'Blocks',
+        items: ['/blocks/overview', '/blocks/callout'],
+      },
+      {
         label: 'Fields',
         items: [
           '/fields/overview',

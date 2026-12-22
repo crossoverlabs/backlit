@@ -1,9 +1,9 @@
 ---
 title: Debugging & Tracing
-description: Enable safe server debug logs, capture unexpected errors with onError, and trace Backlit requests with Node.js diagnostics_channel.
+description: Enable safe server debug logs, capture unexpected errors with onError, report recoverable issues with onDefect and ctx.reportDefect, and trace requests with Node.js diagnostics_channel.
 ---
 
-Backlit includes three ways to see what your server is doing in development and production: on-demand debug logs, an error-reporting hook for unexpected failures, and Node.js `diagnostics_channel` tracing for APM and OpenTelemetry tools.
+Backlit includes four ways to see what your server is doing in development and production: on-demand debug logs, an `onError` hook for unexpected failures, per-request reporting for recoverable data or setup issues (`onDefect` and `ctx.reportDefect`), and Node.js `diagnostics_channel` tracing for APM and OpenTelemetry tools.
 
 ## Debug logs
 
@@ -16,7 +16,7 @@ DEBUG=backlit:* npm run dev
 You can narrow the output to one namespace when you want quieter logs:
 
 - `DEBUG=backlit:sdk` logs mounted routes, resource loading, validation failures, and field formatting options.
-- `DEBUG=backlit:foundation` logs incoming request handling, auth rejections, and HTTP status codes (from Backlit's internal HTTP layer, bundled with `@usebacklit/sdk`).
+- `DEBUG=backlit:foundation` logs incoming request handling, auth rejections, and HTTP status codes (from Backlit's internal HTTP layer, built into the SDK).
 
 Backlit omits request bodies, cookies, headers, user records, path argument values, and field values from its debug output so logs stay safe to inspect and share.
 
@@ -27,6 +27,73 @@ When middleware, a handler, or a resource import throws an unexpected error, Bac
 Expected client and domain outcomes (`401` unauthenticated, `404` unknown routes, `422` validation failures, `400` malformed request bodies, and `ctx.fail(...)` / `ctx.notFound()` responses) do not trigger `onError`, keeping your error tracker focused on real server bugs.
 
 See [AdonisJS error reporting](/server/adonisjs#error-reporting) for wiring `onError` to Sentry or a custom logger.
+
+## Reporting recoverable issues
+
+Some server problems should not crash the screen, such as a database value that a field cannot normalize or a misconfigured option in a custom block. Backlit recovers from these issues, omits the unusable piece, and reports the problem on the current request.
+
+When you do not configure a reporter, Backlit writes each issue to `console.warn` tagged with the handler address:
+
+```text title="Server output"
+[backlit] view "invoices.show": expected a finite number, got "N/A"
+```
+
+Pass `onDefect` to `defineApp` to route every recoverable report to your logger, monitoring tool, or test harness instead of `console.warn`. Your callback receives `{ message }` and the request `Context` (`ctx.kind`, `ctx.resource`, `ctx.name`, and any custom properties added by your middleware):
+
+```ts title="app.ts"
+import { defineApp } from '@usebacklit/sdk'
+import * as Sentry from '@sentry/node'
+import { logger } from './logger.js'
+
+export default defineApp({
+  title: 'Acme admin',
+  resources: {
+    invoices: () => import('./invoices.js'),
+  },
+  home: { resource: 'invoices', view: 'index' },
+  navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
+  onDefect: ({ message }, ctx) => {
+    logger.warn({ kind: ctx.kind, resource: ctx.resource, name: ctx.name }, message)
+    Sentry.captureMessage(message, {
+      level: 'warning',
+      extra: { kind: ctx.kind, resource: ctx.resource, name: ctx.name },
+    })
+  },
+})
+```
+
+Unlike the React client's default console reporter (which warns once per distinct message), the server reports every occurrence without deduplication, both with a custom `onDefect` callback and with the default `console.warn` fallback.
+
+### Reporting issues from handlers and middleware
+
+Call `ctx.reportDefect(message)` from any view, zone, action, middleware, or custom block builder whenever your code recovers from unexpected data or configuration and wants to surface a warning without failing the request:
+
+```ts title="invoices.ts"
+import { blocks, defineResource } from '@usebacklit/sdk'
+import { Invoice } from './models/invoice.js'
+
+const invoices = defineResource('invoices')
+
+invoices.view('show', ['id']).use(async (ctx) => {
+  const invoice = await Invoice.find(ctx.params.id)
+  if (!invoice) {
+    return ctx.notFound('Invoice not found')
+  }
+
+  if (!invoice.currency) {
+    ctx.reportDefect(`Invoice ${invoice.id} is missing a currency code; defaulting to USD`)
+  }
+
+  return blocks.callout(`Invoice #${invoice.number}`, {
+    description: `Currency: ${invoice.currency ?? 'USD'}`,
+    tone: 'info',
+  })
+})
+
+export default invoices
+```
+
+Middleware can also read or replace `ctx.onDefect` (`(defect, ctx) => void`, the same signature as `defineApp`'s `onDefect`) to override reporting for an individual request, for example to attach request-scoped metadata or collect warnings during a single call.
 
 ## Tracing requests with `diagnostics_channel`
 

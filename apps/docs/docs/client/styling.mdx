@@ -7,14 +7,12 @@ Backlit styles its components with Tailwind CSS 4 and CSS custom properties. You
 
 ## Loading styles
 
-Import Tailwind CSS and Backlit's stylesheet in your admin CSS file:
+Import Tailwind CSS and Backlit's stylesheet in your admin CSS file. `@usebacklit/ui/styles.css` loads the default light and dark themes, bundles the default fonts (`IBM Plex Sans` and `JetBrains Mono`), and tells Tailwind where to scan for Backlit's utility classes:
 
 ```css title="app.css"
 @import 'tailwindcss';
 @import '@usebacklit/ui/styles.css';
 ```
-
-Importing `@usebacklit/ui/styles.css` loads the default light and dark themes, bundles the default fonts (`IBM Plex Sans` and `JetBrains Mono`), and tells Tailwind where to scan for Backlit's utility classes.
 
 ## Customizing colors, fonts, and radius
 
@@ -93,7 +91,7 @@ Switch themes at runtime by setting `document.documentElement.dataset.theme = 'o
 
 ## Semantic tones
 
-Backlit UI and server fields describe status with semantic tone names (`neutral`, `info`, `success`, `warning`, `danger`) rather than raw colors. Each tone sets two variables: `--tone` for fills and borders, and `--tone-foreground` for text and icons.
+Backlit blocks and fields describe status with semantic tone names (`neutral`, `info`, `success`, `warning`, `danger`) rather than raw colors. Each tone sets two variables: `--tone` for fills and borders, and `--tone-foreground` for text and icons.
 
 Override any built-in tone (or define your own custom tone and apply it via `data-tone="..."` in your components) using `[data-tone='...']` and `.dark [data-tone='...']`:
 

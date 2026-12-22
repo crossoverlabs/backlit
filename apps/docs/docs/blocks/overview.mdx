@@ -1,0 +1,54 @@
+---
+title: Overview
+description: Compose admin screens on the server with Backlit's block builders and render them automatically in React.
+---
+
+A **block** is a visual unit on an admin screen, such as a callout banner, a table, a detail card, or a form. Instead of building a React component and an API endpoint for every screen, you compose blocks on the server with `blocks` and let the React client render them.
+
+Blocks sit one level above [fields](/fields/overview). A field describes a single value on a record, while a block arranges content and fields into a section of a page. Simple blocks like callouts carry their own text directly, and data blocks will accept fields to display or edit records.
+
+## Returning blocks from views and zones
+
+Import `blocks` from `@usebacklit/sdk` and return either a single block or an array of blocks from any [view or zone handler](/server/resources). Backlit serializes each block builder automatically when the handler resolves, so you never construct raw JSON objects by hand:
+
+```ts title="invoices.ts"
+import { blocks, defineResource } from '@usebacklit/sdk'
+import { Invoice } from './models/invoice.js'
+
+const invoices = defineResource('invoices')
+
+invoices.view('show', ['id']).use(async (ctx) => {
+  const invoice = await Invoice.find(ctx.params.id)
+  if (!invoice) {
+    return ctx.notFound('Invoice not found')
+  }
+
+  // Return an array to stack multiple blocks in order
+  return [
+    blocks.callout(`Invoice #${invoice.number}`, {
+      description: invoice.isOverdue
+        ? 'Payment is overdue. Send a reminder to the customer.'
+        : 'Payment is on schedule.',
+      tone: invoice.isOverdue ? 'warning' : 'success',
+    }),
+  ]
+})
+
+export default invoices
+```
+
+Every built-in block builder also exposes `.clone()` so you can create an independent copy of a shared builder before customizing it for a specific screen.
+
+## Zero client setup for built-in blocks
+
+Built-in blocks render automatically as soon as your admin panel mounts `BacklitProvider` and `BacklitView`. You do not need to import or register built-in block components on the client.
+
+When you want to replace how a built-in block looks or build your own domain-specific blocks, see [Custom Blocks](/extending/blocks).
+
+## Built-in blocks
+
+| Block            | Use for                                                          |
+| ---------------- | ---------------------------------------------------------------- |
+| `blocks.callout` | Inline status notices, warnings, alerts, and contextual guidance |
+
+Additional built-in blocks (tables, detail views, and forms) are in development. Start with [Callout](/blocks/callout) for live previews and options.

@@ -1,0 +1,138 @@
+---
+/**
+ * One variation of a block: its label and description, a live preview rendered
+ * by `@usebacklit/ui` through `<Slot>`, and the SDK code (plus extension tabs
+ * and Protocol JSON for extension examples) below the preview.
+ */
+import { Context, TO_NODE, type BlockBuilderContract } from '@usebacklit/sdk'
+import { highlightCode } from 'blume/markdown'
+import Tab from 'blume/components/content/Tab.astro'
+import Tabs from 'blume/components/content/Tabs.astro'
+import BlockPreview from '../islands/BlockPreview.tsx'
+
+interface Props {
+  /** Case file under `docs/_cases`, without `.case.ts`, such as `blocks/callout_warning`. */
+  case: string
+  /** Category label shown before the slash, such as `Tone` or `Block`. */
+  category?: string
+  /** Short identifier shown in the figure header, such as `warning` or `callout`. */
+  label: string
+  /** Whether this variation is the default. */
+  isDefault?: boolean
+  /** Show the Protocol JSON tab. Defaults to true only for extension examples. */
+  showProtocol?: boolean
+}
+
+const blockBuilderFactories = import.meta.glob<() => BlockBuilderContract>(
+  ['../docs/_cases/blocks/**/*.case.ts', '../docs/_cases/extending/**/block.case.ts'],
+  {
+    eager: true,
+    import: 'default',
+  }
+)
+const sources = import.meta.glob<string>(
+  [
+    '../docs/_cases/blocks/**/*.case.ts',
+    '../docs/_cases/extending/**/block.case.ts',
+    '../docs/_cases/extending/**/protocol.ts',
+    '../docs/_cases/extending/**/sdk.ts',
+    '../docs/_cases/extending/**/blocks.tsx',
+  ],
+  { eager: true, import: 'default', query: '?raw' }
+)
+
+const { case: casePath, category = 'Block', label, isDefault = false, showProtocol } = Astro.props
+const key = `../docs/_cases/${casePath}.case.ts`
+const folder = key.slice(0, key.lastIndexOf('/'))
+const createBlockBuilder = blockBuilderFactories[key]
+const source = sources[key]
+if (createBlockBuilder === undefined || source === undefined) {
+  throw new Error(`No block case file at docs/_cases/${casePath}.case.ts`)
+}
+
+const previewContext = new Context({
+  kind: 'view',
+  resource: 'docs',
+  name: 'preview',
+  isPublic: true,
+})
+const node = await createBlockBuilder()[TO_NODE](previewContext)
+
+const returned = /^( *)return ([\s\S]*?)\n\}\s*$/m.exec(source)
+if (returned === null) {
+  throw new Error(
+    `The case docs/_cases/${casePath}.case.ts must return the block builder from its default export`
+  )
+}
+const indent = new RegExp(`^${returned[1]}`, 'gm')
+const sdkExpression = returned[2].replace(indent, '').trim()
+
+const protocolSource = sources[`${folder}/protocol.ts`]
+const sdkSource = sources[`${folder}/sdk.ts`]
+const blocksSource = sources[`${folder}/blocks.tsx`]
+const includeProtocolTab =
+  showProtocol ?? Boolean(protocolSource || sdkSource || blocksSource)
+
+const tabs = [
+  protocolSource && {
+    title: 'Protocol types',
+    html: await highlightCode(protocolSource.trim(), 'ts'),
+  },
+  sdkSource && { title: 'SDK setup', html: await highlightCode(sdkSource.trim(), 'ts') },
+  { title: 'SDK', html: await highlightCode(sdkExpression, 'ts') },
+  blocksSource && {
+    title: 'UI components',
+    html: await highlightCode(blocksSource.trim(), 'tsx'),
+  },
+  includeProtocolTab && {
+    title: 'Protocol JSON',
+    html: await highlightCode(JSON.stringify(node, null, 2), 'json'),
+  },
+].filter((tab) => typeof tab === 'object')
+
+const examplePath =
+  blocksSource === undefined ? undefined : folder.replace('../docs/_cases/', '')
+---
+
+<figure
+  class="block-variation my-6 overflow-hidden rounded-blume border border-border bg-background"
+  data-block-variation
+>
+  <figcaption class="not-prose border-b border-border px-4 py-3">
+    <div class="flex items-center gap-2">
+      <span class="text-xs text-muted-foreground">{category}</span>
+      <span class="text-muted-foreground/50 text-xs" aria-hidden="true">/</span>
+      <code class="font-mono text-sm font-medium text-foreground">{label}</code>
+      {
+        isDefault && (
+          <span class="rounded-full border border-border px-1.5 py-px text-[11px] text-muted-foreground">
+            Default
+          </span>
+        )
+      }
+    </div>
+    <div class="mt-1 text-sm text-muted-foreground [&_p]:m-0">
+      <slot />
+    </div>
+  </figcaption>
+  <BlockPreview client:visible node={node} examplePath={examplePath} />
+  {
+    tabs.length === 1 ? (
+      <div class="border-t border-border [&>figure]:my-0! [&>figure]:rounded-none! [&>figure]:border-0! [&_pre]:rounded-none! [&_pre]:border-0! [&_pre]:my-0!">
+        <Fragment set:html={tabs[0].html} />
+      </div>
+    ) : (
+      <div class="border-t border-border [&>blume-tabs]:my-0! [&>blume-tabs]:rounded-none! [&>blume-tabs]:border-0!">
+        <Tabs hash={false} syncKey="block-variation">
+          {
+            tabs.map((tab) => (
+              <Tab title={tab.title}>
+                <Fragment set:html={tab.html} />
+              </Tab>
+            ))
+          }
+        </Tabs>
+      </div>
+    )
+  }
+</figure>

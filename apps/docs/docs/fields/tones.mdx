@@ -1,11 +1,11 @@
 ---
 title: Tones
-description: Communicate status and severity across text and number fields with semantic tones that adapt automatically to light mode, dark mode, and custom themes.
+description: Communicate status and severity across blocks and fields with semantic tones that adapt automatically to light mode, dark mode, and custom themes.
 ---
 
-Instead of sending hex colors or CSS classes from your server, Backlit fields describe visual meaning with **tones**: `'neutral'`, `'info'`, `'success'`, `'warning'`, and `'danger'`.
+Instead of sending hex colors or CSS classes from your server, Backlit blocks and fields describe visual meaning with **tones**: `'neutral'`, `'info'`, `'success'`, `'warning'`, and `'danger'`.
 
-The React client maps each tone to theme-aware CSS variables, so your status badges, indicators, numbers, and progress bars automatically stay legible across light mode, dark mode, and custom brand themes without touching server code.
+The React client maps each tone to theme-aware CSS variables, so your callouts, status badges, indicators, numbers, and progress bars automatically stay legible across light mode, dark mode, and custom brand themes without touching server code.
 
 ## Built-in tones
 
@@ -21,6 +21,7 @@ The React client maps each tone to theme-aware CSS variables, so your status bad
 
 Tones are display-only. Form inputs always ignore `tone` so error validation states stay distinct from display styling.
 
+- **[Callout](/blocks/callout):** sets the callout's tinted background, border, and title color (defaults to `'neutral'`).
 - **[Text](/fields/text):** applies to `badge` and `indicator` variants in `summary` and `detail` (defaults to `'neutral'`). Ignored by `plain` and form inputs (`input`, `textarea`).
 - **[Number](/fields/number):** applies to `summary` and `detail` on both formatted values (including `prefix` and `suffix`) and `bar` fills, except `format: 'identifier'`. On formatted numbers, `'neutral'` keeps standard body text color so muted text stays reserved for empty dashes. Ignored by form inputs (`input`, `slider`).
 - **[Boolean](/fields/boolean):** does not accept a `tone` option. Its `badge` variant automatically uses `'success'` for **Yes** and `'neutral'` for **No**.

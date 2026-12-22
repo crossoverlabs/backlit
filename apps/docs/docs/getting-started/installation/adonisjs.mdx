@@ -203,7 +203,7 @@ createRoot(document.getElementById('root')!).render(<RouterProvider router={rout
 Create a minimal resource and register it in `app/admin/app.ts`. Start with `.public()` on the view so you can verify the setup immediately; you will connect AdonisJS authentication in step 9:
 
 ```ts title="app/admin/invoices.ts"
-import { defineResource } from '@usebacklit/sdk'
+import { blocks, defineResource } from '@usebacklit/sdk'
 
 const invoices = defineResource('invoices')
 
@@ -211,8 +211,10 @@ invoices
   .view('index')
   .public()
   .use(async () => {
-    // Minimal empty screen to verify the setup
-    return []
+    return blocks.callout('Backlit is ready', {
+      description: 'Your AdonisJS backend and React admin frontend are connected.',
+      tone: 'success',
+    })
   })
 
 export default invoices
@@ -251,7 +253,7 @@ Start your AdonisJS dev server:
 npm run dev
 ```
 
-Open `http://localhost:3333/admin` in your browser. You will see the **Acme admin** header, the **Invoices** link in the sidebar, and **Invoices** in the breadcrumb.
+Open `http://localhost:3333/admin` in your browser. You will see the **Acme admin** header, the **Invoices** link in the sidebar, **Invoices** in the breadcrumb, and the green **Backlit is ready** callout in the content area.
 
 ## 9. Connect AdonisJS authentication
 
