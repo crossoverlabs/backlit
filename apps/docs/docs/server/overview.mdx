@@ -16,7 +16,7 @@ When the React client loads a [view](/server/resources), refreshes a [zone](/ser
 Backlit does not wrap your database or require special models. A resource groups related admin screens and actions around a part of your domain (such as `invoices` or `customers`), and each handler is a normal async function that calls whatever data layer you already use:
 
 ```ts title="invoices.ts"
-import { defineResource } from '@usebacklit/sdk'
+import { blocks, defineResource } from '@usebacklit/sdk'
 import { Invoice } from './models/invoice.js'
 
 const invoices = defineResource('invoices')
@@ -27,14 +27,16 @@ invoices.view('show', ['id']).use(async (ctx) => {
     return ctx.notFound('Invoice not found')
   }
 
-  // Return UI blocks describing the invoice screen
-  return []
+  return blocks.callout(`Invoice #${invoice.number}`, {
+    description: invoice.isOverdue ? 'Payment is overdue.' : 'Payment is on schedule.',
+    tone: invoice.isOverdue ? 'warning' : 'success',
+  })
 })
 
 export default invoices
 ```
 
-Your server never imports React or UI code. Views and zones return UI blocks (or errors like `ctx.notFound()` and `ctx.fail()`). Actions return what the client should do next, such as `ctx.refresh()`, `ctx.refreshZone()`, or `ctx.redirect()`, and Backlit sends the result as JSON for the React client to render.
+Your server never imports React or UI code. Views and zones return [blocks](/blocks/overview) created with `blocks` (or errors like `ctx.notFound()` and `ctx.fail()`). Actions return what the client should do next, such as `ctx.refresh()`, `ctx.refreshZone()`, or `ctx.redirect()`, and Backlit sends the result as JSON for the React client to render.
 
 ## Security defaults
 

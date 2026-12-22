@@ -34,14 +34,14 @@ Assigning an action to a constant (such as `export const approve`) lets you refe
 Both path parameters and the input schema are optional. Pass `[]` for parameters when an action validates input without path parameters, or omit the schema when an action needs no validation:
 
 ```ts title="invoices.ts"
-import { defineResource } from '@usebacklit/sdk'
+import { blocks, defineResource } from '@usebacklit/sdk'
 import * as z from 'zod'
 import { Invoice } from './models/invoice.js'
 
 const invoices = defineResource('invoices')
 
-const show = invoices.view('show', ['id']).use(async () => {
-  return []
+const show = invoices.view('show', ['id']).use(async (ctx) => {
+  return blocks.callout(`Invoice #${ctx.params.id}`)
 })
 
 // Validated input without path parameters
@@ -90,17 +90,21 @@ export default invoices
 
 ## Action responses
 
-After your handler finishes its work, return a response helper to tell the client what should happen next on the screen. If your handler returns nothing (or `ctx.success()`), Backlit signals success without navigating or reloading:
+After your handler finishes its work, return a response helper to tell the client what should happen next on the screen. If your handler returns nothing (or `await ctx.success()`), Backlit signals success without navigating or reloading:
 
 ```ts title="invoices.ts"
-import { defineResource } from '@usebacklit/sdk'
+import { blocks, defineResource } from '@usebacklit/sdk'
 import { Invoice } from './models/invoice.js'
 
 const invoices = defineResource('invoices')
 
-const index = invoices.view('index').use(async () => [])
-const show = invoices.view('show', ['id']).use(async () => [])
-const payments = invoices.zone('payments', ['id']).use(async () => [])
+const index = invoices.view('index').use(async () => blocks.callout('Invoices'))
+const show = invoices
+  .view('show', ['id'])
+  .use(async (ctx) => blocks.callout(`Invoice #${ctx.params.id}`))
+const payments = invoices
+  .zone('payments', ['id'])
+  .use(async (ctx) => blocks.callout(`Payments for #${ctx.params.id}`))
 
 // Reload the current view
 invoices.action('approve', ['id']).use(async (ctx) => {

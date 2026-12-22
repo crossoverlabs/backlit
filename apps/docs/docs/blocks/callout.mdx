@@ -1,0 +1,76 @@
+---
+title: Callout
+description: Highlight inline notices, status messages, warnings, and errors on a screen with semantic tones.
+---
+
+Use `blocks.callout` to highlight a short message inline on a screen, such as an overdue payment warning, a settlement confirmation, or maintenance instructions.
+
+Return `blocks.callout(title, options?)` from any [view or zone handler](/server/resources), and the React client renders it automatically:
+
+```ts title="invoices.ts"
+import { blocks, defineResource } from '@usebacklit/sdk'
+import { Invoice } from './models/invoice.js'
+
+const invoices = defineResource('invoices')
+
+invoices.view('show', ['id']).use(async (ctx) => {
+  const invoice = await Invoice.find(ctx.params.id)
+  if (!invoice) {
+    return ctx.notFound('Invoice not found')
+  }
+
+  return blocks.callout('Payment overdue', {
+    description: 'Send a reminder to the customer before retrying the card.',
+    tone: 'warning',
+  })
+})
+
+export default invoices
+```
+
+## Tones
+
+Pass `tone` to communicate the meaning of a message. Every tone adapts automatically to light mode, dark mode, and custom theme overrides. When you omit `tone`, the callout defaults to `'neutral'`.
+
+<BlockVariation case="blocks/callout_neutral" category="Tone" label="neutral" isDefault>
+  Neutral surface and border for general notices, tips, and background context.
+</BlockVariation>
+
+<BlockVariation case="blocks/callout_info" category="Tone" label="info">
+  Blue tint for informational updates, active features, and helpful reminders.
+</BlockVariation>
+
+<BlockVariation case="blocks/callout_success" category="Tone" label="success">
+  Emerald tint for completed workflows, settled payments, and healthy states.
+</BlockVariation>
+
+<BlockVariation case="blocks/callout_warning" category="Tone" label="warning">
+  Amber tint for approaching limits, overdue items, and actions that need attention.
+</BlockVariation>
+
+<BlockVariation case="blocks/callout_danger" category="Tone" label="danger">
+  Rose tint for failures, blocked accounts, and critical issues.
+</BlockVariation>
+
+You can customize the built-in tone colors in your admin CSS (see [Semantic tones](/client/styling#semantic-tones)) or add your own tone names with TypeScript autocompletion (see [Adding a custom tone](/extending/fields#adding-a-custom-tone)). Any unrecognized tone falls back to neutral styling.
+
+## Title only
+
+Omit `description` when a single headline carries the full message. Backlit skips the description paragraph cleanly without leaving extra vertical space.
+
+<BlockVariation case="blocks/callout_title_only" category="Callout" label="title only">
+  Compact single-line callout for brief status messages.
+</BlockVariation>
+
+## Accessibility
+
+By default, callouts render as inline page content without `role="alert"` so static notices on a screen do not interrupt screen readers when a view loads. If your app needs urgent callouts announced as live alerts or rendered with custom markup, override the `callout` block on `BacklitProvider` (see [Overriding a built-in block](/extending/blocks#overriding-a-built-in-block)).
+
+## Signature and options
+
+`blocks.callout(title, options?)` takes the required `title: string` heading as its first argument and an optional options object as its second argument:
+
+| Option        | Type                                                        | Default     | Description                                  |
+| ------------- | ----------------------------------------------------------- | ----------- | -------------------------------------------- |
+| `description` | `string`                                                    |             | Optional supporting copy below the title     |
+| `tone`        | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger'` | `'neutral'` | Semantic tone that sets the callout's colors |

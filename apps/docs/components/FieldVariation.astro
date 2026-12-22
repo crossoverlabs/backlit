@@ -35,12 +35,27 @@ interface Props {
 
 const fieldBuilderFactories = import.meta.glob<
   () => FieldBuilderContract<string, unknown, Record<string, unknown>>
->('../docs/_cases/**/*.case.ts', {
-  eager: true,
-  import: 'default',
-})
+>(
+  [
+    '../docs/_cases/fields/**/*.case.ts',
+    '../docs/_cases/extending/**/field.case.ts',
+    '../docs/_cases/normalizing/**/field.case.ts',
+  ],
+  {
+    eager: true,
+    import: 'default',
+  }
+)
 const sources = import.meta.glob<string>(
-  ['../docs/_cases/**/*.case.ts', '../docs/_cases/**/protocol.ts', '../docs/_cases/**/sdk.ts', '../docs/_cases/**/components.tsx'],
+  [
+    '../docs/_cases/fields/**/*.case.ts',
+    '../docs/_cases/extending/**/field.case.ts',
+    '../docs/_cases/normalizing/**/field.case.ts',
+    '../docs/_cases/extending/**/protocol.ts',
+    '../docs/_cases/extending/**/sdk.ts',
+    '../docs/_cases/extending/**/components.tsx',
+    '../docs/_cases/normalizing/**/sdk.ts',
+  ],
   { eager: true, import: 'default', query: '?raw' }
 )
 

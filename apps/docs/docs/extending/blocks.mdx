@@ -1,46 +1,151 @@
 ---
 title: Custom Blocks
-description: Declare custom block types in the protocol, nest child blocks and zones with Slot, and register React block components on BacklitProvider.
+description: Override built-in blocks with builtinBlocks, build server block builders with BlockBuilderContract and TO_NODE, and register custom React block renderers on BacklitProvider.
 ---
 
-A **block** is a JSON node returned from a server view or zone handler and rendered on the client by a React component matched on `node.kind`.
+A **block** is a protocol node produced by a server block builder and rendered on the client by a React component matched on `node.kind`.
 
-Adding a custom block takes three steps: declare the node shape in `@usebacklit/protocol`, return the node from your server handlers, and register its React renderer on `BacklitProvider`.
+Depending on what you need, you can:
 
-:::note
-Server-side block builder helpers for composing fields and forms inside custom blocks are coming once built-in blocks ship. This guide covers the protocol and React client primitives available today.
-:::
+- **Override a built-in block** on the client when you want custom React markup or ARIA semantics for an existing block such as `callout`.
+- **Add a custom block** end-to-end across `@usebacklit/protocol`, `@usebacklit/sdk`, and `@usebacklit/ui`.
 
-## 1. Declare the block in `@usebacklit/protocol`
+`BacklitProvider` merges built-in blocks with your overrides automatically (`{ ...builtinBlocks, ...blocks }`). Built-in blocks like `callout` keep working when you register custom blocks, and any key you pass in `blocks` replaces only that block kind.
+
+## Overriding a built-in block
+
+To customize how a built-in block renders without changing server code, pass an entry under its `kind` to `BacklitProvider`'s `blocks` prop. Import `builtinBlocks` from `@usebacklit/ui` whenever you want to delegate selected cases back to Backlit's default component.
+
+The example below announces `danger` callouts with `role="alert"` and a left accent border while delegating all other tones to `builtinBlocks.callout`:
+
+<BlockVariation case="extending/override_callout/block" category="Override" label="callout">
+  Overrides `callout` on `BacklitProvider` for `danger` messages and delegates every other tone to
+  `builtinBlocks.callout`.
+</BlockVariation>
+
+Pass the exported `blocks` map to `<BacklitProvider blocks={blocks} ... />` in your admin entry point.
+
+## Building a custom block
+
+Views, zones, and `ctx.success()` accept only **block builders** implementing `BlockBuilderContract` (never raw protocol JSON objects). Adding a brand-new block kind connects three layers:
+
+1. **Protocol (`@usebacklit/protocol`):** declare the wire node shape and merge it into `Blocks`.
+2. **SDK (`@usebacklit/sdk`):** write a builder class implementing `BlockBuilderContract<Node>` with async `[TO_NODE](ctx: Context)` (and `.clone()` when builders are meant to be reused), then register a factory method with `BlocksFactory.macro(...)` and module augmentation on `BlocksFactory`.
+3. **UI (`@usebacklit/ui`):** write a React component typed with `BlockProps<Node>`, render any nested slots with `<Slot>`, and pass it to `BacklitProvider`'s `blocks` prop.
+
+Here is a complete `blocks.note` block that carries optional nested child blocks and reports empty titles via `ctx.reportDefect`:
+
+<BlockVariation case="extending/note_block/block" category="Custom block" label="note">
+  Registers `blocks.note` end-to-end across the protocol, server builder, and React client,
+  rendering a nested built-in `callout` inside its `content` slot.
+</BlockVariation>
+
+### 1. Declare the node in `@usebacklit/protocol`
 
 Augment the open `Blocks` interface in a shared declaration file included by both your server and client `tsconfig.json`. Match each key to the node's `kind` property, and use `Slot` for any nested child lists:
 
 ```ts title="shared/backlit-protocol.d.ts"
 import type { Slot, Tone } from '@usebacklit/protocol'
 
+export type NoteBlock = {
+  kind: 'note'
+  title: string
+  body?: string
+  tone?: Tone
+  slots?: {
+    content?: Slot
+  }
+}
+
 declare module '@usebacklit/protocol' {
   interface Blocks {
-    callout: {
-      kind: 'callout'
-      title: string
-      body: string
-      tone?: Tone
-      slots?: {
-        content?: Slot
-      }
-    }
+    note: NoteBlock
   }
 }
 ```
 
-Avoid the reserved `kind` names `'zone'` (used for refreshable zones) and `'fallback'` (used for the client's fallback renderer).
+Avoid the reserved `kind` names `'zone'` (used for refreshable zones) and `'fallback'` (used for the client's fallback renderer when an unknown block arrives).
 
-## 2. Return the block from a view or zone
+### 2. Implement the builder and register it on `BlocksFactory`
 
-Once `Blocks` includes your type, any view or zone handler can return a single block or an array of blocks (and zones) with full type checking:
+A server block builder implements `BlockBuilderContract<Node>` from `@usebacklit/sdk`. Its `[TO_NODE](ctx: Context)` method is asynchronous so builders can await nested child builders (`await child[TO_NODE](ctx)`), inspect request context (`ctx.user`, `ctx.resource`, custom middleware properties), and report recoverable problems through `ctx.reportDefect(message)` without failing the request.
+
+Attach your factory method to `BlocksFactory` with `BlocksFactory.macro(...)` and declare its TypeScript signature on `interface BlocksFactory` so `blocks.note(...)` works with full type safety:
+
+```ts title="blocks/note_builder.ts"
+import {
+  BlocksFactory,
+  TO_NODE,
+  type Block,
+  type BlockBuilderContract,
+  type Context,
+  type Tone,
+} from '@usebacklit/sdk'
+import type { NoteBlock } from '../shared/backlit-protocol.js'
+
+export type NoteOptions = {
+  body?: string
+  tone?: Tone
+  children?: BlockBuilderContract[]
+}
+
+export class NoteBuilder implements BlockBuilderContract<NoteBlock> {
+  #title: string
+  #options: NoteOptions
+
+  constructor(title: string, options: NoteOptions = {}) {
+    this.#title = title
+    this.#options = { ...options }
+  }
+
+  clone(): NoteBuilder {
+    return new NoteBuilder(this.#title, {
+      ...this.#options,
+      ...(this.#options.children !== undefined && { children: [...this.#options.children] }),
+    })
+  }
+
+  async [TO_NODE](ctx: Context): Promise<NoteBlock> {
+    if (this.#title.trim() === '') {
+      ctx.reportDefect('Note block has an empty title')
+    }
+
+    const { body, tone, children } = this.#options
+    const content: Block[] = []
+    if (children !== undefined) {
+      // Serialize nested child builders sequentially to preserve order
+      for (const child of children) {
+        content.push(await child[TO_NODE](ctx))
+      }
+    }
+
+    return {
+      kind: 'note',
+      title: this.#title,
+      ...(body !== undefined && { body }),
+      ...(tone !== undefined && { tone }),
+      ...(content.length > 0 && { slots: { content } }),
+    }
+  }
+}
+
+declare module '@usebacklit/sdk' {
+  interface BlocksFactory {
+    note(title: string, options?: NoteOptions): NoteBuilder
+  }
+}
+
+BlocksFactory.macro('note', function (title, options) {
+  return new NoteBuilder(title, options)
+})
+```
+
+Import `blocks/note_builder.ts` once at server startup so the macro registers before requests arrive.
+
+Now any view or zone handler can return your custom builder alongside built-in blocks, and view handlers or middleware can also pass builders to `await ctx.success(...)` (which awaits `[TO_NODE](ctx)` on each builder):
 
 ```ts title="resources/invoices.ts"
-import { defineResource } from '@usebacklit/sdk'
+import { blocks, defineResource } from '@usebacklit/sdk'
 import { Invoice } from '../models/invoice.js'
 
 const invoices = defineResource('invoices')
@@ -52,36 +157,40 @@ invoices.view('show', ['id']).use(async (ctx) => {
   }
 
   return [
-    {
-      kind: 'callout',
-      title: `Invoice #${invoice.number}`,
-      body: invoice.isOverdue ? 'Payment is past due.' : 'Payment is on schedule.',
-      tone: invoice.isOverdue ? 'danger' : 'success',
-    },
+    blocks.note(`Invoice #${invoice.number}`, {
+      body: 'Account flagged for manual verification.',
+      tone: 'info',
+      children: [
+        blocks.callout('Payment overdue', {
+          description: 'Send a reminder to the customer.',
+          tone: 'warning',
+        }),
+      ],
+    }),
   ]
 })
 
 export default invoices
 ```
 
-## 3. Render and register the block in React
+### 3. Render and register the block in React
 
-Write a React component typed with `BlockProps<Blocks['callout']>` and pass it to `BacklitProvider`'s `blocks` prop. Render any nested slot with `<Slot>` from `@usebacklit/ui`:
+Write a React component typed with `BlockProps<NoteBlock>` and register it in `BacklitProvider`'s `blocks` prop. Render any nested slot with `<Slot>` from `@usebacklit/ui` so nested blocks and refreshable zones render in order:
 
-```tsx title="blocks/callout_block.tsx"
-import type { Blocks } from '@usebacklit/protocol'
+```tsx title="blocks/note_block.tsx"
 import { Slot, type BlockProps } from '@usebacklit/ui'
+import type { NoteBlock } from '../shared/backlit-protocol'
 
-export function CalloutBlock({ node }: BlockProps<Blocks['callout']>) {
+export function NoteBlockComponent({ node }: BlockProps<NoteBlock>) {
   return (
     <section
       data-tone={node.tone ?? 'neutral'}
-      className="rounded-lg border border-(--tone)/30 bg-(--tone)/10 p-4"
+      className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4 text-sm"
     >
-      <h2 className="text-sm font-semibold text-(--tone-foreground)">{node.title}</h2>
-      <p className="mt-1 text-sm text-foreground">{node.body}</p>
+      <h3 className="font-medium text-foreground">{node.title}</h3>
+      {node.body && <p className="text-muted-foreground">{node.body}</p>}
       {node.slots?.content && (
-        <div className="mt-3 space-y-2">
+        <div className="mt-1 space-y-2">
           <Slot nodes={node.slots.content} />
         </div>
       )}
@@ -90,15 +199,13 @@ export function CalloutBlock({ node }: BlockProps<Blocks['callout']>) {
 }
 ```
 
-`<Slot>` renders child blocks and zones in order, wrapping any nested zone so it can refresh independently without breaking parent layout.
-
-Register your block map on `BacklitProvider`:
+Register your custom block map on `BacklitProvider` (built-in blocks such as `callout` stay registered automatically):
 
 ```tsx title="main.tsx"
 import { Outlet } from '@tanstack/react-router'
 import { BacklitProvider, DefaultShell } from '@usebacklit/ui'
 import { tanstackRouter } from '@usebacklit/ui/tanstack-router'
-import { CalloutBlock } from './blocks/callout_block'
+import { NoteBlockComponent } from './blocks/note_block'
 
 export function AdminLayout() {
   return (
@@ -107,7 +214,7 @@ export function AdminLayout() {
       endpoint="/backlit"
       basePath="/admin"
       blocks={{
-        callout: CalloutBlock,
+        note: NoteBlockComponent,
       }}
     >
       <DefaultShell>
@@ -123,6 +230,9 @@ export function AdminLayout() {
 `@usebacklit/ui` exports four hooks for custom block components:
 
 - **`useRequestState()`** returns the request state (`'loading' | 'refreshing' | 'ready' | 'error'`) of the nearest enclosing view or zone (`'refreshing'` propagates down from a parent view or zone into nested zones).
-- **`useRefresh()`** returns a function that reloads every cached Backlit view (`refresh()`), reloads specific zones by their `ZoneNode.id` (`refresh({ zones: ['invoices_payments_42'] })`, where default IDs join `resource`, `zone`, and `args` with underscores), or reloads a single view by its address (`refresh({ resource: 'invoices', view: 'show', args: ['42'] })`).
+- **`useRefresh()`** returns an async `refresh` function with three forms:
+  - `refresh()` reloads every cached Backlit view.
+  - `refresh({ zones: ['invoices_payments_42'] })` reloads specific zones by `ZoneNode.id` (default IDs join `resource`, `zone`, and `args` with underscores).
+  - `refresh({ resource: 'invoices', view: 'show', args: ['42'] })` reloads one view by address.
 - **`useRouter()`** returns the active `RouterAdapterContract` (`Link`, `useLocation`, `useNavigate`, `useIsNavigating`, `useNavigationBlocker`) so reusable blocks can render router-agnostic links without depending on a specific router package.
-- **`useReportDefect(message)`** reports a non-fatal configuration or data problem to `BacklitProvider`'s `onDefect` reporter (pass `undefined` when valid; duplicate messages are ignored).
+- **`useReportDefect(message)`** reports a non-fatal configuration or data problem to `BacklitProvider`'s `onDefect` reporter (pass `undefined` when valid; the hook skips consecutive identical messages across re-renders, and the default console reporter warns once per distinct message).

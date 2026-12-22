@@ -81,7 +81,7 @@ export function AdminLayout() {
 
 When the client encounters a non-fatal mismatch (such as an unrecognized block type or malformed block data), Backlit logs a warning to the browser console once per distinct message.
 
-Pass `onDefect` to `BacklitProvider` to receive each `{ message }` report and forward it to your error tracker in production or throw during tests:
+Pass `onDefect` to `BacklitProvider` to receive each `{ message }` report and forward it to your error tracker in production or throw during tests (for server-side reporting, see [Reporting recoverable issues](/server/debugging#reporting-recoverable-issues)):
 
 ```tsx title="app.tsx"
 import { Outlet } from '@tanstack/react-router'

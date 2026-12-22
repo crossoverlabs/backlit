@@ -12,7 +12,7 @@ Every extension touches one or more of Backlit's four public packages:
 | Package                  | Role                                                    | When you touch it                                                                                                          |
 | ------------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `@usebacklit/protocol`   | Type-only wire contract with open TypeScript interfaces | Augment with `declare module '@usebacklit/protocol'` when adding custom blocks, fields, roles, variants, formats, or tones |
-| `@usebacklit/sdk`        | Server builders and value-normalization registry        | Add custom field builders on `fields`, or register value normalization rules                                               |
+| `@usebacklit/sdk`        | Server builders and value-normalization registry        | Add custom block builders on `blocks`, custom field builders on `fields`, or register value normalization rules            |
 | `@usebacklit/ui`         | React client runtime and component registries           | Pass custom `blocks`, `fields`, `icons`, or `router` implementations to `BacklitProvider`                                  |
 | `@usebacklit/foundation` | Framework-agnostic HTTP kernel and adapter contract     | Build an adapter to mount Backlit on another server framework                                                              |
 
@@ -40,7 +40,7 @@ Once both TypeScript projects include that file, `'brand'` becomes a valid `Tone
 
 The guides in this section cover each extension point in detail:
 
-- **[Custom Blocks](/extending/blocks):** define new server-driven UI blocks in `@usebacklit/protocol`, render nested children, read request and routing state, and register block renderers on `BacklitProvider`.
+- **[Custom Blocks](/extending/blocks):** override built-in blocks with `builtinBlocks`, declare new block types in `@usebacklit/protocol`, build server block builders on `BlocksFactory` with `TO_NODE`, and register React renderers on `BacklitProvider`.
 - **[Custom Fields, Variants & Tones](/extending/fields):** add custom field kinds on `fields`, add variants or roles to existing fields, register custom number formats, and declare custom tones.
 - **[Value Normalization](/extending/normalization):** customize how the SDK normalizes stored database values for built-in fields, custom fields, and custom roles.
 - **[Custom Routers](/extending/routers):** connect React Router or another routing library by implementing `RouterAdapterContract`, and test custom integrations with `createMemoryRouter`.

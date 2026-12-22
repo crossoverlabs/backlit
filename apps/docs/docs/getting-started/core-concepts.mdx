@@ -20,7 +20,7 @@ On the server, you organize your admin panel into **resources**. Each resource g
 Inside a resource, you define three kinds of endpoints:
 
 - **Views** are full screens that users navigate to, such as an `index` list or a `show` page for a single record. Views read data and never modify state.
-- **Zones** are named regions inside a view that refresh independently without reloading the page. For example, you can place payment history inside a `payments` zone on an invoice view so approving a payment reloads only that section.
+- **Zones** are named regions of a screen that refresh independently without reloading the page. For example, a `payments` zone on an invoice resource can reload payment status after an action runs without re-fetching the rest of the screen.
 - **Actions** are named operations that change state, such as `approve` or `archive`. An action validates its input on the server using any Standard Schema library (such as Zod, VineJS, or Valibot), runs your mutation logic, and tells the client what to do next: redirect to another view, refresh the current view, or refresh a specific zone.
 
 Views, zones, and actions require a signed-in user (`ctx.user`, populated by your server's auth middleware) by default. Chain `.public()` on any endpoint that guests should access without signing in.
@@ -28,15 +28,16 @@ Views, zones, and actions require a signed-in user (`ctx.user`, populated by you
 Chain `.use()` to attach the handler function, and pass parameter names as an array (such as `['id']`) to read them with full typing on `ctx.params`:
 
 ```ts title="invoices.ts"
-import { defineResource } from '@usebacklit/sdk'
+import { blocks, defineResource } from '@usebacklit/sdk'
 import * as z from 'zod'
 import { Invoice } from './models/invoice.js'
 
 const invoices = defineResource('invoices')
 
 invoices.view('index').use(async () => {
-  // Return the UI blocks that make up the invoices list screen
-  return []
+  return blocks.callout('Invoices', {
+    description: 'Select an invoice to review payments and approval status.',
+  })
 })
 
 invoices.view('show', ['id']).use(async (ctx) => {
@@ -44,13 +45,16 @@ invoices.view('show', ['id']).use(async (ctx) => {
   if (!invoice) {
     return ctx.notFound('Invoice not found')
   }
-  // Return the UI blocks (including the payments zone) for this screen
-  return []
+
+  return blocks.callout(`Invoice #${invoice.number}`, {
+    description: invoice.isOverdue ? 'Payment is overdue.' : 'Payment is on schedule.',
+    tone: invoice.isOverdue ? 'warning' : 'success',
+  })
 })
 
-const payments = invoices.zone('payments', ['id']).use(async () => {
-  // Return the UI blocks rendered inside the payments zone
-  return []
+const payments = invoices.zone('payments', ['id']).use(async (ctx) => {
+  const total = await Invoice.paidTotal(ctx.params.id)
+  return blocks.callout(`Paid ${total}`, { tone: 'info' })
 })
 
 invoices
@@ -87,10 +91,10 @@ export default defineApp({
 
 ## Blocks
 
-Views and zones return **blocks** to describe what appears on screen. Blocks represent UI units such as headings, cards, tables, forms, or custom React components you register yourself, and container blocks can nest other blocks and refreshable zones inside them.
+Views and zones return **blocks** created with `blocks` to describe what appears on screen. Built-in blocks like [`blocks.callout`](/blocks/callout) render automatically in React without any client registration, and you can build your own custom blocks whenever a screen needs domain-specific UI (see [Blocks overview](/blocks/overview) and [Custom Blocks](/extending/blocks)).
 
 :::note
-Built-in blocks (tables, detail views, and forms) are in development. Today you can register custom React blocks on `BacklitProvider` and return them from your views and zones.
+`blocks.callout` is available today, while data-display blocks (tables, detail views, and forms) and embedding zones inside views are in development.
 :::
 
 ## Fields, roles, and tones
