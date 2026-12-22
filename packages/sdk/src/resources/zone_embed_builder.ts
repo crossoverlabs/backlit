@@ -19,11 +19,11 @@ import type { ZoneDefinition } from './zone_definition.ts'
 import { ZoneResponseAbort } from './zone_response_abort.ts'
 
 /**
- * Builds an embedded `ZoneNode` by running a `ZoneDefinition` through
- * `HandlerExecutor.executeChild`, which derives the child context via
- * `ctx.child(...)`, attaches optional preloaded `embedData`, enforces the
- * zone's private-by-default authentication check, detects direct and indirect
- * embed cycles via `ctx.ancestorZones`, and maps `ctx.params`.
+ * Builds an embedded `ZoneNode` by verifying on `ctx.zonesReference` that
+ * embedding the zone does not form a cycle, then running its `ZoneDefinition`
+ * through `HandlerExecutor.executeChild` (which clones `ctx.zonesReference`
+ * onto the child context, attaches optional preloaded `embedData`, enforces the
+ * zone's private-by-default authentication check, and maps `ctx.params`).
  *
  * Any non-success `BacklitResponse` (including `401`) is bubbled through
  * `ZoneResponseAbort`.
@@ -91,8 +91,9 @@ export class ZoneEmbedBuilder<
   }
 
   /**
-   * Execute the embedded zone through `HandlerExecutor.executeChild` and
-   * return its protocol `ZoneNode`.
+   * Verify on `ctx.zonesReference` that embedding this zone does not form a
+   * cycle, execute it through `HandlerExecutor.executeChild`, and return its
+   * protocol `ZoneNode`.
    *
    * @param ctx - The parent request context
    *
@@ -103,6 +104,11 @@ export class ZoneEmbedBuilder<
    */
   // beacon-allow server-api-design: "turn it into a plain object with `toJSON()` before the package uses it" — Backlit block builders serialize asynchronously with request `Context` via `[TO_NODE](ctx)` rather than synchronous `toJSON()` so embedded zones run against the request context.
   async [TO_NODE](ctx: Context): Promise<ZoneNode> {
+    /**
+     * Reject direct and indirect circular embeds before creating a child context.
+     */
+    ctx.zonesReference.assertNotCircular(this.#zone.resource, this.#zone.name)
+
     const executor = new HandlerExecutor(
       {
         kind: 'zone',

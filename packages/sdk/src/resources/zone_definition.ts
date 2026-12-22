@@ -154,10 +154,11 @@ export class ZoneDefinition<
   }
 
   /**
-   * Run the zone handler. Wrap content in a zone node and return it in a
-   * success response. Pass through explicit Backlit responses unchanged and
-   * bubble non-success responses from embedded zones. Throw `RuntimeException`
-   * if no handler is registered.
+   * Run the zone handler. Track the zone on `ctx.zonesReference` so circular
+   * embeds throw `RuntimeException`, wrap content in a zone node in a success
+   * response, pass through explicit Backlit responses unchanged, and bubble
+   * non-success responses from embedded zones. Throw `RuntimeException` if no
+   * handler is registered.
    *
    * @param ctx - The `Context` for this zone, including its arguments and named parameters
    *
@@ -177,6 +178,12 @@ export class ZoneDefinition<
         `The zone "${this.resource}.${this.name}" has no handler. Register a handler with .use()`
       )
     }
+
+    /**
+     * Record this zone on the request's reference chain so direct and indirect
+     * embeds back into this zone fail fast with a cycle error.
+     */
+    ctx.zonesReference.track(this.resource, this.name)
 
     try {
       const result: ContentHandlerResult = await handler(ctx)

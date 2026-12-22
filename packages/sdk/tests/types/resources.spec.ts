@@ -150,6 +150,7 @@ test.group('Types | ctx.params', () => {
         expectTypeOf(ctx.http).toEqualTypeOf<Context['http']>()
         expectTypeOf(ctx.user).toEqualTypeOf<Context['user']>()
         expectTypeOf(ctx.sourceZone).toEqualTypeOf<Context['sourceZone']>()
+        expectTypeOf(ctx.zonesReference).toEqualTypeOf<Context['zonesReference']>()
         return blocks.callout(ctx.params.id)
       })
   })

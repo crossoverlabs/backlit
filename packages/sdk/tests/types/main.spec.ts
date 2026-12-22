@@ -8,7 +8,10 @@
  */
 
 import { test } from '@japa/runner'
-import type { HandlerExecutor as FoundationHandlerExecutor } from '@usebacklit/foundation'
+import type {
+  HandlerExecutor as FoundationHandlerExecutor,
+  ZonesReference as FoundationZonesReference,
+} from '@usebacklit/foundation'
 import type {
   CreateContextOptions as FoundationCreateContextOptions,
   Defect as FoundationDefect,
@@ -49,6 +52,7 @@ import type {
   Tone,
   ZoneAddress,
   ZoneNode,
+  ZonesReference,
 } from '../../src/main.ts'
 import type * as sdkTypes from '../../src/types/main.ts'
 import * as symbols from '../../src/symbols.ts'
@@ -98,7 +102,7 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<sdkTypes.ResolverContract>().toEqualTypeOf<sdk.ResolverContract>()
   })
 
-  test('re-export HttpErrorReporter, Defect, DefectReporter and HandlerExecutor from Foundation', ({
+  test('re-export HttpErrorReporter, Defect, DefectReporter, HandlerExecutor and ZonesReference from Foundation', ({
     expectTypeOf,
   }) => {
     expectTypeOf<HttpErrorReporter>().toEqualTypeOf<FoundationHttpErrorReporter>()
@@ -109,6 +113,8 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<sdkTypes.DefectReporter>().toEqualTypeOf<FoundationDefectReporter>()
     expectTypeOf(sdk.HandlerExecutor).toEqualTypeOf<typeof FoundationHandlerExecutor>()
     expectTypeOf<HandlerExecutor>().toEqualTypeOf<FoundationHandlerExecutor>()
+    expectTypeOf(sdk.ZonesReference).toEqualTypeOf<typeof FoundationZonesReference>()
+    expectTypeOf<ZonesReference>().toEqualTypeOf<FoundationZonesReference>()
     expectTypeOf<HandlerResult>().toEqualTypeOf<FoundationHandlerResult>()
     expectTypeOf<sdkTypes.HandlerResult>().toEqualTypeOf<FoundationHandlerResult>()
     expectTypeOf<CreateContextOptions>().toEqualTypeOf<FoundationCreateContextOptions>()

@@ -10,9 +10,17 @@
 import { test } from '@japa/runner'
 import type { BacklitResponse as ProtocolBacklitResponse } from '@usebacklit/protocol'
 
-import { App, Context, type HandlerExecutor, type HttpData, isStream } from '../../src/main.ts'
+import {
+  App,
+  Context,
+  type HandlerExecutor,
+  type HttpData,
+  isStream,
+  ZonesReference,
+} from '../../src/main.ts'
 import type {
   BacklitResponse,
+  CreateContextOptions,
   Defect,
   DefectReporter,
   HandlerAddress,
@@ -87,6 +95,60 @@ test.group('Types | the server API of the transports', () => {
     expectTypeOf<Context['reportDefect']>().toEqualTypeOf<(message: string) => void>()
     expectTypeOf<Defect>().toEqualTypeOf<{ message: string }>()
     expectTypeOf<DefectReporter>().toEqualTypeOf<(defect: Defect, ctx: Context) => void>()
+  })
+
+  test('unify Context constructor options under CreateContextOptions', ({ expectTypeOf }) => {
+    expectTypeOf<ConstructorParameters<typeof Context>>().toEqualTypeOf<[CreateContextOptions]>()
+    expectTypeOf<HandlerExecutor['createContext']>().parameters.toEqualTypeOf<
+      [(Pick<CreateContextOptions, 'http' | 'user' | 'onDefect' | 'sourceZone'> | undefined)?]
+    >()
+    const validOptions: CreateContextOptions = {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      isPublic: false,
+    }
+    void validOptions
+    void (() => {
+      // @ts-expect-error -- CreateContextOptions requires `isPublic`
+      const missingPublic: CreateContextOptions = {
+        kind: 'view',
+        resource: 'invoices',
+        name: 'index',
+      }
+      const invalidKind: CreateContextOptions = {
+        // @ts-expect-error -- CreateContextOptions rejects unknown handler kinds
+        kind: 'page',
+        resource: 'invoices',
+        name: 'index',
+        isPublic: false,
+      }
+      void missingPublic
+      void invalidKind
+    })
+  })
+
+  test('expose readonly ZonesReference on Context and export ZonesReference from the SDK', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf<Context['zonesReference']>().toEqualTypeOf<ZonesReference>()
+    expectTypeOf<ConstructorParameters<typeof ZonesReference>>().toEqualTypeOf<[]>()
+    expectTypeOf<ZonesReference['has']>().toEqualTypeOf<
+      (resource: string, zone: string) => boolean
+    >()
+    expectTypeOf<ZonesReference['assertNotCircular']>().toEqualTypeOf<
+      (resource: string, zone: string) => void
+    >()
+    expectTypeOf<ZonesReference['track']>().toEqualTypeOf<
+      (resource: string, zone: string) => void
+    >()
+    expectTypeOf<ZonesReference['toArray']>().toEqualTypeOf<() => readonly string[]>()
+    expectTypeOf<ZonesReference['clone']>().toEqualTypeOf<() => ZonesReference>()
+    const checkReadonly = (ctx: Context) => {
+      // @ts-expect-error -- zonesReference is read-only on Context
+      ctx.zonesReference = new ZonesReference()
+    }
+    void checkReadonly
   })
 
   test('allow undefined when middleware reads a named parameter', ({ expectTypeOf }) => {

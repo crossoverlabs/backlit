@@ -634,6 +634,81 @@ test.group('ZoneEmbedBuilder | embedding', () => {
     })
   })
 
+  test('isolate zonesReference across concurrent async sibling and diamond embeds', async ({
+    assert,
+  }) => {
+    const rightStarted = Promise.withResolvers<void>()
+    const observedChains: Record<string, readonly string[]> = {}
+    const invoices = defineResource('invoices')
+    const leaf = invoices.zone('leaf', ['id']).use((ctx) => {
+      observedChains[ctx.params.id] = ctx.zonesReference.toArray()
+      return blocks.callout(`Leaf ${ctx.params.id}`)
+    })
+    const left = invoices.zone('left').use(async () => {
+      await rightStarted.promise
+      return blocks.embed(leaf, ['L'])
+    })
+    const right = invoices.zone('right').use(() => {
+      rightStarted.resolve()
+      return blocks.embed(leaf, ['R'])
+    })
+    invoices.view('dashboard').use(() => [blocks.embed(left), blocks.embed(right)])
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'dashboard' },
+      navigation: [],
+    })
+    const viewCtx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'dashboard',
+      args: [],
+    })
+    const response = await resolved?.execute(viewCtx)
+
+    assert.deepEqual(viewCtx.zonesReference.toArray(), [])
+    assert.deepEqual(observedChains, {
+      L: ['invoices.left', 'invoices.leaf'],
+      R: ['invoices.right', 'invoices.leaf'],
+    })
+    assert.deepEqual(response, {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+      content: [
+        {
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'left' },
+          slots: {
+            content: [
+              {
+                kind: 'zone',
+                address: { resource: 'invoices', zone: 'leaf', args: ['L'] },
+                slots: { content: [{ kind: 'callout', title: 'Leaf L' }] },
+              },
+            ],
+          },
+        },
+        {
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'right' },
+          slots: {
+            content: [
+              {
+                kind: 'zone',
+                address: { resource: 'invoices', zone: 'leaf', args: ['R'] },
+                slots: { content: [{ kind: 'callout', title: 'Leaf R' }] },
+              },
+            ],
+          },
+        },
+      ],
+    })
+  })
+
   test('clone an embed builder with the same zone, arguments and embedData', async ({ assert }) => {
     const invoices = defineResource('invoices')
     const totals = invoices
@@ -1180,6 +1255,38 @@ test.group('ZoneEmbedBuilder | cycle detection', () => {
         resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create()),
       RuntimeException,
       'Circular zone embed detected for "invoices.a" (invoices.a -> invoices.b -> invoices.a). Remove the cycle between embedded zones'
+    )
+  })
+
+  test('throw RuntimeException when a zone embeds itself inside ctx.success', async ({
+    assert,
+  }) => {
+    const invoices = defineResource('invoices')
+    const selfZone = invoices.zone('loop')
+    selfZone.use((ctx) => ctx.success(blocks.embed(selfZone)))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'loop',
+      args: [],
+    })
+
+    await assert.rejects(
+      async () =>
+        resolved?.execute(
+          new ContextFactory()
+            .merge({ kind: 'zone', resource: 'invoices', name: 'loop', user: {} })
+            .create()
+        ),
+      RuntimeException,
+      'Circular zone embed detected for "invoices.loop" (invoices.loop -> invoices.loop). Remove the cycle between embedded zones'
     )
   })
 })
