@@ -8,10 +8,10 @@
  */
 
 import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
-import type { Context } from '@usebacklit/foundation'
+import { type Context, HandlerExecutor, isStream } from '@usebacklit/foundation'
+import type { HandlerResult } from '@usebacklit/foundation/types'
 import type { ZoneNode } from '@usebacklit/protocol'
 
-import packageJson from '../../package.json' with { type: 'json' }
 import debug from '../debug.ts'
 import { TO_NODE } from '../symbols.ts'
 import type { BlockBuilderContract } from '../types/blocks.ts'
@@ -20,24 +20,19 @@ import type { ZoneDefinition } from './zone_definition.ts'
 import { ZoneResponseAbort } from './zone_response_abort.ts'
 
 /**
- * Builds an embedded `ZoneNode` by running a `ZoneDefinition` with a child
- * context derived via `ctx.child(...)` and optional preloaded `embedData`.
+ * Builds an embedded `ZoneNode` by running a `ZoneDefinition` through
+ * `HandlerExecutor.executeChild`, which derives the child context via
+ * `ctx.child(...)`, attaches optional preloaded `embedData`, enforces the
+ * zone's private-by-default authentication check, detects direct and indirect
+ * embed cycles via `ctx.ancestorZones`, and maps `ctx.params`.
  *
- * Enforces the zone's private-by-default authentication check, bubbles any
- * non-success `BacklitResponse` through `ZoneResponseAbort`, and detects
- * direct or indirect embed cycles per request chain.
+ * Any non-success `BacklitResponse` (including `401`) is bubbled through
+ * `ZoneResponseAbort`.
  */
 export class ZoneEmbedBuilder<
   Params extends readonly string[] = readonly string[],
   EmbedData = undefined,
 > implements BlockBuilderContract<ZoneNode> {
-  /**
-   * Active ancestor zone keys (`${resource}.${name}`) tracked per context to
-   * detect direct and indirect cycles without storing internal state on
-   * `Context`.
-   */
-  static #activeZones = new WeakMap<Context, Set<string>>()
-
   /**
    * The zone definition executed during serialization.
    */
@@ -97,7 +92,7 @@ export class ZoneEmbedBuilder<
   }
 
   /**
-   * Execute the embedded zone against a child context derived from `ctx` and
+   * Execute the embedded zone through `HandlerExecutor.executeChild` and
    * return its protocol `ZoneNode`.
    *
    * @param ctx - The parent request context
@@ -109,121 +104,56 @@ export class ZoneEmbedBuilder<
    */
   // beacon-allow server-api-design: "turn it into a plain object with `toJSON()` before the package uses it" — Backlit block builders serialize asynchronously with request `Context` via `[TO_NODE](ctx)` rather than synchronous `toJSON()` so embedded zones run against the request context.
   async [TO_NODE](ctx: Context): Promise<ZoneNode> {
-    const isPublic = this.#zone.isPublic === true
-    const isUnauthorized = !isPublic && ctx.user === undefined
-
-    /**
-     * Enforce the same private-by-default authentication check as App.resolve.
-     */
-    if (isUnauthorized) {
-      debug(
-        'embedded private zone "%s.%s" requires authentication (401)',
-        this.#zone.resource,
-        this.#zone.name
-      )
-      throw new ZoneResponseAbort(`${this.#zone.resource}.${this.#zone.name}`, {
-        backlit: packageJson.version,
-        type: 'error',
-        status: 401,
-        message: 'Sign in to see this zone',
-      })
-    }
-
-    const ancestors = this.#assertNoCycle(ctx)
-    const childCtx = this.#createChildContext(ctx, isPublic)
-    return await this.#executeZone(childCtx, ancestors)
-  }
-
-  /**
-   * Return the active ancestor set including this zone, throwing
-   * `RuntimeException` when embedding this zone forms a cycle.
-   */
-  #assertNoCycle(ctx: Context): Set<string> {
-    const ancestors = new Set(ZoneEmbedBuilder.#activeZones.get(ctx))
-
-    /**
-     * Seed direct zone requests so a zone embedding itself fails immediately.
-     */
-    if (ctx.kind === 'zone') {
-      ancestors.add(`${ctx.resource}.${ctx.name}`)
-    }
-
-    const zoneKey = `${this.#zone.resource}.${this.#zone.name}`
-
-    /**
-     * Reject direct and indirect embed cycles regardless of arguments.
-     */
-    if (ancestors.has(zoneKey)) {
-      const chain = [...ancestors, zoneKey].join(' -> ')
-      debug('circular zone embed detected: %s', chain)
-      throw new RuntimeException(
-        `Circular zone embed detected for "${zoneKey}" (${chain}). Remove the cycle between embedded zones`
-      )
-    }
-
-    ancestors.add(zoneKey)
-    return ancestors
-  }
-
-  /**
-   * Derive a child context for the embedded zone, populate its parameter map,
-   * and set `childCtx.embedData` when defined.
-   */
-  #createChildContext(ctx: Context, isPublic: boolean): Context {
-    const params = Object.create(null) as Record<string, string>
-    this.#zone.params.forEach((name, index) => {
-      const value = this.#args[index]
-      if (value !== undefined) {
-        params[name] = value
+    const executor = new HandlerExecutor(
+      {
+        kind: 'zone',
+        resource: this.#zone.resource,
+        name: this.#zone.name,
+        args: [...this.#args],
+      },
+      {
+        isPublic: this.#zone.isPublic,
+        params: this.#zone.params,
+        execute: (childCtx) => this.#zone.execute(childCtx as HandlerContext),
       }
-    })
-
-    const childCtx = ctx.child({
-      kind: 'zone',
-      resource: this.#zone.resource,
-      name: this.#zone.name,
-      args: [...this.#args],
-      params,
-      isPublic,
-    })
-
-    if (this.#embedData !== undefined) {
-      childCtx.embedData = this.#embedData
-    }
-
-    return childCtx
-  }
-
-  /**
-   * Execute the embedded zone handler, bubbling any non-success response and
-   * returning the resolved `ZoneNode`.
-   */
-  async #executeZone(childCtx: Context, ancestors: Set<string>): Promise<ZoneNode> {
-    ZoneEmbedBuilder.#activeZones.set(childCtx, ancestors)
-    debug(
-      'embedding zone "%s.%s" (%s)',
-      this.#zone.resource,
-      this.#zone.name,
-      this.#embedData !== undefined ? 'with embedData' : 'without embedData'
     )
 
-    const response = await this.#zone.execute(childCtx as HandlerContext)
+    const result = await executor.executeChild(ctx, {
+      ...(this.#embedData !== undefined && { embedData: this.#embedData }),
+    })
+
+    return this.#unwrapZoneNode(result)
+  }
+
+  /**
+   * Bubble any non-success response and unwrap or wrap the resolved `ZoneNode`.
+   */
+  #unwrapZoneNode(result: HandlerResult): ZoneNode {
+    /**
+     * Embedded zones return a single BacklitResponse rather than a stream.
+     */
+    if (isStream(result)) {
+      throw new RuntimeException(
+        `Embedded zone "${this.#zone.resource}.${this.#zone.name}" returned a stream. Return block builders or a single Backlit response instead`
+      )
+    }
 
     /**
-     * Bubble any non-success response up to the enclosing view or zone.
+     * Bubble any non-success response (including 401 from HandlerExecutor) up
+     * to the enclosing view or zone.
      */
-    if (response.type !== 'success') {
+    if (result.type !== 'success') {
       debug(
         'embedded zone "%s.%s" returned non-success %s response (status %d)',
         this.#zone.resource,
         this.#zone.name,
-        response.type,
-        response.status
+        result.type,
+        result.status
       )
-      throw new ZoneResponseAbort(`${this.#zone.resource}.${this.#zone.name}`, response)
+      throw new ZoneResponseAbort(`${this.#zone.resource}.${this.#zone.name}`, result)
     }
 
-    const content = response.content ?? []
+    const content = result.content ?? []
     const firstNode = content[0]
     const isOwnZoneNode =
       content.length === 1 &&

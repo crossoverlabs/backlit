@@ -12,9 +12,9 @@ import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { BacklitResponse, ErrorResponse } from '@usebacklit/protocol'
 
 import './responses.ts'
-import packageJson from '../../package.json' with { type: 'json' }
 import debug from '../debug.ts'
 import type { ActionHandler, HandlerContext } from '../types/resources.ts'
+import { responseBuilder } from './response_builder.ts'
 
 /**
  * Declare an action with `Resource.action` and register its handler with
@@ -235,11 +235,6 @@ export class ActionDefinition<
       messages.push(issue.message)
       grouped.set(fieldPath, messages)
     })
-    return {
-      backlit: packageJson.version,
-      type: 'error',
-      status: 422,
-      fields: Object.fromEntries(grouped),
-    }
+    return responseBuilder.validationError(Object.fromEntries(grouped))
   }
 }

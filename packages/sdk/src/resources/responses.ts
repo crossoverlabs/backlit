@@ -16,10 +16,10 @@ import type {
   SuccessResponse,
 } from '@usebacklit/protocol'
 
-import packageJson from '../../package.json' with { type: 'json' }
 import debug from '../debug.ts'
 import { TO_NODE } from '../symbols.ts'
 import type { ContentResult, DefinitionArgs, RedirectUrl } from '../types/resources.ts'
+import { responseBuilder } from './response_builder.ts'
 import type { ViewDefinition } from './view_definition.ts'
 import type { ZoneDefinition } from './zone_definition.ts'
 
@@ -135,11 +135,6 @@ declare module '@usebacklit/sdk' {
 }
 
 /**
- * Package version included in every Backlit response.
- */
-const backlit = packageJson.version
-
-/**
  * Serialize view or zone block builders into protocol nodes and return a
  * success response. Actions can return success without content.
  *
@@ -153,7 +148,7 @@ Context.macro(
      */
     if (content === undefined) {
       debug('building empty success response for %s "%s.%s"', this.kind, this.resource, this.name)
-      return { backlit, type: 'success', status: 200 }
+      return responseBuilder.success()
     }
 
     const builders = Array.isArray(content) ? content : [content]
@@ -166,13 +161,7 @@ Context.macro(
     )
 
     const nodes: Slot = await Promise.all(builders.map((builder) => builder[TO_NODE](this)))
-
-    return {
-      backlit,
-      type: 'success',
-      status: 200,
-      content: nodes,
-    }
+    return responseBuilder.success(nodes)
   }
 )
 
@@ -192,15 +181,10 @@ Context.macro(
      * A URL outside Backlit
      */
     if ('url' in target) {
-      return { backlit, type: 'redirect', status: 200, to: { url: target.url } }
+      return responseBuilder.redirectToUrl(target.url)
     }
 
-    return {
-      backlit,
-      type: 'redirect',
-      status: 200,
-      to: { resource: target.resource, view: target.name, args: [...args] },
-    }
+    return responseBuilder.redirectToView(target.resource, target.name, args)
   }
 )
 
@@ -210,7 +194,7 @@ Context.macro(
  * @param message - The message of the failure
  */
 Context.macro('notFound', function (message: string = 'Not found'): ErrorResponse {
-  return { backlit, type: 'error', status: 404, message }
+  return responseBuilder.notFound(message)
 })
 
 /**
@@ -221,21 +205,21 @@ Context.macro('notFound', function (message: string = 'Not found'): ErrorRespons
  * @param status - The HTTP status of the failure
  */
 Context.macro('fail', function (message: string, status: number = 400): ErrorResponse {
-  return { backlit, type: 'error', status, message }
+  return responseBuilder.error(message, status)
 })
 
 /**
  * Ask the client to reload the current page.
  */
 Context.macro('refresh', function (): RefreshResponse {
-  return { backlit, type: 'refresh', status: 200 }
+  return responseBuilder.refresh()
 })
 
 /**
  * Ask the client to refresh the enclosing zone.
  */
 Context.macro('refreshCurrentZone', function (): RefreshResponse {
-  return { backlit, type: 'refresh', status: 200, scope: 'zone' }
+  return responseBuilder.refreshCurrentZone()
 })
 
 /**
@@ -250,17 +234,12 @@ Context.macro(
     zone: Pick<ZoneDefinition, 'resource' | 'name'>,
     args: readonly string[] = []
   ): RefreshResponse {
-    return {
-      backlit,
-      type: 'refresh',
-      status: 200,
-      zones: [
-        {
-          resource: zone.resource,
-          zone: zone.name,
-          ...(args.length > 0 && { args: [...args] }),
-        },
-      ],
-    }
+    return responseBuilder.refreshZones([
+      {
+        resource: zone.resource,
+        zone: zone.name,
+        ...(args.length > 0 && { args: [...args] }),
+      },
+    ])
   }
 )

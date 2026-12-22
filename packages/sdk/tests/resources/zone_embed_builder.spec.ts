@@ -1145,4 +1145,41 @@ test.group('ZoneEmbedBuilder | cycle detection', () => {
       'Circular zone embed detected for "invoices.a" (invoices.a -> invoices.b -> invoices.a). Remove the cycle between embedded zones'
     )
   })
+
+  test('throw RuntimeException on an indirect embed cycle through a custom block slot', async ({
+    assert,
+  }) => {
+    const invoices = defineResource('invoices')
+    const zoneA = invoices.zone('a')
+    const zoneB = invoices.zone('b')
+    const slotWrapper: BlockBuilderContract = {
+      async [TO_NODE](ctx) {
+        await blocks.embed(zoneB)[TO_NODE](ctx)
+        return { kind: 'callout', title: 'Wrapper' }
+      },
+    }
+    zoneA.use(() => slotWrapper)
+    zoneB.use(() => blocks.embed(zoneA))
+    invoices.view('index').use(() => blocks.embed(zoneA))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+
+    await assert.rejects(
+      async () =>
+        resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create()),
+      RuntimeException,
+      'Circular zone embed detected for "invoices.a" (invoices.a -> invoices.b -> invoices.a). Remove the cycle between embedded zones'
+    )
+  })
 })

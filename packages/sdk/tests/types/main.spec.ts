@@ -8,9 +8,12 @@
  */
 
 import { test } from '@japa/runner'
+import type { HandlerExecutor as FoundationHandlerExecutor } from '@usebacklit/foundation'
 import type {
+  CreateContextOptions as FoundationCreateContextOptions,
   Defect as FoundationDefect,
   DefectReporter as FoundationDefectReporter,
+  ExecuteChildOptions as FoundationExecuteChildOptions,
   HttpErrorReporter as FoundationHttpErrorReporter,
 } from '@usebacklit/foundation/types'
 import type * as protocol from '@usebacklit/protocol'
@@ -20,9 +23,11 @@ import type {
   BacklitResponse,
   Block,
   CalloutBlock,
+  CreateContextOptions,
   Defect,
   DefectReporter,
   ErrorResponse,
+  ExecuteChildOptions,
   Field,
   FieldBase,
   FieldRole,
@@ -30,6 +35,7 @@ import type {
   GetFieldRoleAndVariantFor,
   GetFieldRolesForKind,
   GetFieldVariantsFor,
+  HandlerExecutor,
   HttpErrorReporter,
   NumberFormat,
   NumberFormats,
@@ -90,7 +96,7 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<sdkTypes.ResolverContract>().toEqualTypeOf<sdk.ResolverContract>()
   })
 
-  test('re-export HttpErrorReporter, Defect and DefectReporter from Foundation', ({
+  test('re-export HttpErrorReporter, Defect, DefectReporter and HandlerExecutor types from Foundation', ({
     expectTypeOf,
   }) => {
     expectTypeOf<HttpErrorReporter>().toEqualTypeOf<FoundationHttpErrorReporter>()
@@ -99,6 +105,11 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<sdkTypes.Defect>().toEqualTypeOf<FoundationDefect>()
     expectTypeOf<DefectReporter>().toEqualTypeOf<FoundationDefectReporter>()
     expectTypeOf<sdkTypes.DefectReporter>().toEqualTypeOf<FoundationDefectReporter>()
+    expectTypeOf<HandlerExecutor>().toEqualTypeOf<FoundationHandlerExecutor>()
+    expectTypeOf<CreateContextOptions>().toEqualTypeOf<FoundationCreateContextOptions>()
+    expectTypeOf<sdkTypes.CreateContextOptions>().toEqualTypeOf<FoundationCreateContextOptions>()
+    expectTypeOf<ExecuteChildOptions>().toEqualTypeOf<FoundationExecuteChildOptions>()
+    expectTypeOf<sdkTypes.ExecuteChildOptions>().toEqualTypeOf<FoundationExecuteChildOptions>()
   })
 
   test('re-export protocol field types', ({ expectTypeOf }) => {

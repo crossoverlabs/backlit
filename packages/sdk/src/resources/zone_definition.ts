@@ -11,10 +11,10 @@ import { RuntimeException } from '@poppinss/exception'
 import type { BacklitResponse, Slot, ZoneNode } from '@usebacklit/protocol'
 
 import './responses.ts'
-import packageJson from '../../package.json' with { type: 'json' }
 import debug from '../debug.ts'
 import { TO_NODE } from '../symbols.ts'
 import type { ContentHandler, HandlerContext, ContentHandlerResult } from '../types/resources.ts'
+import { responseBuilder } from './response_builder.ts'
 import { ZoneResponseAbort } from './zone_response_abort.ts'
 
 /**
@@ -207,12 +207,7 @@ export class ZoneDefinition<
         },
         slots: { content },
       }
-      return {
-        backlit: packageJson.version,
-        type: 'success',
-        status: 200,
-        content: [zoneNode],
-      }
+      return responseBuilder.success([zoneNode])
     } catch (error: unknown) {
       /**
        * Return a non-success response bubbled up from an embedded zone.

@@ -129,22 +129,6 @@ export class ResourceResolver implements ResolverContract {
   }
 
   /**
-   * Map arguments to parameter names. A null prototype lets handlers use
-   * `__proto__` as a parameter and keeps undeclared names such as
-   * `constructor` undefined.
-   */
-  #paramsOf(paramNames: readonly string[], args: string[]): Record<string, string> {
-    const params = Object.create(null) as Record<string, string>
-    args.forEach((value, index) => {
-      const name = paramNames[index]
-      if (name !== undefined) {
-        params[name] = value
-      }
-    })
-    return params
-  }
-
-  /**
    * Return the matched handler or `null` if the resource, definition or
    * argument count does not match.
    *
@@ -189,10 +173,8 @@ export class ResourceResolver implements ResolverContract {
 
     return {
       isPublic: definition.isPublic,
-      execute: (ctx, input) => {
-        ctx.params = this.#paramsOf(definition.params, address.args)
-        return definition.execute(ctx as HandlerContext, input)
-      },
+      params: definition.params,
+      execute: (ctx, input) => definition.execute(ctx as HandlerContext, input),
     }
   }
 }

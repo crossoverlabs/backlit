@@ -10,7 +10,7 @@
 import { test } from '@japa/runner'
 import type { BacklitResponse as ProtocolBacklitResponse } from '@usebacklit/protocol'
 
-import { App, Context, type HttpData, isStream } from '../../src/main.ts'
+import { App, Context, type HandlerExecutor, type HttpData, isStream } from '../../src/main.ts'
 import type {
   BacklitResponse,
   Defect,
@@ -95,7 +95,7 @@ test.group('Types | the server API of the transports', () => {
 
   test('resolve handler addresses on App', ({ expectTypeOf }) => {
     expectTypeOf<App['resolve']>().parameters.toEqualTypeOf<[HandlerAddress]>()
-    expectTypeOf<App['resolve']>().returns.toEqualTypeOf<Promise<ResolvedHandler | null>>()
+    expectTypeOf<App['resolve']>().returns.toEqualTypeOf<Promise<HandlerExecutor | null>>()
   })
 
   test('reject addresses with invalid kind or missing args', () => {

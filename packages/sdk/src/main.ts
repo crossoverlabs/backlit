@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-export { App, Context, isStream } from '@usebacklit/foundation'
+export { App, Context, HandlerExecutor, isStream } from '@usebacklit/foundation'
 
 export { blocks, BlocksFactory } from './blocks/main.ts'
 export { CalloutBuilder } from './callout/main.ts'
