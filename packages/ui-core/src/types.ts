@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { Manifest, Slot, ViewAddress } from '@usebacklit/protocol'
+import type { Manifest, Slot, ViewAddress, ZoneAddress } from '@usebacklit/protocol'
 import type React from 'react'
 
 /** A problem in the data or setup that the client can report without stopping. */
@@ -103,12 +103,30 @@ export type ManifestResult = {
   error: RequestError | null
 }
 
-/** What `useView` and `useZone` give. */
+/** What `useView` gives. */
 export type ContentResult = {
-  /** The content of the view or the zone. It is empty until the first content comes. */
+  /** The content of the view. It is empty until the first content comes. */
   content: Slot
   state: RequestState
   error: RequestError | null
+}
+
+/** What `useZone` gives. */
+export type ZoneResult = {
+  /** Client-generated instance ID for this mounted zone. */
+  id: string
+  /** The content of the zone. */
+  content: Slot
+  state: RequestState
+  error: RequestError | null
+}
+
+/** The nearest enclosing mounted zone, exposed by `useCurrentZone()`. */
+export type CurrentZone = {
+  /** Client-generated instance ID for this mounted zone. */
+  id: string
+  /** Wire address of this mounted zone. */
+  address: ZoneAddress
 }
 
 /** The props of `DataProvider`. */
@@ -121,10 +139,10 @@ export type DataProviderProps = {
 }
 
 /**
- * What `useRefresh` reloads: a view by its address, or the zones with these
- * IDs.
+ * What `useRefresh` reloads: a view by its address, one mounted zone
+ * instance by its client ID, or every mounted zone matching any address.
  */
-export type RefreshTarget = ViewAddress | { zones: string[] }
+export type RefreshTarget = ViewAddress | { zoneId: string } | { zones: ZoneAddress[] }
 
 /** One entry of the navigation, with its label and the path it links to. */
 export type NavigationEntry = {

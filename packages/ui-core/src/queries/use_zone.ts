@@ -9,36 +9,42 @@
 
 import { type Query, useQuery } from '@tanstack/react-query'
 import type { Slot, ZoneNode } from '@usebacklit/protocol'
+import { useId } from 'react'
 
-import type { ContentResult } from '../types.ts'
 import { useZoneScope } from '../scope.tsx'
+import type { ZoneResult } from '../types.ts'
 import { useData } from './data_provider.tsx'
 import { QueryStatus } from './query_status.ts'
+import { ZoneQueryAddress } from './zone_query_address.ts'
 
 /**
- * Return the zone content and request state. Renders the parent's inline
- * content immediately without fetching, and refreshes independently from
- * `<endpoint>/zones/<resource>/<zone>/<args...>` when invalidated.
+ * Return the zone's client instance ID, content, and request state. Renders
+ * the parent's inline content immediately without fetching, and refreshes
+ * independently from `<endpoint>/zones/<resource>/<zone>/<args...>` when
+ * invalidated by instance ID or address.
  *
  * Refreshing a parent zone cancels and resets only its descendant zones
  * scoped beneath it via `<ZoneScope>`.
  */
-export function useZone(node: ZoneNode): ContentResult {
+export function useZone(node: ZoneNode): ZoneResult {
   const { backlitClient, queryClient } = useData()
+  const instanceId = useId()
   const parentPrefix = useZoneScope()
-  const key = [...parentPrefix, node.id]
+  const scopePrefix = [...parentPrefix, instanceId]
+  const serializedAddress = new ZoneQueryAddress(node.address).toKey()
+  const key = [...scopePrefix, serializedAddress]
   const isDescendant = (entry: Query) => entry.queryKey.length > key.length
 
   const query = useQuery(
     {
       queryKey: key,
-      meta: { zoneId: node.id },
+      meta: { instanceId, address: node.address },
       initialData: null as Slot | null,
       staleTime: Infinity,
       queryFn: async ({ signal }) => {
-        await queryClient.cancelQueries({ queryKey: key, predicate: isDescendant })
-        const content = await backlitClient.getZone(node, signal)
-        queryClient.setQueriesData({ queryKey: key, predicate: isDescendant }, null)
+        await queryClient.cancelQueries({ queryKey: scopePrefix, predicate: isDescendant })
+        const content = await backlitClient.getZone(node.address, signal)
+        queryClient.setQueriesData({ queryKey: scopePrefix, predicate: isDescendant }, null)
         return content
       },
     },
@@ -47,6 +53,7 @@ export function useZone(node: ZoneNode): ContentResult {
   const status = new QueryStatus(query)
 
   return {
+    id: instanceId,
     content: query.data ?? node.slots.content,
     state: status.state(),
     error: status.error(),

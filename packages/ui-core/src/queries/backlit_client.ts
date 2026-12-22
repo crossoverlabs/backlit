@@ -13,7 +13,7 @@ import type {
   Manifest,
   Slot,
   ViewAddress,
-  ZoneNode,
+  ZoneAddress,
 } from '@usebacklit/protocol'
 
 import { E_CALL_FAILED } from '../errors.ts'
@@ -21,9 +21,6 @@ import { UrlBuilder } from '../url_builder.ts'
 
 /** The media type of a Backlit response (decision 0035). */
 const BACKLIT_MEDIA_TYPE = 'application/vnd.backlit+json'
-
-/** The header that names the zone node being refreshed. */
-const ZONE_ID_HEADER = 'x-backlit-zone-id'
 
 /**
  * Fetches the manifest, views, and zones from the Backlit server.
@@ -66,12 +63,9 @@ export class BacklitClient {
    * Fetch a zone from `<endpoint>/zones/<resource>/<zone>/<args...>`.
    * Returns the content of the returned zone node, or an empty slot.
    */
-  async getZone(node: ZoneNode, signal: AbortSignal): Promise<Slot> {
+  async getZone(address: ZoneAddress, signal: AbortSignal): Promise<Slot> {
     const response = await this.#readResponse(
-      await this.#fetch(this.#urls.zoneEndpoint(node.address), {
-        signal,
-        headers: { [ZONE_ID_HEADER]: node.id },
-      })
+      await this.#fetch(this.#urls.zoneEndpoint(address), { signal })
     )
     const [zoneNode] = response.type === 'success' ? (response.content ?? []) : []
     return zoneNode?.kind === 'zone' ? zoneNode.slots.content : []
