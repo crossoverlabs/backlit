@@ -2530,17 +2530,23 @@ test('refreshing one of 4 identical zones inside sibling cards by zoneId updates
 
   const mountedZones = elementsByZone('invoices.stats')
   expect(mountedZones).toHaveLength(4)
-  const zoneIds = mountedZones.map((zone) => zone.getAttribute('data-zone-id') ?? '')
+  const zoneIds = mountedZones
+    .map((zone) => zone.getAttribute('data-zone-id'))
+    .filter((id): id is string => id !== null && id !== '')
+  expect(zoneIds).toHaveLength(4)
   expect(new Set(zoneIds).size).toBe(4)
   const [firstZoneId, , thirdZoneId, fourthZoneId] = zoneIds
   const hasMissingZoneId =
     firstZoneId === undefined || thirdZoneId === undefined || fourthZoneId === undefined
   if (hasMissingZoneId) {
-    throw new Error('Expected four mounted zone IDs')
+    throw new Error('Expected four non-empty mounted zone IDs')
   }
 
   const baselineCardRenders = new Map(cardRenderCounts)
   const baselineZoneRenders = new Map(zoneRenderCounts)
+  expect(baselineZoneRenders.get(firstZoneId)).toBeGreaterThan(0)
+  expect(baselineZoneRenders.get(thirdZoneId)).toBeGreaterThan(0)
+  expect(baselineZoneRenders.get(fourthZoneId)).toBeGreaterThan(0)
 
   await userEvent.click(
     page.getByRole('region', { name: 'Card 2' }).getByRole('button', { name: 'Refresh zone' })
@@ -2867,11 +2873,19 @@ test('refreshing by zones address reloads all matching instances without re-rend
   await manifestRequested.promise
 
   const statsZones = elementsByZone('invoices.stats')
-  const card3ZoneId = statsZones[2]?.getAttribute('data-zone-id') ?? ''
-  const card4ZoneId = elementByZone('invoices.notes').getAttribute('data-zone-id') ?? ''
+  expect(statsZones).toHaveLength(3)
+  const card3ZoneId = statsZones[2]?.getAttribute('data-zone-id') ?? null
+  const card4ZoneId = elementByZone('invoices.notes').getAttribute('data-zone-id')
+  const hasMissingZoneId =
+    card3ZoneId === null || card3ZoneId === '' || card4ZoneId === null || card4ZoneId === ''
+  if (hasMissingZoneId) {
+    throw new Error('Expected non-empty data-zone-id on non-matching zones')
+  }
   const baselineCardRenders = new Map(cardRenderCounts)
   const baselineCard3ZoneRenders = zoneRenderCounts.get(card3ZoneId)
   const baselineCard4ZoneRenders = zoneRenderCounts.get(card4ZoneId)
+  expect(baselineCard3ZoneRenders).toBeGreaterThan(0)
+  expect(baselineCard4ZoneRenders).toBeGreaterThan(0)
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh stats 42' }))
 
@@ -2908,9 +2922,9 @@ test('refreshing by zones address keeps non-matching sibling forms, unsaved inpu
   worker,
 }) => {
   const manifestRequested = Promise.withResolvers<undefined>()
-  const pendingMatching = Promise.withResolvers<undefined>()
+  const pendingStatsRefresh = Promise.withResolvers<undefined>()
   onTestFinished(() => {
-    pendingMatching.resolve(undefined)
+    pendingStatsRefresh.resolve(undefined)
   })
   const matchingStatsZone: ZoneNode = {
     kind: 'zone',
@@ -2965,7 +2979,7 @@ test('refreshing by zones address keeps non-matching sibling forms, unsaved inpu
       )
     ),
     http.get('/backlit/zones/invoices/stats/42', async () => {
-      await pendingMatching.promise
+      await pendingStatsRefresh.promise
       return HttpResponse.json(
         {
           ...successResponse,
@@ -3059,7 +3073,7 @@ test('refreshing by zones address keeps non-matching sibling forms, unsaved inpu
   await userEvent.click(card3Input)
   await expect.element(card3Input).toHaveFocus()
 
-  pendingMatching.resolve(undefined)
+  pendingStatsRefresh.resolve(undefined)
   await expect
     .element(
       page.getByRole('region', { name: 'Card 1' }).getByRole('heading', { name: 'Stats 42 v2' })
