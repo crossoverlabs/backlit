@@ -78,7 +78,7 @@ export function AdminLayout() {
 }
 ```
 
-Use the full browser path (including your `basePath`, such as `/admin/reports`) in `to`. When a user visits `/admin/reports`, Backlit automatically highlights **Reports** in the sidebar and shows **Reports** in the header breadcrumb.
+When a user visits `/admin/reports`, Backlit automatically highlights **Reports** in the sidebar and shows **Reports** in the header breadcrumb.
 
 ## Fetching data and refreshing Backlit views
 
@@ -133,7 +133,11 @@ export function ReportsPage() {
 }
 ```
 
-Calling `refresh()` with no arguments reloads every cached Backlit view; passing `{ resource, view, args? }` (for example, `{ resource: 'invoices', view: 'show', args: ['42'] }`) reloads only that specific view.
+`useRefresh()` supports three target forms from a custom page or widget:
+
+- `refresh()` reloads every cached Backlit view.
+- `refresh({ resource: 'invoices', view: 'show', args: ['42'] })` reloads one specific view (omit `args` for parameterless views).
+- `refresh({ zones: [{ resource: 'invoices', zone: 'payments', args: ['42'] }] })` reloads every currently mounted zone matching any of the listed zone addresses (omit `args` for parameterless zones). Use this when a custom widget, drawer, or split layout renders alongside mounted Backlit zones; from a full-page custom route that navigates back to a Backlit view, refresh the target view instead.
 
 ## Warning users about unsaved changes
 

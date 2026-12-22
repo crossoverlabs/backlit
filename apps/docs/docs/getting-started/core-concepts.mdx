@@ -7,7 +7,7 @@ description: Learn how Backlit separates server screen definitions from React re
 
 Building a custom admin panel from scratch means maintaining two apps in parallel: an internal API on the server, and a frontend that mirrors its routes, state, validation, and screens.
 
-Backlit replaces that second app with a thin React client. Your server code loads data, checks permissions, and describes each screen using the type-safe SDK. The SDK serializes those definitions into JSON responses over HTTP, and the client renders them into React components.
+Backlit replaces that second app with a thin React client. Your server code loads data, checks permissions, and describes each screen using the type-safe SDK. The SDK serializes those definitions into the Backlit protocol under the hood, and the client renders them into React components.
 
 <SduiComparison />
 
@@ -20,8 +20,8 @@ On the server, you organize your admin panel into **resources**. Each resource g
 Inside a resource, you define three kinds of endpoints:
 
 - **Views** are full screens that users navigate to, such as an `index` list or a `show` page for a single record. Views read data and never modify state.
-- **Zones** are named regions of a screen that refresh independently without reloading the page. For example, a `payments` zone on an invoice resource can reload payment status after an action runs without re-fetching the rest of the screen.
-- **Actions** are named operations that change state, such as `approve` or `archive`. An action validates its input on the server using any Standard Schema library (such as Zod, VineJS, or Valibot), runs your mutation logic, and tells the client what to do next: redirect to another view, refresh the current view, or refresh a specific zone.
+- **Zones** are named regions of a screen that refresh independently without reloading the page. You embed a zone inside a view (or another zone) with `blocks.embed(...)`, and an action can reload just that region without re-fetching the rest of the screen.
+- **Actions** are named operations that change state, such as `approve` or `archive`. An action validates its input on the server using any Standard Schema library (such as Zod, VineJS, or Valibot), runs your mutation logic, and tells the client what to do next: redirect to another view, refresh the current view, refresh the enclosing zone, or refresh a specific zone.
 
 Views, zones, and actions require a signed-in user (`ctx.user`, populated by your server's auth middleware) by default. Chain `.public()` on any endpoint that guests should access without signing in.
 
@@ -33,6 +33,11 @@ import * as z from 'zod'
 import { Invoice } from './models/invoice.js'
 
 const invoices = defineResource('invoices')
+
+const payments = invoices.zone('payments', ['id']).use(async (ctx) => {
+  const total = await Invoice.paidTotal(ctx.params.id)
+  return blocks.callout(`Paid ${total}`, { tone: 'info' })
+})
 
 invoices.view('index').use(async () => {
   return blocks.callout('Invoices', {
@@ -46,15 +51,13 @@ invoices.view('show', ['id']).use(async (ctx) => {
     return ctx.notFound('Invoice not found')
   }
 
-  return blocks.callout(`Invoice #${invoice.number}`, {
-    description: invoice.isOverdue ? 'Payment is overdue.' : 'Payment is on schedule.',
-    tone: invoice.isOverdue ? 'warning' : 'success',
-  })
-})
-
-const payments = invoices.zone('payments', ['id']).use(async (ctx) => {
-  const total = await Invoice.paidTotal(ctx.params.id)
-  return blocks.callout(`Paid ${total}`, { tone: 'info' })
+  return [
+    blocks.callout(`Invoice #${invoice.number}`, {
+      description: invoice.isOverdue ? 'Payment is overdue.' : 'Payment is on schedule.',
+      tone: invoice.isOverdue ? 'warning' : 'success',
+    }),
+    blocks.embed(payments, [ctx.params.id]),
+  ]
 })
 
 invoices
@@ -94,7 +97,7 @@ export default defineApp({
 Views and zones return **blocks** created with `blocks` to describe what appears on screen. Built-in blocks like [`blocks.callout`](/blocks/callout) render automatically in React without any client registration, and you can build your own custom blocks whenever a screen needs domain-specific UI (see [Blocks overview](/blocks/overview) and [Custom Blocks](/extending/blocks)).
 
 :::note
-`blocks.callout` is available today, while data-display blocks (tables, detail views, and forms) and embedding zones inside views are in development.
+`blocks.callout` and `blocks.embed` are available today, while data-display blocks (tables, detail views, and forms) are in development.
 :::
 
 ## Fields, roles, and tones
@@ -132,7 +135,7 @@ export const total = fields
 
 ## The React client and routing
 
-The Backlit client is a thin React library you mount inside a Vite or Next.js frontend and point at your server endpoint. Out of the box, the client gives you three components to mount your admin panel:
+The Backlit client is a lightweight React frontend (typically a standalone Vite app built for Backlit, or mounted inside an existing Next.js app) pointed at your server endpoint. Out of the box, the client gives you three components to mount your admin panel:
 
 - **`BacklitProvider`**: Connects your admin UI to your server endpoint and router.
 - **`DefaultShell`**: Renders the sidebar navigation, header, and main content area.

@@ -7,9 +7,9 @@ An **action** is any named server-side operation triggered by a user in the UI, 
 
 Actions are not limited to CRUD (`create`, `update`, `delete`). You name actions after the domain operations your team actually performs: approving an invoice, issuing a Stripe refund, sending a password reset email, replaying a failed webhook, or archiving a customer.
 
-When a user triggers an action, the React client sends a `POST` request with the submitted payload to your server. Backlit runs your middleware, validates the payload against your schema (if you provided one), invokes your handler with the validated `input`, and follows whatever response your handler returns: reload the page, reload one zone, redirect, display an error, or finish quietly.
+When a user triggers an action, the React client sends a `POST` request with the submitted payload to your server. Backlit runs your middleware, validates the payload against your schema (if you provided one), invokes your handler with the validated `input`, and follows whatever response your handler returns: reload the page, reload the enclosing zone, reload matching zones, redirect, display an error, or finish quietly.
 
-Define an action on a [resource](/server/resources) with `.action(...)` and register its handler with `.use()`:
+Define an action on a [resource](/server/resources) with `.action(...)`, assign it to a constant (such as `export const approve`) when you want to reference it elsewhere with type-checked parameters and input, and register its handler with `.use()`:
 
 ```ts title="invoices.ts"
 import { defineResource } from '@usebacklit/sdk'
@@ -28,8 +28,6 @@ export const approve = invoices
 
 export default invoices
 ```
-
-Assigning an action to a constant (such as `export const approve`) lets you reference it elsewhere with type-checked parameters and input, for example when wiring up a button or form in a view.
 
 Both path parameters and the input schema are optional. Pass `[]` for parameters when an action validates input without path parameters, or omit the schema when an action needs no validation:
 
@@ -106,13 +104,19 @@ const payments = invoices
   .zone('payments', ['id'])
   .use(async (ctx) => blocks.callout(`Payments for #${ctx.params.id}`))
 
-// Reload the current view
+// Reload the current view (and reset all embedded zones on screen)
 invoices.action('approve', ['id']).use(async (ctx) => {
   await Invoice.approve(ctx.params.id)
   return ctx.refresh()
 })
 
-// Reload only one zone on the screen
+// Reload only the enclosing zone where the action was triggered
+invoices.action('retryCharge', ['id']).use(async (ctx) => {
+  await Invoice.retryCharge(ctx.params.id)
+  return ctx.refreshCurrentZone()
+})
+
+// Reload every mounted instance matching this zone and its arguments
 invoices.action('recordPayment', ['id']).use(async (ctx) => {
   await Invoice.recordPayment(ctx.params.id)
   return ctx.refreshZone(payments, [ctx.params.id])
@@ -142,6 +146,42 @@ invoices.action('duplicate', ['id']).use(async (ctx) => {
 invoices.action('openPortal', ['id']).use(async (ctx) => {
   const url = await Invoice.billingPortalUrl(ctx.params.id)
   return ctx.redirect({ url })
+})
+
+export default invoices
+```
+
+## Refreshing zones and inspecting `ctx.sourceZone`
+
+Backlit gives you three refresh helpers so you can reload only what changed without disturbing unrelated inputs, focus, or state on the screen:
+
+- **`ctx.refresh()`** reloads the whole current view and resets all embedded zones on the screen.
+- **`ctx.refreshCurrentZone()`** reloads only the single enclosing zone where the action was triggered (and falls back to reloading the current view when triggered outside any zone). Use this when multiple copies of the same zone can appear on one screen and only the copy the user interacted with should reload.
+- **`ctx.refreshZone(zone, args?)`** reloads every mounted zone on the screen matching that resource, zone name, and argument list (omit `args` for parameterless zones). Use this when an action runs outside the zone, or when several copies of the same zone should update together.
+
+When an action is triggered from inside a zone, Backlit populates `ctx.sourceZone` with that zone's address (`{ resource, zone, args? }`, omitting `args` when the zone has no parameters; `undefined` when triggered outside any zone). Use `ctx.sourceZone` when one action can be invoked from different places and should choose its refresh scope accordingly:
+
+```ts title="invoices.ts"
+import { blocks, defineResource } from '@usebacklit/sdk'
+import { Invoice } from './models/invoice.js'
+
+const invoices = defineResource('invoices')
+
+const payments = invoices.zone('payments', ['id']).use(async (ctx) => {
+  const total = await Invoice.paidTotal(ctx.params.id)
+  return blocks.callout(`Paid ${total}`, { tone: 'info' })
+})
+
+invoices.action('recordPayment', ['id']).use(async (ctx) => {
+  await Invoice.recordPayment(ctx.params.id)
+
+  // Reload only the triggering zone instance when invoked from inside payments
+  if (ctx.sourceZone?.resource === 'invoices' && ctx.sourceZone.zone === 'payments') {
+    return ctx.refreshCurrentZone()
+  }
+
+  // Otherwise reload every mounted payments zone for this invoice
+  return ctx.refreshZone(payments, [ctx.params.id])
 })
 
 export default invoices

@@ -1,9 +1,9 @@
 import {
   BlocksFactory,
   TO_NODE,
-  type Block,
   type BlockBuilderContract,
   type Context,
+  type Slot,
   type Tone,
 } from '@usebacklit/sdk'
 
@@ -38,12 +38,8 @@ export class NoteBuilder implements BlockBuilderContract<NoteBlock> {
     }
 
     const { body, tone, children } = this.#options
-    const content: Block[] = []
-    if (children !== undefined) {
-      for (const child of children) {
-        content.push(await child[TO_NODE](ctx))
-      }
-    }
+    const content: Slot =
+      children === undefined ? [] : await Promise.all(children.map((child) => child[TO_NODE](ctx)))
 
     return {
       kind: 'note',

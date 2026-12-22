@@ -5,7 +5,7 @@ description: Build a server framework adapter on @usebacklit/foundation using Ad
 
 Backlit ships a built-in server adapter for AdonisJS (see [AdonisJS](/server/adonisjs)). To mount a Backlit app on Hono, Express, Fastify, or any other HTTP server, install `@usebacklit/foundation` and build an adapter that bridges your framework's router to `HttpKernel`.
 
-`HttpKernel` handles routing resolution, Backlit middleware, default-private authentication (`401`), per-request defect reporting (`app.getDefectReporter()`), action body error mapping (`400`), unexpected error reporting (`500`), SSE streaming, and `diagnostics_channel` tracing. Your adapter only registers the HTTP routes, converts each incoming request into `HttpData`, and writes back the `HttpReply`.
+`HttpKernel` handles routing resolution, Backlit middleware, default-private authentication (`401`), `x-backlit-zone` parsing onto `ctx.sourceZone` for action requests, per-request defect reporting (`app.getDefectReporter()`), action body error mapping (`400`), unexpected error reporting (`500`), SSE streaming, and `diagnostics_channel` tracing. Your adapter only registers the HTTP routes, converts each incoming request into `HttpData`, and writes back the `HttpReply`.
 
 ## The foundation interfaces
 
@@ -241,6 +241,7 @@ export function hono(router: Hono, options: HonoAdapterOptions = {}): AdapterCon
   }
 }
 
+// Typed helper for middleware that needs direct access to Hono's context
 export function honoContext(ctx: Context): HonoContext | null {
   const raw = ctx.http?.raw
   return raw !== null && typeof raw === 'object' && 'req' in raw && 'res' in raw
@@ -268,4 +269,4 @@ Keep five requirements in mind when implementing an adapter for any framework:
 - **Keep `onError` from throwing.** `HttpKernel` lets exceptions thrown inside `onError` propagate instead of returning a `500` response. Make sure your default reporter never throws and document the same requirement for app-supplied `onError` callbacks.
 - **Close SSE iterators on disconnect.** When `reply.contentType === 'text/event-stream'`, set `Cache-Control: no-cache`, write each yielded event immediately, and call `iterator.return?.()` if the client disconnects so the server stops producing events.
 - **Match Fetch API body errors.** `HttpKernel` converts `SyntaxError` (malformed JSON) and `TypeError` (malformed form data) thrown from `http.body()` into `400 Bad request` without calling `onError`. Any other thrown error is treated as an unexpected `500`.
-- **Forward cookies and headers.** Copy request headers into a standard `Headers` instance and ensure cookies written via `ctx.http.cookies.set` / `delete` are included on the final HTTP response.
+- **Forward cookies and headers.** Copy incoming request headers into a standard `Headers` instance so middleware and `HttpKernel` (including `x-backlit-zone` for `ctx.sourceZone` on action requests) can read them, and ensure cookies written via `ctx.http.cookies.set` / `delete` are included on the final HTTP response.
