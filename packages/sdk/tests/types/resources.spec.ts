@@ -23,9 +23,11 @@ import {
   blocks,
   defineResource,
   type ActionDefinition,
+  type BacklitResponse,
   type BlockBuilderContract,
   type ContentResult,
   type Context,
+  type HandlerContext,
   type Middleware,
   type Resource,
   type ViewDefinition,
@@ -97,6 +99,44 @@ test.group('Types | resources', () => {
       })
 
     expectTypeOf(publicTyped).toEqualTypeOf<ZoneDefinition<[], Invoice | undefined>>()
+  })
+
+  test('type ZoneDefinition.render as ZoneNode or BacklitResponse and execute as BacklitResponse', ({
+    expectTypeOf,
+  }) => {
+    type Invoice = { total: number }
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+    const payments = invoices
+      .zone('payments', ['id'])
+      .embedData<Invoice>()
+      .use((ctx) => blocks.callout(ctx.params.id))
+
+    expectTypeOf(totals.render).toEqualTypeOf<
+      (ctx: HandlerContext<[], undefined>) => Promise<ZoneNode | BacklitResponse>
+    >()
+    expectTypeOf(payments.render).toEqualTypeOf<
+      (ctx: HandlerContext<readonly ['id'], Invoice>) => Promise<ZoneNode | BacklitResponse>
+    >()
+    expectTypeOf(payments.execute).toEqualTypeOf<
+      (ctx: HandlerContext<readonly ['id'], Invoice>) => Promise<BacklitResponse>
+    >()
+
+    const checkNarrowing = async (
+      paymentsCtx: HandlerContext<readonly ['id'], Invoice>,
+      totalsCtx: HandlerContext<[], undefined>
+    ) => {
+      const rendered = await payments.render(paymentsCtx)
+      /** @ts-expect-error -- render may return a non-success BacklitResponse */
+      const asNode: ZoneNode = rendered
+      /** @ts-expect-error -- render may return a rendered ZoneNode */
+      const asResponse: BacklitResponse = rendered
+      /** @ts-expect-error -- render requires matching params and embedData on ctx */
+      await payments.render(totalsCtx)
+      void asNode
+      void asResponse
+    }
+    void checkNarrowing
   })
 
   test('require a list of parameter names', () => {

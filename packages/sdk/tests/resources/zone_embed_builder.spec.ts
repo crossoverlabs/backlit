@@ -536,6 +536,56 @@ test.group('ZoneEmbedBuilder | embedding', () => {
     })
   })
 
+  test('preserve the outer zone wrapper when an embedded zone returns only another embedded zone from another resource with the same name', async ({
+    assert,
+  }) => {
+    const invoices = defineResource('invoices')
+    const billing = defineResource('billing')
+    const invoiceTotals = invoices.zone('totals').use(() => blocks.callout('Invoice totals'))
+    const billingTotals = billing.zone('totals').use(() => blocks.embed(invoiceTotals))
+    billing.view('index').use(() => blocks.embed(billingTotals))
+    const app = defineApp({
+      title: 'Test',
+      resources: {
+        invoices: async () => ({ default: invoices }),
+        billing: async () => ({ default: billing }),
+      },
+      home: { resource: 'billing', view: 'index' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'billing',
+      name: 'index',
+      args: [],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create()
+    )
+
+    assert.deepEqual(response, {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+      content: [
+        {
+          kind: 'zone',
+          address: { resource: 'billing', zone: 'totals' },
+          slots: {
+            content: [
+              {
+                kind: 'zone',
+                address: { resource: 'invoices', zone: 'totals' },
+                slots: { content: [{ kind: 'callout', title: 'Invoice totals' }] },
+              },
+            ],
+          },
+        },
+      ],
+    })
+  })
+
   test('allow multiple sibling embeds of the same zone', async ({ assert }) => {
     const invoices = defineResource('invoices')
     const leaf = invoices.zone('leaf', ['id']).use((ctx) => blocks.callout(`Leaf ${ctx.params.id}`))
@@ -783,6 +833,20 @@ test.group('ZoneEmbedBuilder | auth and bubbling', () => {
       status: 401,
       message: 'Sign in to see this zone',
     })
+  })
+
+  test('throw an abort error when serializing an unauthenticated private embedded zone directly', async ({
+    assert,
+  }) => {
+    const invoices = defineResource('invoices')
+    const secret = invoices.zone('secret').use(() => blocks.callout('Secret'))
+    const embedded = blocks.embed(secret)
+    const ctx = new ContextFactory().merge({ kind: 'view', isPublic: true }).create()
+
+    await assert.rejects(
+      async () => embedded[TO_NODE](ctx),
+      'Embedded zone "invoices.secret" returned a non-success "error" response (status 401). Render embedded zones inside a view or zone handler'
+    )
   })
 
   test('allow a public view to embed a public zone without ctx.user', async ({ assert }) => {

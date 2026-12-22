@@ -13,10 +13,10 @@ import type { BacklitResponse } from '@usebacklit/protocol'
 /**
  * Internal abort signal thrown by `ZoneEmbedBuilder` when an embedded zone
  * fails authentication or returns a non-success `BacklitResponse`. Caught by
- * `ViewDefinition.execute` and `ZoneDefinition.execute` to bubble the response
+ * `ViewDefinition.execute` and `ZoneDefinition.render` to bubble the response
  * up to the caller.
  */
-// beacon-allow server/errors.md: "Throw a branded error for each failure that the consumer can catch and handle" — ZoneResponseAbort is an internal control-flow signal thrown by ZoneEmbedBuilder and caught by ViewDefinition.execute and ZoneDefinition.execute so embedded zones can abort Promise.all and bubble non-success BacklitResponse values; consumers do not catch it directly.
+// beacon-allow server/errors.md: "Throw a branded error for each failure that the consumer can catch and handle" — ZoneResponseAbort is an internal control-flow signal thrown by ZoneEmbedBuilder and caught by ViewDefinition.execute and ZoneDefinition.render so embedded zones can abort Promise.all and bubble non-success BacklitResponse values; consumers do not catch it directly.
 export class ZoneResponseAbort extends Exception {
   /**
    * The non-success Backlit response returned by the embedded zone.

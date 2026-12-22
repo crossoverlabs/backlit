@@ -13,7 +13,7 @@ import type { BacklitResponse as ProtocolBacklitResponse } from '@usebacklit/pro
 import {
   App,
   Context,
-  type HandlerExecutor,
+  HandlerExecutor,
   type HttpData,
   isStream,
   ZonesReference,
@@ -24,12 +24,14 @@ import type {
   Defect,
   DefectReporter,
   HandlerAddress,
+  HandlerResult,
   Manifest,
   Middleware,
   Next,
   ResolvedHandler,
   ResolverContract,
   User,
+  ZoneNode,
 } from '../../src/types/main.ts'
 
 test.group('Types | macros on the context', () => {
@@ -149,6 +151,62 @@ test.group('Types | the server API of the transports', () => {
       ctx.zonesReference = new ZonesReference()
     }
     void checkReadonly
+  })
+
+  test('parameterize ResolvedHandler and HandlerExecutor over the handler return type', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf<ResolvedHandler>().toEqualTypeOf<ResolvedHandler<HandlerResult>>()
+    expectTypeOf<HandlerExecutor>().toEqualTypeOf<HandlerExecutor<HandlerResult>>()
+
+    const nodeExecutor = new HandlerExecutor(
+      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
+      {
+        isPublic: false,
+        execute: async (): Promise<ZoneNode> => ({
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'totals' },
+          slots: { content: [] },
+        }),
+      }
+    )
+
+    expectTypeOf(nodeExecutor).toEqualTypeOf<HandlerExecutor<ZoneNode>>()
+    expectTypeOf(nodeExecutor.execute).returns.toEqualTypeOf<Promise<ZoneNode | BacklitResponse>>()
+    expectTypeOf(nodeExecutor.executeChild).returns.toEqualTypeOf<
+      Promise<ZoneNode | BacklitResponse>
+    >()
+
+    const renderExecutor = new HandlerExecutor<ZoneNode | BacklitResponse>(
+      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
+      {
+        isPublic: false,
+        execute: async (): Promise<ZoneNode | BacklitResponse> => ({
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'totals' },
+          slots: { content: [] },
+        }),
+      }
+    )
+    expectTypeOf(renderExecutor.executeChild).returns.toEqualTypeOf<
+      Promise<ZoneNode | BacklitResponse>
+    >()
+
+    const checkNarrowing = async (ctx: Context) => {
+      const result = await nodeExecutor.executeChild(ctx)
+      /** @ts-expect-error -- executeChild may return a 401 BacklitResponse */
+      const asNode: ZoneNode = result
+      void asNode
+      new HandlerExecutor<ZoneNode>(
+        { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
+        {
+          isPublic: false,
+          /** @ts-expect-error -- handler return type must match HandlerExecutor Result */
+          execute: async () => 'not-a-zone-node',
+        }
+      )
+    }
+    void checkNarrowing
   })
 
   test('allow undefined when middleware reads a named parameter', ({ expectTypeOf }) => {

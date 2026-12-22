@@ -7,9 +7,9 @@
  * file that was distributed with this source code.
  */
 
-import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
-import { type Context, HandlerExecutor, isStream } from '@usebacklit/foundation'
-import type { ZoneNode } from '@usebacklit/protocol'
+import { InvalidArgumentsException } from '@poppinss/exception'
+import { type Context, HandlerExecutor } from '@usebacklit/foundation'
+import type { BacklitResponse, ZoneNode } from '@usebacklit/protocol'
 
 import debug from '../debug.ts'
 import { TO_NODE } from '../symbols.ts'
@@ -20,13 +20,13 @@ import { ZoneResponseAbort } from './zone_response_abort.ts'
 
 /**
  * Builds an embedded `ZoneNode` by verifying on `ctx.zonesReference` that
- * embedding the zone does not form a cycle, then running its `ZoneDefinition`
+ * embedding the zone does not form a cycle, then running `ZoneDefinition.render`
  * through `HandlerExecutor.executeChild` (which clones `ctx.zonesReference`
  * onto the child context, attaches optional preloaded `embedData`, enforces the
  * zone's private-by-default authentication check, and maps `ctx.params`).
  *
- * Any non-success `BacklitResponse` (including `401`) is bubbled through
- * `ZoneResponseAbort`.
+ * Any `BacklitResponse` returned by `HandlerExecutor` or the zone (including
+ * `401`) is bubbled through `ZoneResponseAbort`.
  */
 export class ZoneEmbedBuilder<
   Params extends readonly string[] = readonly string[],
@@ -92,7 +92,7 @@ export class ZoneEmbedBuilder<
 
   /**
    * Verify on `ctx.zonesReference` that embedding this zone does not form a
-   * cycle, execute it through `HandlerExecutor.executeChild`, and return its
+   * cycle, render it through `HandlerExecutor.executeChild`, and return its
    * protocol `ZoneNode`.
    *
    * @param ctx - The parent request context
@@ -109,7 +109,7 @@ export class ZoneEmbedBuilder<
      */
     ctx.zonesReference.assertNotCircular(this.#zone.resource, this.#zone.name)
 
-    const executor = new HandlerExecutor(
+    const executor = new HandlerExecutor<ZoneNode | BacklitResponse>(
       {
         kind: 'zone',
         resource: this.#zone.resource,
@@ -119,7 +119,7 @@ export class ZoneEmbedBuilder<
       {
         isPublic: this.#zone.isPublic,
         params: this.#zone.params,
-        execute: (childCtx) => this.#zone.execute(childCtx as HandlerContext),
+        execute: (childCtx) => this.#zone.render(childCtx as HandlerContext),
       }
     )
 
@@ -128,19 +128,11 @@ export class ZoneEmbedBuilder<
     })
 
     /**
-     * Embedded zones return a single BacklitResponse rather than a stream.
+     * Bubble any BacklitResponse (including 401 from HandlerExecutor or
+     * non-success responses returned by the zone) up to the enclosing view or
+     * zone.
      */
-    if (isStream(result)) {
-      throw new RuntimeException(
-        `Embedded zone "${this.#zone.resource}.${this.#zone.name}" returned a stream. Return block builders or a single Backlit response instead`
-      )
-    }
-
-    /**
-     * Bubble any non-success response (including 401 from HandlerExecutor) up
-     * to the enclosing view or zone.
-     */
-    if (result.type !== 'success') {
+    if ('backlit' in result) {
       debug(
         'embedded zone "%s.%s" returned non-success %s response (status %d)',
         this.#zone.resource,
@@ -151,39 +143,7 @@ export class ZoneEmbedBuilder<
       throw new ZoneResponseAbort(`${this.#zone.resource}.${this.#zone.name}`, result)
     }
 
-    const content = result.content ?? []
-    const firstNode = content[0]
-    const isOwnZoneNode =
-      content.length === 1 &&
-      firstNode !== undefined &&
-      firstNode.kind === 'zone' &&
-      firstNode.address.resource === this.#zone.resource &&
-      firstNode.address.zone === this.#zone.name
-
-    /**
-     * Unwrap the ZoneNode emitted by ZoneDefinition.execute().
-     */
-    if (isOwnZoneNode) {
-      debug('unwrapped zone node for embedded zone "%s.%s"', this.#zone.resource, this.#zone.name)
-      return firstNode
-    }
-
-    /**
-     * Wrap an explicit ctx.success(...) response inside this zone's node.
-     */
-    debug(
-      'wrapped explicit success response in a zone node for embedded zone "%s.%s"',
-      this.#zone.resource,
-      this.#zone.name
-    )
-    return {
-      kind: 'zone',
-      address: {
-        resource: this.#zone.resource,
-        zone: this.#zone.name,
-        ...(this.#args.length > 0 && { args: [...this.#args] }),
-      },
-      slots: { content },
-    }
+    debug('rendered embedded zone "%s.%s"', this.#zone.resource, this.#zone.name)
+    return result
   }
 }
