@@ -13,6 +13,7 @@ import { Context } from '../context.ts'
 import { createErrorResponse } from '../create_error_response.ts'
 import debug from '../debug.ts'
 import type {
+  BacklitResponse,
   CreateContextOptions,
   ExecuteChildOptions,
   HandlerAddress,
@@ -34,8 +35,9 @@ const UNAUTHENTICATED_MESSAGES = {
  * parameter mapping and handler invocation in one place and order.
  *
  * `App.resolve` returns a `HandlerExecutor` for top-level requests handled by
- * `HttpKernel` and other integrations, while embedded zones construct a
- * `HandlerExecutor` and call `executeChild` against the parent context.
+ * `HttpKernel` and other integrations, while internal callers such as embedded
+ * zones construct a `HandlerExecutor<Result>` and call `executeChild` against
+ * the parent context.
  *
  * @example
  * ```ts
@@ -47,7 +49,9 @@ const UNAUTHENTICATED_MESSAGES = {
  * ```
  */
 // beacon-allow server-package-design: "Ship test factories when a consumer imports a class of the package to build on it, and uses that class in its own tests" — consumers obtain HandlerExecutor from App.resolve with InMemoryResolver or construct it directly from a HandlerAddress and ResolvedHandler, matching App and HttpKernel which also omit factories.
-export class HandlerExecutor implements ResolvedHandler {
+export class HandlerExecutor<Result = HandlerResult> implements ResolvedHandler<
+  Result | BacklitResponse
+> {
   /**
    * Whether guests can run the handler. Strictly coerced from `handler.isPublic === true`.
    *
@@ -76,7 +80,7 @@ export class HandlerExecutor implements ResolvedHandler {
   /**
    * Underlying handler invoked after checks and parameter preparation pass.
    */
-  #handler: ResolvedHandler
+  #handler: ResolvedHandler<Result>
 
   /**
    * @param address - Handler kind, resource, name and path arguments
@@ -90,7 +94,7 @@ export class HandlerExecutor implements ResolvedHandler {
    * )
    * ```
    */
-  constructor(address: HandlerAddress, handler: ResolvedHandler) {
+  constructor(address: HandlerAddress, handler: ResolvedHandler<Result>) {
     const expectedArgumentCount = handler.params?.length
     const hasMismatchedArgumentCount =
       expectedArgumentCount !== undefined && expectedArgumentCount !== address.args.length
@@ -163,7 +167,7 @@ export class HandlerExecutor implements ResolvedHandler {
    * ```
    */
   // beacon-allow server-package-design: "Trace each public method that does I/O, or that takes a varying amount of time and can fail" — request-level tracing lives on HttpKernel.handle (backlit.foundation.http.handle); HandlerExecutor logs handler and embedded-zone executions via obug debug logs instead of emitting nested tracing spans.
-  async execute(ctx: Context, input?: unknown): Promise<HandlerResult> {
+  async execute(ctx: Context, input?: unknown): Promise<Result | BacklitResponse> {
     const isUnauthorized = !this.isPublic && ctx.user === undefined
 
     /**
@@ -194,7 +198,7 @@ export class HandlerExecutor implements ResolvedHandler {
     }
 
     debug('executing %s "%s.%s"', this.#address.kind, this.#address.resource, this.#address.name)
-    return await this.#handler.execute(ctx, input)
+    return this.#handler.execute(ctx, input)
   }
 
   /**
@@ -209,7 +213,10 @@ export class HandlerExecutor implements ResolvedHandler {
    * const result = await executor.executeChild(parentCtx, { embedData: invoice })
    * ```
    */
-  async executeChild(parent: Context, options: ExecuteChildOptions = {}): Promise<HandlerResult> {
+  async executeChild(
+    parent: Context,
+    options: ExecuteChildOptions = {}
+  ): Promise<Result | BacklitResponse> {
     debug(
       'executing child %s "%s.%s" (%s)',
       this.#address.kind,

@@ -227,7 +227,7 @@ export type Middleware = (ctx: Context, next: NextFn) => Promise<HandlerResult>
 /**
  * A matched view, zone or action handler ready to execute.
  */
-export type ResolvedHandler = {
+export type ResolvedHandler<Result = HandlerResult> = {
   /** Whether guests can run the handler. */
   readonly isPublic: boolean
 
@@ -243,7 +243,7 @@ export type ResolvedHandler = {
    * @param ctx - The `Context` for this request
    * @param input - The input of an action, or `undefined` for a view or a zone
    */
-  execute(ctx: Context, input?: unknown): Promise<HandlerResult> | HandlerResult
+  execute(ctx: Context, input?: unknown): Promise<Result> | Result
 }
 
 /**

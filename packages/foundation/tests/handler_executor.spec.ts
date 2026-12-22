@@ -382,6 +382,38 @@ test.group('HandlerExecutor | execute', () => {
     assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
     assert.deepEqual(observedZones, ['invoices.totals'])
   })
+
+  test('return a custom async result from a typed handler unchanged', async ({ assert }) => {
+    const executor = new HandlerExecutor<{ rendered: true; id: string | undefined }>(
+      { kind: 'zone', resource: 'invoices', name: 'totals', args: ['42'] },
+      {
+        isPublic: true,
+        params: ['id'],
+        execute: async (ctx) => ({ rendered: true, id: ctx.params.id }),
+      }
+    )
+    const ctx = executor.createContext()
+
+    const result = await executor.execute(ctx)
+
+    assert.deepEqual(result, { rendered: true, id: '42' })
+  })
+
+  test('return a custom synchronous result from a typed handler unchanged', async ({ assert }) => {
+    const executor = new HandlerExecutor(
+      { kind: 'zone', resource: 'invoices', name: 'totals', args: ['42'] },
+      {
+        isPublic: true,
+        params: ['id'],
+        execute: (ctx) => ({ rendered: true, id: ctx.params.id }),
+      }
+    )
+    const ctx = executor.createContext()
+
+    const result = await executor.execute(ctx)
+
+    assert.deepEqual(result, { rendered: true, id: '42' })
+  })
 })
 
 test.group('HandlerExecutor | executeChild', () => {
@@ -533,5 +565,24 @@ test.group('HandlerExecutor | executeChild', () => {
 
     assert.deepEqual(result, { backlit: packageJson.version, type: 'refresh', status: 200 })
     assert.deepEqual(receivedInputs, [{ note: 'Approved' }])
+  })
+
+  test('return a custom result from a typed child handler unchanged', async ({ assert }) => {
+    const parent = new ContextFactory().merge({ user: { id: 1 } }).create()
+    const executor = new HandlerExecutor<{ id: string | undefined; embedData: unknown }>(
+      { kind: 'zone', resource: 'invoices', name: 'payments', args: ['42'] },
+      {
+        isPublic: false,
+        params: ['id'],
+        execute: async (childCtx) => ({
+          id: childCtx.params.id,
+          embedData: childCtx.embedData,
+        }),
+      }
+    )
+
+    const result = await executor.executeChild(parent, { embedData: { total: 500 } })
+
+    assert.deepEqual(result, { id: '42', embedData: { total: 500 } })
   })
 })
