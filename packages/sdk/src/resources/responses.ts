@@ -127,8 +127,9 @@ declare module '@usebacklit/sdk' {
      * return ctx.refreshZone(payments, [ctx.params.id])
      * ```
      */
-    refreshZone<Params extends readonly string[], EmbedData = undefined>(
-      zone: ZoneDefinition<Params, EmbedData>,
+    refreshZone<Params extends readonly string[]>(
+      /* oxlint-disable-next-line typescript/no-explicit-any -- refreshZone ignores EmbedData and ZoneDefinition is invariant in EmbedData */
+      zone: ZoneDefinition<Params, any>,
       ...args: DefinitionArgs<Params>
     ): RefreshResponse
   }

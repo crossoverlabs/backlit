@@ -286,13 +286,18 @@ test.group('Types | ctx helpers', () => {
 
   test('reject the wrong number of arguments for a zone', () => {
     const invoices = defineResource('invoices')
-    const payments = invoices.zone('payments', ['id']).use(() => blocks.callout('Payments'))
+    const payments = invoices
+      .zone('payments', ['id'])
+      .embedData<{ total: number }>()
+      .use(() => blocks.callout('Payments'))
     const checkZoneArguments = (ctx: Context) => {
       ctx.refreshZone(payments, ['7'])
       // @ts-expect-error -- the zone takes one arg
       ctx.refreshZone(payments)
       // @ts-expect-error -- the zone takes one arg
       ctx.refreshZone(payments, ['7', '8'])
+      /** @ts-expect-error -- refreshZone takes only the Params type parameter */
+      ctx.refreshZone<readonly ['id'], { total: number }>(payments, ['7'])
     }
     void checkZoneArguments
   })
