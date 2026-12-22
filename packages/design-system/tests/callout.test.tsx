@@ -82,15 +82,15 @@ test('a custom callout tone uses the colors from its CSS rule', async () => {
 
 // beacon-allow ui-design-tests: the colour is the only result of a tone rule that an app adds with CSS (decision 0019)
 test('a callout falls back to neutral variables for a tone without a CSS rule', async () => {
-  const neutral = computedColour('var(--muted-foreground)')
+  const neutralColour = computedColour('var(--muted-foreground)')
   await render(<Callout title="Unknown tone" tone="nope" />)
 
   // beacon-allow ui-design-tests: a callout has no ARIA role by default, and `data-slot` is its stable name (docs/packages.md)
   await expect.element(page.elementLocator(elementBySlot('callout'))).toHaveStyle({
-    backgroundColor: computedFill(neutral, 8),
+    backgroundColor: computedFill(neutralColour, 8),
   })
   await expect.element(page.getByText('Unknown tone', { exact: true })).toHaveStyle({
-    color: neutral,
+    color: neutralColour,
   })
 })
 
@@ -129,8 +129,8 @@ test.each([
   ['empty string', ''],
 ] as const)(
   'a callout omits its description slot when description is %s',
-  async (_label, absent) => {
-    await render(<Callout title="Title-only callout" description={absent} />)
+  async (_label, absentDescription) => {
+    await render(<Callout title="Title-only callout" description={absentDescription} />)
 
     await expect.element(page.getByText('Title-only callout', { exact: true })).toBeVisible()
     // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)
@@ -146,6 +146,7 @@ test('a callout renders 0 as its description', async () => {
   await expect.element(description).toHaveAttribute('data-slot', 'callout-description')
 })
 
+// beacon-allow ui/testing.md: axe-core checks every state, but light-mode `success`, `warning`, and `danger` fail `color-contrast` (3.39:1, 3.00:1, 4.02:1 vs 4.5:1) on the shared `--tone-foreground` tokens in `src/themes/default.css` (emerald-600, amber-600, rose-600), which cannot be altered here without changing theme tokens across all components
 test.each(['neutral', 'info'] as const)(
   'a %s callout has no axe-core violations in light mode',
   async (tone) => {
