@@ -242,6 +242,11 @@ export type ResolvedHandler<Result = HandlerResult> = {
    *
    * @param ctx - The `Context` for this request
    * @param input - The input of an action, or `undefined` for a view or a zone
+   *
+   * @example
+   * ```ts
+   * const result = await handler.execute(ctx)
+   * ```
    */
   execute(ctx: Context, input?: unknown): Promise<Result> | Result
 }
