@@ -2,7 +2,11 @@ import { expectTypeOf, test } from 'vitest'
 import {
   App,
   defineResource,
+  HandlerExecutor,
   isStream,
+  type CreateContextOptions,
+  type ExecuteChildOptions,
+  type HandlerResult,
   type NumberFieldOptions,
   type BacklitResponse,
   type Context,
@@ -97,4 +101,16 @@ test('@usebacklit/sdk and @usebacklit/sdk/types export the same NumberFieldOptio
 test('@usebacklit/sdk/symbols exports NODE_FOR and the package root omits it', () => {
   expectTypeOf(NODE_FOR).toBeSymbol()
   expectTypeOf(sdk).not.toHaveProperty('NODE_FOR')
+})
+
+test('exports HandlerExecutor, its option/result types, and Context.ancestorZones from built sdk', () => {
+  expectTypeOf<App['resolve']>().returns.toEqualTypeOf<Promise<HandlerExecutor | null>>()
+  expectTypeOf<Context['ancestorZones']>().toEqualTypeOf<readonly string[]>()
+  expectTypeOf<HandlerExecutor['createContext']>()
+    .parameter(0)
+    .toEqualTypeOf<CreateContextOptions | undefined>()
+  expectTypeOf<HandlerExecutor['executeChild']>()
+    .parameter(1)
+    .toEqualTypeOf<ExecuteChildOptions | undefined>()
+  expectTypeOf<HandlerExecutor['execute']>().returns.toEqualTypeOf<Promise<HandlerResult>>()
 })

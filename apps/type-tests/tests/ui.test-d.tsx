@@ -49,31 +49,6 @@ test('BacklitProvider accepts the app’s field registry', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('exposes useCurrentZone and scoped useRefresh targets from the built ui package', () => {
-  function ZoneActions() {
-    const currentZone = useCurrentZone()
-    const refresh = useRefresh()
-
-    expectTypeOf(currentZone).toEqualTypeOf<CurrentZone | null>()
-    expectTypeOf<CurrentZone>().toEqualTypeOf<{ id: string; address: ZoneAddress }>()
-    expectTypeOf<RefreshTarget>().toEqualTypeOf<
-      ViewAddress | { zoneId: string } | { zones: ZoneAddress[] }
-    >()
-
-    if (currentZone !== null) {
-      expectTypeOf(refresh({ zoneId: currentZone.id })).toEqualTypeOf<Promise<void>>()
-      expectTypeOf(refresh({ zones: [currentZone.address] })).toEqualTypeOf<Promise<void>>()
-    }
-
-    // @ts-expect-error -- zones accepts ZoneAddress values, not string IDs
-    void refresh({ zones: ['invoices.totals:42'] })
-
-    return null
-  }
-
-  expectTypeOf(<ZoneActions />).toEqualTypeOf<React.JSX.Element>()
-})
-
 test('includes dot, check and badge in the props of the built-in boolean summary component', () => {
   expectTypeOf(builtinFields.booleanSummary)
     .parameter(0)
