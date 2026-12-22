@@ -24,6 +24,7 @@ export type {
   ExecuteChildOptions,
   HandlerAddress,
   HandlerKind,
+  HandlerResult,
   HttpData,
   HttpErrorReporter,
   Middleware,

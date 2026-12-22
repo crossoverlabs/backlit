@@ -9,7 +9,6 @@
 
 import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
 import { type Context, HandlerExecutor, isStream } from '@usebacklit/foundation'
-import type { HandlerResult } from '@usebacklit/foundation/types'
 import type { ZoneNode } from '@usebacklit/protocol'
 
 import debug from '../debug.ts'
@@ -122,13 +121,6 @@ export class ZoneEmbedBuilder<
       ...(this.#embedData !== undefined && { embedData: this.#embedData }),
     })
 
-    return this.#unwrapZoneNode(result)
-  }
-
-  /**
-   * Bubble any non-success response and unwrap or wrap the resolved `ZoneNode`.
-   */
-  #unwrapZoneNode(result: HandlerResult): ZoneNode {
     /**
      * Embedded zones return a single BacklitResponse rather than a stream.
      */

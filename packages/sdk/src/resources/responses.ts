@@ -235,11 +235,7 @@ Context.macro(
     args: readonly string[] = []
   ): RefreshResponse {
     return responseBuilder.refreshZones([
-      {
-        resource: zone.resource,
-        zone: zone.name,
-        ...(args.length > 0 && { args: [...args] }),
-      },
+      { resource: zone.resource, zone: zone.name, args: [...args] },
     ])
   }
 )

@@ -14,6 +14,7 @@ import type {
   Defect as FoundationDefect,
   DefectReporter as FoundationDefectReporter,
   ExecuteChildOptions as FoundationExecuteChildOptions,
+  HandlerResult as FoundationHandlerResult,
   HttpErrorReporter as FoundationHttpErrorReporter,
 } from '@usebacklit/foundation/types'
 import type * as protocol from '@usebacklit/protocol'
@@ -36,6 +37,7 @@ import type {
   GetFieldRolesForKind,
   GetFieldVariantsFor,
   HandlerExecutor,
+  HandlerResult,
   HttpErrorReporter,
   NumberFormat,
   NumberFormats,
@@ -96,7 +98,7 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<sdkTypes.ResolverContract>().toEqualTypeOf<sdk.ResolverContract>()
   })
 
-  test('re-export HttpErrorReporter, Defect, DefectReporter and HandlerExecutor types from Foundation', ({
+  test('re-export HttpErrorReporter, Defect, DefectReporter and HandlerExecutor from Foundation', ({
     expectTypeOf,
   }) => {
     expectTypeOf<HttpErrorReporter>().toEqualTypeOf<FoundationHttpErrorReporter>()
@@ -105,7 +107,10 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<sdkTypes.Defect>().toEqualTypeOf<FoundationDefect>()
     expectTypeOf<DefectReporter>().toEqualTypeOf<FoundationDefectReporter>()
     expectTypeOf<sdkTypes.DefectReporter>().toEqualTypeOf<FoundationDefectReporter>()
+    expectTypeOf(sdk.HandlerExecutor).toEqualTypeOf<typeof FoundationHandlerExecutor>()
     expectTypeOf<HandlerExecutor>().toEqualTypeOf<FoundationHandlerExecutor>()
+    expectTypeOf<HandlerResult>().toEqualTypeOf<FoundationHandlerResult>()
+    expectTypeOf<sdkTypes.HandlerResult>().toEqualTypeOf<FoundationHandlerResult>()
     expectTypeOf<CreateContextOptions>().toEqualTypeOf<FoundationCreateContextOptions>()
     expectTypeOf<sdkTypes.CreateContextOptions>().toEqualTypeOf<FoundationCreateContextOptions>()
     expectTypeOf<ExecuteChildOptions>().toEqualTypeOf<FoundationExecuteChildOptions>()

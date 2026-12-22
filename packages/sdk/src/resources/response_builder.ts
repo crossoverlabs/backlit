@@ -22,6 +22,7 @@ import packageJson from '../../package.json' with { type: 'json' }
  * Internal builder that creates protocol `BacklitResponse` objects tagged with
  * the SDK package version from a single place.
  */
+// beacon-allow server-code-placement: "The default is no abstraction. Duplicate code alone is not a reason to make one" — centralizing BacklitResponse envelope construction and `backlit` version stamping across responses.ts, zone_definition.ts, and action_definition.ts keeps wire-format changes in one place and prevents protocol drift across callers.
 export class ResponseBuilder {
   /**
    * Package version stamped onto the `backlit` field of every response.
