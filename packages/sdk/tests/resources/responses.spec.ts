@@ -70,6 +70,36 @@ test.group('Context helpers | success', () => {
 
     assert.deepEqual(seenContexts, [ctx, ctx])
   })
+
+  test('serialize sibling block builders concurrently', async ({ assert }) => {
+    const secondStarted = Promise.withResolvers<void>()
+    const order: string[] = []
+    const ctx = new ContextFactory().merge({ kind: 'view' }).create()
+
+    const response = await ctx.success([
+      new NoteBlockBuilder('First', async () => {
+        order.push('first:start')
+        await secondStarted.promise
+        order.push('first:end')
+      }),
+      new NoteBlockBuilder('Second', async () => {
+        order.push('second:start')
+        secondStarted.resolve()
+        order.push('second:end')
+      }),
+    ])
+
+    assert.deepEqual(order, ['first:start', 'second:start', 'second:end', 'first:end'])
+    assert.deepEqual(response, {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+      content: [
+        { kind: 'note', title: 'First' },
+        { kind: 'note', title: 'Second' },
+      ],
+    })
+  })
 })
 
 test.group('Context helpers | redirect', () => {
@@ -177,7 +207,16 @@ test.group('Context helpers | refresh', () => {
     })
   })
 
-  test('request a zone refresh using the default zone ID', ({ assert }) => {
+  test('request an enclosing zone refresh', ({ assert }) => {
+    assert.deepEqual(new ContextFactory().merge({ kind: 'action' }).create().refreshCurrentZone(), {
+      backlit: packageJson.version,
+      type: 'refresh',
+      status: 200,
+      scope: 'zone',
+    })
+  })
+
+  test('request a zone refresh by address with arguments', ({ assert }) => {
     const payments = defineResource('invoices')
       .zone('payments', ['id'])
       .use(() => blocks.callout('Payments'))
@@ -188,12 +227,12 @@ test.group('Context helpers | refresh', () => {
         backlit: packageJson.version,
         type: 'refresh',
         status: 200,
-        zones: ['invoices_payments_7'],
+        zones: [{ resource: 'invoices', zone: 'payments', args: ['7'] }],
       }
     )
   })
 
-  test('request a refresh for a parameterless zone', ({ assert }) => {
+  test('omit args when requesting a refresh for a parameterless zone', ({ assert }) => {
     const totals = defineResource('invoices')
       .zone('totals')
       .use(() => blocks.callout('Totals'))
@@ -202,7 +241,7 @@ test.group('Context helpers | refresh', () => {
       backlit: packageJson.version,
       type: 'refresh',
       status: 200,
-      zones: ['invoices_totals'],
+      zones: [{ resource: 'invoices', zone: 'totals' }],
     })
   })
 })

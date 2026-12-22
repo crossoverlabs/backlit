@@ -60,20 +60,43 @@ test.group('Types | resources', () => {
     expectTypeOf(invoices.findAction('approve')).toEqualTypeOf<ActionDefinition | null>()
   })
 
-  test('require one string argument per zone parameter in defaultIdFor', ({ expectTypeOf }) => {
+  test('omit defaultIdFor from ZoneDefinition', ({ expectTypeOf }) => {
     const payments = defineResource('invoices')
       .zone('payments', ['id'])
       .use(() => blocks.callout('Payments'))
 
-    expectTypeOf(payments.defaultIdFor(['7'])).toEqualTypeOf<string>()
-    void (() => {
-      // @ts-expect-error -- the zone takes one arg
-      payments.defaultIdFor([])
-      // @ts-expect-error -- the zone takes one arg
-      payments.defaultIdFor(['7', '8'])
-      // @ts-expect-error -- each arg is a string
-      payments.defaultIdFor([7])
+    expectTypeOf(payments).not.toHaveProperty('defaultIdFor')
+  })
+
+  test('narrow ctx.embedData via ZoneDefinition.embedData<Data>()', ({ expectTypeOf }) => {
+    type Invoice = { total: number }
+    const invoices = defineResource('invoices')
+
+    invoices.zone('plain').use((ctx) => {
+      expectTypeOf(ctx.embedData).toEqualTypeOf<undefined>()
+      return blocks.callout('Plain')
     })
+
+    const typed = invoices
+      .zone('payments', ['id'])
+      .embedData<Invoice>()
+      .use((ctx) => {
+        expectTypeOf(ctx.embedData).toEqualTypeOf<Invoice | undefined>()
+        return blocks.callout(ctx.params.id)
+      })
+
+    expectTypeOf(typed).toEqualTypeOf<ZoneDefinition<readonly ['id'], Invoice>>()
+
+    const publicTyped = invoices
+      .zone('rates')
+      .embedData<Invoice | undefined>()
+      .public()
+      .use((ctx) => {
+        expectTypeOf(ctx.embedData).toEqualTypeOf<Invoice | undefined>()
+        return blocks.callout('Rates')
+      })
+
+    expectTypeOf(publicTyped).toEqualTypeOf<ZoneDefinition<[], Invoice | undefined>>()
   })
 
   test('require a list of parameter names', () => {
@@ -126,6 +149,7 @@ test.group('Types | ctx.params', () => {
         expectTypeOf(ctx.resource).toEqualTypeOf<string>()
         expectTypeOf(ctx.http).toEqualTypeOf<Context['http']>()
         expectTypeOf(ctx.user).toEqualTypeOf<Context['user']>()
+        expectTypeOf(ctx.sourceZone).toEqualTypeOf<Context['sourceZone']>()
         return blocks.callout(ctx.params.id)
       })
   })
@@ -219,6 +243,10 @@ test.group('Types | ctx helpers', () => {
     const invoices = defineResource('invoices')
     const show = invoices.view('show', ['id']).use(() => blocks.callout('Invoice'))
     const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+    const payments = invoices
+      .zone('payments', ['id'])
+      .embedData<{ total: number }>()
+      .use(() => blocks.callout('Payments'))
     const checkResponseTypes = (ctx: Context) => {
       expectTypeOf(ctx.success()).toEqualTypeOf<Promise<SuccessResponse>>()
       expectTypeOf(ctx.success(blocks.callout('Paid'))).toEqualTypeOf<Promise<SuccessResponse>>()
@@ -228,7 +256,9 @@ test.group('Types | ctx helpers', () => {
       expectTypeOf(ctx.notFound()).toEqualTypeOf<ErrorResponse>()
       expectTypeOf(ctx.fail('Locked', 423)).toEqualTypeOf<ErrorResponse>()
       expectTypeOf(ctx.refresh()).toEqualTypeOf<RefreshResponse>()
+      expectTypeOf(ctx.refreshCurrentZone()).toEqualTypeOf<RefreshResponse>()
       expectTypeOf(ctx.refreshZone(totals)).toEqualTypeOf<RefreshResponse>()
+      expectTypeOf(ctx.refreshZone(payments, ['7'])).toEqualTypeOf<RefreshResponse>()
     }
     void checkResponseTypes
   })
@@ -285,7 +315,6 @@ test.group('Types | ctx helpers', () => {
     const rawBlock: Block = { kind: 'callout', title: 'Paid' }
     const rawZone: ZoneNode = {
       kind: 'zone',
-      id: 'invoices_totals',
       address: { resource: 'invoices', zone: 'totals' },
       slots: { content: [] },
     }
@@ -302,6 +331,8 @@ test.group('Types | ctx helpers', () => {
       void ctx.success(rawSlot)
       // @ts-expect-error -- the status is a number
       ctx.fail('Locked', '423')
+      // @ts-expect-error -- refreshCurrentZone takes no arguments
+      ctx.refreshCurrentZone('totals')
     }
     void checkResponseArguments
   })

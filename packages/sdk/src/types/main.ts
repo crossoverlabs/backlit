@@ -51,5 +51,6 @@ export type {
   Slot,
   SuccessResponse,
   Tone,
+  ZoneAddress,
   ZoneNode,
 } from '@usebacklit/protocol'

@@ -9,10 +9,10 @@
 
 import { Context } from '@usebacklit/foundation'
 import type {
-  Block,
   ErrorResponse,
   RedirectResponse,
   RefreshResponse,
+  Slot,
   SuccessResponse,
 } from '@usebacklit/protocol'
 
@@ -34,7 +34,7 @@ import type { ZoneDefinition } from './zone_definition.ts'
  * `src/main.ts`.
  */
 declare module '@usebacklit/sdk' {
-  // oxlint-disable-next-line backlit/types-in-types-folder -- this declares the six macros of the `Context` of `foundation`, and is not a type of `sdk`; T-069 keeps it next to the macros, so that each macro and its declaration change together
+  // oxlint-disable-next-line backlit/types-in-types-folder -- this declares the seven macros of the `Context` of `foundation`, and is not a type of `sdk`; T-069 keeps it next to the macros, so that each macro and its declaration change together
   interface Context {
     /**
      * Return success without navigating away. Views and zones can include a
@@ -105,8 +105,19 @@ declare module '@usebacklit/sdk' {
     refresh(): RefreshResponse
 
     /**
-     * Refresh only the specified zone. Use its arguments to compute the default
-     * zone ID.
+     * Ask the client to refresh the enclosing zone. Falls back to reloading the
+     * current view when triggered outside any zone.
+     *
+     * @example
+     * ```ts
+     * return ctx.refreshCurrentZone()
+     * ```
+     */
+    refreshCurrentZone(): RefreshResponse
+
+    /**
+     * Refresh every mounted instance of the specified zone matching its
+     * address.
      *
      * @param zone - The zone to reload
      * @param args - Zone arguments in parameter order
@@ -116,8 +127,8 @@ declare module '@usebacklit/sdk' {
      * return ctx.refreshZone(payments, [ctx.params.id])
      * ```
      */
-    refreshZone<Params extends readonly string[]>(
-      zone: ZoneDefinition<Params>,
+    refreshZone<Params extends readonly string[], EmbedData = undefined>(
+      zone: ZoneDefinition<Params, EmbedData>,
       ...args: DefinitionArgs<Params>
     ): RefreshResponse
   }
@@ -154,10 +165,7 @@ Context.macro(
       this.name
     )
 
-    const nodes: Block[] = []
-    for (const builder of builders) {
-      nodes.push(await builder[TO_NODE](this))
-    }
+    const nodes: Slot = await Promise.all(builders.map((builder) => builder[TO_NODE](this)))
 
     return {
       backlit,
@@ -224,8 +232,14 @@ Context.macro('refresh', function (): RefreshResponse {
 })
 
 /**
- * Refresh only the specified zone. Use its arguments to compute the default
- * zone ID.
+ * Ask the client to refresh the enclosing zone.
+ */
+Context.macro('refreshCurrentZone', function (): RefreshResponse {
+  return { backlit, type: 'refresh', status: 200, scope: 'zone' }
+})
+
+/**
+ * Refresh every mounted instance of the specified zone matching its address.
  *
  * @param zone - The zone to reload
  * @param args - Zone arguments in parameter order
@@ -233,9 +247,20 @@ Context.macro('refresh', function (): RefreshResponse {
 Context.macro(
   'refreshZone',
   function (
-    zone: Pick<ZoneDefinition, 'defaultIdFor'>,
+    zone: Pick<ZoneDefinition, 'resource' | 'name'>,
     args: readonly string[] = []
   ): RefreshResponse {
-    return { backlit, type: 'refresh', status: 200, zones: [zone.defaultIdFor([...args])] }
+    return {
+      backlit,
+      type: 'refresh',
+      status: 200,
+      zones: [
+        {
+          resource: zone.resource,
+          zone: zone.name,
+          ...(args.length > 0 && { args: [...args] }),
+        },
+      ],
+    }
   }
 )

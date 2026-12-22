@@ -21,6 +21,8 @@ import {
   type CalloutOptions,
   type Context,
   type Tone,
+  type ZoneEmbedBuilder,
+  type ZoneNode,
 } from '../../src/main.ts'
 import type * as sdkTypes from '../../src/types/main.ts'
 import * as symbols from '../../src/symbols.ts'
@@ -32,14 +34,17 @@ test.group('Types | blocks', () => {
     expectTypeOf(symbols.TO_NODE).toEqualTypeOf<typeof TO_NODE>()
   })
 
-  test('default BlockBuilderContract node type to Block and require async TO_NODE', ({
+  test('default BlockBuilderContract node type to Block | ZoneNode and require async TO_NODE', ({
     expectTypeOf,
   }) => {
     expectTypeOf<BlockBuilderContract>().toEqualTypeOf<{
-      [TO_NODE](ctx: Context): Promise<Block>
+      [TO_NODE](ctx: Context): Promise<Block | ZoneNode>
     }>()
     expectTypeOf<BlockBuilderContract<CalloutBlock>>().toEqualTypeOf<{
       [TO_NODE](ctx: Context): Promise<CalloutBlock>
+    }>()
+    expectTypeOf<BlockBuilderContract<ZoneNode>>().toEqualTypeOf<{
+      [TO_NODE](ctx: Context): Promise<ZoneNode>
     }>()
     expectTypeOf<sdkTypes.BlockBuilderContract>().toEqualTypeOf<BlockBuilderContract>()
   })
@@ -117,6 +122,123 @@ test.group('Types | blocks', () => {
     const checkSuccess = (ctx: Context) => {
       void ctx.success(new NoteBlockBuilder('Paid'))
       void ctx.success([new NoteBlockBuilder('Paid'), blocks.callout('Due')])
+    }
+    void checkSuccess
+  })
+})
+
+test.group('Types | blocks.embed', () => {
+  test('return ZoneEmbedBuilder implementing BlockBuilderContract<ZoneNode> and clone', ({
+    expectTypeOf,
+  }) => {
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+
+    expectTypeOf(blocks.embed(totals)).toEqualTypeOf<ZoneEmbedBuilder>()
+    expectTypeOf<ZoneEmbedBuilder>().toExtend<BlockBuilderContract<ZoneNode>>()
+    expectTypeOf<ZoneEmbedBuilder>().toExtend<BlockBuilderContract>()
+    expectTypeOf<ZoneEmbedBuilder['clone']>().toEqualTypeOf<() => ZoneEmbedBuilder>()
+    expectTypeOf<ZoneEmbedBuilder[typeof TO_NODE]>().toEqualTypeOf<
+      (ctx: Context) => Promise<ZoneNode>
+    >()
+  })
+
+  test('refuse a third argument when the zone does not declare embedData', () => {
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+    const payments = invoices.zone('payments', ['id']).use(() => blocks.callout('Payments'))
+
+    blocks.embed(totals)
+    blocks.embed(totals, [])
+    blocks.embed(payments, ['7'])
+
+    void (() => {
+      // @ts-expect-error -- the parameterless zone takes no args
+      blocks.embed(totals, ['7'])
+      // @ts-expect-error -- the zone does not declare embedData
+      blocks.embed(totals, [], { total: 100 })
+      // @ts-expect-error -- the zone takes one arg
+      blocks.embed(payments)
+      // @ts-expect-error -- the zone takes one arg
+      blocks.embed(payments, [])
+      // @ts-expect-error -- the zone does not declare embedData
+      blocks.embed(payments, ['7'], { total: 100 })
+    })
+  })
+
+  test('require embedData when undefined is not assignable to Data', () => {
+    type Invoice = { total: number }
+    const invoices = defineResource('invoices')
+    const totals = invoices
+      .zone('totals')
+      .embedData<Invoice>()
+      .use(() => blocks.callout('Totals'))
+    const payments = invoices
+      .zone('payments', ['id'])
+      .embedData<Invoice>()
+      .use(() => blocks.callout('Payments'))
+
+    blocks.embed(totals, [], { total: 100 })
+    blocks.embed(payments, ['7'], { total: 100 })
+
+    void (() => {
+      // @ts-expect-error -- embedData is required
+      blocks.embed(totals)
+      // @ts-expect-error -- embedData is required
+      blocks.embed(totals, [])
+      // @ts-expect-error -- undefined is not assignable to Invoice
+      blocks.embed(totals, [], undefined)
+      // @ts-expect-error -- embedData is required
+      blocks.embed(payments, ['7'])
+      // @ts-expect-error -- undefined is not assignable to Invoice
+      blocks.embed(payments, ['7'], undefined)
+      // @ts-expect-error -- wrong embedData shape
+      blocks.embed(payments, ['7'], { wrong: true })
+    })
+  })
+
+  test('make embedData optional when undefined is assignable to Data', () => {
+    type Invoice = { total: number }
+    const invoices = defineResource('invoices')
+    const totals = invoices
+      .zone('totals')
+      .embedData<Invoice | undefined>()
+      .use(() => blocks.callout('Totals'))
+    const payments = invoices
+      .zone('payments', ['id'])
+      .embedData<Invoice | undefined>()
+      .use(() => blocks.callout('Payments'))
+
+    blocks.embed(totals)
+    blocks.embed(totals, [])
+    blocks.embed(totals, [], undefined)
+    blocks.embed(totals, [], { total: 100 })
+    blocks.embed(payments, ['7'])
+    blocks.embed(payments, ['7'], undefined)
+    blocks.embed(payments, ['7'], { total: 100 })
+
+    void (() => {
+      // @ts-expect-error -- the parameterless zone takes no args
+      blocks.embed(totals, ['7'])
+      // @ts-expect-error -- wrong embedData shape
+      blocks.embed(totals, [], { wrong: true })
+      // @ts-expect-error -- the zone takes one arg
+      blocks.embed(payments)
+      // @ts-expect-error -- wrong embedData shape
+      blocks.embed(payments, ['7'], { wrong: true })
+    })
+  })
+
+  test('compose ZoneEmbedBuilder alongside block builders in views, zones and ctx.success', () => {
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+
+    invoices.view('index').use(() => [blocks.callout('Header'), blocks.embed(totals)])
+    invoices.zone('wrapper').use(() => blocks.embed(totals))
+
+    const checkSuccess = (ctx: Context) => {
+      void ctx.success(blocks.embed(totals))
+      void ctx.success([blocks.callout('Header'), blocks.embed(totals)])
     }
     void checkSuccess
   })

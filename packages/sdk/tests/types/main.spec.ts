@@ -39,6 +39,7 @@ import type {
   Slot,
   SuccessResponse,
   Tone,
+  ZoneAddress,
   ZoneNode,
 } from '../../src/main.ts'
 import type * as sdkTypes from '../../src/types/main.ts'
@@ -74,8 +75,13 @@ test.group('Types | root entry | symbols', () => {
 })
 
 test.group('Types | root entry | constants', () => {
-  test('export the zone ID header name as a constant', ({ expectTypeOf }) => {
-    expectTypeOf<typeof sdk.ZONE_ID_HEADER>().toEqualTypeOf<'x-backlit-zone-id'>()
+  test('exclude ZONE_ID_HEADER from the SDK root', ({ expectTypeOf }) => {
+    expectTypeOf(sdk).not.toHaveProperty('ZONE_ID_HEADER')
+  })
+
+  test('export ZoneEmbedBuilder from the SDK root', ({ expectTypeOf }) => {
+    const totals = sdk.defineResource('invoices').zone('totals')
+    expectTypeOf(new sdk.ZoneEmbedBuilder(totals)).toEqualTypeOf<sdk.ZoneEmbedBuilder>()
   })
 })
 
@@ -124,6 +130,7 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<Block>().toEqualTypeOf<protocol.Block>()
     expectTypeOf<CalloutBlock>().toEqualTypeOf<protocol.CalloutBlock>()
     expectTypeOf<Slot>().toEqualTypeOf<protocol.Slot>()
+    expectTypeOf<ZoneAddress>().toEqualTypeOf<protocol.ZoneAddress>()
     expectTypeOf<ZoneNode>().toEqualTypeOf<protocol.ZoneNode>()
     expectTypeOf<BacklitResponse>().toEqualTypeOf<protocol.BacklitResponse>()
     expectTypeOf<SuccessResponse>().toEqualTypeOf<protocol.SuccessResponse>()
@@ -136,6 +143,7 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<sdkTypes.Block>().toEqualTypeOf<protocol.Block>()
     expectTypeOf<sdkTypes.CalloutBlock>().toEqualTypeOf<protocol.CalloutBlock>()
     expectTypeOf<sdkTypes.Slot>().toEqualTypeOf<protocol.Slot>()
+    expectTypeOf<sdkTypes.ZoneAddress>().toEqualTypeOf<protocol.ZoneAddress>()
     expectTypeOf<sdkTypes.ZoneNode>().toEqualTypeOf<protocol.ZoneNode>()
     expectTypeOf<sdkTypes.BacklitResponse>().toEqualTypeOf<protocol.BacklitResponse>()
     expectTypeOf<sdkTypes.SuccessResponse>().toEqualTypeOf<protocol.SuccessResponse>()

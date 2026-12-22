@@ -11,12 +11,12 @@ import { test } from '@japa/runner'
 import { RuntimeException } from '@poppinss/exception'
 
 import { blocks, defineApp, defineResource } from '../../src/main.ts'
-import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
+import { ContextFactory } from '../../src/factories/main.ts'
 import { NoteBlockBuilder } from '../helpers/note_block_builder.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ZoneDefinition', () => {
-  test('return the zone node with its default ID in a success response', async ({ assert }) => {
+  test('return the zone node without an id in a success response', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices
       .zone('payments', ['id', 'year'])
@@ -45,7 +45,6 @@ test.group('ZoneDefinition', () => {
       content: [
         {
           kind: 'zone',
-          id: 'invoices_payments_7_2026',
           address: { resource: 'invoices', zone: 'payments', args: ['7', '2026'] },
           slots: { content: [{ kind: 'callout', title: 'Paid 7 2026' }] },
         },
@@ -53,9 +52,9 @@ test.group('ZoneDefinition', () => {
     })
   })
 
-  test('use the x-backlit-zone-id header as the zone ID', async ({ assert }) => {
+  test('omit address.args when the zone has no arguments', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.zone('payments', ['id']).use(() => [blocks.callout('Paid'), blocks.callout('Due')])
+    invoices.zone('totals').use(() => [blocks.callout('Paid'), blocks.callout('Due')])
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -66,20 +65,11 @@ test.group('ZoneDefinition', () => {
     const resolved = await app.resolve({
       kind: 'zone',
       resource: 'invoices',
-      name: 'payments',
-      args: ['7'],
+      name: 'totals',
+      args: [],
     })
     const response = await resolved?.execute(
-      new ContextFactory()
-        .merge({
-          kind: 'zone',
-          args: ['7'],
-          user: {},
-          http: new HttpDataFactory()
-            .merge({ headers: new Headers({ 'x-backlit-zone-id': 'sidebar-payments' }) })
-            .create(),
-        })
-        .create()
+      new ContextFactory().merge({ kind: 'zone', user: {} }).create()
     )
 
     assert.deepEqual(response, {
@@ -89,8 +79,7 @@ test.group('ZoneDefinition', () => {
       content: [
         {
           kind: 'zone',
-          id: 'sidebar-payments',
-          address: { resource: 'invoices', zone: 'payments', args: ['7'] },
+          address: { resource: 'invoices', zone: 'totals' },
           slots: {
             content: [
               { kind: 'callout', title: 'Paid' },
@@ -134,9 +123,22 @@ test.group('ZoneDefinition', () => {
     assert.deepEqual(seenContexts, [ctx, ctx])
   })
 
-  test('fall back to the default ID when x-backlit-zone-id is empty', async ({ assert }) => {
+  test('serialize sibling block builders concurrently', async ({ assert }) => {
+    const secondStarted = Promise.withResolvers<void>()
+    const order: string[] = []
     const invoices = defineResource('invoices')
-    invoices.zone('totals').use(() => blocks.callout('Total'))
+    invoices.zone('totals').use(() => [
+      new NoteBlockBuilder('First', async () => {
+        order.push('first:start')
+        await secondStarted.promise
+        order.push('first:end')
+      }),
+      new NoteBlockBuilder('Second', async () => {
+        order.push('second:start')
+        secondStarted.resolve()
+        order.push('second:end')
+      }),
+    ])
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -151,18 +153,27 @@ test.group('ZoneDefinition', () => {
       args: [],
     })
     const response = await resolved?.execute(
-      new ContextFactory()
-        .merge({
-          kind: 'zone',
-          user: {},
-          http: new HttpDataFactory()
-            .merge({ headers: new Headers({ 'x-backlit-zone-id': '' }) })
-            .create(),
-        })
-        .create()
+      new ContextFactory().merge({ kind: 'zone', user: {} }).create()
     )
 
-    assert.equal((response as { content: { id: string }[] }).content[0]?.id, 'invoices_totals')
+    assert.deepEqual(order, ['first:start', 'second:start', 'second:end', 'first:end'])
+    assert.deepEqual(response, {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+      content: [
+        {
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'totals' },
+          slots: {
+            content: [
+              { kind: 'note', title: 'First' },
+              { kind: 'note', title: 'Second' },
+            ],
+          },
+        },
+      ],
+    })
   })
 
   test('preserve the response returned by the handler', async ({ assert }) => {
@@ -182,7 +193,7 @@ test.group('ZoneDefinition', () => {
       args: ['7'],
     })
     const response = await resolved?.execute(
-      new ContextFactory().merge({ kind: 'zone', args: ['7', '2026'], user: {} }).create()
+      new ContextFactory().merge({ kind: 'zone', args: ['7'], user: {} }).create()
     )
 
     assert.deepEqual(response, {
@@ -193,12 +204,35 @@ test.group('ZoneDefinition', () => {
     })
   })
 
-  test('derive the default zone ID from the supplied arguments', ({ assert }) => {
-    const payments = defineResource('invoices')
-      .zone('payments', ['id'])
-      .use(() => blocks.callout('Payments'))
+  test('bubble a non-success response from an embedded zone', async ({ assert }) => {
+    const invoices = defineResource('invoices')
+    const inner = invoices.zone('inner').use((ctx) => ctx.notFound('Inner missing'))
+    invoices.zone('outer').use(() => blocks.embed(inner))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
 
-    assert.equal(payments.defaultIdFor(['7']), 'invoices_payments_7')
+    const resolved = await app.resolve({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'outer',
+      args: [],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory()
+        .merge({ kind: 'zone', resource: 'invoices', name: 'outer', user: {} })
+        .create()
+    )
+
+    assert.deepEqual(response, {
+      backlit: packageJson.version,
+      type: 'error',
+      status: 404,
+      message: 'Inner missing',
+    })
   })
 
   test('throw RuntimeException for a zone with no handler', async ({ assert }) => {

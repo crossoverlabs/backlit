@@ -19,7 +19,6 @@ export {
   NumberFieldBuilder,
   TextFieldBuilder,
 } from './fields/main.ts'
-export { ZONE_ID_HEADER } from './constants.ts'
 export { TO_NODE } from './symbols.ts'
 export { builtinRemappers, FieldRemappers, remappers } from './field_remappers/main.ts'
 export {
@@ -29,5 +28,6 @@ export {
   Resource,
   ViewDefinition,
   ZoneDefinition,
+  ZoneEmbedBuilder,
 } from './resources/main.ts'
 export type * from './types/main.ts'
