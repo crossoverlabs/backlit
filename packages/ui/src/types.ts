@@ -123,6 +123,6 @@ export type BlockRegistry = Partial<
 export type BacklitContextValue = {
   /** Built-in field components plus any overrides supplied to `BacklitProvider`. */
   fields: FieldRegistry
-  /** Block components registered on `BacklitProvider`. */
+  /** Built-in block components plus any overrides supplied to `BacklitProvider`. */
   blocks: BlockRegistry
 }
