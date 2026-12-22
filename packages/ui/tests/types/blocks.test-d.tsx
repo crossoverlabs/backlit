@@ -1,9 +1,16 @@
 import type React from 'react'
 import { expectTypeOf, test } from 'vitest'
-import type { BooleanField, Blocks, BlockShape, Slot as SlotNodes } from '@usebacklit/protocol'
+import type {
+  BooleanField,
+  Blocks,
+  BlockShape,
+  CalloutBlock,
+  Slot as SlotNodes,
+} from '@usebacklit/protocol'
 
 import {
   BacklitProvider,
+  builtinBlocks,
   Slot,
   type BlockProps,
   type BlockRegistry,
@@ -150,4 +157,75 @@ test('requires the nodes prop on Slot', () => {
   // @ts-expect-error a slot renders a list of nodes
   const element = <Slot />
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('types BlockRegistry["callout"] and builtinBlocks.callout for protocol CalloutBlock nodes', () => {
+  expectTypeOf<NonNullable<BlockRegistry['callout']>>().toEqualTypeOf<
+    React.ComponentType<BlockProps<CalloutBlock>>
+  >()
+  expectTypeOf<keyof typeof builtinBlocks>().toEqualTypeOf<'callout'>()
+  expectTypeOf(builtinBlocks).toExtend<BlockRegistry>()
+  expectTypeOf(builtinBlocks.callout).parameter(0).toEqualTypeOf<BlockProps<CalloutBlock>>()
+  expectTypeOf(builtinBlocks.callout).returns.toEqualTypeOf<React.ReactElement>()
+})
+
+test('accepts a custom callout override that delegates to builtinBlocks.callout', () => {
+  function CustomCalloutBlock(props: BlockProps<CalloutBlock>) {
+    if (props.node.tone === 'danger') {
+      return <aside role="alert">{props.node.title}</aside>
+    }
+    return <builtinBlocks.callout {...props} />
+  }
+
+  const providerElement = (
+    <BacklitProvider router={router} endpoint="/backlit" blocks={{ callout: CustomCalloutBlock }}>
+      {null}
+    </BacklitProvider>
+  )
+  expectTypeOf(providerElement).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('rejects a component for a different block kind under the callout key', () => {
+  function RowBlock(_props: BlockProps<Blocks['row']>) {
+    return null
+  }
+
+  const providerElement = (
+    <BacklitProvider
+      router={router}
+      endpoint="/backlit"
+      blocks={{
+        // @ts-expect-error a row component cannot draw a callout block
+        callout: RowBlock,
+      }}
+    >
+      {null}
+    </BacklitProvider>
+  )
+  expectTypeOf(providerElement).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('accepts valid callout nodes in Slot and rejects invalid callout shapes', () => {
+  const validSlotElement = (
+    <Slot
+      nodes={[
+        { kind: 'callout', title: 'Scheduled maintenance' },
+        {
+          kind: 'callout',
+          title: 'Payment overdue',
+          description: 'Send a reminder.',
+          tone: 'warning',
+        },
+      ]}
+    />
+  )
+  expectTypeOf(validSlotElement).toEqualTypeOf<React.JSX.Element>()
+
+  // @ts-expect-error a callout block requires a title
+  const slotMissingTitle = <Slot nodes={[{ kind: 'callout' }]} />
+  expectTypeOf(slotMissingTitle).toEqualTypeOf<React.JSX.Element>()
+
+  // @ts-expect-error callout tone must be a declared Tone
+  const slotInvalidTone = <Slot nodes={[{ kind: 'callout', title: 'Notice', tone: 'loud' }]} />
+  expectTypeOf(slotInvalidTone).toEqualTypeOf<React.JSX.Element>()
 })

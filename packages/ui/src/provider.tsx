@@ -20,6 +20,7 @@ import {
 import { defaultIcons, IconsProvider, type IconRegistry } from '@usebacklit/design-system'
 
 import { E_MISSING_BACKLIT_PROVIDER } from './errors.ts'
+import { builtinBlocks } from './components/blocks/builtin_blocks.ts'
 import { builtinFields } from './components/fields/builtin_fields.ts'
 import type { BacklitContextValue, BlockRegistry, FieldRegistry } from './types.ts'
 
@@ -38,8 +39,8 @@ export function useBacklit(): BacklitContextValue {
  * Provide field and block registries, icons, router, data client, and defect
  * reporting to descendants.
  *
- * Entries in `fields` and `icons` override the corresponding defaults.
- * `blocks` registers block components looked up by `Slot`.
+ * Entries in `fields`, `blocks`, and `icons` override the corresponding defaults.
+ * `blocks` also registers custom block components looked up by `Slot`.
  *
  * Pass `onDefect` to handle defect reports. The default reporter warns once
  * per distinct message.
@@ -75,7 +76,7 @@ export function BacklitProvider({
   const value = useMemo<BacklitContextValue>(
     () => ({
       fields: { ...builtinFields, ...fields },
-      blocks: blocks ?? {},
+      blocks: { ...builtinBlocks, ...blocks },
     }),
     [fields, blocks]
   )

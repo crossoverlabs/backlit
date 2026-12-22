@@ -5,6 +5,7 @@ export { Slot } from './components/view/slot.tsx'
 export { BacklitView } from './components/view/backlit_view.tsx'
 export { DefaultShell } from './components/shell/default_shell.tsx'
 export { builtinFields } from './components/fields/builtin_fields.ts'
+export { builtinBlocks } from './components/blocks/builtin_blocks.ts'
 export { E_MISSING_BACKLIT_PROVIDER } from './errors.ts'
 export {
   RecordValue,
