@@ -6,6 +6,7 @@ import { render } from 'vitest-browser-react'
 import { builtinBlocks, Slot, type BlockProps } from '../src/main.ts'
 import { axeViolations } from './helpers/axe.ts'
 import { createBacklitTestProvider } from './helpers/backlit_provider.tsx'
+import type {} from './helpers/blocks.ts'
 import { elementBySlot, elementsBySlot } from './helpers/slots.ts'
 
 test('a callout block renders its title through Slot without registering blocks on BacklitProvider', async () => {
@@ -88,6 +89,28 @@ test('a callout block reports no defect when rendered with the default block reg
   })
   await expect.element(page.getByText('Payment overdue', { exact: true })).toBeVisible()
 
+  expect(defects).toEqual([])
+})
+
+test('BacklitProvider keeps the built-in callout block when an app registers other blocks', async () => {
+  const { Provider, defects } = createBacklitTestProvider({
+    blocks: {
+      note: ({ node }) => <h2>{node.title}</h2>,
+    },
+  })
+
+  await render(
+    <Slot
+      nodes={[
+        { kind: 'note', title: 'Summary' },
+        { kind: 'callout', title: 'Payment overdue' },
+      ]}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('heading', { name: 'Summary' })).toBeVisible()
+  await expect.element(page.getByText('Payment overdue', { exact: true })).toBeVisible()
   expect(defects).toEqual([])
 })
 
