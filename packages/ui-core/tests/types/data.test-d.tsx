@@ -146,11 +146,8 @@ test('useCurrentZone returns CurrentZone or null', () => {
 })
 
 test('useCurrentZone refuses arguments', () => {
-  function useCheck() {
-    // @ts-expect-error useCurrentZone takes no arguments
-    return useCurrentZone('zone-1')
-  }
-  expectTypeOf(useCheck).returns.toEqualTypeOf<CurrentZone | null>()
+  // @ts-expect-error useCurrentZone takes no arguments
+  useCurrentZone('zone-1')
 })
 
 test('ZoneScope refuses a missing id', () => {

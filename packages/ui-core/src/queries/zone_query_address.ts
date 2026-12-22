@@ -42,8 +42,9 @@ export class ZoneQueryAddress {
     }
 
     const candidate = other as Partial<ZoneAddress>
-    const hasMatchingName = candidate.resource === this.#resource && candidate.zone === this.#zone
-    if (!hasMatchingName) {
+    const hasMatchingResourceAndZone =
+      candidate.resource === this.#resource && candidate.zone === this.#zone
+    if (!hasMatchingResourceAndZone) {
       return false
     }
 

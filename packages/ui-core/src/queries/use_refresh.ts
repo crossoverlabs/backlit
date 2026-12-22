@@ -45,10 +45,11 @@ export function useRefresh(): (target?: RefreshTarget) => Promise<void> {
         if (target.zones.length === 0) {
           return
         }
-        const targets = target.zones.map((address) => new ZoneQueryAddress(address))
+        const targetAddresses = target.zones.map((address) => new ZoneQueryAddress(address))
         await queryClient.invalidateQueries({
           type: 'active',
-          predicate: (query) => targets.some((zone) => zone.matches(query.meta?.address)),
+          predicate: (query) =>
+            targetAddresses.some((targetAddress) => targetAddress.matches(query.meta?.address)),
         })
         return
       }

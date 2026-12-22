@@ -1,47 +1,52 @@
 import { expect, test } from 'vitest'
-import { render, renderHook } from 'vitest-browser-react'
+import { renderHook } from 'vitest-browser-react'
 
-import { useCurrentZone, ViewScope, ZoneScope } from '../src/main.ts'
-import { ScopeStateProbe } from './helpers/zones.tsx'
+import { useCurrentZone, useRequestState, ViewScope, ZoneScope } from '../src/main.ts'
 
 test('useRequestState returns "ready" outside any scope', async () => {
-  const screen = await render(<ScopeStateProbe label="root" />)
-  await expect.element(screen.getByRole('status')).toHaveTextContent('ready')
+  const { result } = await renderHook(() => useRequestState())
+
+  expect(result.current).toBe('ready')
 })
 
 test('ViewScope exposes its request state to descendants', async () => {
-  const screen = await render(
-    <ViewScope state="refreshing">
-      <ScopeStateProbe label="view" />
-    </ViewScope>
-  )
-  await expect.element(screen.getByRole('status')).toHaveTextContent('refreshing')
+  const { result } = await renderHook(() => useRequestState(), {
+    wrapper: ({ children }) => <ViewScope state="refreshing">{children}</ViewScope>,
+  })
+
+  expect(result.current).toBe('refreshing')
 })
 
 test('ZoneScope propagates refreshing from a parent view or zone', async () => {
-  const screen = await render(
-    <ViewScope state="refreshing">
-      <ZoneScope id="outer" address={{ resource: 'invoices', zone: 'outer' }} state="ready">
-        <ZoneScope id="inner" address={{ resource: 'invoices', zone: 'inner' }} state="error">
-          <ScopeStateProbe label="inner" />
+  const { result } = await renderHook(() => useRequestState(), {
+    wrapper: ({ children }) => (
+      <ViewScope state="refreshing">
+        <ZoneScope id="outer" address={{ resource: 'invoices', zone: 'outer' }} state="ready">
+          <ZoneScope id="inner" address={{ resource: 'invoices', zone: 'inner' }} state="error">
+            {children}
+          </ZoneScope>
         </ZoneScope>
-      </ZoneScope>
-    </ViewScope>
-  )
-  await expect.element(screen.getByRole('status')).toHaveTextContent('refreshing')
+      </ViewScope>
+    ),
+  })
+
+  expect(result.current).toBe('refreshing')
 })
 
 test('ZoneScope does not propagate error from a parent view or zone to healthy children', async () => {
-  const screen = await render(
-    <ViewScope state="error">
-      <ZoneScope id="outer" address={{ resource: 'invoices', zone: 'outer' }} state="error">
-        <ZoneScope id="inner" address={{ resource: 'invoices', zone: 'inner' }} state="ready">
-          <ScopeStateProbe label="inner" />
+  const { result } = await renderHook(() => useRequestState(), {
+    wrapper: ({ children }) => (
+      <ViewScope state="error">
+        <ZoneScope id="outer" address={{ resource: 'invoices', zone: 'outer' }} state="error">
+          <ZoneScope id="inner" address={{ resource: 'invoices', zone: 'inner' }} state="ready">
+            {children}
+          </ZoneScope>
         </ZoneScope>
-      </ZoneScope>
-    </ViewScope>
-  )
-  await expect.element(screen.getByRole('status')).toHaveTextContent('ready')
+      </ViewScope>
+    ),
+  })
+
+  expect(result.current).toBe('ready')
 })
 
 test('useCurrentZone returns null outside any scope', async () => {
