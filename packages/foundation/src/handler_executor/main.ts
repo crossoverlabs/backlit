@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
+import { InvalidArgumentsException } from '@poppinss/exception'
 
 import { Context } from '../context.ts'
 import { createErrorResponse } from '../create_error_response.ts'
@@ -31,8 +31,7 @@ const UNAUTHENTICATED_MESSAGES = {
 
 /**
  * Owns context preparation, private-by-default `401` authentication checks,
- * embedded-zone cycle detection, parameter mapping and handler invocation in
- * one place and order.
+ * parameter mapping and handler invocation in one place and order.
  *
  * `App.resolve` returns a `HandlerExecutor` for top-level requests handled by
  * `HttpKernel` and other integrations, while embedded zones construct a
@@ -134,7 +133,9 @@ export class HandlerExecutor implements ResolvedHandler {
    * const ctx = executor.createContext({ http, onDefect })
    * ```
    */
-  createContext(options: CreateContextOptions = {}): Context {
+  createContext(
+    options: Pick<CreateContextOptions, 'http' | 'user' | 'onDefect' | 'sourceZone'> = {}
+  ): Context {
     return new Context({
       kind: this.#address.kind,
       resource: this.#address.resource,
@@ -150,8 +151,8 @@ export class HandlerExecutor implements ResolvedHandler {
 
   /**
    * Run the handler on `ctx`. Enforces private-by-default authentication,
-   * checks `ctx.ancestorZones` for embedded-zone cycles, populates null-prototype
-   * `ctx.params` when the handler declares parameter names, and invokes the handler.
+   * populates null-prototype `ctx.params` when the handler declares parameter
+   * names, and invokes the handler.
    *
    * @param ctx - The request context for this execution
    * @param input - Optional action input
@@ -166,8 +167,7 @@ export class HandlerExecutor implements ResolvedHandler {
     const isUnauthorized = !this.isPublic && ctx.user === undefined
 
     /**
-     * Reject unauthenticated requests to private handlers before checking
-     * cycles or invoking the handler.
+     * Reject unauthenticated requests to private handlers before invoking the handler.
      */
     if (isUnauthorized) {
       debug(
@@ -177,13 +177,6 @@ export class HandlerExecutor implements ResolvedHandler {
         this.#address.name
       )
       return createErrorResponse(401, UNAUTHENTICATED_MESSAGES[this.#address.kind])
-    }
-
-    /**
-     * Reject direct and indirect zone embed cycles using the explicit ancestor chain.
-     */
-    if (this.#address.kind === 'zone') {
-      this.#assertNoZoneCycle(ctx)
     }
 
     /**
@@ -235,24 +228,6 @@ export class HandlerExecutor implements ResolvedHandler {
     }
 
     return this.execute(childCtx, options.input)
-  }
-
-  /**
-   * Throw `RuntimeException` when this zone already appears in `ctx.ancestorZones`.
-   */
-  #assertNoZoneCycle(ctx: Context): void {
-    const zoneKey = `${this.#address.resource}.${this.#address.name}`
-
-    /**
-     * Reject direct and indirect embed cycles regardless of arguments.
-     */
-    if (ctx.ancestorZones.includes(zoneKey)) {
-      const chain = [...ctx.ancestorZones, zoneKey].join(' -> ')
-      debug('circular zone embed detected: %s', chain)
-      throw new RuntimeException(
-        `Circular zone embed detected for "${zoneKey}" (${chain}). Remove the cycle between embedded zones`
-      )
-    }
   }
 
   /**

@@ -10,7 +10,7 @@
 import { test } from '@japa/runner'
 
 import { ContextFactory, HttpDataFactory } from '../src/factories/main.ts'
-import { Context } from '../src/main.ts'
+import { Context, ZonesReference } from '../src/main.ts'
 import type { Defect } from '../src/types.ts'
 
 test.group('Context | macros', () => {
@@ -504,19 +504,21 @@ test.group('Context | child', () => {
   })
 })
 
-test.group('Context | ancestorZones', () => {
-  test('default ancestorZones to an empty frozen array on root {kind} contexts')
+test.group('Context | zonesReference', () => {
+  test('initialize an empty ZonesReference on root {kind} contexts')
     .with([{ kind: 'view' as const }, { kind: 'zone' as const }, { kind: 'action' as const }])
     .run(({ assert }, { kind }) => {
       const ctx = new ContextFactory().merge({ kind }).create()
 
-      assert.deepEqual(ctx.ancestorZones, [])
-      assert.isTrue(Object.isFrozen(ctx.ancestorZones))
+      assert.instanceOf(ctx.zonesReference, ZonesReference)
+      assert.deepEqual(ctx.zonesReference.toArray(), [])
     })
 
-  test('keep ancestorZones empty when deriving a child from a non-zone parent', ({ assert }) => {
+  test('do not automatically track the parent zone when deriving a child from a zone context', ({
+    assert,
+  }) => {
     const parent = new ContextFactory()
-      .merge({ kind: 'view', resource: 'invoices', name: 'show' })
+      .merge({ kind: 'zone', resource: 'invoices', name: 'summary' })
       .create()
 
     const child = parent.child({
@@ -526,84 +528,54 @@ test.group('Context | ancestorZones', () => {
       isPublic: false,
     })
 
-    assert.deepEqual(child.ancestorZones, [])
-    assert.isTrue(Object.isFrozen(child.ancestorZones))
+    assert.isFalse(child.zonesReference.has('invoices', 'summary'))
+    assert.deepEqual(child.zonesReference.toArray(), [])
   })
 
-  test('append the parent zone key to ancestorZones across nested zone children', ({ assert }) => {
-    const rootZone = new ContextFactory()
+  test('clone tracked zones from parent onto child contexts', ({ assert }) => {
+    const parent = new ContextFactory()
       .merge({ kind: 'zone', resource: 'invoices', name: 'summary' })
       .create()
+    parent.zonesReference.track('invoices', 'summary')
 
-    const childZone = rootZone.child({
-      kind: 'zone',
-      resource: 'invoices',
-      name: 'totals',
-      isPublic: false,
-    })
-    const grandchildZone = childZone.child({
-      kind: 'zone',
-      resource: 'invoices',
-      name: 'breakdown',
-      isPublic: false,
-    })
-
-    assert.deepEqual(rootZone.ancestorZones, [])
-    assert.deepEqual(childZone.ancestorZones, ['invoices.summary'])
-    assert.deepEqual(grandchildZone.ancestorZones, ['invoices.summary', 'invoices.totals'])
-    assert.isTrue(Object.isFrozen(childZone.ancestorZones))
-    assert.isTrue(Object.isFrozen(grandchildZone.ancestorZones))
-  })
-
-  test('preserve ancestorZones through intermediate non-zone children', ({ assert }) => {
-    const rootZone = new ContextFactory()
-      .merge({ kind: 'zone', resource: 'invoices', name: 'summary' })
-      .create()
-
-    const intermediateAction = rootZone.child({
+    const child = parent.child({
       kind: 'action',
       resource: 'invoices',
       name: 'recalculate',
       isPublic: false,
     })
-    const nestedZone = intermediateAction.child({
-      kind: 'zone',
-      resource: 'invoices',
-      name: 'totals',
-      isPublic: false,
-    })
 
-    assert.deepEqual(intermediateAction.ancestorZones, ['invoices.summary'])
-    assert.deepEqual(nestedZone.ancestorZones, ['invoices.summary'])
+    assert.notStrictEqual(child.zonesReference, parent.zonesReference)
+    assert.isTrue(child.zonesReference.has('invoices', 'summary'))
+    assert.deepEqual(child.zonesReference.toArray(), ['invoices.summary'])
   })
 
-  test('keep sibling zone ancestorZones isolated when another branch nests deeper', ({
+  test('keep parent and sibling child zonesReference isolated when a branch tracks additional zones', ({
     assert,
   }) => {
-    const rootZone = new ContextFactory()
+    const parent = new ContextFactory()
       .merge({ kind: 'zone', resource: 'invoices', name: 'summary' })
       .create()
+    parent.zonesReference.track('invoices', 'summary')
 
-    const firstChild = rootZone.child({
+    const firstChild = parent.child({
       kind: 'zone',
       resource: 'invoices',
       name: 'totals',
       isPublic: false,
     })
-    const firstGrandchild = firstChild.child({
-      kind: 'zone',
-      resource: 'invoices',
-      name: 'breakdown',
-      isPublic: false,
-    })
-    const siblingChild = rootZone.child({
-      kind: 'zone',
-      resource: 'invoices',
-      name: 'notes',
-      isPublic: false,
-    })
+    firstChild.zonesReference.track('invoices', 'totals')
 
-    assert.deepEqual(firstGrandchild.ancestorZones, ['invoices.summary', 'invoices.totals'])
-    assert.deepEqual(siblingChild.ancestorZones, ['invoices.summary'])
+    const siblingChild = parent.child({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      isPublic: false,
+    })
+    siblingChild.zonesReference.track('invoices', 'totals')
+
+    assert.deepEqual(parent.zonesReference.toArray(), ['invoices.summary'])
+    assert.deepEqual(firstChild.zonesReference.toArray(), ['invoices.summary', 'invoices.totals'])
+    assert.deepEqual(siblingChild.zonesReference.toArray(), ['invoices.summary', 'invoices.totals'])
   })
 })

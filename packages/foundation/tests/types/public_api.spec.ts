@@ -20,6 +20,7 @@ import {
   HttpKernel,
   isStream,
   tracingChannels,
+  ZonesReference,
 } from '../../src/main.ts'
 import type * as FoundationTypes from '../../src/types.ts'
 import type {
@@ -61,38 +62,31 @@ test.group('Types | context', () => {
     expectTypeOf<Context>().toHaveProperty('onDefect').toEqualTypeOf<DefectReporter | undefined>()
     expectTypeOf<Context>().toHaveProperty('sourceZone').toEqualTypeOf<ZoneAddress | undefined>()
     expectTypeOf<Context>().toHaveProperty('embedData').toEqualTypeOf<unknown>()
-    expectTypeOf<Context['ancestorZones']>().toEqualTypeOf<readonly string[]>()
+    expectTypeOf<Context['zonesReference']>().toEqualTypeOf<ZonesReference>()
   })
 
-  test('keep Context.ancestorZones read-only', () => {
+  test('keep Context.zonesReference read-only', () => {
     const ctx = new ContextFactory().create()
-    /** Type-check invalid mutations without running them. */
+    /** Type-check invalid assignment without running it. */
     void (() => {
-      // @ts-expect-error -- `ancestorZones` is a read-only property
-      ctx.ancestorZones = []
-      // @ts-expect-error -- `ancestorZones` is a read-only array
-      ctx.ancestorZones.push('invoices.totals')
+      // @ts-expect-error -- `zonesReference` is a read-only property
+      ctx.zonesReference = new ZonesReference()
     })
   })
 
-  test('accept the handler address, optional transport data, defect reporter and sourceZone in the Context constructor', ({
-    expectTypeOf,
-  }) => {
-    expectTypeOf<ConstructorParameters<typeof Context>>().toEqualTypeOf<
-      [
-        {
-          kind: 'view' | 'zone' | 'action'
-          resource: string
-          name: string
-          args?: string[]
-          isPublic: boolean
-          http?: HttpData
-          user?: User
-          onDefect?: DefectReporter
-          sourceZone?: ZoneAddress
-        },
-      ]
-    >()
+  test('accept CreateContextOptions in the Context constructor', ({ expectTypeOf }) => {
+    expectTypeOf<CreateContextOptions>().toEqualTypeOf<{
+      kind: HandlerKind
+      resource: string
+      name: string
+      args?: string[]
+      isPublic: boolean
+      http?: HttpData
+      user?: User
+      onDefect?: DefectReporter
+      sourceZone?: ZoneAddress
+    }>()
+    expectTypeOf<ConstructorParameters<typeof Context>>().toEqualTypeOf<[CreateContextOptions]>()
     expectTypeOf(
       new Context({
         kind: 'view',
@@ -103,20 +97,17 @@ test.group('Types | context', () => {
     ).toEqualTypeOf<Context>()
   })
 
-  test('define Context.child', ({ expectTypeOf }) => {
+  test('define Context.child from CreateContextOptions', ({ expectTypeOf }) => {
     expectTypeOf<Context['child']>().toEqualTypeOf<
-      (values: {
-        kind: HandlerKind
-        resource: string
-        name: string
-        args?: string[]
-        params?: Record<string, string>
-        isPublic: boolean
-      }) => Context
+      (
+        values: Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'> & {
+          params?: Record<string, string>
+        }
+      ) => Context
     >()
   })
 
-  test('reject embedData and sourceZone options in Context.child', () => {
+  test('reject embedData, sourceZone and transport options in Context.child', () => {
     const ctx = new ContextFactory().create()
     /** Type-check invalid child calls without running them. */
     void (() => {
@@ -135,6 +126,14 @@ test.group('Types | context', () => {
         isPublic: false,
         // @ts-expect-error -- `child` does not accept `sourceZone`
         sourceZone: { resource: 'invoices', zone: 'totals' },
+      })
+      ctx.child({
+        kind: 'zone',
+        resource: 'invoices',
+        name: 'totals',
+        isPublic: false,
+        // @ts-expect-error -- `child` does not accept `user`
+        user: { id: 1 },
       })
     })
   })
@@ -392,7 +391,7 @@ test.group('Types | HandlerExecutor', () => {
     expectTypeOf<HandlerExecutor['isPublic']>().toEqualTypeOf<boolean>()
     expectTypeOf<HandlerExecutor['params']>().toEqualTypeOf<readonly string[] | undefined>()
     expectTypeOf<HandlerExecutor['createContext']>().toEqualTypeOf<
-      (options?: CreateContextOptions) => Context
+      (options?: Pick<CreateContextOptions, 'http' | 'user' | 'onDefect' | 'sourceZone'>) => Context
     >()
     expectTypeOf<HandlerExecutor['execute']>().toEqualTypeOf<
       (ctx: Context, input?: unknown) => Promise<HandlerResult>
@@ -402,13 +401,7 @@ test.group('Types | HandlerExecutor', () => {
     >()
   })
 
-  test('define CreateContextOptions and ExecuteChildOptions', ({ expectTypeOf }) => {
-    expectTypeOf<CreateContextOptions>().toEqualTypeOf<{
-      http?: HttpData
-      user?: User
-      onDefect?: DefectReporter
-      sourceZone?: ZoneAddress
-    }>()
+  test('define ExecuteChildOptions', ({ expectTypeOf }) => {
     expectTypeOf<ExecuteChildOptions>().toEqualTypeOf<{
       input?: unknown
       embedData?: unknown
@@ -427,10 +420,48 @@ test.group('Types | HandlerExecutor', () => {
         // @ts-expect-error -- `createContext` does not accept `embedData`
         embedData: { total: 10 },
       })
+      executor.createContext({
+        // @ts-expect-error -- `createContext` derives address fields from the executor
+        resource: 'invoices',
+      })
       void executor.executeChild(ctx, {
         // @ts-expect-error -- `executeChild` does not accept `sourceZone`
         sourceZone: { resource: 'invoices', zone: 'totals' },
       })
+    })
+  })
+})
+
+test.group('Types | ZonesReference', () => {
+  test('expose tracking, cycle verification, inspection and cloning methods on ZonesReference', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf<ConstructorParameters<typeof ZonesReference>>().toEqualTypeOf<[]>()
+    expectTypeOf<ZonesReference['has']>().toEqualTypeOf<
+      (resource: string, zone: string) => boolean
+    >()
+    expectTypeOf<ZonesReference['assertNotCircular']>().toEqualTypeOf<
+      (resource: string, zone: string) => void
+    >()
+    expectTypeOf<ZonesReference['track']>().toEqualTypeOf<
+      (resource: string, zone: string) => void
+    >()
+    expectTypeOf<ZonesReference['toArray']>().toEqualTypeOf<() => readonly string[]>()
+    expectTypeOf<ZonesReference['clone']>().toEqualTypeOf<() => ZonesReference>()
+  })
+
+  test('reject missing zone names and array mutations on ZonesReference', () => {
+    const reference = new ZonesReference()
+    /** Type-check invalid calls without running them. */
+    void (() => {
+      // @ts-expect-error -- `track` requires both resource and zone names
+      reference.track('invoices')
+      // @ts-expect-error -- `assertNotCircular` requires both resource and zone names
+      reference.assertNotCircular('invoices')
+      // @ts-expect-error -- `has` requires both resource and zone names
+      reference.has('invoices')
+      // @ts-expect-error -- `toArray` returns a read-only array
+      reference.toArray().push('invoices.totals')
     })
   })
 })

@@ -7,12 +7,12 @@
  * file that was distributed with this source code.
  */
 
-import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
+import { InvalidArgumentsException } from '@poppinss/exception'
 import { test } from '@japa/runner'
 
 import { refreshResponse, successResponse } from './fixtures/responses.ts'
 import { ContextFactory, HttpDataFactory } from '../src/factories/main.ts'
-import { Context, HandlerExecutor, isStream } from '../src/main.ts'
+import { Context, HandlerExecutor, isStream, ZonesReference } from '../src/main.ts'
 import packageJson from '../package.json' with { type: 'json' }
 
 test.group('HandlerExecutor | constructor', () => {
@@ -140,8 +140,8 @@ test.group('HandlerExecutor | createContext', () => {
     assert.strictEqual(ctx.sourceZone, sourceZone)
     assert.deepEqual(Object.keys(ctx.params), [])
     assert.isNull(Object.getPrototypeOf(ctx.params))
-    assert.deepEqual(ctx.ancestorZones, [])
-    assert.isTrue(Object.isFrozen(ctx.ancestorZones))
+    assert.instanceOf(ctx.zonesReference, ZonesReference)
+    assert.deepEqual(ctx.zonesReference.toArray(), [])
   })
 
   test('isolate returned ctx.args from internal handler args', async ({ assert }) => {
@@ -321,107 +321,26 @@ test.group('HandlerExecutor | execute', () => {
     ])
   })
 
-  test('allow executing a top-level zone with empty ancestorZones', async ({ assert }) => {
+  test('leave ctx.zonesReference unchanged when executing a zone handler', async ({ assert }) => {
+    let observedZones: readonly string[] = []
     const executor = new HandlerExecutor(
       { kind: 'zone', resource: 'invoices', name: 'totals', args: ['42'] },
       {
         isPublic: true,
         params: ['id'],
-        execute: async () => ({ ...successResponse }),
-      }
-    )
-    const ctx = executor.createContext()
-
-    const result = await executor.execute(ctx)
-
-    assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
-  })
-
-  test('bypass zone cycle detection for a {kind} sharing an ancestor zone name')
-    .with([{ kind: 'view' as const }, { kind: 'action' as const }])
-    .run(async ({ assert }, { kind }) => {
-      const rootZone = new ContextFactory()
-        .merge({ kind: 'zone', resource: 'invoices', name: 'totals', user: { id: 1 } })
-        .create()
-      const childCtx = rootZone.child({
-        kind,
-        resource: 'invoices',
-        name: 'totals',
-        isPublic: false,
-      })
-      const executor = new HandlerExecutor(
-        { kind, resource: 'invoices', name: 'totals', args: [] },
-        {
-          isPublic: false,
-          execute: async () => ({ ...successResponse }),
-        }
-      )
-
-      const result = await executor.execute(childCtx)
-
-      assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
-    })
-
-  test('throw RuntimeException when a zone already appears in ctx.ancestorZones', async ({
-    assert,
-  }) => {
-    let hasHandlerRun = false
-    const rootZone = new ContextFactory()
-      .merge({ kind: 'zone', resource: 'invoices', name: 'totals', user: { id: 1 } })
-      .create()
-    const childCtx = rootZone.child({
-      kind: 'zone',
-      resource: 'invoices',
-      name: 'totals',
-      isPublic: false,
-    })
-    const executor = new HandlerExecutor(
-      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
-      {
-        isPublic: false,
-        execute: async () => {
-          hasHandlerRun = true
+        execute: async (ctx) => {
+          observedZones = ctx.zonesReference.toArray()
           return { ...successResponse }
         },
       }
     )
+    const ctx = executor.createContext()
+    ctx.zonesReference.track('invoices', 'totals')
 
-    await assert.rejects(
-      async () => executor.execute(childCtx),
-      RuntimeException,
-      'Circular zone embed detected for "invoices.totals" (invoices.totals -> invoices.totals). Remove the cycle between embedded zones'
-    )
-    assert.isFalse(hasHandlerRun)
-  })
+    const result = await executor.execute(ctx)
 
-  test('return 401 before cycle detection for an unauthenticated private cyclic zone', async ({
-    assert,
-  }) => {
-    const rootZone = new ContextFactory()
-      .merge({ kind: 'zone', resource: 'invoices', name: 'totals' })
-      .create()
-    const childCtx = rootZone.child({
-      kind: 'zone',
-      resource: 'invoices',
-      name: 'totals',
-      isPublic: false,
-    })
-    const executor = new HandlerExecutor(
-      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
-      {
-        isPublic: false,
-        execute: async () => ({ ...successResponse }),
-      }
-    )
-
-    const result = await executor.execute(childCtx)
-
-    assert.deepEqual(result, {
-      backlit: packageJson.version,
-      type: 'error',
-      status: 401,
-      message: 'Sign in to see this zone',
-    })
+    assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
+    assert.deepEqual(observedZones, ['invoices.totals'])
   })
 })
 
@@ -554,81 +473,6 @@ test.group('HandlerExecutor | executeChild', () => {
       message: 'Sign in to see this zone',
     })
     assert.isFalse(hasHandlerRun)
-  })
-
-  test('detect an indirect multi-level zone embed cycle regardless of arguments', async ({
-    assert,
-  }) => {
-    const runZoneB = (parentCtx: Context) =>
-      new HandlerExecutor(
-        { kind: 'zone', resource: 'invoices', name: 'b', args: ['1'] },
-        {
-          isPublic: true,
-          params: ['id'],
-          execute: async (zoneBCtx) =>
-            new HandlerExecutor(
-              { kind: 'zone', resource: 'invoices', name: 'a', args: ['2'] },
-              {
-                isPublic: true,
-                params: ['id'],
-                execute: async () => ({ ...successResponse }),
-              }
-            ).executeChild(zoneBCtx),
-        }
-      ).executeChild(parentCtx)
-
-    const zoneA = new HandlerExecutor(
-      { kind: 'zone', resource: 'invoices', name: 'a', args: ['1'] },
-      {
-        isPublic: true,
-        params: ['id'],
-        execute: async (zoneACtx) => runZoneB(zoneACtx),
-      }
-    )
-    const viewCtx = new ContextFactory().merge({ kind: 'view' }).create()
-
-    await assert.rejects(
-      async () => zoneA.executeChild(viewCtx),
-      RuntimeException,
-      'Circular zone embed detected for "invoices.a" (invoices.a -> invoices.b -> invoices.a). Remove the cycle between embedded zones'
-    )
-  })
-
-  test('allow sibling and diamond zone embeds without false cycle errors', async ({ assert }) => {
-    const leaf = new HandlerExecutor(
-      { kind: 'zone', resource: 'invoices', name: 'leaf', args: [] },
-      {
-        isPublic: true,
-        execute: async () => ({ ...successResponse }),
-      }
-    )
-    const branchA = new HandlerExecutor(
-      { kind: 'zone', resource: 'invoices', name: 'branchA', args: [] },
-      {
-        isPublic: true,
-        execute: async (ctx) => leaf.executeChild(ctx),
-      }
-    )
-    const branchB = new HandlerExecutor(
-      { kind: 'zone', resource: 'invoices', name: 'branchB', args: [] },
-      {
-        isPublic: true,
-        execute: async (ctx) => leaf.executeChild(ctx),
-      }
-    )
-    const viewCtx = new ContextFactory().merge({ kind: 'view' }).create()
-
-    const results = await Promise.all([
-      branchA.executeChild(viewCtx),
-      branchB.executeChild(viewCtx),
-      leaf.executeChild(viewCtx),
-    ])
-
-    assert.deepEqual(results, [
-      { backlit: packageJson.version, type: 'success', status: 200 },
-      { backlit: packageJson.version, type: 'success', status: 200 },
-      { backlit: packageJson.version, type: 'success', status: 200 },
-    ])
   })
 
   test('forward input when executing a child action', async ({ assert }) => {

@@ -1922,14 +1922,20 @@ test.group('HttpKernel | handler execution', () => {
       { kind: 'zone', resource: 'invoices', name: 'loop', args: [] },
       {
         isPublic: true,
-        execute: async () => ({ ...successResponse }),
+        execute: async (childCtx) => {
+          childCtx.zonesReference.track('invoices', 'loop')
+          return { ...successResponse }
+        },
       }
     )
     const resolver = new InMemoryResolver().addZone(
       { resource: 'invoices', name: 'loop' },
       {
         isPublic: true,
-        execute: async (ctx) => selfEmbed.executeChild(ctx),
+        execute: async (ctx) => {
+          ctx.zonesReference.track('invoices', 'loop')
+          return selfEmbed.executeChild(ctx)
+        },
       }
     )
 
@@ -1963,14 +1969,20 @@ test.group('HttpKernel | handler execution', () => {
       { kind: 'zone', resource: 'invoices', name: 'loop', args: [] },
       {
         isPublic: true,
-        execute: async () => ({ ...successResponse }),
+        execute: async (childCtx) => {
+          childCtx.zonesReference.track('invoices', 'loop')
+          return { ...successResponse }
+        },
       }
     )
     const resolver = new InMemoryResolver().addZone(
       { resource: 'invoices', name: 'loop' },
       {
         isPublic: true,
-        execute: async (ctx) => selfEmbed.executeChild(ctx),
+        execute: async (ctx) => {
+          ctx.zonesReference.track('invoices', 'loop')
+          return selfEmbed.executeChild(ctx)
+        },
       }
     )
 

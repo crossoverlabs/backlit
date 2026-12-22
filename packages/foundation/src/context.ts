@@ -10,12 +10,15 @@
 import Macroable from '@poppinss/macroable'
 
 import debug from './debug.ts'
-import type { DefectReporter, HandlerKind, HttpData, User, ZoneAddress } from './types.ts'
-
-/**
- * Shared empty frozen ancestor-zone chain for top-level request contexts.
- */
-const EMPTY_ANCESTOR_ZONES: readonly string[] = Object.freeze([])
+import type {
+  CreateContextOptions,
+  DefectReporter,
+  HandlerKind,
+  HttpData,
+  User,
+  ZoneAddress,
+} from './types.ts'
+import { ZonesReference } from './zones_reference/main.ts'
 
 /**
  * Own properties on `Context` that `child()` replaces or resets instead of
@@ -30,7 +33,7 @@ const CHILD_EXCLUDED_KEYS = new Set([
   'isPublic',
   'sourceZone',
   'embedData',
-  'ancestorZones',
+  'zonesReference',
 ])
 
 /**
@@ -179,17 +182,16 @@ export class Context extends Macroable {
   embedData?: unknown
 
   /**
-   * Enclosing zone keys (`${resource}.${name}`) above this context in outer-to-inner
-   * order. Empty on top-level requests and derived automatically by `child()` so
-   * `HandlerExecutor` detects direct and indirect zone embed cycles without
-   * external state.
+   * Tracks active zones in the current execution chain so zone embedding can
+   * detect direct and indirect circular chains. Each child context receives an
+   * independent clone so concurrent sibling branches do not interfere.
    *
    * @example
    * ```ts
-   * const ancestors = ctx.ancestorZones
+   * ctx.zonesReference.track('invoices', 'totals')
    * ```
    */
-  readonly ancestorZones: readonly string[] = EMPTY_ANCESTOR_ZONES
+  readonly zonesReference: ZonesReference = new ZonesReference()
 
   /**
    * @param values - Handler address, transport data, optional user, optional
@@ -206,17 +208,7 @@ export class Context extends Macroable {
    * })
    * ```
    */
-  constructor(values: {
-    kind: HandlerKind
-    resource: string
-    name: string
-    args?: string[]
-    isPublic: boolean
-    http?: HttpData
-    user?: User
-    onDefect?: DefectReporter
-    sourceZone?: ZoneAddress
-  }) {
+  constructor(values: CreateContextOptions) {
     super()
     this.kind = values.kind
     this.resource = values.resource
@@ -242,9 +234,8 @@ export class Context extends Macroable {
    * Derive a child context for a nested handler execution such as an embedded
    * zone. Copies own enumerable properties (`user`, `http`, `onDefect` and
    * middleware properties) by reference, builds a null-prototype `params` map,
-   * clears `sourceZone` and `embedData` to `undefined`, and extends
-   * `ancestorZones` with `${this.resource}.${this.name}` when `this.kind` is
-   * `'zone'`.
+   * clears `sourceZone` and `embedData` to `undefined`, and clones
+   * `zonesReference` so concurrent sibling branches stay isolated.
    *
    * @param values - Handler address, optional arguments and parameter map, and
    *   visibility for the child context
@@ -262,14 +253,11 @@ export class Context extends Macroable {
    * ```
    */
   // beacon-allow server/code-style.md: "Keep a public method short. When it has three or more steps that each deserve a name, call each step as a #private method" — Decision 0081 forbids #private members on Context so emitted .d.ts stays structural for HandlerContext<Params> in @usebacklit/sdk.
-  child(values: {
-    kind: HandlerKind
-    resource: string
-    name: string
-    args?: string[]
-    params?: Record<string, string>
-    isPublic: boolean
-  }): Context {
+  child(
+    values: Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'> & {
+      params?: Record<string, string>
+    }
+  ): Context {
     debug(
       'creating child %s context "%s.%s" from %s "%s.%s"',
       values.kind,
@@ -289,15 +277,11 @@ export class Context extends Macroable {
     })
 
     /**
-     * Extend the immutable ancestor-zone chain when deriving from a zone
-     * context, and preserve it unchanged across non-zone parents.
+     * Clone the parent’s tracked zones onto the child so nested chains stay
+     * intact while concurrent sibling branches remain isolated.
      */
-    const ancestorZones =
-      this.kind === 'zone'
-        ? Object.freeze([...this.ancestorZones, `${this.resource}.${this.name}`])
-        : this.ancestorZones
-    Object.defineProperty(child, 'ancestorZones', {
-      value: ancestorZones,
+    Object.defineProperty(child, 'zonesReference', {
+      value: this.zonesReference.clone(),
       enumerable: true,
       writable: false,
       configurable: false,

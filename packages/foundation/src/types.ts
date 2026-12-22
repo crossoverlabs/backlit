@@ -247,10 +247,24 @@ export type ResolvedHandler = {
 }
 
 /**
- * Optional request data passed when building a root `Context` through
- * `HandlerExecutor.createContext`.
+ * Options passed when creating a `Context`.
  */
 export type CreateContextOptions = {
+  /** Whether the handler renders a view, renders a zone or invokes an action. */
+  kind: HandlerKind
+
+  /** Resource name. */
+  resource: string
+
+  /** The name of the view, the zone or the action in the resource. */
+  name: string
+
+  /** Path arguments in declaration order. Defaults to an empty array. */
+  args?: string[]
+
+  /** Whether guests can run the handler. */
+  isPublic: boolean
+
   /** HTTP request data when handling an HTTP request. */
   http?: HttpData
 

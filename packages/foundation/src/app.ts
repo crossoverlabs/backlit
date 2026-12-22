@@ -121,8 +121,8 @@ export class App {
   /**
    * Resolve an address to a `HandlerExecutor`, or return `null` when unknown.
    * This check never runs the handler. Calling `execute` on the returned
-   * executor enforces private-by-default authentication, checks embedded-zone
-   * cycles, maps handler parameters and invokes the handler.
+   * executor enforces private-by-default authentication, maps handler
+   * parameters and invokes the handler.
    *
    * @param address - The handler kind, resource, name and arguments
    *
