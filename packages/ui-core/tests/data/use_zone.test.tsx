@@ -269,7 +269,7 @@ test('switching a mounted zone to a different address without a view refresh sho
 test('switching a mounted zone from args ["a/b"] to ["a", "b"] without a view refresh shows the new inline content', async ({
   worker,
 }) => {
-  const encodedSlashZone: ZoneNode = {
+  const singleArgWithSlashZone: ZoneNode = {
     kind: 'zone',
     address: { resource: 'invoices', zone: 'payments', args: ['a/b'] },
     slots: { content: [{ kind: 'note', text: 'Single arg v1' }] as unknown as Slot },
@@ -285,7 +285,10 @@ test('switching a mounted zone from args ["a/b"] to ["a", "b"] without a view re
         {
           ...successResponse,
           content: [
-            { ...encodedSlashZone, slots: { content: [{ kind: 'note', text: 'Single arg v2' }] } },
+            {
+              ...singleArgWithSlashZone,
+              slots: { content: [{ kind: 'note', text: 'Single arg v2' }] },
+            },
           ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
@@ -294,11 +297,11 @@ test('switching a mounted zone from args ["a/b"] to ["a", "b"] without a view re
   )
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result, rerender } = await renderHook(
-    (node: ZoneNode = encodedSlashZone) => ({
+    (node: ZoneNode = singleArgWithSlashZone) => ({
       zone: useZone(node),
       refresh: useRefresh(),
     }),
-    { initialProps: encodedSlashZone, wrapper: Provider }
+    { initialProps: singleArgWithSlashZone, wrapper: Provider }
   )
   await result.current.refresh({ zoneId: result.current.zone.id })
   await expect
