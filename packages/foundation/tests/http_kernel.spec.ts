@@ -1934,7 +1934,19 @@ test.group('HttpKernel | handler execution', () => {
     )
 
     const reply = await new HttpKernel(new App(resolver), {
-      onError: () => {},
+      onError: (reportedError) => {
+        const isExpectedCycleError =
+          reportedError instanceof RuntimeException &&
+          reportedError.message ===
+            'Circular zone embed detected for "invoices.loop" (invoices.loop -> invoices.loop). Remove the cycle between embedded zones'
+
+        /**
+         * Rethrow any unexpected failure so the test only accepts the expected cycle error.
+         */
+        if (!isExpectedCycleError) {
+          throw reportedError
+        }
+      },
     }).handle(new HttpDataFactory().create(), {
       kind: 'zone',
       resource: 'invoices',
