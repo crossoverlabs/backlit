@@ -20,6 +20,8 @@ import type {
   AppOptions,
   CookieOptions,
   CookiesContract,
+  Defect,
+  DefectReporter,
   DeleteCookieOptions,
   HandlerAddress,
   HandlerKind,
@@ -36,7 +38,9 @@ import type {
 } from '../../src/types.ts'
 
 test.group('Types | context', () => {
-  test('expose the address, transport data and user on Context', ({ expectTypeOf }) => {
+  test('expose the address, transport data, user and defect reporter on Context', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<Context['kind']>().toEqualTypeOf<'view' | 'zone' | 'action'>()
     expectTypeOf<Context['resource']>().toEqualTypeOf<string>()
     expectTypeOf<Context['name']>().toEqualTypeOf<string>()
@@ -45,9 +49,10 @@ test.group('Types | context', () => {
     expectTypeOf<Context['isPublic']>().toEqualTypeOf<boolean>()
     expectTypeOf<Context>().toHaveProperty('http').toEqualTypeOf<HttpData | undefined>()
     expectTypeOf<Context>().toHaveProperty('user').toEqualTypeOf<User | undefined>()
+    expectTypeOf<Context>().toHaveProperty('onDefect').toEqualTypeOf<DefectReporter | undefined>()
   })
 
-  test('accept the handler address and optional transport data in the Context constructor', ({
+  test('accept the handler address, optional transport data and optional defect reporter in the Context constructor', ({
     expectTypeOf,
   }) => {
     expectTypeOf<ConstructorParameters<typeof Context>>().toEqualTypeOf<
@@ -60,6 +65,7 @@ test.group('Types | context', () => {
           isPublic: boolean
           http?: HttpData
           user?: User
+          onDefect?: DefectReporter
         },
       ]
     >()
@@ -71,6 +77,21 @@ test.group('Types | context', () => {
         isPublic: true,
       })
     ).toEqualTypeOf<Context>()
+  })
+
+  test('define Defect, DefectReporter and Context.reportDefect', ({ expectTypeOf }) => {
+    expectTypeOf<Defect>().toEqualTypeOf<{ message: string }>()
+    expectTypeOf<DefectReporter>().toEqualTypeOf<(defect: Defect, ctx: Context) => void>()
+    expectTypeOf<Context['reportDefect']>().toEqualTypeOf<(message: string) => void>()
+  })
+
+  test('reject non-string messages passed to Context.reportDefect', () => {
+    const ctx = new ContextFactory().create()
+    /** Type-check the call without running it. */
+    void (() => {
+      // @ts-expect-error -- `reportDefect` requires a string message
+      ctx.reportDefect({ message: 'Unknown tone' })
+    })
   })
 
   test('include properties added through Context declaration merging', ({ expectTypeOf }) => {
@@ -205,16 +226,40 @@ test.group('Types | App', () => {
     expectTypeOf(app.resolve).returns.toEqualTypeOf<Promise<ResolvedHandler | null>>()
   })
 
-  test('accept a resolver and an optional manifest in the App constructor', ({ expectTypeOf }) => {
+  test('accept a resolver, optional manifest and optional defect reporter in the App constructor', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<ConstructorParameters<typeof App>>().toEqualTypeOf<
       [ResolverContract, (AppOptions | undefined)?]
     >()
-    expectTypeOf<AppOptions>().toEqualTypeOf<{ manifest?: Manifest }>()
-    expectTypeOf(new App(new InMemoryResolver(), { manifest: appManifest })).toEqualTypeOf<App>()
+    expectTypeOf<AppOptions>().toEqualTypeOf<{
+      manifest?: Manifest
+      onDefect?: DefectReporter
+    }>()
+    expectTypeOf(
+      new App(new InMemoryResolver(), {
+        manifest: appManifest,
+        onDefect: (_defect, _ctx) => {},
+      })
+    ).toEqualTypeOf<App>()
   })
 
   test('return Manifest or null from getManifest', ({ expectTypeOf }) => {
     expectTypeOf<App['getManifest']>().toEqualTypeOf<() => Manifest | null>()
+  })
+
+  test('return DefectReporter or undefined from getDefectReporter', ({ expectTypeOf }) => {
+    expectTypeOf<App['getDefectReporter']>().toEqualTypeOf<() => DefectReporter | undefined>()
+  })
+
+  test('reject an invalid onDefect callback in AppOptions', () => {
+    /**
+     * Check the option type without constructing the app.
+     */
+    void (() => {
+      // @ts-expect-error -- `onDefect` receives `(defect: Defect, ctx: Context)`
+      new App(new InMemoryResolver(), { onDefect: (message: string) => message })
+    })
   })
 
   test('reject a manifest with only a title', () => {

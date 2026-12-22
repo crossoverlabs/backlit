@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest'
 import type {
+  CalloutBlock,
   Field,
   FieldRole,
   GetFieldRoleAndVariantFor,
@@ -7,22 +8,33 @@ import type {
   NumberField,
   NumberFormat,
   NumberRecordValue,
+  SuccessResponse,
   TextField,
   Tone,
 } from '@usebacklit/protocol'
 import {
+  blocks,
+  BlocksFactory,
   builtinRemappers,
+  CalloutBuilder,
+  defineApp,
+  defineResource,
   fields,
   FieldRemappers,
+  TO_NODE,
+  type BlockBuilderContract,
+  type Context,
+  type Defect,
+  type DefectReporter,
   type FieldBuilderContract,
   type FieldRemapperEntry,
   type FieldRemapperMap,
   type GetFieldRoleOptionsFor,
 } from '@usebacklit/sdk'
-import { NODE_FOR } from '@usebacklit/sdk/symbols'
+import { NODE_FOR, TO_NODE as SUBPATH_TO_NODE } from '@usebacklit/sdk/symbols'
 
-import type { RatingField } from '../src/protocol.ts'
-import type { RatingFieldBuilder } from '../src/sdk.ts'
+import type { NoteBlock, RatingField } from '../src/protocol.ts'
+import type { NoteBlockBuilder, RatingFieldBuilder } from '../src/sdk.ts'
 
 test('adds the merged kind, role, variant and tone to the protocol', () => {
   expectTypeOf<Field['kind']>().toEqualTypeOf<'boolean' | 'text' | 'number' | 'rating'>()
@@ -200,4 +212,60 @@ test('allows any registered variant independently of number format', () => {
   fields.number('orderId', { format: 'identifier', printVariant: 'plain' })
   fields.number('orderId', { format: 'identifier', printVariant: 'bar', max: 500 })
   fields.number('orderId', { format: 'identifier' }).configure({ printVariant: 'bar', max: 500 })
+})
+
+test('builds callout and custom blocks through BlocksFactory and TO_NODE', () => {
+  expectTypeOf(TO_NODE).toEqualTypeOf<typeof SUBPATH_TO_NODE>()
+  expectTypeOf(blocks).toEqualTypeOf<BlocksFactory>()
+
+  const warning = blocks.callout('Payment overdue', {
+    description: 'Send a reminder.',
+    tone: 'brand',
+  })
+  expectTypeOf(warning).toEqualTypeOf<CalloutBuilder>()
+  expectTypeOf(warning).toExtend<BlockBuilderContract<CalloutBlock>>()
+  expectTypeOf(warning).toExtend<BlockBuilderContract>()
+  expectTypeOf(warning[TO_NODE]).returns.toEqualTypeOf<Promise<CalloutBlock>>()
+  expectTypeOf(warning.clone()).toEqualTypeOf<CalloutBuilder>()
+
+  // @ts-expect-error -- 'sky' is not a registered tone
+  blocks.callout('Payment overdue', { tone: 'sky' })
+
+  const note = blocks.note('Totals')
+  expectTypeOf(note).toEqualTypeOf<NoteBlockBuilder>()
+  expectTypeOf(note).toExtend<BlockBuilderContract<NoteBlock>>()
+  expectTypeOf(note).toExtend<BlockBuilderContract>()
+  expectTypeOf(note[TO_NODE]).returns.toEqualTypeOf<Promise<NoteBlock>>()
+})
+
+test('requires block builders in view/zone handlers and async ctx.success', () => {
+  const invoices = defineResource('invoices')
+  invoices.view('index').use(() => [blocks.callout('Invoices'), blocks.note('Summary')])
+  invoices.zone('totals').use(async (ctx) => {
+    expectTypeOf(ctx.success(blocks.callout('Totals'))).toEqualTypeOf<Promise<SuccessResponse>>()
+    return blocks.note('Totals')
+  })
+
+  void (() => {
+    // @ts-expect-error -- raw CalloutBlock is rejected by view handlers
+    invoices.view('raw').use(() => ({ kind: 'callout', title: 'Raw' }))
+    // @ts-expect-error -- raw NoteBlock is rejected by zone handlers
+    invoices.zone('raw').use(() => ({ kind: 'note', title: 'Raw', slots: { content: [] } }))
+  })
+})
+
+test('types defineApp onDefect with Defect and merged Context', () => {
+  const onDefect: DefectReporter = (defect, ctx) => {
+    expectTypeOf(defect).toEqualTypeOf<Defect>()
+    expectTypeOf(ctx).toEqualTypeOf<Context>()
+    expectTypeOf(ctx.tenant).toEqualTypeOf<string | undefined>()
+  }
+
+  defineApp({
+    title: 'Acme admin',
+    resources: {},
+    home: { resource: 'invoices', view: 'index' } as never,
+    navigation: [],
+    onDefect,
+  })
 })

@@ -2,6 +2,7 @@ import { expectTypeOf, test } from 'vitest'
 import type {
   Block,
   BlockShape,
+  CalloutBlock,
   ErrorResponse,
   Link,
   LinkMode,
@@ -9,6 +10,7 @@ import type {
   RefreshResponse,
   Slot,
   SuccessResponse,
+  Tone,
   ViewAddress,
   ZoneAddress,
   ZoneNode,
@@ -16,9 +18,36 @@ import type {
 
 import type { NoteBlock } from '../src/protocol.ts'
 
-test('resolves Block to NoteBlock when note is the only registered block kind', () => {
-  expectTypeOf<Block>().toEqualTypeOf<NoteBlock>()
-  expectTypeOf<Block['kind']>().toEqualTypeOf<'note'>()
+test('resolves Block to CalloutBlock | NoteBlock when note is merged into Blocks', () => {
+  expectTypeOf<Block>().toEqualTypeOf<CalloutBlock | NoteBlock>()
+  expectTypeOf<Block['kind']>().toEqualTypeOf<'callout' | 'note'>()
+})
+
+test('CalloutBlock requires kind and title and accepts optional description and merged tone', () => {
+  expectTypeOf<CalloutBlock>().toEqualTypeOf<{
+    kind: 'callout'
+    title: string
+    description?: string
+    tone?: Tone
+  }>()
+  expectTypeOf<CalloutBlock>().toExtend<Block>()
+  expectTypeOf<CalloutBlock>().toExtend<BlockShape>()
+
+  const minimal: CalloutBlock = { kind: 'callout', title: 'Payment overdue' }
+  const full: CalloutBlock = {
+    kind: 'callout',
+    title: 'Payment overdue',
+    description: 'Send a reminder.',
+    tone: 'brand',
+  }
+  // @ts-expect-error -- title is required on CalloutBlock
+  const missingTitle: CalloutBlock = { kind: 'callout' }
+  // @ts-expect-error -- unknown tone is rejected
+  const badTone: CalloutBlock = { kind: 'callout', title: 'Overdue', tone: 'sky' }
+  void minimal
+  void full
+  void missingTitle
+  void badTone
 })
 
 test('refuses a node of a kind that no block declares', () => {
@@ -50,7 +79,7 @@ test('a block slot accepts a zone node', () => {
   }
 
   expectTypeOf(note.slots.content).toEqualTypeOf<Slot>()
-  expectTypeOf<Slot>().toEqualTypeOf<(NoteBlock | ZoneNode)[]>()
+  expectTypeOf<Slot>().toEqualTypeOf<(CalloutBlock | NoteBlock | ZoneNode)[]>()
 })
 
 test('keeps a zone node apart from Block', () => {

@@ -13,6 +13,8 @@ import type { BacklitResponse as ProtocolBacklitResponse } from '@usebacklit/pro
 import { App, Context, type HttpData, isStream } from '../../src/main.ts'
 import type {
   BacklitResponse,
+  Defect,
+  DefectReporter,
   HandlerAddress,
   Manifest,
   Middleware,
@@ -73,12 +75,18 @@ test.group('Types | the server API of the transports', () => {
       (address: HandlerAddress) => Promise<ResolvedHandler | null>
     >()
     expectTypeOf<ConstructorParameters<typeof App>>().toEqualTypeOf<
-      [ResolverContract, ({ manifest?: Manifest } | undefined)?]
+      [ResolverContract, ({ manifest?: Manifest; onDefect?: DefectReporter } | undefined)?]
     >()
     const resolver: ResolverContract = {
       resolve: async () => null,
     }
     expectTypeOf(new App(resolver)).toEqualTypeOf<App>()
+  })
+
+  test('expose reportDefect on Context and type Defect and DefectReporter', ({ expectTypeOf }) => {
+    expectTypeOf<Context['reportDefect']>().toEqualTypeOf<(message: string) => void>()
+    expectTypeOf<Defect>().toEqualTypeOf<{ message: string }>()
+    expectTypeOf<DefectReporter>().toEqualTypeOf<(defect: Defect, ctx: Context) => void>()
   })
 
   test('allow undefined when middleware reads a named parameter', ({ expectTypeOf }) => {

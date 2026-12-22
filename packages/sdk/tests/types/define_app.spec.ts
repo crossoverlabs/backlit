@@ -13,6 +13,9 @@ import {
   defineApp,
   type App,
   type AppConfig,
+  type Context,
+  type Defect,
+  type DefectReporter,
   type NavigationEntry,
   type ResourceLoader,
   type ResourceLoaders,
@@ -105,6 +108,41 @@ test.group('Types | defineApp', () => {
         // @ts-expect-error -- home points only to a view with no params
         home: { resource: 'invoices', view: 'show', args: ['7'] },
         navigation: [],
+      })
+
+    void define
+  })
+
+  test('accept an optional onDefect callback in defineApp', ({ expectTypeOf }) => {
+    type Resources = {
+      invoices: () => Promise<typeof import('../fixtures/resources/invoices.ts')>
+    }
+
+    expectTypeOf<AppConfig<Resources>['onDefect']>().toEqualTypeOf<DefectReporter | undefined>()
+
+    const app = defineApp({
+      title: 'Acme admin',
+      resources: { invoices: () => import('../fixtures/resources/invoices.ts') },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+      onDefect: (defect, ctx) => {
+        expectTypeOf(defect).toEqualTypeOf<Defect>()
+        expectTypeOf(ctx).toEqualTypeOf<Context>()
+      },
+    })
+
+    expectTypeOf(app).toEqualTypeOf<App>()
+  })
+
+  test('reject an invalid onDefect callback in defineApp', () => {
+    const define = () =>
+      defineApp({
+        title: 'Acme admin',
+        resources: { invoices: () => import('../fixtures/resources/invoices.ts') },
+        home: { resource: 'invoices', view: 'index' },
+        navigation: [],
+        // @ts-expect-error -- onDefect must be a DefectReporter function
+        onDefect: 'warn',
       })
 
     void define

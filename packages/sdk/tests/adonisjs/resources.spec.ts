@@ -11,7 +11,7 @@ import { test } from '@japa/runner'
 import { RuntimeException } from '@poppinss/exception'
 
 import { startAdonisJsApp } from '../helpers/adonisjs.ts'
-import { defineApp, defineResource, type Context, type Middleware } from '../../src/main.ts'
+import { blocks, defineApp, defineResource, type Context, type Middleware } from '../../src/main.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('AdonisJS adapter | resources', () => {
@@ -20,7 +20,7 @@ test.group('AdonisJS adapter | resources', () => {
     invoices
       .view('index')
       .public()
-      .use(() => ({ kind: 'note', title: 'Invoices' }))
+      .use(() => blocks.callout('Invoices'))
     const { url } = await startAdonisJsApp(
       defineApp({
         title: 'Test',
@@ -37,7 +37,7 @@ test.group('AdonisJS adapter | resources', () => {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
-      content: [{ kind: 'note', title: 'Invoices' }],
+      content: [{ kind: 'callout', title: 'Invoices' }],
     })
   })
 

@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import type { NoteBlockBuilder } from './note_block_builder.ts'
 import type { RatingFieldBuilder, RatingFieldOptions } from './rating_field_builder.ts'
 
 /**
@@ -14,7 +15,8 @@ import type { RatingFieldBuilder, RatingFieldOptions } from './rating_field_buil
  * `@usebacklit/sdk` to `src/main.ts`, so these declarations extend the same
  * module as `src/resources/responses.ts`.
  *
- * Extend `FieldsFactory` with a builder for the custom `rating` field.
+ * Extend `FieldsFactory` with a builder for the custom `rating` field and
+ * `BlocksFactory` with a builder for the custom `note` block.
  */
 declare module '@usebacklit/sdk' {
   interface Context {
@@ -24,6 +26,10 @@ declare module '@usebacklit/sdk' {
 
   interface FieldsFactory {
     rating<Name extends string>(name: Name, options?: RatingFieldOptions): RatingFieldBuilder<Name>
+  }
+
+  interface BlocksFactory {
+    note(title: string): NoteBlockBuilder
   }
 }
 

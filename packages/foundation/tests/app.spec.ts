@@ -325,3 +325,17 @@ test.group('App | getManifest', () => {
     assert.isNull(new App(new InMemoryResolver()).getManifest())
   })
 })
+
+// beacon-allow server-design-tests: "Do not write a test for a getter" — getDefectReporter is the public integration surface on App for reading the optional onDefect callback (parallel to App.getManifest), so non-HTTP integrations depend on both its configured and undefined return states directly.
+test.group('App | getDefectReporter', () => {
+  test('return the configured defect reporter', ({ assert }) => {
+    const onDefect = () => {}
+    const app = new App(new InMemoryResolver(), { onDefect })
+
+    assert.strictEqual(app.getDefectReporter(), onDefect)
+  })
+
+  test('return undefined when the app has no defect reporter', ({ assert }) => {
+    assert.isUndefined(new App(new InMemoryResolver()).getDefectReporter())
+  })
+})

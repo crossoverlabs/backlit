@@ -242,6 +242,7 @@ export class HttpKernel {
    * Build the context from the route and HTTP request.
    */
   #createContext(http: HttpData, address: HandlerAddress, isPublic: boolean): Context {
+    const onDefect = this.#app.getDefectReporter()
     return new Context({
       kind: address.kind,
       resource: address.resource,
@@ -249,6 +250,7 @@ export class HttpKernel {
       args: address.args,
       isPublic,
       http,
+      ...(onDefect !== undefined && { onDefect }),
     })
   }
 

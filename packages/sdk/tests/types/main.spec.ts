@@ -8,13 +8,20 @@
  */
 
 import { test } from '@japa/runner'
-import type { HttpErrorReporter as FoundationHttpErrorReporter } from '@usebacklit/foundation/types'
+import type {
+  Defect as FoundationDefect,
+  DefectReporter as FoundationDefectReporter,
+  HttpErrorReporter as FoundationHttpErrorReporter,
+} from '@usebacklit/foundation/types'
 import type * as protocol from '@usebacklit/protocol'
 
 import * as sdk from '../../src/main.ts'
 import type {
   BacklitResponse,
   Block,
+  CalloutBlock,
+  Defect,
+  DefectReporter,
   ErrorResponse,
   Field,
   FieldBase,
@@ -48,13 +55,17 @@ test.group('Types | root entry | errors', () => {
 
 test.group('Types | root entry | symbols', () => {
   test('export symbols through the symbols subpath', ({ expectTypeOf }) => {
+    expectTypeOf(symbols.TO_NODE).toBeSymbol()
     expectTypeOf(symbols.NODE_FOR).toBeSymbol()
     expectTypeOf(symbols.VALUE_FOR).toBeSymbol()
     expectTypeOf(symbols.FIELD_NAME).toBeSymbol()
     expectTypeOf(symbols.FIELD_VALUE).toBeSymbol()
   })
 
-  test('exclude symbols from the SDK root', ({ expectTypeOf }) => {
+  test('export TO_NODE from the SDK root and keep field symbols on the symbols subpath', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf(sdk.TO_NODE).toBeSymbol()
     expectTypeOf(sdk).not.toHaveProperty('NODE_FOR')
     expectTypeOf(sdk).not.toHaveProperty('VALUE_FOR')
     expectTypeOf(sdk).not.toHaveProperty('FIELD_NAME')
@@ -73,9 +84,15 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<sdkTypes.ResolverContract>().toEqualTypeOf<sdk.ResolverContract>()
   })
 
-  test('re-export HttpErrorReporter from Foundation', ({ expectTypeOf }) => {
+  test('re-export HttpErrorReporter, Defect and DefectReporter from Foundation', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<HttpErrorReporter>().toEqualTypeOf<FoundationHttpErrorReporter>()
     expectTypeOf<sdkTypes.HttpErrorReporter>().toEqualTypeOf<FoundationHttpErrorReporter>()
+    expectTypeOf<Defect>().toEqualTypeOf<FoundationDefect>()
+    expectTypeOf<sdkTypes.Defect>().toEqualTypeOf<FoundationDefect>()
+    expectTypeOf<DefectReporter>().toEqualTypeOf<FoundationDefectReporter>()
+    expectTypeOf<sdkTypes.DefectReporter>().toEqualTypeOf<FoundationDefectReporter>()
   })
 
   test('re-export protocol field types', ({ expectTypeOf }) => {
@@ -105,6 +122,7 @@ test.group('Types | root entry | types of foundation and protocol', () => {
 
   test('re-export protocol block and response types', ({ expectTypeOf }) => {
     expectTypeOf<Block>().toEqualTypeOf<protocol.Block>()
+    expectTypeOf<CalloutBlock>().toEqualTypeOf<protocol.CalloutBlock>()
     expectTypeOf<Slot>().toEqualTypeOf<protocol.Slot>()
     expectTypeOf<ZoneNode>().toEqualTypeOf<protocol.ZoneNode>()
     expectTypeOf<BacklitResponse>().toEqualTypeOf<protocol.BacklitResponse>()
@@ -116,6 +134,7 @@ test.group('Types | root entry | types of foundation and protocol', () => {
 
   test('export block and response types through the types subpath', ({ expectTypeOf }) => {
     expectTypeOf<sdkTypes.Block>().toEqualTypeOf<protocol.Block>()
+    expectTypeOf<sdkTypes.CalloutBlock>().toEqualTypeOf<protocol.CalloutBlock>()
     expectTypeOf<sdkTypes.Slot>().toEqualTypeOf<protocol.Slot>()
     expectTypeOf<sdkTypes.ZoneNode>().toEqualTypeOf<protocol.ZoneNode>()
     expectTypeOf<sdkTypes.BacklitResponse>().toEqualTypeOf<protocol.BacklitResponse>()

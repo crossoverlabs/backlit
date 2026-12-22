@@ -11,6 +11,7 @@ import { test } from '@japa/runner'
 
 import { ContextFactory } from '../src/factories/main.ts'
 import { Context } from '../src/main.ts'
+import type { Defect } from '../src/types.ts'
 
 test.group('Context | macros', () => {
   test('bind a macro to the current context', ({ assert, cleanup }) => {
@@ -83,5 +84,113 @@ test.group('Context | args and params', () => {
     assert.deepEqual(Object.keys(ctx.params), [])
     assert.isNull(Object.getPrototypeOf(ctx.params))
     assert.isUndefined(ctx.params.constructor)
+  })
+})
+
+test.group('Context | defects', () => {
+  test('forward defects to onDefect with the message and context', ({ assert }) => {
+    const reported: { defect: { message: string }; ctx: Context }[] = []
+    const ctx = new ContextFactory()
+      .merge({
+        resource: 'invoices',
+        name: 'show',
+        onDefect: (defect, reportedCtx) => {
+          reported.push({ defect, ctx: reportedCtx })
+        },
+      })
+      .create()
+
+    ctx.reportDefect('Missing label on field "amount"')
+
+    assert.lengthOf(reported, 1)
+    assert.deepEqual(reported[0]?.defect, { message: 'Missing label on field "amount"' })
+    assert.strictEqual(reported[0]?.ctx, ctx)
+  })
+
+  test('report identical defects to onDefect without deduplication', ({ assert }) => {
+    const defects: Defect[] = []
+    const ctx = new ContextFactory()
+      .merge({
+        onDefect: (defect) => {
+          defects.push(defect)
+        },
+      })
+      .create()
+
+    ctx.reportDefect('Unknown tone "brand"')
+    ctx.reportDefect('Unknown tone "brand"')
+
+    assert.deepEqual(defects, [
+      { message: 'Unknown tone "brand"' },
+      { message: 'Unknown tone "brand"' },
+    ])
+  })
+
+  test('do not warn through console.warn when onDefect is configured', ({ assert, cleanup }) => {
+    const warnings: unknown[][] = []
+    const originalWarn = console.warn
+    console.warn = (...args: unknown[]) => {
+      warnings.push(args)
+    }
+    cleanup(() => {
+      console.warn = originalWarn
+    })
+
+    const ctx = new ContextFactory()
+      .merge({
+        onDefect: () => {},
+      })
+      .create()
+
+    ctx.reportDefect('Unknown tone "brand"')
+
+    assert.deepEqual(warnings, [])
+  })
+
+  test('warn with the {kind} address when no defect reporter is configured')
+    .with([{ kind: 'view' as const }, { kind: 'zone' as const }, { kind: 'action' as const }])
+    .run(({ assert, cleanup }, { kind }) => {
+      const warnings: unknown[][] = []
+      const originalWarn = console.warn
+      console.warn = (...args: unknown[]) => {
+        warnings.push(args)
+      }
+      cleanup(() => {
+        console.warn = originalWarn
+      })
+
+      const ctx = new ContextFactory()
+        .merge({ kind, resource: 'invoices', name: 'summary' })
+        .create()
+
+      ctx.reportDefect('Unknown tone "brand"')
+
+      assert.deepEqual(warnings, [[`[backlit] ${kind} "invoices.summary": Unknown tone "brand"`]])
+    })
+
+  test('warn on identical defects without deduplication when no defect reporter is configured', ({
+    assert,
+    cleanup,
+  }) => {
+    const warnings: unknown[][] = []
+    const originalWarn = console.warn
+    console.warn = (...args: unknown[]) => {
+      warnings.push(args)
+    }
+    cleanup(() => {
+      console.warn = originalWarn
+    })
+
+    const ctx = new ContextFactory()
+      .merge({ kind: 'view', resource: 'invoices', name: 'index' })
+      .create()
+
+    ctx.reportDefect('Unknown tone "brand"')
+    ctx.reportDefect('Unknown tone "brand"')
+
+    assert.deepEqual(warnings, [
+      ['[backlit] view "invoices.index": Unknown tone "brand"'],
+      ['[backlit] view "invoices.index": Unknown tone "brand"'],
+    ])
   })
 })

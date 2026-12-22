@@ -9,7 +9,8 @@
 
 import Macroable from '@poppinss/macroable'
 
-import type { HandlerKind, HttpData, User } from './types.ts'
+import debug from './debug.ts'
+import type { DefectReporter, HandlerKind, HttpData, User } from './types.ts'
 
 /**
  * A view, zone or action shares one context with its middleware. Before
@@ -113,8 +114,33 @@ export class Context extends Macroable {
   user?: User
 
   /**
-   * @param values - Handler address, transport data and optional user.
-   *   If omitted, `args` defaults to an empty array.
+   * Callback that receives recoverable defects reported during this request.
+   * Integrations set it from `App.getDefectReporter()`, and middleware can
+   * read or override it. When omitted, `reportDefect` falls back to
+   * `console.warn`.
+   *
+   * @example
+   * ```ts
+   * ctx.onDefect = (defect, ctx) => {
+   *   logger.warn({ resource: ctx.resource, name: ctx.name }, defect.message)
+   * }
+   * ```
+   */
+  onDefect?: DefectReporter
+
+  /**
+   * @param values - Handler address, transport data, optional user and optional
+   *   defect reporter. If omitted, `args` defaults to an empty array.
+   *
+   * @example
+   * ```ts
+   * const ctx = new Context({
+   *   kind: 'view',
+   *   resource: 'invoices',
+   *   name: 'index',
+   *   isPublic: true,
+   * })
+   * ```
    */
   constructor(values: {
     kind: HandlerKind
@@ -124,6 +150,7 @@ export class Context extends Macroable {
     isPublic: boolean
     http?: HttpData
     user?: User
+    onDefect?: DefectReporter
   }) {
     super()
     this.kind = values.kind
@@ -131,12 +158,53 @@ export class Context extends Macroable {
     this.name = values.name
     this.args = values.args ?? []
     this.isPublic = values.isPublic
-
     if (values.http !== undefined) {
       this.http = values.http
     }
     if (values.user !== undefined) {
       this.user = values.user
     }
+    // beacon-allow server-api-design: "Check at run time the config that the consumer gives when it sets up the package" — @usebacklit/foundation is an internal server core package without @poppinss/exception; TypeScript types and @usebacklit/sdk own consumer config validation.
+    if (values.onDefect !== undefined) {
+      this.onDefect = values.onDefect
+    }
+  }
+
+  /**
+   * Report a recoverable defect on this request. Calls the configured
+   * `onDefect` callback with `{ message }` and this context, or writes a
+   * tagged `console.warn` when no reporter is configured. Reports every call
+   * without deduplication.
+   *
+   * @param message - Human-readable description of the defect
+   *
+   * @example
+   * ```ts
+   * ctx.reportDefect('Unknown tone "brand"; falling back to neutral')
+   * ```
+   */
+  reportDefect(message: string): void {
+    /**
+     * Forward the defect to the configured reporter
+     */
+    if (this.onDefect !== undefined) {
+      debug('reporting defect for %s "%s.%s": %s', this.kind, this.resource, this.name, message)
+      this.onDefect({ message }, this)
+      return
+    }
+
+    /**
+     * Fall back to console.warn when no reporter is configured
+     */
+    debug(
+      'no defect reporter configured for %s "%s.%s", falling back to console.warn: %s',
+      this.kind,
+      this.resource,
+      this.name,
+      message
+    )
+    // beacon-allow server-api-design: "Print only from the command" — a defect is a recoverable configuration or data problem that does not throw, so falling back to console.warn surfaces it during development and production when no custom onDefect callback is configured.
+    // beacon-allow server-package-design: "When the consumer gives no logger, write no logs" — recoverable defects would vanish silently without a default fallback, so reportDefect warns via console.warn tagged with the handler address when onDefect is omitted.
+    console.warn(`[backlit] ${this.kind} "${this.resource}.${this.name}": ${message}`)
   }
 }

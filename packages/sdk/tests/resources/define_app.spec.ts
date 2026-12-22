@@ -12,7 +12,7 @@ import { RuntimeException } from '@poppinss/exception'
 
 import { ContextFactory } from '../../src/factories/main.ts'
 import { ResourceLoadersFactory } from '../factories/resource_loaders_factory.ts'
-import { App, defineApp, type AppConfig } from '../../src/main.ts'
+import { App, defineApp, type AppConfig, type DefectReporter } from '../../src/main.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('defineApp', () => {
@@ -123,7 +123,7 @@ test.group('defineApp', () => {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
-      content: [{ kind: 'note', title: 'Invoices' }],
+      content: [{ kind: 'callout', title: 'Invoices' }],
     })
   })
 
@@ -149,7 +149,7 @@ test.group('defineApp', () => {
           kind: 'zone',
           id: 'invoices_payments_7',
           address: { resource: 'invoices', zone: 'payments', args: ['7'] },
-          slots: { content: [{ kind: 'note', title: 'Payments of invoice 7' }] },
+          slots: { content: [{ kind: 'callout', title: 'Payments of invoice 7' }] },
         },
       ],
     })
@@ -316,18 +316,22 @@ test.group('defineApp', () => {
     assert.strictEqual(await resolvePromise.catch((error: unknown) => error), importError)
   })
 
-  test('retry a failed resource import on the next lookup', async ({ assert }) => {
-    const { resources, importAttempts } = new ResourceLoadersFactory({
+  test('render the view on the next lookup after a failed resource import', async ({ assert }) => {
+    const firstImportError = new Error('The disk is busy')
+    const { resources } = new ResourceLoadersFactory({
       invoices: appResources.invoices,
     })
-      .rejectFirstImport('invoices', new Error('The disk is busy'))
+      .rejectFirstImport('invoices', firstImportError)
       .create()
-
     const app = defineApp({ ...appConfig, resources })
-    await assert.rejects(
-      () => app.resolve({ kind: 'view', resource: 'invoices', name: 'index', args: [] }),
-      'The disk is busy'
-    )
+    await app
+      .resolve({ kind: 'view', resource: 'invoices', name: 'index', args: [] })
+      .catch((error: unknown) => {
+        /** Ignore only the expected first-import failure from setup. */
+        if (error !== firstImportError) {
+          throw error
+        }
+      })
 
     const resolved = await app.resolve({
       kind: 'view',
@@ -343,9 +347,51 @@ test.group('defineApp', () => {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
-      content: [{ kind: 'note', title: 'Invoices' }],
+      content: [{ kind: 'callout', title: 'Invoices' }],
     })
+  })
+
+  test('attempt a second import on the next lookup after a failed resource import', async ({
+    assert,
+  }) => {
+    const firstImportError = new Error('The disk is busy')
+    const { resources, importAttempts } = new ResourceLoadersFactory({
+      invoices: appResources.invoices,
+    })
+      .rejectFirstImport('invoices', firstImportError)
+      .create()
+    const app = defineApp({ ...appConfig, resources })
+    await app
+      .resolve({ kind: 'view', resource: 'invoices', name: 'index', args: [] })
+      .catch((error: unknown) => {
+        /** Ignore only the expected first-import failure from setup. */
+        if (error !== firstImportError) {
+          throw error
+        }
+      })
+
+    await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+
     assert.deepEqual(importAttempts, ['invoices', 'invoices'])
+  })
+
+  test('forward onDefect to the created Foundation App', ({ assert }) => {
+    const onDefect: DefectReporter = () => {}
+
+    const app = defineApp({ ...appConfig, onDefect })
+
+    assert.strictEqual(app.getDefectReporter(), onDefect)
+  })
+
+  test('leave the app defect reporter undefined when onDefect is omitted', ({ assert }) => {
+    const app = defineApp(appConfig)
+
+    assert.isUndefined(app.getDefectReporter())
   })
 
   test('accept an unknown view name without loading the resource', ({ assert }) => {

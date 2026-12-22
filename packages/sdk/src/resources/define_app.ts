@@ -42,9 +42,15 @@ export function defineApp<const Resources extends ResourceLoaders>(
   const resolver = new ResourceResolver(config.resources)
 
   if (debug.enabled) {
-    debug('app "%s" defines %d resources', config.title, Object.keys(config.resources).length)
+    debug(
+      'app "%s" defines %d resources (%s defect reporter)',
+      config.title,
+      Object.keys(config.resources).length,
+      config.onDefect !== undefined ? 'custom' : 'default'
+    )
   }
 
+  // beacon-allow server-api-design: "Check at run time the config that the consumer gives when it sets up the package" — `defineApp` relies on TypeScript types (`AppConfig`) for compile-time validation, matching `App` in `@usebacklit/foundation`.
   return new App(resolver, {
     manifest: {
       backlit: packageJson.version,
@@ -52,5 +58,6 @@ export function defineApp<const Resources extends ResourceLoaders>(
       home: config.home,
       navigation: config.navigation,
     },
+    ...(config.onDefect !== undefined && { onDefect: config.onDefect }),
   })
 }

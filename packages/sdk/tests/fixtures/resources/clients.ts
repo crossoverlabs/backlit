@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import { defineResource } from '../../../src/main.ts'
+import { blocks, defineResource } from '../../../src/main.ts'
 
 /**
  * Register this module under another name, such as `customers`, to test
@@ -18,6 +18,6 @@ const clients = defineResource('clients')
 clients
   .view('index')
   .public()
-  .use(() => ({ kind: 'note', title: 'Clients' }))
+  .use(() => blocks.callout('Clients'))
 
 export default clients

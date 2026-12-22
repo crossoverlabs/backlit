@@ -8,6 +8,12 @@
  */
 
 /**
+ * Serialize a block builder into its protocol node for the current request
+ * context.
+ */
+export const TO_NODE = Symbol.for('toNode')
+
+/**
  * Build the field node once per block. Pass it to `VALUE_FOR` for each record.
  */
 export const NODE_FOR = Symbol.for('nodeFor')

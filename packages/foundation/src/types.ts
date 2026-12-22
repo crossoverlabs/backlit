@@ -265,6 +265,21 @@ export interface ResolverContract {
 }
 
 /**
+ * A recoverable problem in request data or setup reported through
+ * `ctx.reportDefect`.
+ */
+export type Defect = {
+  /** Human-readable description of the defect. */
+  message: string
+}
+
+/**
+ * Receives each defect reported on a request along with the request’s
+ * `Context`.
+ */
+export type DefectReporter = (defect: Defect, ctx: Context) => void
+
+/**
  * The options of `App`.
  */
 export type AppOptions = {
@@ -272,6 +287,12 @@ export type AppOptions = {
    * Client configuration for the first render.
    */
   manifest?: Manifest
+
+  /**
+   * Receives every defect reported on a request through `ctx.reportDefect`.
+   * When omitted, defects are written with `console.warn`.
+   */
+  onDefect?: DefectReporter
 }
 
 /**

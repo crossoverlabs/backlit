@@ -7,6 +7,8 @@
  * file that was distributed with this source code.
  */
 
+export type * from './blocks.ts'
+export type * from './callout.ts'
 export type * from './common.ts'
 export type * from './fields.ts'
 export type * from './resources.ts'
@@ -16,6 +18,8 @@ export type * from './resources.ts'
  * can import them directly from the SDK.
  */
 export type {
+  Defect,
+  DefectReporter,
   HandlerAddress,
   HandlerKind,
   HttpData,
@@ -29,6 +33,7 @@ export type {
 export type {
   BacklitResponse,
   Block,
+  CalloutBlock,
   ErrorResponse,
   Field,
   FieldBase,

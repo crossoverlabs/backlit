@@ -7,12 +7,15 @@
  * file that was distributed with this source code.
  */
 
-import type { ZoneAddress } from './addresses.ts'
+import type { ZoneAddress } from '../addresses.ts'
+import type { CalloutBlock } from './callout.ts'
+
+export type * from './callout.ts'
 
 /**
- * Register block node types by kind. Both built-in and third-party blocks extend
- * this empty interface through declaration merging. Each key must match the
- * node’s `kind`. Use named slots for nested nodes.
+ * Register block node types by kind. Extend this interface through declaration
+ * merging to add a block kind. Each key must match the node’s `kind`. Use named
+ * slots for nested nodes.
  *
  * ```ts
  * declare module '@usebacklit/protocol' {
@@ -22,13 +25,14 @@ import type { ZoneAddress } from './addresses.ts'
  * }
  * ```
  */
-export interface Blocks {}
+export interface Blocks {
+  callout: CalloutBlock
+}
 
 /**
  * A node that shows content on a page. It is the union of the node types in
  * `Blocks`, as `Field` is the union of the node types in `Fields`. A node of
- * a kind that no block declares is not a `Block`. With no block declared, it
- * is `never`.
+ * a kind that no block declares is not a `Block`.
  */
 export type Block = Blocks[keyof Blocks]
 
