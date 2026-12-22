@@ -1,17 +1,18 @@
 import { expectTypeOf, test } from 'vitest'
 import {
   App,
+  Context,
   defineResource,
   HandlerExecutor,
   isStream,
+  ZonesReference,
+  type BacklitResponse,
   type CreateContextOptions,
   type ExecuteChildOptions,
   type HandlerResult,
-  type NumberFieldOptions,
-  type BacklitResponse,
-  type Context,
   type Middleware,
   type Next,
+  type NumberFieldOptions,
   type ResolvedHandler,
   type ResolverContract,
   type User,
@@ -103,14 +104,41 @@ test('@usebacklit/sdk/symbols exports NODE_FOR and the package root omits it', (
   expectTypeOf(sdk).not.toHaveProperty('NODE_FOR')
 })
 
-test('exports HandlerExecutor, its option/result types, and Context.ancestorZones from built sdk', () => {
+test('exports HandlerExecutor, unified CreateContextOptions, and ZonesReference from built sdk', () => {
   expectTypeOf<App['resolve']>().returns.toEqualTypeOf<Promise<HandlerExecutor | null>>()
-  expectTypeOf<Context['ancestorZones']>().toEqualTypeOf<readonly string[]>()
+  expectTypeOf<ConstructorParameters<typeof Context>>().toEqualTypeOf<[CreateContextOptions]>()
   expectTypeOf<HandlerExecutor['createContext']>()
     .parameter(0)
-    .toEqualTypeOf<CreateContextOptions | undefined>()
+    .toEqualTypeOf<
+      Pick<CreateContextOptions, 'http' | 'user' | 'onDefect' | 'sourceZone'> | undefined
+    >()
   expectTypeOf<HandlerExecutor['executeChild']>()
     .parameter(1)
     .toEqualTypeOf<ExecuteChildOptions | undefined>()
   expectTypeOf<HandlerExecutor['execute']>().returns.toEqualTypeOf<Promise<HandlerResult>>()
+  expectTypeOf<Context['zonesReference']>().toEqualTypeOf<ZonesReference>()
+  expectTypeOf<ConstructorParameters<typeof ZonesReference>>().toEqualTypeOf<[]>()
+  expectTypeOf<ZonesReference['has']>().toEqualTypeOf<(resource: string, zone: string) => boolean>()
+  expectTypeOf<ZonesReference['assertNotCircular']>().toEqualTypeOf<
+    (resource: string, zone: string) => void
+  >()
+  expectTypeOf<ZonesReference['track']>().toEqualTypeOf<(resource: string, zone: string) => void>()
+  expectTypeOf<ZonesReference['toArray']>().toEqualTypeOf<() => readonly string[]>()
+  expectTypeOf<ZonesReference['clone']>().toEqualTypeOf<() => ZonesReference>()
+
+  const checkReadonlyZonesReference = (ctx: Context) => {
+    // @ts-expect-error -- zonesReference is read-only on Context
+    ctx.zonesReference = new ZonesReference()
+  }
+  void checkReadonlyZonesReference
+
+  void (() => {
+    // @ts-expect-error -- CreateContextOptions requires `isPublic`
+    const missingPublic: CreateContextOptions = {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+    }
+    void missingPublic
+  })
 })
