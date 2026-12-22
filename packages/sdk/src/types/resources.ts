@@ -34,22 +34,27 @@ export type ParamValues<Params extends readonly string[]> = string extends Param
 /**
  * Context passed to view, zone and action handlers. The declared path
  * parameters determine the keys of `ctx.params` and the length of the
- * `ctx.args` tuple. TypeScript rejects undeclared parameter names.
+ * `ctx.args` tuple. TypeScript rejects undeclared parameter names. When a zone
+ * declares `.embedData<Data>()`, `ctx.embedData` is typed as
+ * `Data | undefined`.
  *
  * @example
  * ```ts
  * invoices.view('show', ['id']).use(async (ctx) => findInvoice(ctx.params.id))
  * ```
  */
-export type HandlerContext<Params extends readonly string[] = readonly string[]> = Omit<
-  Context,
-  'args' | 'params'
-> & {
+export type HandlerContext<
+  Params extends readonly string[] = readonly string[],
+  EmbedData = undefined,
+> = Omit<Context, 'args' | 'params' | 'embedData'> & {
   /** Arguments in declaration order. */
   args: ArgValues<Params>
 
   /** Arguments keyed by parameter name. */
   params: ParamValues<Params>
+
+  /** Preloaded data passed by an embedding parent view or zone. */
+  embedData: EmbedData | undefined
 }
 
 /**
@@ -60,6 +65,22 @@ export type HandlerContext<Params extends readonly string[] = readonly string[]>
 export type DefinitionArgs<Params extends readonly string[]> = Params extends readonly []
   ? [args?: []]
   : [args: ArgValues<Params>]
+
+/**
+ * Arguments accepted by `blocks.embed(zone, args, embedData)`. Requires the
+ * third argument when `undefined` is not assignable to `EmbedData`, makes it
+ * optional when `undefined` is assignable to `EmbedData`, and refuses it when
+ * the zone does not declare `.embedData()`.
+ */
+export type EmbedArgs<Params extends readonly string[], EmbedData = undefined> = [
+  NoInfer<EmbedData>,
+] extends [undefined]
+  ? DefinitionArgs<NoInfer<Params>>
+  : undefined extends NoInfer<EmbedData>
+    ? NoInfer<Params> extends readonly []
+      ? [args?: [], embedData?: NoInfer<EmbedData>]
+      : [args: ArgValues<NoInfer<Params>>, embedData?: NoInfer<EmbedData>]
+    : [args: ArgValues<NoInfer<Params>>, embedData: NoInfer<EmbedData>]
 
 /**
  * View or zone content as a single block builder or a list of block builders.
@@ -75,8 +96,8 @@ export type ContentHandlerResult = ContentResult | BacklitResponse
 /**
  * Read data and return view or zone content or a Backlit response.
  */
-export type ContentHandler<Params extends readonly string[]> = (
-  ctx: HandlerContext<Params>
+export type ContentHandler<Params extends readonly string[], EmbedData = undefined> = (
+  ctx: HandlerContext<Params, EmbedData>
 ) => ContentHandlerResult | Promise<ContentHandlerResult>
 
 /**

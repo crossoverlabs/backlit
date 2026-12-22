@@ -9,17 +9,17 @@
 
 import { Context } from '@usebacklit/foundation'
 import type {
-  Block,
   ErrorResponse,
   RedirectResponse,
   RefreshResponse,
+  Slot,
   SuccessResponse,
 } from '@usebacklit/protocol'
 
-import packageJson from '../../package.json' with { type: 'json' }
 import debug from '../debug.ts'
 import { TO_NODE } from '../symbols.ts'
 import type { ContentResult, DefinitionArgs, RedirectUrl } from '../types/resources.ts'
+import { responseBuilder } from './response_builder.ts'
 import type { ViewDefinition } from './view_definition.ts'
 import type { ZoneDefinition } from './zone_definition.ts'
 
@@ -34,7 +34,7 @@ import type { ZoneDefinition } from './zone_definition.ts'
  * `src/main.ts`.
  */
 declare module '@usebacklit/sdk' {
-  // oxlint-disable-next-line backlit/types-in-types-folder -- this declares the six macros of the `Context` of `foundation`, and is not a type of `sdk`; T-069 keeps it next to the macros, so that each macro and its declaration change together
+  // oxlint-disable-next-line backlit/types-in-types-folder -- this declares the seven macros of the `Context` of `foundation`, and is not a type of `sdk`; T-069 keeps it next to the macros, so that each macro and its declaration change together
   interface Context {
     /**
      * Return success without navigating away. Views and zones can include a
@@ -105,8 +105,19 @@ declare module '@usebacklit/sdk' {
     refresh(): RefreshResponse
 
     /**
-     * Refresh only the specified zone. Use its arguments to compute the default
-     * zone ID.
+     * Ask the client to refresh the enclosing zone. Falls back to reloading the
+     * current view when triggered outside any zone.
+     *
+     * @example
+     * ```ts
+     * return ctx.refreshCurrentZone()
+     * ```
+     */
+    refreshCurrentZone(): RefreshResponse
+
+    /**
+     * Refresh every mounted instance of the specified zone matching its
+     * address.
      *
      * @param zone - The zone to reload
      * @param args - Zone arguments in parameter order
@@ -117,16 +128,12 @@ declare module '@usebacklit/sdk' {
      * ```
      */
     refreshZone<Params extends readonly string[]>(
-      zone: ZoneDefinition<Params>,
+      /* oxlint-disable-next-line typescript/no-explicit-any -- refreshZone ignores EmbedData and ZoneDefinition is invariant in EmbedData */
+      zone: ZoneDefinition<Params, any>,
       ...args: DefinitionArgs<Params>
     ): RefreshResponse
   }
 }
-
-/**
- * Package version included in every Backlit response.
- */
-const backlit = packageJson.version
 
 /**
  * Serialize view or zone block builders into protocol nodes and return a
@@ -142,7 +149,7 @@ Context.macro(
      */
     if (content === undefined) {
       debug('building empty success response for %s "%s.%s"', this.kind, this.resource, this.name)
-      return { backlit, type: 'success', status: 200 }
+      return responseBuilder.success()
     }
 
     const builders = Array.isArray(content) ? content : [content]
@@ -154,17 +161,8 @@ Context.macro(
       this.name
     )
 
-    const nodes: Block[] = []
-    for (const builder of builders) {
-      nodes.push(await builder[TO_NODE](this))
-    }
-
-    return {
-      backlit,
-      type: 'success',
-      status: 200,
-      content: nodes,
-    }
+    const nodes: Slot = await Promise.all(builders.map((builder) => builder[TO_NODE](this)))
+    return responseBuilder.success(nodes)
   }
 )
 
@@ -184,15 +182,10 @@ Context.macro(
      * A URL outside Backlit
      */
     if ('url' in target) {
-      return { backlit, type: 'redirect', status: 200, to: { url: target.url } }
+      return responseBuilder.redirectToUrl(target.url)
     }
 
-    return {
-      backlit,
-      type: 'redirect',
-      status: 200,
-      to: { resource: target.resource, view: target.name, args: [...args] },
-    }
+    return responseBuilder.redirectToView(target.resource, target.name, args)
   }
 )
 
@@ -202,7 +195,7 @@ Context.macro(
  * @param message - The message of the failure
  */
 Context.macro('notFound', function (message: string = 'Not found'): ErrorResponse {
-  return { backlit, type: 'error', status: 404, message }
+  return responseBuilder.notFound(message)
 })
 
 /**
@@ -213,19 +206,25 @@ Context.macro('notFound', function (message: string = 'Not found'): ErrorRespons
  * @param status - The HTTP status of the failure
  */
 Context.macro('fail', function (message: string, status: number = 400): ErrorResponse {
-  return { backlit, type: 'error', status, message }
+  return responseBuilder.error(message, status)
 })
 
 /**
  * Ask the client to reload the current page.
  */
 Context.macro('refresh', function (): RefreshResponse {
-  return { backlit, type: 'refresh', status: 200 }
+  return responseBuilder.refresh()
 })
 
 /**
- * Refresh only the specified zone. Use its arguments to compute the default
- * zone ID.
+ * Ask the client to refresh the enclosing zone.
+ */
+Context.macro('refreshCurrentZone', function (): RefreshResponse {
+  return responseBuilder.refreshCurrentZone()
+})
+
+/**
+ * Refresh every mounted instance of the specified zone matching its address.
  *
  * @param zone - The zone to reload
  * @param args - Zone arguments in parameter order
@@ -233,9 +232,11 @@ Context.macro('refresh', function (): RefreshResponse {
 Context.macro(
   'refreshZone',
   function (
-    zone: Pick<ZoneDefinition, 'defaultIdFor'>,
+    zone: Pick<ZoneDefinition, 'resource' | 'name'>,
     args: readonly string[] = []
   ): RefreshResponse {
-    return { backlit, type: 'refresh', status: 200, zones: [zone.defaultIdFor([...args])] }
+    return responseBuilder.refreshZones([
+      { resource: zone.resource, zone: zone.name, args: [...args] },
+    ])
   }
 )

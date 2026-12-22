@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { BacklitResponse, Manifest } from '@usebacklit/protocol'
+import type { BacklitResponse, Manifest, ZoneAddress } from '@usebacklit/protocol'
 
 import type { App } from './app.ts'
 import type { Context } from './context.ts'
@@ -42,10 +42,10 @@ export type HttpData = {
 }
 
 /**
- * Use these protocol types for middleware results and the app manifest
- * without importing the protocol package directly.
+ * Use these protocol types for middleware results, the app manifest and
+ * request zone addresses without importing the protocol package directly.
  */
-export type { BacklitResponse, Manifest } from '@usebacklit/protocol'
+export type { BacklitResponse, Manifest, ZoneAddress } from '@usebacklit/protocol'
 
 /**
  * The authenticated user for this request. Declare the properties your
@@ -227,17 +227,72 @@ export type Middleware = (ctx: Context, next: NextFn) => Promise<HandlerResult>
 /**
  * A matched view, zone or action handler ready to execute.
  */
-export type ResolvedHandler = {
+export type ResolvedHandler<Result = HandlerResult> = {
   /** Whether guests can run the handler. */
   readonly isPublic: boolean
+
+  /**
+   * Optional path parameter names in argument order used by `HandlerExecutor`
+   * to populate `ctx.params`.
+   */
+  readonly params?: readonly string[]
 
   /**
    * Run the handler with the request context and optional action input.
    *
    * @param ctx - The `Context` for this request
    * @param input - The input of an action, or `undefined` for a view or a zone
+   *
+   * @example
+   * ```ts
+   * const result = await handler.execute(ctx)
+   * ```
    */
-  execute(ctx: Context, input?: unknown): Promise<HandlerResult> | HandlerResult
+  execute(ctx: Context, input?: unknown): Promise<Result> | Result
+}
+
+/**
+ * Options passed when creating a `Context`.
+ */
+export type CreateContextOptions = {
+  /** Whether the handler renders a view, renders a zone or invokes an action. */
+  kind: HandlerKind
+
+  /** Resource name. */
+  resource: string
+
+  /** The name of the view, the zone or the action in the resource. */
+  name: string
+
+  /** Path arguments in declaration order. Defaults to an empty array. */
+  args?: string[]
+
+  /** Whether guests can run the handler. */
+  isPublic: boolean
+
+  /** HTTP request data when handling an HTTP request. */
+  http?: HttpData
+
+  /** Authenticated user, if already known before middleware runs. */
+  user?: User
+
+  /** Callback that receives recoverable defects reported during the request. */
+  onDefect?: DefectReporter
+
+  /** Enclosing zone address when an action was invoked from inside a zone. */
+  sourceZone?: ZoneAddress
+}
+
+/**
+ * Optional input and preloaded embed data passed when executing a child
+ * handler through `HandlerExecutor.executeChild`.
+ */
+export type ExecuteChildOptions = {
+  /** Action input forwarded to the handler when executing a child action. */
+  input?: unknown
+
+  /** Preloaded data assigned onto `childCtx.embedData` after deriving the child context. */
+  embedData?: unknown
 }
 
 /**

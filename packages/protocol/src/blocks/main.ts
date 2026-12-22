@@ -50,7 +50,6 @@ export type BlockShape = {
  * ```json
  * {
  *   "kind": "zone",
- *   "id": "invoices_totals_42",
  *   "address": { "resource": "invoices", "zone": "totals", "args": ["42"] },
  *   "slots": { "content": [] }
  * }
@@ -58,8 +57,6 @@ export type BlockShape = {
  */
 export type ZoneNode = {
   kind: 'zone'
-  /** Identifies the zone to refresh on the page. */
-  id: string
   /** The address to request when refreshing the zone. */
   address: ZoneAddress
   slots: { content: Slot }

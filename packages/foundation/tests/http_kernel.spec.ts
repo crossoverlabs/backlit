@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import { RuntimeException } from '@poppinss/exception'
 import { test } from '@japa/runner'
 
 import { appManifest } from './fixtures/manifest.ts'
@@ -19,7 +20,7 @@ import {
   InMemoryCookies,
   InMemoryResolver,
 } from '../src/factories/main.ts'
-import { App, Context, HttpKernel, tracingChannels } from '../src/main.ts'
+import { App, Context, HandlerExecutor, HttpKernel, tracingChannels } from '../src/main.ts'
 import type { HandlerAddress, Middleware } from '../src/types.ts'
 import packageJson from '../package.json' with { type: 'json' }
 
@@ -1557,5 +1558,450 @@ test.group('HttpKernel | tracing', (group) => {
 
     assert.equal(reply.status, 200)
     assert.deepEqual(events, [])
+  })
+})
+
+test.group('HttpKernel | source zone', () => {
+  test('parse x-backlit-zone without args onto ctx.sourceZone for an action', async ({
+    assert,
+  }) => {
+    const contexts: Context[] = []
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', name: 'recalculate' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          contexts.push(ctx)
+          return { ...refreshResponse }
+        },
+      }
+    )
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        headers: new Headers({ 'x-backlit-zone': 'invoices/totals' }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'recalculate',
+      args: [],
+    })
+
+    assert.lengthOf(contexts, 1)
+    assert.deepEqual(contexts[0]?.sourceZone, { resource: 'invoices', zone: 'totals' })
+    assert.isFalse(Object.hasOwn(contexts[0]?.sourceZone ?? {}, 'args'))
+  })
+
+  test('parse x-backlit-zone with args onto ctx.sourceZone for an action', async ({ assert }) => {
+    const contexts: Context[] = []
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', name: 'recalculate' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          contexts.push(ctx)
+          return { ...refreshResponse }
+        },
+      }
+    )
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        headers: new Headers({ 'x-backlit-zone': 'invoices/totals/42/usd' }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'recalculate',
+      args: [],
+    })
+
+    assert.lengthOf(contexts, 1)
+    assert.deepEqual(contexts[0]?.sourceZone, {
+      resource: 'invoices',
+      zone: 'totals',
+      args: ['42', 'usd'],
+    })
+  })
+
+  test('percent-decode each segment of x-backlit-zone', async ({ assert }) => {
+    const contexts: Context[] = []
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', name: 'recalculate' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          contexts.push(ctx)
+          return { ...refreshResponse }
+        },
+      }
+    )
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        headers: new Headers({
+          'x-backlit-zone': 'my%20invoices/line%2Ftotals/a%2Fb/hello%20world',
+        }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'recalculate',
+      args: [],
+    })
+
+    assert.lengthOf(contexts, 1)
+    assert.deepEqual(contexts[0]?.sourceZone, {
+      resource: 'my invoices',
+      zone: 'line/totals',
+      args: ['a/b', 'hello world'],
+    })
+  })
+
+  test('expose ctx.sourceZone to middleware on action requests', async ({ assert }) => {
+    const seenSourceZones: (Context['sourceZone'] | undefined)[] = []
+    const middleware: Middleware = async (ctx, next) => {
+      seenSourceZones.push(ctx.sourceZone)
+      return next()
+    }
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', name: 'recalculate' },
+      { isPublic: true, execute: async () => ({ ...refreshResponse }) }
+    )
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        headers: new Headers({ 'x-backlit-zone': 'invoices/totals/42' }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      middleware: [middleware],
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'recalculate',
+      args: [],
+    })
+
+    assert.deepEqual(seenSourceZones, [{ resource: 'invoices', zone: 'totals', args: ['42'] }])
+  })
+
+  test('omit ctx.sourceZone when x-backlit-zone is absent on an action', async ({ assert }) => {
+    const contexts: Context[] = []
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', name: 'recalculate' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          contexts.push(ctx)
+          return { ...refreshResponse }
+        },
+      }
+    )
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'recalculate',
+      args: [],
+    })
+
+    assert.lengthOf(contexts, 1)
+    assert.isUndefined(contexts[0]?.sourceZone)
+  })
+
+  test('ignore malformed x-backlit-zone header {label} on an action')
+    .with([
+      { label: 'empty string', value: '' },
+      { label: 'single segment', value: 'invoices' },
+      { label: 'leading slash without zone', value: '/totals' },
+      { label: 'leading slash with resource and zone', value: '/invoices/totals' },
+      { label: 'empty zone segment', value: 'invoices/' },
+      { label: 'only a slash', value: '/' },
+      { label: 'malformed resource encoding', value: '%ZZ/totals' },
+      { label: 'malformed zone encoding', value: 'invoices/%E0%A4%A' },
+      { label: 'malformed arg encoding', value: 'invoices/totals/%E0%A4%A' },
+    ])
+    .run(async ({ assert }, { value }) => {
+      const contexts: Context[] = []
+      const resolver = new InMemoryResolver().addAction(
+        { resource: 'invoices', name: 'recalculate' },
+        {
+          isPublic: true,
+          execute: async (ctx) => {
+            contexts.push(ctx)
+            return { ...refreshResponse }
+          },
+        }
+      )
+      const http = new HttpDataFactory()
+        .merge({
+          method: 'POST',
+          headers: new Headers({ 'x-backlit-zone': value }),
+        })
+        .create()
+
+      const reply = await new HttpKernel(new App(resolver), {
+        onError: (reportedError) => {
+          throw reportedError
+        },
+      }).handle(http, {
+        kind: 'action',
+        resource: 'invoices',
+        name: 'recalculate',
+        args: [],
+      })
+
+      assert.equal(reply.status, 200)
+      assert.lengthOf(contexts, 1)
+      assert.isUndefined(contexts[0]?.sourceZone)
+    })
+
+  test('omit ctx.sourceZone on {kind} requests even when x-backlit-zone is present')
+    .with([{ kind: 'view' as const }, { kind: 'zone' as const }])
+    .run(async ({ assert }, { kind }) => {
+      const contexts: Context[] = []
+      const resolver =
+        kind === 'view'
+          ? new InMemoryResolver().addView(
+              { resource: 'invoices', name: 'show' },
+              {
+                isPublic: true,
+                execute: async (ctx) => {
+                  contexts.push(ctx)
+                  return { ...successResponse }
+                },
+              }
+            )
+          : new InMemoryResolver().addZone(
+              { resource: 'invoices', name: 'show' },
+              {
+                isPublic: true,
+                execute: async (ctx) => {
+                  contexts.push(ctx)
+                  return { ...successResponse }
+                },
+              }
+            )
+      const http = new HttpDataFactory()
+        .merge({
+          headers: new Headers({ 'x-backlit-zone': 'invoices/totals/42' }),
+        })
+        .create()
+
+      await new HttpKernel(new App(resolver), {
+        onError: (reportedError) => {
+          throw reportedError
+        },
+      }).handle(http, {
+        kind,
+        resource: 'invoices',
+        name: 'show',
+        args: [],
+      })
+
+      assert.lengthOf(contexts, 1)
+      assert.isUndefined(contexts[0]?.sourceZone)
+    })
+
+  test('parse x-backlit-zone onto the private context passed to onError when resolving an action fails', async ({
+    assert,
+  }) => {
+    const failure = new TypeError('Failed to import resource')
+    const reported: { error: unknown; ctx: Context }[] = []
+    const resolver = {
+      resolve: async () => {
+        throw failure
+      },
+    }
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        headers: new Headers({ 'x-backlit-zone': 'invoices/totals/42' }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError, ctx) => {
+        /** Rethrow any unexpected error so only the simulated resolver failure is recorded. */
+        if (reportedError !== failure) {
+          throw reportedError
+        }
+        reported.push({ error: reportedError, ctx })
+      },
+    }).handle(http, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'recalculate',
+      args: [],
+    })
+
+    assert.lengthOf(reported, 1)
+    assert.deepEqual(reported[0]?.ctx.sourceZone, {
+      resource: 'invoices',
+      zone: 'totals',
+      args: ['42'],
+    })
+  })
+})
+
+test.group('HttpKernel | handler execution', () => {
+  test('leave ctx.params empty during middleware and populate it before invoking the handler', async ({
+    assert,
+  }) => {
+    const snapshots: { stage: string; params: Record<string, string | undefined> }[] = []
+    const inspect: Middleware = async (ctx, next) => {
+      snapshots.push({ stage: 'middleware', params: ctx.params })
+      return next()
+    }
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', name: 'show' },
+      {
+        isPublic: true,
+        params: ['id', 'tab'],
+        execute: async (ctx) => {
+          snapshots.push({ stage: 'handler', params: ctx.params })
+          return { ...successResponse }
+        },
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), {
+      middleware: [inspect],
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'show',
+      args: ['42', 'payments'],
+    })
+
+    assert.equal(reply.status, 200)
+    assert.deepEqual(snapshots, [
+      { stage: 'middleware', params: Object.create(null) },
+      {
+        stage: 'handler',
+        params: Object.assign(Object.create(null), { id: '42', tab: 'payments' }),
+      },
+    ])
+    assert.isNull(Object.getPrototypeOf(snapshots[0]?.params))
+    assert.isNull(Object.getPrototypeOf(snapshots[1]?.params))
+  })
+
+  test('return 500 when a cyclic embedded zone throws RuntimeException', async ({ assert }) => {
+    const selfEmbed = new HandlerExecutor(
+      { kind: 'zone', resource: 'invoices', name: 'loop', args: [] },
+      {
+        isPublic: true,
+        execute: async (childCtx) => {
+          childCtx.zonesReference.track('invoices', 'loop')
+          return { ...successResponse }
+        },
+      }
+    )
+    const resolver = new InMemoryResolver().addZone(
+      { resource: 'invoices', name: 'loop' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          ctx.zonesReference.track('invoices', 'loop')
+          return selfEmbed.executeChild(ctx)
+        },
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        const isExpectedCycleError =
+          reportedError instanceof RuntimeException &&
+          reportedError.message ===
+            'Circular zone embed detected for "invoices.loop" (invoices.loop -> invoices.loop). Remove the cycle between embedded zones'
+
+        /**
+         * Rethrow any unexpected failure so the test only accepts the expected cycle error.
+         */
+        if (!isExpectedCycleError) {
+          throw reportedError
+        }
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'loop',
+      args: [],
+    })
+
+    assert.equal(reply.status, 500)
+  })
+
+  test('report a cyclic embedded zone RuntimeException to onError', async ({ assert }) => {
+    const reported: unknown[] = []
+    const selfEmbed = new HandlerExecutor(
+      { kind: 'zone', resource: 'invoices', name: 'loop', args: [] },
+      {
+        isPublic: true,
+        execute: async (childCtx) => {
+          childCtx.zonesReference.track('invoices', 'loop')
+          return { ...successResponse }
+        },
+      }
+    )
+    const resolver = new InMemoryResolver().addZone(
+      { resource: 'invoices', name: 'loop' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          ctx.zonesReference.track('invoices', 'loop')
+          return selfEmbed.executeChild(ctx)
+        },
+      }
+    )
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        reported.push(reportedError)
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'loop',
+      args: [],
+    })
+
+    assert.lengthOf(reported, 1)
+    assert.instanceOf(reported[0], RuntimeException)
+    assert.equal(
+      (reported[0] as RuntimeException).message,
+      'Circular zone embed detected for "invoices.loop" (invoices.loop -> invoices.loop). Remove the cycle between embedded zones'
+    )
   })
 })

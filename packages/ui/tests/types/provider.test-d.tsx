@@ -1,6 +1,6 @@
 import type React from 'react'
 import { expectTypeOf, test } from 'vitest'
-import type { BooleanField, TextField, ViewAddress } from '@usebacklit/protocol'
+import type { BooleanField, TextField, ViewAddress, ZoneAddress } from '@usebacklit/protocol'
 
 import {
   BacklitProvider,
@@ -117,21 +117,33 @@ test('gives the app-facing data hooks of ui-core', () => {
   expectTypeOf(useRefresh).toEqualTypeOf<() => (target?: RefreshTarget) => Promise<void>>()
 })
 
-test('useRefresh accepts no target, zones by ID, or a view address, and refuses other targets', () => {
-  expectTypeOf<RefreshTarget>().toEqualTypeOf<ViewAddress | { zones: string[] }>()
+test('useRefresh accepts no target, one zone instance by ID, zones by address, or a view address, and refuses other targets', () => {
+  expectTypeOf<RefreshTarget>().toEqualTypeOf<
+    ViewAddress | { zoneId: string } | { zones: ZoneAddress[] }
+  >()
   const refresh = useRefresh()
 
   expectTypeOf(refresh()).toEqualTypeOf<Promise<void>>()
-  expectTypeOf(refresh({ zones: ['payments'] })).toEqualTypeOf<Promise<void>>()
+  expectTypeOf(refresh({ zoneId: 'zone-1' })).toEqualTypeOf<Promise<void>>()
+  expectTypeOf(
+    refresh({ zones: [{ resource: 'invoices', zone: 'payments', args: ['42'] }] })
+  ).toEqualTypeOf<Promise<void>>()
+  expectTypeOf(refresh({ zones: [{ resource: 'invoices', zone: 'totals' }] })).toEqualTypeOf<
+    Promise<void>
+  >()
   expectTypeOf(refresh({ resource: 'customers', view: 'index' })).toEqualTypeOf<Promise<void>>()
   expectTypeOf(refresh({ resource: 'invoices', view: 'show', args: ['42'] })).toEqualTypeOf<
     Promise<void>
   >()
 
-  // @ts-expect-error a refresh target is a view address or `{ zones }`, not a zone address
+  // @ts-expect-error a refresh target is a view address, `{ zoneId }`, or `{ zones }`, not a raw zone address
   void refresh({ resource: 'invoices', zone: 'payments' })
-  // @ts-expect-error zones is an array of zone IDs
+  // @ts-expect-error zones is an array of zone addresses, not string IDs
+  void refresh({ zones: ['payments'] })
+  // @ts-expect-error zones is an array of zone addresses
   void refresh({ zones: 'payments' })
+  // @ts-expect-error zoneId is a client zone instance ID string
+  void refresh({ zoneId: 42 })
   // @ts-expect-error a view target is an address object, not a path string
   void refresh('/invoices/show/42')
   // @ts-expect-error the view address is passed directly, without a `view` wrapper

@@ -8,21 +8,31 @@
  */
 
 import { test } from '@japa/runner'
-import type { BacklitResponse, Manifest } from '@usebacklit/protocol'
+import type { BacklitResponse, Manifest, ZoneAddress } from '@usebacklit/protocol'
 import type { TracingChannel } from 'node:diagnostics_channel'
 
 import { appManifest } from '../fixtures/manifest.ts'
 import { ContextFactory, InMemoryResolver } from '../../src/factories/main.ts'
-import { App, Context, HttpKernel, isStream, tracingChannels } from '../../src/main.ts'
+import {
+  App,
+  Context,
+  HandlerExecutor,
+  HttpKernel,
+  isStream,
+  tracingChannels,
+  ZonesReference,
+} from '../../src/main.ts'
 import type * as FoundationTypes from '../../src/types.ts'
 import type {
   AdapterContract,
   AppOptions,
   CookieOptions,
   CookiesContract,
+  CreateContextOptions,
   Defect,
   DefectReporter,
   DeleteCookieOptions,
+  ExecuteChildOptions,
   HandlerAddress,
   HandlerKind,
   HandlerResult,
@@ -38,7 +48,7 @@ import type {
 } from '../../src/types.ts'
 
 test.group('Types | context', () => {
-  test('expose the address, transport data, user and defect reporter on Context', ({
+  test('expose the address, transport data, user, defect reporter, sourceZone and embedData on Context', ({
     expectTypeOf,
   }) => {
     expectTypeOf<Context['kind']>().toEqualTypeOf<'view' | 'zone' | 'action'>()
@@ -50,25 +60,33 @@ test.group('Types | context', () => {
     expectTypeOf<Context>().toHaveProperty('http').toEqualTypeOf<HttpData | undefined>()
     expectTypeOf<Context>().toHaveProperty('user').toEqualTypeOf<User | undefined>()
     expectTypeOf<Context>().toHaveProperty('onDefect').toEqualTypeOf<DefectReporter | undefined>()
+    expectTypeOf<Context>().toHaveProperty('sourceZone').toEqualTypeOf<ZoneAddress | undefined>()
+    expectTypeOf<Context>().toHaveProperty('embedData').toEqualTypeOf<unknown>()
+    expectTypeOf<Context['zonesReference']>().toEqualTypeOf<ZonesReference>()
   })
 
-  test('accept the handler address, optional transport data and optional defect reporter in the Context constructor', ({
-    expectTypeOf,
-  }) => {
-    expectTypeOf<ConstructorParameters<typeof Context>>().toEqualTypeOf<
-      [
-        {
-          kind: 'view' | 'zone' | 'action'
-          resource: string
-          name: string
-          args?: string[]
-          isPublic: boolean
-          http?: HttpData
-          user?: User
-          onDefect?: DefectReporter
-        },
-      ]
-    >()
+  test('keep Context.zonesReference read-only', () => {
+    const ctx = new ContextFactory().create()
+    /** Type-check invalid assignment without running it. */
+    void (() => {
+      // @ts-expect-error -- `zonesReference` is a read-only property
+      ctx.zonesReference = new ZonesReference()
+    })
+  })
+
+  test('accept CreateContextOptions in the Context constructor', ({ expectTypeOf }) => {
+    expectTypeOf<CreateContextOptions>().toEqualTypeOf<{
+      kind: HandlerKind
+      resource: string
+      name: string
+      args?: string[]
+      isPublic: boolean
+      http?: HttpData
+      user?: User
+      onDefect?: DefectReporter
+      sourceZone?: ZoneAddress
+    }>()
+    expectTypeOf<ConstructorParameters<typeof Context>>().toEqualTypeOf<[CreateContextOptions]>()
     expectTypeOf(
       new Context({
         kind: 'view',
@@ -77,6 +95,61 @@ test.group('Types | context', () => {
         isPublic: true,
       })
     ).toEqualTypeOf<Context>()
+  })
+
+  test('define Context.child from CreateContextOptions', ({ expectTypeOf }) => {
+    expectTypeOf<Context['child']>().toEqualTypeOf<
+      (
+        values: Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'> & {
+          params?: Record<string, string>
+        }
+      ) => Context
+    >()
+  })
+
+  test('reject embedData, sourceZone and transport options in Context.child', () => {
+    const ctx = new ContextFactory().create()
+    /** Type-check invalid child calls without running them. */
+    void (() => {
+      ctx.child({
+        kind: 'zone',
+        resource: 'invoices',
+        name: 'totals',
+        isPublic: false,
+        // @ts-expect-error -- `child` does not accept `embedData`
+        embedData: { total: 10 },
+      })
+      ctx.child({
+        kind: 'zone',
+        resource: 'invoices',
+        name: 'totals',
+        isPublic: false,
+        // @ts-expect-error -- `child` does not accept `sourceZone`
+        sourceZone: { resource: 'invoices', zone: 'totals' },
+      })
+      ctx.child({
+        kind: 'zone',
+        resource: 'invoices',
+        name: 'totals',
+        isPublic: false,
+        // @ts-expect-error -- `child` does not accept `user`
+        user: { id: 1 },
+      })
+    })
+  })
+
+  test('keep Context structurally assignable from narrowed handler contexts', ({
+    expectTypeOf,
+  }) => {
+    type NarrowedContext = Omit<Context, 'args' | 'params'> & {
+      args: [string]
+      params: { readonly id: string }
+    }
+    expectTypeOf<NarrowedContext>().toExtend<Context>()
+  })
+
+  test('re-export ZoneAddress from the types subpath', ({ expectTypeOf }) => {
+    expectTypeOf<FoundationTypes.ZoneAddress>().toEqualTypeOf<ZoneAddress>()
   })
 
   test('define Defect, DefectReporter and Context.reportDefect', ({ expectTypeOf }) => {
@@ -170,11 +243,33 @@ test.group('Types | middleware', () => {
 })
 
 test.group('Types | App', () => {
-  test('require isPublic and execute on each resolved handler', ({ expectTypeOf }) => {
+  test('require isPublic and execute and allow optional params on each resolved handler', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf<ResolvedHandler>().toEqualTypeOf<ResolvedHandler<HandlerResult>>()
     expectTypeOf<ResolvedHandler['isPublic']>().toEqualTypeOf<boolean>()
+    expectTypeOf<ResolvedHandler['params']>().toEqualTypeOf<readonly string[] | undefined>()
     expectTypeOf<ResolvedHandler['execute']>().toEqualTypeOf<
       (ctx: Context, input?: unknown) => Promise<HandlerResult> | HandlerResult
     >()
+  })
+
+  test('allow ResolvedHandler to parameterize its execute return type', ({ expectTypeOf }) => {
+    type CustomResult = { rendered: true; count: number }
+
+    expectTypeOf<ResolvedHandler<CustomResult>['execute']>().toEqualTypeOf<
+      (ctx: Context, input?: unknown) => Promise<CustomResult> | CustomResult
+    >()
+  })
+
+  test('reject handlers returning a value incompatible with ResolvedHandler<Result>', () => {
+    type CustomResult = { rendered: true }
+    const handler: ResolvedHandler<CustomResult> = {
+      isPublic: true,
+      // @ts-expect-error -- `execute` must return `CustomResult` or `Promise<CustomResult>`
+      execute: async () => ({ rendered: false }),
+    }
+    void handler
   })
 
   test('reject handlers that use public instead of isPublic', () => {
@@ -220,10 +315,10 @@ test.group('Types | App', () => {
     void resolver
   })
 
-  test('resolve addresses to ResolvedHandler or null on App', ({ expectTypeOf }) => {
+  test('resolve addresses to HandlerExecutor or null on App', ({ expectTypeOf }) => {
     const app = new App(new InMemoryResolver())
     expectTypeOf(app.resolve).parameters.toEqualTypeOf<[HandlerAddress]>()
-    expectTypeOf(app.resolve).returns.toEqualTypeOf<Promise<ResolvedHandler | null>>()
+    expectTypeOf(app.resolve).returns.toEqualTypeOf<Promise<HandlerExecutor | null>>()
   })
 
   test('accept a resolver, optional manifest and optional defect reporter in the App constructor', ({
@@ -300,6 +395,157 @@ test.group('Types | App', () => {
     void (() => {
       // @ts-expect-error -- adapters must implement `attach(app)`
       app.mount({})
+    })
+  })
+})
+
+test.group('Types | HandlerExecutor', () => {
+  test('expose constructor, context creation and execution methods on HandlerExecutor', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf<ConstructorParameters<typeof HandlerExecutor>>().toEqualTypeOf<
+      [HandlerAddress, ResolvedHandler<unknown>]
+    >()
+    expectTypeOf<HandlerExecutor>().toEqualTypeOf<HandlerExecutor<HandlerResult>>()
+    expectTypeOf<HandlerExecutor>().toExtend<ResolvedHandler>()
+    expectTypeOf<HandlerExecutor['isPublic']>().toEqualTypeOf<boolean>()
+    expectTypeOf<HandlerExecutor['params']>().toEqualTypeOf<readonly string[] | undefined>()
+    expectTypeOf<HandlerExecutor['createContext']>().toEqualTypeOf<
+      (options?: Pick<CreateContextOptions, 'http' | 'user' | 'onDefect' | 'sourceZone'>) => Context
+    >()
+    expectTypeOf<HandlerExecutor['execute']>().toEqualTypeOf<
+      (ctx: Context, input?: unknown) => Promise<HandlerResult>
+    >()
+    expectTypeOf<HandlerExecutor['executeChild']>().toEqualTypeOf<
+      (parent: Context, options?: ExecuteChildOptions) => Promise<HandlerResult>
+    >()
+  })
+
+  test('parameterize execute and executeChild return types on HandlerExecutor<Result>', ({
+    expectTypeOf,
+  }) => {
+    type CustomResult = { rendered: true; count: number }
+
+    expectTypeOf<HandlerExecutor<CustomResult>>().toExtend<
+      ResolvedHandler<CustomResult | BacklitResponse>
+    >()
+    expectTypeOf<HandlerExecutor<CustomResult>['execute']>().toEqualTypeOf<
+      (ctx: Context, input?: unknown) => Promise<CustomResult | BacklitResponse>
+    >()
+    expectTypeOf<HandlerExecutor<CustomResult>['executeChild']>().toEqualTypeOf<
+      (parent: Context, options?: ExecuteChildOptions) => Promise<CustomResult | BacklitResponse>
+    >()
+    expectTypeOf<HandlerExecutor<CustomResult | BacklitResponse>['execute']>().toEqualTypeOf<
+      (ctx: Context, input?: unknown) => Promise<CustomResult | BacklitResponse>
+    >()
+    expectTypeOf<HandlerExecutor<CustomResult | BacklitResponse>['executeChild']>().toEqualTypeOf<
+      (parent: Context, options?: ExecuteChildOptions) => Promise<CustomResult | BacklitResponse>
+    >()
+
+    const inferred = new HandlerExecutor(
+      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
+      { isPublic: true, execute: async () => ({ rendered: true as const, count: 3 }) }
+    )
+    expectTypeOf(inferred).toEqualTypeOf<HandlerExecutor<CustomResult>>()
+    expectTypeOf(inferred.execute).returns.toEqualTypeOf<Promise<CustomResult | BacklitResponse>>()
+    expectTypeOf(inferred.executeChild).returns.toEqualTypeOf<
+      Promise<CustomResult | BacklitResponse>
+    >()
+
+    const syncInferred = new HandlerExecutor(
+      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
+      { isPublic: true, execute: () => ({ rendered: true as const, count: 1 }) }
+    )
+    expectTypeOf(syncInferred).toEqualTypeOf<HandlerExecutor<CustomResult>>()
+  })
+
+  test('reject mismatched handler results and unnarrowed results on HandlerExecutor<Result>', () => {
+    type CustomResult = { rendered: true }
+    const executor = new HandlerExecutor<CustomResult>(
+      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
+      { isPublic: false, execute: async () => ({ rendered: true }) }
+    )
+    const ctx = executor.createContext()
+
+    /** Type-check mismatched handler and unnarrowed results without running them. */
+    void (async () => {
+      const mismatched = new HandlerExecutor<CustomResult>(
+        { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
+        {
+          isPublic: true,
+          // @ts-expect-error -- handler return type must match `Result`
+          execute: async () => ({ rendered: false }),
+        }
+      )
+      // @ts-expect-error -- `execute` can also return a `BacklitResponse` (such as 401)
+      const directResult: CustomResult = await executor.execute(ctx)
+      // @ts-expect-error -- `executeChild` can also return a `BacklitResponse` (such as 401)
+      const childResult: CustomResult = await executor.executeChild(ctx)
+      void [mismatched, directResult, childResult]
+    })
+  })
+
+  test('define ExecuteChildOptions', ({ expectTypeOf }) => {
+    expectTypeOf<ExecuteChildOptions>().toEqualTypeOf<{
+      input?: unknown
+      embedData?: unknown
+    }>()
+  })
+
+  test('reject invalid options passed to HandlerExecutor.createContext and executeChild', () => {
+    const executor = new HandlerExecutor(
+      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
+      { isPublic: true, execute: async () => ({ backlit: '0.0.0', type: 'success', status: 200 }) }
+    )
+    const ctx = executor.createContext()
+    /** Type-check invalid option keys without running them. */
+    void (() => {
+      executor.createContext({
+        // @ts-expect-error -- `createContext` does not accept `embedData`
+        embedData: { total: 10 },
+      })
+      executor.createContext({
+        // @ts-expect-error -- `createContext` derives address fields from the executor
+        resource: 'invoices',
+      })
+      void executor.executeChild(ctx, {
+        // @ts-expect-error -- `executeChild` does not accept `sourceZone`
+        sourceZone: { resource: 'invoices', zone: 'totals' },
+      })
+    })
+  })
+})
+
+test.group('Types | ZonesReference', () => {
+  test('expose tracking, cycle verification, inspection and cloning methods on ZonesReference', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf<ConstructorParameters<typeof ZonesReference>>().toEqualTypeOf<[]>()
+    expectTypeOf<ZonesReference['has']>().toEqualTypeOf<
+      (resource: string, zone: string) => boolean
+    >()
+    expectTypeOf<ZonesReference['assertNotCircular']>().toEqualTypeOf<
+      (resource: string, zone: string) => void
+    >()
+    expectTypeOf<ZonesReference['track']>().toEqualTypeOf<
+      (resource: string, zone: string) => void
+    >()
+    expectTypeOf<ZonesReference['toArray']>().toEqualTypeOf<() => readonly string[]>()
+    expectTypeOf<ZonesReference['clone']>().toEqualTypeOf<() => ZonesReference>()
+  })
+
+  test('reject missing zone names and array mutations on ZonesReference', () => {
+    const reference = new ZonesReference()
+    /** Type-check invalid calls without running them. */
+    void (() => {
+      // @ts-expect-error -- `track` requires both resource and zone names
+      reference.track('invoices')
+      // @ts-expect-error -- `assertNotCircular` requires both resource and zone names
+      reference.assertNotCircular('invoices')
+      // @ts-expect-error -- `has` requires both resource and zone names
+      reference.has('invoices')
+      // @ts-expect-error -- `toArray` returns a read-only array
+      reference.toArray().push('invoices.totals')
     })
   })
 })

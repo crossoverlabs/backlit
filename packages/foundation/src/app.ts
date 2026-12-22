@@ -9,27 +9,15 @@
 
 import type { Manifest } from '@usebacklit/protocol'
 
-import type { Context } from './context.ts'
-import { createErrorResponse } from './create_error_response.ts'
 import debug from './debug.ts'
+import { HandlerExecutor } from './handler_executor/main.ts'
 import type {
   AdapterContract,
   AppOptions,
   DefectReporter,
   HandlerAddress,
-  HandlerResult,
-  ResolvedHandler,
   ResolverContract,
 } from './types.ts'
-
-/**
- * Authentication error messages by handler kind.
- */
-const UNAUTHENTICATED_MESSAGES = {
-  view: 'Sign in to see this view',
-  zone: 'Sign in to see this zone',
-  action: 'Sign in to run this action',
-} as const
 
 /**
  * An integration uses `App` to resolve and execute views, zones and actions.
@@ -80,7 +68,7 @@ export class App {
   constructor(resolver: ResolverContract, options: AppOptions = {}) {
     this.#resolver = resolver
     this.#manifest = options.manifest
-    // beacon-allow server-api-design: "Check at run time the config that the consumer gives when it sets up the package" — @usebacklit/foundation is an internal server core package without @poppinss/exception; TypeScript types and @usebacklit/sdk own consumer config validation.
+    // beacon-allow server-api-design: "Check at run time the config that the consumer gives when it sets up the package" — App relies on TypeScript types for AppOptions validation, matching defineApp in @usebacklit/sdk.
     this.#onDefect = options.onDefect
     debug(
       'app created %s, %s',
@@ -131,9 +119,10 @@ export class App {
   }
 
   /**
-   * Resolve an address to an executable handler, or return `null` when unknown.
+   * Resolve an address to a `HandlerExecutor`, or return `null` when unknown.
    * This check never runs the handler. Calling `execute` on the returned
-   * handler returns 401 when it is private and `ctx.user` is missing.
+   * executor enforces private-by-default authentication, maps handler
+   * parameters and invokes the handler.
    *
    * @param address - The handler kind, resource, name and arguments
    *
@@ -147,33 +136,18 @@ export class App {
    * })
    * ```
    */
-  async resolve(address: HandlerAddress): Promise<ResolvedHandler | null> {
+  // beacon-allow server-api-design: "Give a lookup a twin that throws when it finds nothing, and name the twin with the suffix OrFail" — unknown handler addresses are an expected 404 protocol outcome handled by transports, so App.resolve returns null without throwing.
+  async resolve(address: HandlerAddress): Promise<HandlerExecutor | null> {
     const handler = await this.#resolver.resolve(address)
+
+    /**
+     * Return null when the resolver finds no matching handler.
+     */
     if (handler === null) {
       debug('unknown %s "%s.%s"', address.kind, address.resource, address.name)
       return null
     }
 
-    /**
-     * Require a literal boolean so a string such as `'false'` cannot expose a private handler.
-     */
-    const isPublic = handler.isPublic === true
-
-    return {
-      isPublic,
-      execute: async (ctx: Context, input?: unknown): Promise<HandlerResult> => {
-        if (!isPublic && ctx.user === undefined) {
-          debug(
-            'private %s "%s.%s" requires authentication (401)',
-            address.kind,
-            address.resource,
-            address.name
-          )
-          return createErrorResponse(401, UNAUTHENTICATED_MESSAGES[address.kind])
-        }
-
-        return await handler.execute(ctx, input)
-      },
-    }
+    return new HandlerExecutor(address, handler)
   }
 }

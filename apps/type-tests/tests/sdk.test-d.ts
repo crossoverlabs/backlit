@@ -8,9 +8,12 @@ import type {
   NumberField,
   NumberFormat,
   NumberRecordValue,
+  RefreshResponse,
   SuccessResponse,
   TextField,
   Tone,
+  ZoneAddress,
+  ZoneNode,
 } from '@usebacklit/protocol'
 import {
   blocks,
@@ -22,6 +25,8 @@ import {
   fields,
   FieldRemappers,
   TO_NODE,
+  ZoneEmbedBuilder,
+  type BacklitResponse,
   type BlockBuilderContract,
   type Context,
   type Defect,
@@ -30,6 +35,7 @@ import {
   type FieldRemapperEntry,
   type FieldRemapperMap,
   type GetFieldRoleOptionsFor,
+  type HandlerContext,
 } from '@usebacklit/sdk'
 import { NODE_FOR, TO_NODE as SUBPATH_TO_NODE } from '@usebacklit/sdk/symbols'
 
@@ -268,4 +274,71 @@ test('types defineApp onDefect with Defect and merged Context', () => {
     navigation: [],
     onDefect,
   })
+})
+
+test('embeds zones with typed embedData and refreshes current or addressed zones from the built sdk', () => {
+  const invoices = defineResource('invoices')
+  const payments = invoices
+    .zone('payments', ['id'])
+    .embedData<{ total: number }>()
+    .use((ctx) => {
+      expectTypeOf(ctx.embedData).toEqualTypeOf<{ total: number } | undefined>()
+      return blocks.callout(`Total: ${ctx.embedData?.total ?? 0}`)
+    })
+  const summary = invoices.zone('summary').use(() => blocks.callout('Summary'))
+
+  const embedded = blocks.embed(payments, ['42'], { total: 500 })
+  expectTypeOf(embedded).toEqualTypeOf<ZoneEmbedBuilder>()
+  expectTypeOf(embedded).toExtend<BlockBuilderContract<ZoneNode>>()
+  expectTypeOf(blocks.embed(summary)).toEqualTypeOf<ZoneEmbedBuilder>()
+
+  void (() => {
+    // @ts-expect-error -- embedData is required when undefined is not assignable to Data
+    blocks.embed(payments, ['42'])
+    // @ts-expect-error -- undeclared embedData refuses a third argument
+    blocks.embed(summary, [], { extra: true })
+  })
+
+  invoices.action('recalculate', ['id']).use((ctx) => {
+    expectTypeOf(ctx.sourceZone).toEqualTypeOf<ZoneAddress | undefined>()
+    expectTypeOf(ctx.refreshCurrentZone()).toEqualTypeOf<RefreshResponse>()
+    expectTypeOf(ctx.refreshZone(payments, [ctx.params.id])).toEqualTypeOf<RefreshResponse>()
+    return ctx.refreshCurrentZone()
+  })
+})
+
+test('types ZoneDefinition.render as ZoneNode or BacklitResponse and execute as BacklitResponse in built sdk', () => {
+  type Invoice = { total: number }
+  const invoices = defineResource('invoices')
+  const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+  const payments = invoices
+    .zone('payments', ['id'])
+    .embedData<Invoice>()
+    .use((ctx) => blocks.callout(ctx.params.id))
+
+  expectTypeOf(totals.render).toEqualTypeOf<
+    (ctx: HandlerContext<[], undefined>) => Promise<ZoneNode | BacklitResponse>
+  >()
+  expectTypeOf(payments.render).toEqualTypeOf<
+    (ctx: HandlerContext<readonly ['id'], Invoice>) => Promise<ZoneNode | BacklitResponse>
+  >()
+  expectTypeOf(payments.execute).toEqualTypeOf<
+    (ctx: HandlerContext<readonly ['id'], Invoice>) => Promise<BacklitResponse>
+  >()
+
+  const checkRenderNarrowing = async (
+    paymentsContext: HandlerContext<readonly ['id'], Invoice>,
+    totalsContext: HandlerContext<[], undefined>
+  ) => {
+    const rendered = await payments.render(paymentsContext)
+    // @ts-expect-error -- render may return a non-success BacklitResponse
+    const asZoneNode: ZoneNode = rendered
+    // @ts-expect-error -- render may return a rendered ZoneNode
+    const asBacklitResponse: BacklitResponse = rendered
+    // @ts-expect-error -- render requires matching params and embedData on ctx
+    await payments.render(totalsContext)
+    void asZoneNode
+    void asBacklitResponse
+  }
+  void checkRenderNarrowing
 })

@@ -168,25 +168,26 @@ test.group('AdonisJS adapter | routes', () => {
     })
   })
 
-  test('pass the x-backlit-zone-id header to the zone', async ({ assert }) => {
-    const zoneIds: (string | null | undefined)[] = []
-    const resolver = new InMemoryResolver().addZone(
-      { resource: 'invoices', name: 'payments' },
+  test('parse the x-backlit-zone header onto ctx.sourceZone for actions', async ({ assert }) => {
+    const sourceZones: unknown[] = []
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', name: 'recalculate' },
       {
         isPublic: true,
         execute: async (ctx) => {
-          zoneIds.push(ctx.http?.headers.get('x-backlit-zone-id'))
+          sourceZones.push(ctx.sourceZone)
           return { ...successResponse }
         },
       }
     )
     const { url } = await startAdonisJsApp(new App(resolver))
 
-    await fetch(`${url}/backlit/zones/invoices/payments/7`, {
-      headers: { 'x-backlit-zone-id': 'invoices_payments_7' },
+    await fetch(`${url}/backlit/actions/invoices/recalculate`, {
+      method: 'POST',
+      headers: { 'x-backlit-zone': 'invoices/payments/7' },
     })
 
-    assert.deepEqual(zoneIds, ['invoices_payments_7'])
+    assert.deepEqual(sourceZones, [{ resource: 'invoices', zone: 'payments', args: ['7'] }])
   })
 
   test('pass route arguments and the request body to the action', async ({ assert }) => {

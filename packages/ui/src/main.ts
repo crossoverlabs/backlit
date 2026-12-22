@@ -9,6 +9,7 @@ export { builtinBlocks } from './components/blocks/builtin_blocks.ts'
 export { E_MISSING_BACKLIT_PROVIDER } from './errors.ts'
 export {
   RecordValue,
+  useCurrentZone,
   useIsBacklitBusy,
   useManifest,
   useNavigation,
@@ -17,6 +18,7 @@ export {
   useReportDefect,
   useRequestState,
   useRouter,
+  type CurrentZone,
   type Defect,
   type DefectReporter,
   type LinkProps,

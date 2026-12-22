@@ -11,10 +11,9 @@ import { test } from '@japa/runner'
 
 import { appManifest } from './fixtures/manifest.ts'
 import { refreshResponse, successResponse } from './fixtures/responses.ts'
-import { collectStream } from './helpers/collect_stream.ts'
 import { InMemoryAdapter } from './helpers/in_memory_adapter.ts'
 import { ContextFactory, InMemoryResolver } from '../src/factories/main.ts'
-import { App, isStream, type Context } from '../src/main.ts'
+import { App, HandlerExecutor } from '../src/main.ts'
 import packageJson from '../package.json' with { type: 'json' }
 
 test.group('App | mount', () => {
@@ -64,6 +63,7 @@ test.group('App | resolve', () => {
     })
 
     assert.isNotNull(resolved)
+    assert.instanceOf(resolved, HandlerExecutor)
     assert.isTrue(resolved?.isPublic)
     assert.isFalse(hasHandlerRun)
   })
@@ -108,201 +108,6 @@ test.group('App | resolve', () => {
 
     assert.isNotNull(resolved)
     assert.isTrue(resolved?.isPublic)
-  })
-
-  test('resolve a handler as private unless isPublic is exactly true', async ({ assert }) => {
-    const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', name: 'index' },
-      {
-        isPublic: 'false' as unknown as boolean,
-        execute: async () => ({ ...successResponse }),
-      }
-    )
-
-    const resolved = await new App(resolver).resolve({
-      kind: 'view',
-      resource: 'invoices',
-      name: 'index',
-      args: [],
-    })
-
-    assert.isNotNull(resolved)
-    assert.isFalse(resolved?.isPublic)
-  })
-})
-
-test.group('App | execute', () => {
-  test('return 401 with a message for a private {kind} with no user')
-    .with([
-      { kind: 'view' as const, message: 'Sign in to see this view' },
-      { kind: 'zone' as const, message: 'Sign in to see this zone' },
-      { kind: 'action' as const, message: 'Sign in to run this action' },
-    ])
-    .run(async ({ assert }, { kind, message }) => {
-      let hasHandlerRun = false
-      const resolver = new InMemoryResolver().add(
-        kind,
-        { resource: 'invoices', name: 'index' },
-        {
-          isPublic: false,
-          execute: async () => {
-            hasHandlerRun = true
-            return { ...successResponse }
-          },
-        }
-      )
-
-      const resolved = await new App(resolver).resolve({
-        kind,
-        resource: 'invoices',
-        name: 'index',
-        args: [],
-      })
-      const result = await resolved?.execute(new ContextFactory().merge({ kind }).create())
-
-      assert.deepEqual(result, {
-        backlit: packageJson.version,
-        type: 'error',
-        status: 401,
-        message,
-      })
-      assert.isFalse(hasHandlerRun)
-    })
-
-  test('return 401 without running a handler unless isPublic is exactly true', async ({
-    assert,
-  }) => {
-    let hasHandlerRun = false
-    const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', name: 'index' },
-      {
-        isPublic: 'false' as unknown as boolean,
-        execute: async () => {
-          hasHandlerRun = true
-          return { ...successResponse }
-        },
-      }
-    )
-
-    const resolved = await new App(resolver).resolve({
-      kind: 'view',
-      resource: 'invoices',
-      name: 'index',
-      args: [],
-    })
-    const result = await resolved?.execute(new ContextFactory().create())
-
-    assert.deepEqual(result, {
-      backlit: packageJson.version,
-      type: 'error',
-      status: 401,
-      message: 'Sign in to see this view',
-    })
-    assert.isFalse(hasHandlerRun)
-  })
-
-  test('run a private handler when the context has a user', async ({ assert }) => {
-    let received: Context | undefined
-    const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', name: 'index' },
-      {
-        isPublic: false,
-        execute: async (ctx) => {
-          received = ctx
-          return { ...successResponse }
-        },
-      }
-    )
-    const ctx = new ContextFactory().merge({ user: { id: 1 } }).create()
-
-    const resolved = await new App(resolver).resolve({
-      kind: 'view',
-      resource: 'invoices',
-      name: 'index',
-      args: [],
-    })
-    const result = await resolved?.execute(ctx)
-
-    assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
-    assert.strictEqual(received, ctx)
-  })
-
-  test('run a public handler without a user', async ({ assert }) => {
-    const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', name: 'index' },
-      { isPublic: true, execute: async () => ({ ...successResponse }) }
-    )
-
-    const resolved = await new App(resolver).resolve({
-      kind: 'view',
-      resource: 'invoices',
-      name: 'index',
-      args: [],
-    })
-    const result = await resolved?.execute(new ContextFactory().create())
-
-    assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
-  })
-
-  test('forward context and input to the handler without overwriting ctx.args', async ({
-    assert,
-  }) => {
-    let received: { ctx: Context; args: string[]; input: unknown } | undefined
-    const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', name: 'approve' },
-      {
-        isPublic: false,
-        execute: async (ctx, input) => {
-          received = { ctx, args: ctx.args, input }
-          return { ...refreshResponse }
-        },
-      }
-    )
-    const ctx = new ContextFactory()
-      .merge({ kind: 'action', name: 'approve', args: ['7'], user: { id: 1 } })
-      .create()
-
-    const resolved = await new App(resolver).resolve({
-      kind: 'action',
-      resource: 'invoices',
-      name: 'approve',
-      args: ['7'],
-    })
-    const result = await resolved?.execute(ctx, { note: 'Paid' })
-
-    assert.deepEqual(result, { backlit: packageJson.version, type: 'refresh', status: 200 })
-    assert.deepEqual(received, { ctx, args: ['7'], input: { note: 'Paid' } })
-  })
-
-  test('return the stream from a handler', async ({ assert }) => {
-    const resolver = new InMemoryResolver().addAction(
-      { resource: 'invoices', name: 'import' },
-      {
-        isPublic: true,
-        async *execute() {
-          yield { ...successResponse }
-          yield { ...refreshResponse }
-        },
-      }
-    )
-
-    const resolved = await new App(resolver).resolve({
-      kind: 'action',
-      resource: 'invoices',
-      name: 'import',
-      args: [],
-    })
-    const result = await resolved?.execute(
-      new ContextFactory().merge({ kind: 'action', name: 'import' }).create()
-    )
-
-    if (result === undefined || !isStream(result)) {
-      return assert.fail('Expected a response stream')
-    }
-    assert.deepEqual(await collectStream(result), [
-      { backlit: packageJson.version, type: 'success', status: 200 },
-      { backlit: packageJson.version, type: 'refresh', status: 200 },
-    ])
   })
 })
 

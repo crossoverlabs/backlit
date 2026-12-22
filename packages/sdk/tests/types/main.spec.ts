@@ -9,8 +9,15 @@
 
 import { test } from '@japa/runner'
 import type {
+  HandlerExecutor as FoundationHandlerExecutor,
+  ZonesReference as FoundationZonesReference,
+} from '@usebacklit/foundation'
+import type {
+  CreateContextOptions as FoundationCreateContextOptions,
   Defect as FoundationDefect,
   DefectReporter as FoundationDefectReporter,
+  ExecuteChildOptions as FoundationExecuteChildOptions,
+  HandlerResult as FoundationHandlerResult,
   HttpErrorReporter as FoundationHttpErrorReporter,
 } from '@usebacklit/foundation/types'
 import type * as protocol from '@usebacklit/protocol'
@@ -20,9 +27,11 @@ import type {
   BacklitResponse,
   Block,
   CalloutBlock,
+  CreateContextOptions,
   Defect,
   DefectReporter,
   ErrorResponse,
+  ExecuteChildOptions,
   Field,
   FieldBase,
   FieldRole,
@@ -30,6 +39,8 @@ import type {
   GetFieldRoleAndVariantFor,
   GetFieldRolesForKind,
   GetFieldVariantsFor,
+  HandlerExecutor,
+  HandlerResult,
   HttpErrorReporter,
   NumberFormat,
   NumberFormats,
@@ -39,7 +50,9 @@ import type {
   Slot,
   SuccessResponse,
   Tone,
+  ZoneAddress,
   ZoneNode,
+  ZonesReference,
 } from '../../src/main.ts'
 import type * as sdkTypes from '../../src/types/main.ts'
 import * as symbols from '../../src/symbols.ts'
@@ -74,8 +87,13 @@ test.group('Types | root entry | symbols', () => {
 })
 
 test.group('Types | root entry | constants', () => {
-  test('export the zone ID header name as a constant', ({ expectTypeOf }) => {
-    expectTypeOf<typeof sdk.ZONE_ID_HEADER>().toEqualTypeOf<'x-backlit-zone-id'>()
+  test('exclude ZONE_ID_HEADER from the SDK root', ({ expectTypeOf }) => {
+    expectTypeOf(sdk).not.toHaveProperty('ZONE_ID_HEADER')
+  })
+
+  test('export ZoneEmbedBuilder from the SDK root', ({ expectTypeOf }) => {
+    const totals = sdk.defineResource('invoices').zone('totals')
+    expectTypeOf(new sdk.ZoneEmbedBuilder(totals)).toEqualTypeOf<sdk.ZoneEmbedBuilder>()
   })
 })
 
@@ -84,7 +102,7 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<sdkTypes.ResolverContract>().toEqualTypeOf<sdk.ResolverContract>()
   })
 
-  test('re-export HttpErrorReporter, Defect and DefectReporter from Foundation', ({
+  test('re-export HttpErrorReporter, Defect, DefectReporter, HandlerExecutor and ZonesReference from Foundation', ({
     expectTypeOf,
   }) => {
     expectTypeOf<HttpErrorReporter>().toEqualTypeOf<FoundationHttpErrorReporter>()
@@ -93,6 +111,16 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<sdkTypes.Defect>().toEqualTypeOf<FoundationDefect>()
     expectTypeOf<DefectReporter>().toEqualTypeOf<FoundationDefectReporter>()
     expectTypeOf<sdkTypes.DefectReporter>().toEqualTypeOf<FoundationDefectReporter>()
+    expectTypeOf(sdk.HandlerExecutor).toEqualTypeOf<typeof FoundationHandlerExecutor>()
+    expectTypeOf<HandlerExecutor>().toEqualTypeOf<FoundationHandlerExecutor>()
+    expectTypeOf(sdk.ZonesReference).toEqualTypeOf<typeof FoundationZonesReference>()
+    expectTypeOf<ZonesReference>().toEqualTypeOf<FoundationZonesReference>()
+    expectTypeOf<HandlerResult>().toEqualTypeOf<FoundationHandlerResult>()
+    expectTypeOf<sdkTypes.HandlerResult>().toEqualTypeOf<FoundationHandlerResult>()
+    expectTypeOf<CreateContextOptions>().toEqualTypeOf<FoundationCreateContextOptions>()
+    expectTypeOf<sdkTypes.CreateContextOptions>().toEqualTypeOf<FoundationCreateContextOptions>()
+    expectTypeOf<ExecuteChildOptions>().toEqualTypeOf<FoundationExecuteChildOptions>()
+    expectTypeOf<sdkTypes.ExecuteChildOptions>().toEqualTypeOf<FoundationExecuteChildOptions>()
   })
 
   test('re-export protocol field types', ({ expectTypeOf }) => {
@@ -124,6 +152,7 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<Block>().toEqualTypeOf<protocol.Block>()
     expectTypeOf<CalloutBlock>().toEqualTypeOf<protocol.CalloutBlock>()
     expectTypeOf<Slot>().toEqualTypeOf<protocol.Slot>()
+    expectTypeOf<ZoneAddress>().toEqualTypeOf<protocol.ZoneAddress>()
     expectTypeOf<ZoneNode>().toEqualTypeOf<protocol.ZoneNode>()
     expectTypeOf<BacklitResponse>().toEqualTypeOf<protocol.BacklitResponse>()
     expectTypeOf<SuccessResponse>().toEqualTypeOf<protocol.SuccessResponse>()
@@ -136,6 +165,7 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<sdkTypes.Block>().toEqualTypeOf<protocol.Block>()
     expectTypeOf<sdkTypes.CalloutBlock>().toEqualTypeOf<protocol.CalloutBlock>()
     expectTypeOf<sdkTypes.Slot>().toEqualTypeOf<protocol.Slot>()
+    expectTypeOf<sdkTypes.ZoneAddress>().toEqualTypeOf<protocol.ZoneAddress>()
     expectTypeOf<sdkTypes.ZoneNode>().toEqualTypeOf<protocol.ZoneNode>()
     expectTypeOf<sdkTypes.BacklitResponse>().toEqualTypeOf<protocol.BacklitResponse>()
     expectTypeOf<sdkTypes.SuccessResponse>().toEqualTypeOf<protocol.SuccessResponse>()

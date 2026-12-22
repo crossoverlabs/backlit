@@ -10,7 +10,9 @@
 import Macroable from '@poppinss/macroable'
 
 import { CalloutBuilder } from '../callout/callout_builder.ts'
-import type { CalloutOptions } from '../types/main.ts'
+import type { ZoneDefinition } from '../resources/zone_definition.ts'
+import { ZoneEmbedBuilder } from '../resources/zone_embed_builder.ts'
+import type { CalloutOptions, EmbedArgs } from '../types/main.ts'
 
 /**
  * The factory behind `blocks`. Register a custom block builder with a macro
@@ -35,6 +37,29 @@ export class BlocksFactory extends Macroable {
    */
   callout(title: string, options?: CalloutOptions): CalloutBuilder {
     return new CalloutBuilder(title, options)
+  }
+
+  /**
+   * Embed a zone inside a view or another zone. The embedded zone runs with a
+   * child context derived via `ctx.child(...)` and optional preloaded
+   * `embedData`.
+   *
+   * @param zone - The zone definition to embed
+   * @param rest - Zone arguments in parameter order and optional preloaded data
+   *
+   * @example
+   * ```ts
+   * const content = [
+   *   blocks.callout('Invoice #42'),
+   *   blocks.embed(payments, ['42'], invoice),
+   * ]
+   * ```
+   */
+  embed<Params extends readonly string[], EmbedData = undefined>(
+    zone: ZoneDefinition<Params, EmbedData>,
+    ...rest: EmbedArgs<Params, EmbedData>
+  ): ZoneEmbedBuilder {
+    return new ZoneEmbedBuilder(zone, ...rest)
   }
 }
 

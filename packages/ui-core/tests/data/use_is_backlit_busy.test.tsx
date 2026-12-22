@@ -183,7 +183,6 @@ test('useIsBacklitBusy gives false after a view request fails', async ({ worker 
 test('useIsBacklitBusy gives true while a zone refreshes', async ({ worker }) => {
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -214,7 +213,7 @@ test('useIsBacklitBusy gives true while a zone refreshes', async ({ worker }) =>
   )
   expect(result.current.isBusy).toBe(false)
 
-  void result.current.refresh({ zones: ['payments'] })
+  void result.current.refresh({ zoneId: result.current.payments.id })
 
   await expect.poll(() => result.current.isBusy).toBe(true)
 })
@@ -222,7 +221,6 @@ test('useIsBacklitBusy gives true while a zone refreshes', async ({ worker }) =>
 test('useIsBacklitBusy gives false after a zone refresh finishes', async ({ worker }) => {
   const paymentsZone: ZoneNode = {
     kind: 'zone',
-    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -251,7 +249,7 @@ test('useIsBacklitBusy gives false after a zone refresh finishes', async ({ work
     }),
     { wrapper: Provider }
   )
-  void result.current.refresh({ zones: ['payments'] })
+  void result.current.refresh({ zoneId: result.current.payments.id })
   await expect.poll(() => result.current.isBusy).toBe(true)
 
   pendingZone.resolve(undefined)

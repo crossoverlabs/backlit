@@ -8,6 +8,7 @@
  */
 
 import { Context } from '../context.ts'
+import type { CreateContextOptions } from '../types.ts'
 import { HttpDataFactory } from './http_data_factory.ts'
 
 /**
@@ -27,13 +28,13 @@ export class ContextFactory {
   /**
    * Overrides to apply to each new instance.
    */
-  #overrides: Partial<ConstructorParameters<typeof Context>[0]> = {}
+  #overrides: Partial<CreateContextOptions> = {}
 
   /**
    * Overrides the defaults for subsequent calls to `create()`. If you
    * override the same key twice, the last value wins.
    */
-  merge(values: Partial<ConstructorParameters<typeof Context>[0]>): this {
+  merge(values: Partial<CreateContextOptions>): this {
     this.#overrides = { ...this.#overrides, ...values }
     return this
   }

@@ -8,7 +8,7 @@
  */
 
 import type { Slot } from './blocks/main.ts'
-import type { ViewAddress } from './addresses.ts'
+import type { ViewAddress, ZoneAddress } from './addresses.ts'
 
 /**
  * The call succeeded. Keep the user on the current page.
@@ -29,11 +29,13 @@ export type SuccessResponse = {
 }
 
 /**
- * The action succeeded. Refresh the listed zones or reload the view.
+ * The action succeeded. Refresh the enclosing zone, the listed zone addresses,
+ * or reload the view.
  *
  * ```json
  * { "backlit": "0.4.0", "type": "refresh", "status": 200 }
- * { "backlit": "0.4.0", "type": "refresh", "status": 200, "zones": ["invoices_totals_42"] }
+ * { "backlit": "0.4.0", "type": "refresh", "status": 200, "scope": "zone" }
+ * { "backlit": "0.4.0", "type": "refresh", "status": 200, "zones": [{ "resource": "invoices", "zone": "totals", "args": ["42"] }] }
  * ```
  */
 export type RefreshResponse = {
@@ -42,8 +44,10 @@ export type RefreshResponse = {
   type: 'refresh'
   /** The HTTP status code for this response. */
   status: number
-  /** Zone IDs to refresh. If omitted, refresh the whole view. */
-  zones?: string[]
+  /** Refresh the enclosing zone. Falls back to the view when triggered outside a zone. */
+  scope?: 'zone'
+  /** Zone addresses to refresh. If neither `scope` nor `zones` is set, refresh the whole view. */
+  zones?: ZoneAddress[]
 }
 
 /**

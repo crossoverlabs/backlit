@@ -8,27 +8,23 @@
  */
 
 import { RuntimeException } from '@poppinss/exception'
-import type { BacklitResponse, Block, ZoneNode } from '@usebacklit/protocol'
+import type { BacklitResponse, Slot, ZoneAddress, ZoneNode } from '@usebacklit/protocol'
 
 import './responses.ts'
-import packageJson from '../../package.json' with { type: 'json' }
-import { ZONE_ID_HEADER } from '../constants.ts'
 import debug from '../debug.ts'
 import { TO_NODE } from '../symbols.ts'
-import type {
-  ArgValues,
-  ContentHandler,
-  HandlerContext,
-  ContentHandlerResult,
-} from '../types/resources.ts'
+import type { ContentHandler, HandlerContext, ContentHandlerResult } from '../types/resources.ts'
+import { responseBuilder } from './response_builder.ts'
+import { ZoneResponseAbort } from './zone_response_abort.ts'
 
 /**
  * Define a section of a page that the client can refresh independently. Create
- * the zone with `Resource.zone` and register its handler with `.use()`.
+ * the zone with `Resource.zone`, optionally declare preloaded data with
+ * `.embedData<Data>()`, and register its handler with `.use()`.
  *
- * When a refresh returns content, wrap it in a zone node. Use the ID in
- * `x-backlit-zone-id` if present and nonempty, or derive the ID from the zone’s
- * arguments.
+ * When the handler returns content builders or an explicit `ctx.success(...)`
+ * response, wrap the serialized slot in a `ZoneNode` carrying the zone's
+ * address (omitting `args` when empty).
  *
  * @example
  * ```ts
@@ -38,7 +34,10 @@ import type {
  * })
  * ```
  */
-export class ZoneDefinition<Params extends readonly string[] = readonly string[]> {
+export class ZoneDefinition<
+  Params extends readonly string[] = readonly string[],
+  EmbedData = undefined,
+> {
   /**
    * Resource name.
    *
@@ -82,7 +81,7 @@ export class ZoneDefinition<Params extends readonly string[] = readonly string[]
   /**
    * Handler registered with `.use()`.
    */
-  #handler: ContentHandler<Params> | undefined
+  #handler: ContentHandler<Params, EmbedData> | undefined
 
   /**
    * @param resource - Resource name
@@ -101,6 +100,27 @@ export class ZoneDefinition<Params extends readonly string[] = readonly string[]
   }
 
   /**
+   * Declare the type of preloaded data accepted when embedding this zone with
+   * `blocks.embed`. Inside the zone handler, `ctx.embedData` is typed as
+   * `Data | undefined` because direct zone refresh requests have no parent
+   * view.
+   *
+   * @example
+   * ```ts
+   * const payments = invoices
+   *   .zone('payments', ['id'])
+   *   .embedData<Invoice>()
+   *   .use(async (ctx) => {
+   *     const invoice = ctx.embedData ?? (await Invoice.find(ctx.params.id))
+   *     return blocks.callout(`Payments of ${invoice.number}`)
+   *   })
+   * ```
+   */
+  embedData<Data>(): ZoneDefinition<Params, Data> {
+    return this as unknown as ZoneDefinition<Params, Data>
+  }
+
+  /**
    * Register the zone handler, replacing any previous handler.
    *
    * @param handler - Returns zone content or a Backlit response
@@ -112,7 +132,7 @@ export class ZoneDefinition<Params extends readonly string[] = readonly string[]
    *   .use(async (ctx) => blocks.callout(`Payments of ${ctx.params.id}`))
    * ```
    */
-  use(handler: ContentHandler<Params>): this {
+  use(handler: ContentHandler<Params, EmbedData>): this {
     if (this.#handler !== undefined) {
       debug('zone "%s.%s" replaces its handler', this.resource, this.name)
     }
@@ -135,33 +155,61 @@ export class ZoneDefinition<Params extends readonly string[] = readonly string[]
   }
 
   /**
-   * Build the default zone ID by joining the resource name, zone name and
-   * arguments with underscores.
-   *
-   * @param args - Zone arguments in parameter order
-   *
-   * @example
-   * ```ts
-   * payments.defaultIdFor(['7']) // 'invoices_payments_7'
-   * ```
+   * Build the protocol `ZoneNode` carrying this zone's address and serialized
+   * slot content, omitting `address.args` when the zone has no arguments.
    */
-  defaultIdFor(args: ArgValues<Params>): string {
-    return [this.resource, this.name, ...args].join('_')
+  #createZoneNode(ctx: HandlerContext<Params, EmbedData>, content: Slot): ZoneNode {
+    const address: ZoneAddress = {
+      resource: this.resource,
+      zone: this.name,
+      ...(ctx.args.length > 0 && { args: [...ctx.args] }),
+    }
+    return { kind: 'zone', address, slots: { content } }
   }
 
   /**
-   * Run the zone handler. Wrap content in a zone node and return it in a
-   * success response. Pass through explicit Backlit responses unchanged. Throw
-   * `RuntimeException` if no handler is registered.
+   * Forward non-success Backlit responses unchanged and wrap explicit
+   * `ctx.success(...)` responses inside this zone's `ZoneNode`.
+   */
+  #renderResponse(
+    ctx: HandlerContext<Params, EmbedData>,
+    response: BacklitResponse
+  ): ZoneNode | BacklitResponse {
+    /**
+     * Forward non-success Backlit responses unchanged so callers can return
+     * or bubble them.
+     */
+    if (response.type !== 'success') {
+      debug(
+        'zone "%s.%s" returned non-success %s response (status %d)',
+        this.resource,
+        this.name,
+        response.type,
+        response.status
+      )
+      return response
+    }
+
+    debug('zone "%s.%s" wrapped explicit success response in a zone node', this.resource, this.name)
+    return this.#createZoneNode(ctx, response.content ?? [])
+  }
+
+  /**
+   * Run the zone handler and return either its rendered `ZoneNode` or a
+   * non-success `BacklitResponse`. Track the zone on `ctx.zonesReference` so
+   * circular embeds throw `RuntimeException`, wrap both returned block builders
+   * and explicit `ctx.success(...)` responses in this zone's `ZoneNode`, return
+   * non-success responses unchanged, and catch `ZoneResponseAbort` bubbled from
+   * embedded zones. Throw `RuntimeException` if no handler is registered.
    *
    * @param ctx - The `Context` for this zone, including its arguments and named parameters
    *
    * @example
    * ```ts
-   * const response = await payments.execute(ctx)
+   * const nodeOrResponse = await payments.render(ctx)
    * ```
    */
-  async execute(ctx: HandlerContext<Params>): Promise<BacklitResponse> {
+  async render(ctx: HandlerContext<Params, EmbedData>): Promise<ZoneNode | BacklitResponse> {
     const handler = this.#handler
 
     /**
@@ -173,57 +221,73 @@ export class ZoneDefinition<Params extends readonly string[] = readonly string[]
       )
     }
 
-    const result: ContentHandlerResult = await handler(ctx)
-
     /**
-     * Forward explicit Backlit responses unchanged.
+     * Record this zone on the request's reference chain so direct and indirect
+     * embeds back into this zone fail fast with a cycle error.
      */
-    const isResponse =
-      typeof result === 'object' && result !== null && !Array.isArray(result) && 'backlit' in result
-    if (isResponse) {
-      debug('zone "%s.%s" returned the handler’s response unchanged', this.resource, this.name)
-      return result
-    }
+    ctx.zonesReference.track(this.resource, this.name)
 
-    debug('zone "%s.%s" wrapped the zone node in a success response', this.resource, this.name)
-    const builders = Array.isArray(result) ? result : [result]
-    const content: Block[] = []
-    for (const builder of builders) {
-      content.push(await builder[TO_NODE](ctx))
-    }
+    try {
+      const result: ContentHandlerResult = await handler(ctx)
+      const isResponse =
+        typeof result === 'object' &&
+        result !== null &&
+        !Array.isArray(result) &&
+        'backlit' in result
 
-    const zoneNode: ZoneNode = {
-      kind: 'zone',
-      id: this.#resolveZoneId(ctx),
-      address: { resource: this.resource, zone: this.name, args: [...ctx.args] },
-      slots: { content },
-    }
-    return {
-      backlit: packageJson.version,
-      type: 'success',
-      status: 200,
-      content: [zoneNode],
+      /**
+       * Handle explicit Backlit responses returned by the zone handler.
+       */
+      if (isResponse) {
+        return this.#renderResponse(ctx, result)
+      }
+
+      const builders = Array.isArray(result) ? result : [result]
+      const content: Slot = await Promise.all(builders.map((builder) => builder[TO_NODE](ctx)))
+
+      debug('zone "%s.%s" rendered a zone node', this.resource, this.name)
+      return this.#createZoneNode(ctx, content)
+    } catch (error: unknown) {
+      /**
+       * Return a non-success response bubbled up from an embedded zone.
+       */
+      if (error instanceof ZoneResponseAbort) {
+        debug(
+          'zone "%s.%s" returned bubbled %s response (status %d) from embedded zone',
+          this.resource,
+          this.name,
+          error.response.type,
+          error.response.status
+        )
+        return error.response
+      }
+      throw error
     }
   }
 
   /**
-   * Use the zone ID from the request header. If the header is missing or
-   * empty, derive the ID from the arguments.
+   * Run the zone handler for a direct zone request by delegating to `render`,
+   * wrapping a rendered `ZoneNode` in a success `BacklitResponse`, and
+   * returning non-success responses unchanged.
+   *
+   * @param ctx - The `Context` for this zone, including its arguments and named parameters
+   *
+   * @example
+   * ```ts
+   * const response = await payments.execute(ctx)
+   * ```
    */
-  #resolveZoneId(ctx: HandlerContext<Params>): string {
-    const requestedZoneId = ctx.http?.headers.get(ZONE_ID_HEADER)
-    const hasRequestedZoneId =
-      requestedZoneId !== undefined && requestedZoneId !== null && requestedZoneId !== ''
+  async execute(ctx: HandlerContext<Params, EmbedData>): Promise<BacklitResponse> {
+    const result = await this.render(ctx)
 
     /**
-     * Keep the same node ID when the client refreshes a zone.
+     * Forward non-success responses returned or bubbled by the zone unchanged.
      */
-    if (hasRequestedZoneId) {
-      debug('zone "%s.%s" uses the requested zone ID', this.resource, this.name)
-      return requestedZoneId
+    if ('backlit' in result) {
+      return result
     }
 
-    debug('zone "%s.%s" uses its default ID', this.resource, this.name)
-    return this.defaultIdFor(ctx.args)
+    debug('zone "%s.%s" wrapped the zone node in a success response', this.resource, this.name)
+    return responseBuilder.success([result])
   }
 }

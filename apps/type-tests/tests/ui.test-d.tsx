@@ -1,18 +1,22 @@
 import type React from 'react'
 import { expectTypeOf, test } from 'vitest'
-import type { BooleanField, TextField } from '@usebacklit/protocol'
+import type { BooleanField, TextField, ViewAddress, ZoneAddress } from '@usebacklit/protocol'
 import {
   BacklitProvider,
   builtinFields,
   DefaultShell,
   FieldInput,
   FieldValue,
-  useNavigation,
+  useCurrentZone,
   useIsBacklitBusy,
+  useNavigation,
+  useRefresh,
+  type CurrentZone,
   type FieldInputProps,
   type FieldRegistry,
   type FieldValueProps,
   type NavigationEntry,
+  type RefreshTarget,
   type ShellNavigationEntry,
 } from '@usebacklit/ui'
 import { createMemoryRouter } from '@usebacklit/ui/memory-router'
@@ -122,4 +126,29 @@ test('renders DefaultShell and its navigation and busy state hooks from the buil
   )
 
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('exposes useCurrentZone and scoped useRefresh targets from the built ui package', () => {
+  function ZoneActions() {
+    const currentZone = useCurrentZone()
+    const refresh = useRefresh()
+
+    expectTypeOf(currentZone).toEqualTypeOf<CurrentZone | null>()
+    expectTypeOf<CurrentZone>().toEqualTypeOf<{ id: string; address: ZoneAddress }>()
+    expectTypeOf<RefreshTarget>().toEqualTypeOf<
+      ViewAddress | { zoneId: string } | { zones: ZoneAddress[] }
+    >()
+
+    if (currentZone !== null) {
+      expectTypeOf(refresh({ zoneId: currentZone.id })).toEqualTypeOf<Promise<void>>()
+      expectTypeOf(refresh({ zones: [currentZone.address] })).toEqualTypeOf<Promise<void>>()
+    }
+
+    // @ts-expect-error -- zones accepts ZoneAddress values, not string IDs
+    void refresh({ zones: ['invoices.totals:42'] })
+
+    return null
+  }
+
+  expectTypeOf(<ZoneActions />).toEqualTypeOf<React.JSX.Element>()
 })

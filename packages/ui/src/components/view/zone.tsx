@@ -33,35 +33,35 @@ function ZoneRefreshAlert({ onRetry }: { onRetry: () => void }): React.ReactElem
 }
 
 /**
- * Mark the zone with its ID and request state so the client can refresh it
- * independently. With `display: contents`, its children participate directly
- * in the parent’s flex or grid layout.
+ * Mark the zone with its client instance ID, zone name, and request state so
+ * the client can refresh it independently. With `display: contents`, its
+ * children participate directly in the parent’s flex or grid layout.
  */
 export function Zone({ node }: { node: ZoneNode }): React.ReactElement {
   const zone = useZone(node)
   const refresh = useRefresh()
   const parentState = useRequestState()
+  const zoneName = `${node.address.resource}.${node.address.zone}`
   const isSelfRefreshing = zone.state === 'refreshing' && parentState !== 'refreshing'
   const hasZoneFailed = zone.state === 'error' && zone.error !== null
 
+  const handleRetry = () => {
+    void refresh({ zoneId: zone.id })
+  }
+
   return (
-    <ZoneScope id={node.id} state={zone.state}>
+    <ZoneScope id={zone.id} address={node.address} state={zone.state}>
       <div
         data-slot="zone"
-        data-zone-id={node.id}
+        data-zone-id={zone.id}
+        data-zone={zoneName}
         data-state={zone.state}
         data-refreshing={isSelfRefreshing ? '' : undefined}
         aria-busy={zone.state === 'refreshing' || undefined}
         className="contents"
       >
         <Slot nodes={zone.content} />
-        {hasZoneFailed && (
-          <ZoneRefreshAlert
-            onRetry={() => {
-              void refresh({ zones: [node.id] })
-            }}
-          />
-        )}
+        {hasZoneFailed && <ZoneRefreshAlert onRetry={handleRetry} />}
       </div>
     </ZoneScope>
   )

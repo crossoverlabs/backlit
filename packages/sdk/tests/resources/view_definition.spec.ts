@@ -164,6 +164,82 @@ test.group('ViewDefinition', () => {
     })
   })
 
+  test('serialize sibling block builders concurrently', async ({ assert }) => {
+    const secondStarted = Promise.withResolvers<void>()
+    const order: string[] = []
+    const invoices = defineResource('invoices')
+    invoices.view('index').use(() => [
+      new NoteBlockBuilder('First', async () => {
+        order.push('first:start')
+        await secondStarted.promise
+        order.push('first:end')
+      }),
+      new NoteBlockBuilder('Second', async () => {
+        order.push('second:start')
+        secondStarted.resolve()
+        order.push('second:end')
+      }),
+    ])
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create()
+    )
+
+    assert.deepEqual(order, ['first:start', 'second:start', 'second:end', 'first:end'])
+    assert.deepEqual(response, {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+      content: [
+        { kind: 'note', title: 'First' },
+        { kind: 'note', title: 'Second' },
+      ],
+    })
+  })
+
+  test('bubble a non-success response when the handler calls ctx.success explicitly', async ({
+    assert,
+  }) => {
+    const invoices = defineResource('invoices')
+    const payments = invoices.zone('payments').use((ctx) => ctx.notFound('Payments missing'))
+    invoices.view('index').use((ctx) => ctx.success(blocks.embed(payments)))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create()
+    )
+
+    assert.deepEqual(response, {
+      backlit: packageJson.version,
+      type: 'error',
+      status: 404,
+      message: 'Payments missing',
+    })
+  })
+
   test('throw RuntimeException for a view with no handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('index')

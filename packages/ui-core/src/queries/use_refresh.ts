@@ -11,13 +11,15 @@ import { useCallback } from 'react'
 
 import type { RefreshTarget } from '../types.ts'
 import { useData } from './data_provider.tsx'
+import { ZoneQueryAddress } from './zone_query_address.ts'
 
 /**
  * Gives a function that reloads views and zones, with the meaning of the
  * `refresh` response (decision 0047).
  *
  * - With no target, it reloads the views on the page.
- * - With `{ zones }`, it reloads the zones with these IDs at any nesting depth.
+ * - With `{ zoneId }`, it reloads the single mounted zone instance with that ID.
+ * - With `{ zones }`, it reloads every mounted zone matching any address at any nesting depth.
  * - With a view address, it reloads that view.
  *
  * The returned promise resolves when the reloaded content has come. A
@@ -32,14 +34,23 @@ export function useRefresh(): (target?: RefreshTarget) => Promise<void> {
         await queryClient.invalidateQueries({ queryKey: ['view'] })
         return
       }
+      if ('zoneId' in target) {
+        await queryClient.invalidateQueries({
+          type: 'active',
+          predicate: (query) => query.meta?.instanceId === target.zoneId,
+        })
+        return
+      }
       if ('zones' in target) {
-        await Promise.all(
-          target.zones.map((id) =>
-            queryClient.invalidateQueries({
-              predicate: (query) => query.meta?.zoneId === id,
-            })
-          )
-        )
+        if (target.zones.length === 0) {
+          return
+        }
+        const targetAddresses = target.zones.map((address) => new ZoneQueryAddress(address))
+        await queryClient.invalidateQueries({
+          type: 'active',
+          predicate: (query) =>
+            targetAddresses.some((targetAddress) => targetAddress.matches(query.meta?.address)),
+        })
         return
       }
       await queryClient.invalidateQueries({

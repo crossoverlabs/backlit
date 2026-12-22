@@ -1,14 +1,15 @@
-import type { Manifest, Slot, ViewAddress, ZoneNode } from '@usebacklit/protocol'
+import type { Manifest, Slot, ViewAddress, ZoneAddress, ZoneNode } from '@usebacklit/protocol'
 import type React from 'react'
 import { expectTypeOf, test } from 'vitest'
 
 import {
   DataProvider,
   type E_MISSING_DATA_PROVIDER,
+  useCurrentZone,
   useHomePath,
+  useIsBacklitBusy,
   useManifest,
   useNavigation,
-  useIsBacklitBusy,
   useRefresh,
   useRequestState,
   useView,
@@ -17,6 +18,7 @@ import {
   ViewScope,
   ZoneScope,
   type ContentResult,
+  type CurrentZone,
   type DataProviderProps,
   type ManifestResult,
   type NavigationEntry,
@@ -24,6 +26,7 @@ import {
   type RequestError,
   type RequestState,
   type ShellNavigationEntry,
+  type ZoneResult,
 } from '../../src/main.ts'
 
 test('a request state is "loading", "refreshing", "ready" or "error"', () => {
@@ -73,10 +76,19 @@ test('useManifest gives the manifest or null, the state and the error', () => {
   }>()
 })
 
-test('useView and useZone give the content, the state and the error', () => {
+test('useView gives the content, the state and the error', () => {
   expectTypeOf(useView).returns.toEqualTypeOf<ContentResult>()
-  expectTypeOf(useZone).returns.toEqualTypeOf<ContentResult>()
   expectTypeOf<ContentResult>().toEqualTypeOf<{
+    content: Slot
+    state: RequestState
+    error: RequestError | null
+  }>()
+})
+
+test('useZone gives the client instance id, the content, the state and the error', () => {
+  expectTypeOf(useZone).returns.toEqualTypeOf<ZoneResult>()
+  expectTypeOf<ZoneResult>().toEqualTypeOf<{
+    id: string
     content: Slot
     state: RequestState
     error: RequestError | null
@@ -97,7 +109,7 @@ test('useZone takes a zone node', () => {
 })
 
 test('useZone refuses a zone address in place of its node', () => {
-  // @ts-expect-error a zone takes its node, with its ID and its inline content
+  // @ts-expect-error a zone takes its node, with its address and its inline content
   useZone({ resource: 'invoices', zone: 'payments' })
 })
 
@@ -109,9 +121,10 @@ test('ViewScope takes state and children', () => {
   expectTypeOf(ViewScope).returns.toEqualTypeOf<React.ReactElement>()
 })
 
-test('ZoneScope takes id, optional state, and children', () => {
+test('ZoneScope takes id, address, optional state, and children', () => {
   expectTypeOf<React.ComponentProps<typeof ZoneScope>>().toEqualTypeOf<{
     id: string
+    address: ZoneAddress
     state?: RequestState
     children: React.ReactNode
   }>()
@@ -123,9 +136,28 @@ test('useRequestState returns RequestState', () => {
   expectTypeOf(useRequestState).returns.toEqualTypeOf<RequestState>()
 })
 
+test('useCurrentZone returns CurrentZone or null', () => {
+  expectTypeOf(useCurrentZone).parameters.toEqualTypeOf<[]>()
+  expectTypeOf(useCurrentZone).returns.toEqualTypeOf<CurrentZone | null>()
+  expectTypeOf<CurrentZone>().toEqualTypeOf<{
+    id: string
+    address: ZoneAddress
+  }>()
+})
+
+test('useCurrentZone refuses arguments', () => {
+  // @ts-expect-error useCurrentZone takes no arguments
+  useCurrentZone('zone-1')
+})
+
 test('ZoneScope refuses a missing id', () => {
   // @ts-expect-error ZoneScope requires the parent zone ID
-  ;<ZoneScope>{null}</ZoneScope>
+  ;<ZoneScope address={{ resource: 'invoices', zone: 'payments' }}>{null}</ZoneScope>
+})
+
+test('ZoneScope refuses a missing address', () => {
+  // @ts-expect-error ZoneScope requires the parent zone address
+  ;<ZoneScope id="zone-1">{null}</ZoneScope>
 })
 
 test('useViewAddress gives a view address or null', () => {
@@ -140,29 +172,49 @@ test('E_MISSING_DATA_PROVIDER is an error with a code', () => {
 test('useRefresh gives a function that takes an optional refresh target and returns a promise', () => {
   expectTypeOf(useRefresh).parameters.toEqualTypeOf<[]>()
   expectTypeOf(useRefresh).returns.toEqualTypeOf<(target?: RefreshTarget) => Promise<void>>()
-  expectTypeOf<RefreshTarget>().toEqualTypeOf<ViewAddress | { zones: string[] }>()
+  expectTypeOf<RefreshTarget>().toEqualTypeOf<
+    ViewAddress | { zoneId: string } | { zones: ZoneAddress[] }
+  >()
 })
 
-test('useRefresh accepts no target, zones by ID, or a view address', () => {
+test('useRefresh accepts no target, zoneId, zone addresses, or a view address', () => {
   const refresh = useRefresh()
   expectTypeOf(refresh()).toEqualTypeOf<Promise<void>>()
-  expectTypeOf(refresh({ zones: ['zone-1'] })).toEqualTypeOf<Promise<void>>()
+  expectTypeOf(refresh({ zoneId: 'zone-1' })).toEqualTypeOf<Promise<void>>()
+  expectTypeOf(
+    refresh({ zones: [{ resource: 'invoices', zone: 'payments', args: ['42'] }] })
+  ).toEqualTypeOf<Promise<void>>()
+  expectTypeOf(refresh({ zones: [{ resource: 'invoices', zone: 'payments' }] })).toEqualTypeOf<
+    Promise<void>
+  >()
   expectTypeOf(refresh({ resource: 'customers', view: 'index' })).toEqualTypeOf<Promise<void>>()
   expectTypeOf(refresh({ resource: 'invoices', view: 'show', args: ['42'] })).toEqualTypeOf<
     Promise<void>
   >()
 })
 
-test('useRefresh refuses a zone address', () => {
+test('useRefresh refuses a raw zone address', () => {
   const refresh = useRefresh()
-  // @ts-expect-error a refresh target is a view address or `{ zones }`, not a zone address
+  // @ts-expect-error a refresh target is a view address, `{ zoneId }`, or `{ zones }`, not a raw zone address
   void refresh({ resource: 'invoices', zone: 'payments' })
+})
+
+test('useRefresh refuses zones as an array of strings', () => {
+  const refresh = useRefresh()
+  // @ts-expect-error zones is an array of zone addresses, not string IDs
+  void refresh({ zones: ['zone-1'] })
 })
 
 test('useRefresh refuses zones as a string', () => {
   const refresh = useRefresh()
-  // @ts-expect-error zones is an array of zone IDs
+  // @ts-expect-error zones is an array of zone addresses
   void refresh({ zones: 'zone-1' })
+})
+
+test('useRefresh refuses a non-string zoneId', () => {
+  const refresh = useRefresh()
+  // @ts-expect-error zoneId must be a string
+  void refresh({ zoneId: 42 })
 })
 
 test('useRefresh refuses a path string', () => {

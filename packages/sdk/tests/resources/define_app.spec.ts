@@ -147,7 +147,6 @@ test.group('defineApp', () => {
       content: [
         {
           kind: 'zone',
-          id: 'invoices_payments_7',
           address: { resource: 'invoices', zone: 'payments', args: ['7'] },
           slots: { content: [{ kind: 'callout', title: 'Payments of invoice 7' }] },
         },

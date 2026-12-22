@@ -18,10 +18,13 @@ export type * from './resources.ts'
  * can import them directly from the SDK.
  */
 export type {
+  CreateContextOptions,
   Defect,
   DefectReporter,
+  ExecuteChildOptions,
   HandlerAddress,
   HandlerKind,
+  HandlerResult,
   HttpData,
   HttpErrorReporter,
   Middleware,
@@ -51,5 +54,6 @@ export type {
   Slot,
   SuccessResponse,
   Tone,
+  ZoneAddress,
   ZoneNode,
 } from '@usebacklit/protocol'

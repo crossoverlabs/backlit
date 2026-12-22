@@ -13,6 +13,7 @@ import type { BacklitResponse } from '@usebacklit/protocol'
 import './responses.ts'
 import debug from '../debug.ts'
 import type { ContentHandler, HandlerContext, ContentHandlerResult } from '../types/resources.ts'
+import { ZoneResponseAbort } from './zone_response_abort.ts'
 
 /**
  * Define a screen such as `index` or `show` with `Resource.view`. Register the
@@ -130,9 +131,9 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
   }
 
   /**
-   * Run the view handler. Wrap content in a success response or pass through an
-   * explicit Backlit response. Throw `RuntimeException` if no handler is
-   * registered.
+   * Run the view handler. Wrap content in a success response, pass through an
+   * explicit Backlit response, and bubble non-success responses from embedded
+   * zones. Throw `RuntimeException` if no handler is registered.
    *
    * @param ctx - The `Context` for this view, including its arguments and named parameters
    *
@@ -153,19 +154,40 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
       )
     }
 
-    const result: ContentHandlerResult = await handler(ctx)
+    try {
+      const result: ContentHandlerResult = await handler(ctx)
 
-    /**
-     * Forward explicit Backlit responses unchanged.
-     */
-    const isResponse =
-      typeof result === 'object' && result !== null && !Array.isArray(result) && 'backlit' in result
-    if (isResponse) {
-      debug('view "%s.%s" returned the handler’s response unchanged', this.resource, this.name)
-      return result
+      /**
+       * Forward explicit Backlit responses unchanged.
+       */
+      const isResponse =
+        typeof result === 'object' &&
+        result !== null &&
+        !Array.isArray(result) &&
+        'backlit' in result
+      if (isResponse) {
+        debug('view "%s.%s" returned the handler’s response unchanged', this.resource, this.name)
+        return result
+      }
+
+      const response = await ctx.success(result)
+      debug('view "%s.%s" wrapped the view content in a success response', this.resource, this.name)
+      return response
+    } catch (error: unknown) {
+      /**
+       * Return a non-success response bubbled up from an embedded zone.
+       */
+      if (error instanceof ZoneResponseAbort) {
+        debug(
+          'view "%s.%s" returned bubbled %s response (status %d) from embedded zone',
+          this.resource,
+          this.name,
+          error.response.type,
+          error.response.status
+        )
+        return error.response
+      }
+      throw error
     }
-
-    debug('view "%s.%s" wrapped the view content in a success response', this.resource, this.name)
-    return ctx.success(result)
   }
 }

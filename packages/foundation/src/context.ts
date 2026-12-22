@@ -10,7 +10,31 @@
 import Macroable from '@poppinss/macroable'
 
 import debug from './debug.ts'
-import type { DefectReporter, HandlerKind, HttpData, User } from './types.ts'
+import type {
+  CreateContextOptions,
+  DefectReporter,
+  HandlerKind,
+  HttpData,
+  User,
+  ZoneAddress,
+} from './types.ts'
+import { ZonesReference } from './zones_reference/main.ts'
+
+/**
+ * Own properties on `Context` that `child()` replaces or resets instead of
+ * copying from the parent context.
+ */
+const CHILD_EXCLUDED_KEYS = new Set([
+  'kind',
+  'resource',
+  'name',
+  'args',
+  'params',
+  'isPublic',
+  'sourceZone',
+  'embedData',
+  'zonesReference',
+])
 
 /**
  * A view, zone or action shares one context with its middleware. Before
@@ -89,9 +113,14 @@ export class Context extends Macroable {
 
   /**
    * Arguments keyed by parameter name. Middleware starts with an empty map.
-   * Before running the handler, the resolver populates the map using the
+   * Before running the handler, `HandlerExecutor` populates the map using the
    * handler’s parameter names. The map has no prototype, so undeclared names
    * such as `constructor` return `undefined`.
+   *
+   * @example
+   * ```ts
+   * const invoiceId = ctx.params.id
+   * ```
    */
   params: Record<string, string | undefined> = Object.create(null) as Record<
     string,
@@ -129,8 +158,45 @@ export class Context extends Macroable {
   onDefect?: DefectReporter
 
   /**
-   * @param values - Handler address, transport data, optional user and optional
-   *   defect reporter. If omitted, `args` defaults to an empty array.
+   * Address of the enclosing zone when an action was invoked from inside a
+   * zone. Parsed by `HttpKernel` from the `x-backlit-zone` header.
+   *
+   * @example
+   * ```ts
+   * if (ctx.sourceZone?.zone === 'totals') {
+   *   return ctx.refreshCurrentZone()
+   * }
+   * ```
+   */
+  sourceZone?: ZoneAddress
+
+  /**
+   * Preloaded data passed when embedding a zone. Always `undefined` on
+   * top-level requests and fresh child contexts.
+   *
+   * @example
+   * ```ts
+   * const invoice = ctx.embedData ?? (await findInvoice(ctx.params.id))
+   * ```
+   */
+  embedData?: unknown
+
+  /**
+   * Tracks active zones in the current execution chain so zone embedding can
+   * detect direct and indirect circular chains. Each child context receives an
+   * independent clone so concurrent sibling branches do not interfere.
+   *
+   * @example
+   * ```ts
+   * ctx.zonesReference.track('invoices', 'totals')
+   * ```
+   */
+  readonly zonesReference: ZonesReference = new ZonesReference()
+
+  /**
+   * @param values - Handler address, transport data, optional user, optional
+   *   defect reporter and optional enclosing zone address. If omitted, `args`
+   *   defaults to an empty array.
    *
    * @example
    * ```ts
@@ -142,16 +208,7 @@ export class Context extends Macroable {
    * })
    * ```
    */
-  constructor(values: {
-    kind: HandlerKind
-    resource: string
-    name: string
-    args?: string[]
-    isPublic: boolean
-    http?: HttpData
-    user?: User
-    onDefect?: DefectReporter
-  }) {
+  constructor(values: CreateContextOptions) {
     super()
     this.kind = values.kind
     this.resource = values.resource
@@ -164,10 +221,101 @@ export class Context extends Macroable {
     if (values.user !== undefined) {
       this.user = values.user
     }
-    // beacon-allow server-api-design: "Check at run time the config that the consumer gives when it sets up the package" — @usebacklit/foundation is an internal server core package without @poppinss/exception; TypeScript types and @usebacklit/sdk own consumer config validation.
+    // beacon-allow server-api-design: "Check at run time the config that the consumer gives when it sets up the package" — Context relies on TypeScript types for optional callback validation, matching App and defineApp.
     if (values.onDefect !== undefined) {
       this.onDefect = values.onDefect
     }
+    if (values.sourceZone !== undefined) {
+      this.sourceZone = values.sourceZone
+    }
+  }
+
+  /**
+   * Derive a child context for a nested handler execution such as an embedded
+   * zone. Copies own enumerable properties (`user`, `http`, `onDefect` and
+   * middleware properties) by reference, builds a null-prototype `params` map,
+   * clears `sourceZone` and `embedData` to `undefined`, and clones
+   * `zonesReference` so concurrent sibling branches stay isolated.
+   *
+   * @param values - Handler address, optional arguments and parameter map, and
+   *   visibility for the child context
+   *
+   * @example
+   * ```ts
+   * const childCtx = ctx.child({
+   *   kind: 'zone',
+   *   resource: 'invoices',
+   *   name: 'totals',
+   *   args: ['42'],
+   *   params: { id: '42' },
+   *   isPublic: false,
+   * })
+   * ```
+   */
+  // beacon-allow server/code-style.md: "Keep a public method short. When it has three or more steps that each deserve a name, call each step as a #private method" — Decision 0081 forbids #private members on Context so emitted .d.ts stays structural for HandlerContext<Params> in @usebacklit/sdk.
+  child(
+    values: Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'> & {
+      params?: Record<string, string>
+    }
+  ): Context {
+    debug(
+      'creating child %s context "%s.%s" from %s "%s.%s"',
+      values.kind,
+      values.resource,
+      values.name,
+      this.kind,
+      this.resource,
+      this.name
+    )
+
+    const child = new Context({
+      kind: values.kind,
+      resource: values.resource,
+      name: values.name,
+      ...(values.args !== undefined && { args: [...values.args] }),
+      isPublic: values.isPublic,
+    })
+
+    /**
+     * Clone the parent’s tracked zones onto the child so nested chains stay
+     * intact while concurrent sibling branches remain isolated.
+     */
+    Object.defineProperty(child, 'zonesReference', {
+      value: this.zonesReference.clone(),
+      enumerable: true,
+      writable: false,
+      configurable: false,
+    })
+
+    /**
+     * Copy own enumerable properties (`user`, `http`, `onDefect` and
+     * middleware-attached values) by reference.
+     */
+    Object.entries(this).forEach(([key, value]) => {
+      /**
+       * Skip properties that `child()` replaces or resets.
+       */
+      if (CHILD_EXCLUDED_KEYS.has(key)) {
+        return
+      }
+      Object.defineProperty(child, key, {
+        value,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      })
+    })
+
+    /**
+     * Populate the null-prototype `params` map when provided.
+     */
+    if (values.params !== undefined) {
+      Object.entries(values.params).forEach(([key, value]) => {
+        child.params[key] = value
+      })
+    }
+
+    return child
   }
 
   /**

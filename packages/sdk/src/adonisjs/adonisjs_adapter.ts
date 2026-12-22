@@ -36,7 +36,8 @@ import type { AdonisJsOptions } from '../types/adonisjs.ts'
  * Each path segment after the handler name supplies one argument. Encode
  * each argument with `encodeURIComponent` to keep embedded slashes in the
  * same segment. Handlers without parameters use the path without arguments.
- * Zones read `x-backlit-zone-id` from `ctx.http.headers` like any other header.
+ * Action requests invoked inside a zone pass `x-backlit-zone`, which
+ * `HttpKernel` parses onto `ctx.sourceZone`.
  *
  * AdonisJS runs its middleware, including the body parser, before the Backlit
  * route. The adapter reads cookies, IP address and body from AdonisJS.
