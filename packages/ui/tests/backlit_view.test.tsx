@@ -2533,7 +2533,9 @@ test('refreshing one of 4 identical zones inside sibling cards by zoneId updates
   const zoneIds = mountedZones.map((zone) => zone.getAttribute('data-zone-id') ?? '')
   expect(new Set(zoneIds).size).toBe(4)
   const [firstZoneId, , thirdZoneId, fourthZoneId] = zoneIds
-  if (firstZoneId === undefined || thirdZoneId === undefined || fourthZoneId === undefined) {
+  const hasMissingZoneId =
+    firstZoneId === undefined || thirdZoneId === undefined || fourthZoneId === undefined
+  if (hasMissingZoneId) {
     throw new Error('Expected four mounted zone IDs')
   }
 
@@ -2721,12 +2723,12 @@ test('refreshing one of 4 identical zones inside sibling cards by zoneId keeps s
   ]
   const zoneNodesBefore = elementsByZone('invoices.stats')
   const [firstZone, secondZone, thirdZone, fourthZone] = zoneNodesBefore
-  if (
+  const hasMissingZone =
     firstZone === undefined ||
     secondZone === undefined ||
     thirdZone === undefined ||
     fourthZone === undefined
-  ) {
+  if (hasMissingZone) {
     throw new Error('Expected four mounted zone elements')
   }
 
@@ -2762,14 +2764,10 @@ test('refreshing one of 4 identical zones inside sibling cards by zoneId keeps s
   await expect.element(card1Input).toHaveFocus()
 })
 
-test('refreshing by zones address reloads all matching instances without disturbing non-matching sibling cards, inputs, focus, or zones', async ({
+test('refreshing by zones address reloads all matching instances without re-rendering sibling cards or non-matching zone instances', async ({
   worker,
 }) => {
   const manifestRequested = Promise.withResolvers<undefined>()
-  const pendingMatching = Promise.withResolvers<undefined>()
-  onTestFinished(() => {
-    pendingMatching.resolve(undefined)
-  })
   const requestedPaths: string[] = []
   const cardRenderCounts = new Map<string, number>()
   const zoneRenderCounts = new Map<string, number>()
@@ -2798,44 +2796,17 @@ test('refreshing by zones address reloads all matching instances without disturb
         {
           ...successResponse,
           content: [
-            {
-              kind: 'card',
-              title: 'Card 1',
-              slots: { content: [matchingStatsZone] },
-            },
-            {
-              kind: 'card',
-              title: 'Card 2',
-              slots: { content: [matchingStatsZone] },
-            },
-            {
-              kind: 'card',
-              title: 'Card 3',
-              slots: {
-                content: [
-                  { kind: 'editor', label: 'Card 3 draft', initialValue: 'Initial 3' },
-                  otherArgStatsZone,
-                ],
-              },
-            },
-            {
-              kind: 'card',
-              title: 'Card 4',
-              slots: {
-                content: [
-                  { kind: 'editor', label: 'Card 4 draft', initialValue: 'Initial 4' },
-                  notesZone,
-                ],
-              },
-            },
+            { kind: 'card', title: 'Card 1', slots: { content: [matchingStatsZone] } },
+            { kind: 'card', title: 'Card 2', slots: { content: [matchingStatsZone] } },
+            { kind: 'card', title: 'Card 3', slots: { content: [otherArgStatsZone] } },
+            { kind: 'card', title: 'Card 4', slots: { content: [notesZone] } },
           ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
     ),
-    http.get('/backlit/zones/invoices/stats/42', async ({ request }) => {
+    http.get('/backlit/zones/invoices/stats/42', ({ request }) => {
       requestedPaths.push(new URL(request.url).pathname)
-      await pendingMatching.promise
       return HttpResponse.json(
         {
           ...successResponse,
@@ -2864,23 +2835,6 @@ test('refreshing by zones address reloads all matching instances without disturb
       </section>
     )
   }
-  function FormEditor({ node }: BlockProps<Blocks['editor']>) {
-    const [value, setValue] = useState(node.initialValue)
-    return (
-      <form>
-        <label>
-          {node.label}
-          <input
-            type="text"
-            value={value}
-            onChange={(event) => {
-              setValue(event.target.value)
-            }}
-          />
-        </label>
-      </form>
-    )
-  }
   function ZoneNote({ node }: BlockProps<Blocks['note']>) {
     const currentZone = useCurrentZone()
     if (currentZone !== null) {
@@ -2906,51 +2860,21 @@ test('refreshing by zones address reloads all matching instances without disturb
   }
   const { Provider } = createBacklitTestProvider({
     initialPath: '/invoices/show/42',
-    blocks: { card: Card, editor: FormEditor, note: ZoneNote },
+    blocks: { card: Card, note: ZoneNote },
   })
   await render(<Page />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Notes 42 v1' })).toBeVisible()
   await manifestRequested.promise
 
-  const card3Input = page.getByLabelText('Card 3 draft')
-  const card4Input = page.getByLabelText('Card 4 draft')
-  await userEvent.clear(card3Input)
-  await userEvent.type(card3Input, 'Unsaved 3')
-  await userEvent.clear(card4Input)
-  await userEvent.type(card4Input, 'Unsaved 4')
-  const card3InputNodeBefore = card3Input.element()
-  const card4InputNodeBefore = card4Input.element()
   const statsZones = elementsByZone('invoices.stats')
-  const [firstStatsZone, secondStatsZone, thirdStatsZone] = statsZones
-  if (
-    firstStatsZone === undefined ||
-    secondStatsZone === undefined ||
-    thirdStatsZone === undefined
-  ) {
-    throw new Error('Expected three mounted stats zone elements')
-  }
-  const card3ZoneId = thirdStatsZone.getAttribute('data-zone-id') ?? ''
+  const card3ZoneId = statsZones[2]?.getAttribute('data-zone-id') ?? ''
   const card4ZoneId = elementByZone('invoices.notes').getAttribute('data-zone-id') ?? ''
   const baselineCardRenders = new Map(cardRenderCounts)
   const baselineCard3ZoneRenders = zoneRenderCounts.get(card3ZoneId)
   const baselineCard4ZoneRenders = zoneRenderCounts.get(card4ZoneId)
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh stats 42' }))
-  await expect
-    .element(page.elementLocator(firstStatsZone))
-    .toHaveAttribute('data-state', 'refreshing')
-  await expect
-    .element(page.elementLocator(secondStatsZone))
-    .toHaveAttribute('data-state', 'refreshing')
-  await expect.element(page.elementLocator(thirdStatsZone)).toHaveAttribute('data-state', 'ready')
-  await expect
-    .element(page.elementLocator(elementByZone('invoices.notes')))
-    .toHaveAttribute('data-state', 'ready')
 
-  await userEvent.click(card3Input)
-  await expect.element(card3Input).toHaveFocus()
-
-  pendingMatching.resolve(undefined)
   await expect
     .element(
       page.getByRole('region', { name: 'Card 1' }).getByRole('heading', { name: 'Stats 42 v2' })
@@ -2978,6 +2902,174 @@ test('refreshing by zones address reloads all matching instances without disturb
   expect(cardRenderCounts).toEqual(baselineCardRenders)
   expect(zoneRenderCounts.get(card3ZoneId)).toBe(baselineCard3ZoneRenders)
   expect(zoneRenderCounts.get(card4ZoneId)).toBe(baselineCard4ZoneRenders)
+})
+
+test('refreshing by zones address keeps non-matching sibling forms, unsaved input values, DOM nodes, and focus intact', async ({
+  worker,
+}) => {
+  const manifestRequested = Promise.withResolvers<undefined>()
+  const pendingMatching = Promise.withResolvers<undefined>()
+  onTestFinished(() => {
+    pendingMatching.resolve(undefined)
+  })
+  const matchingStatsZone: ZoneNode = {
+    kind: 'zone',
+    address: { resource: 'invoices', zone: 'stats', args: ['42'] },
+    slots: { content: [{ kind: 'note', title: 'Stats 42 v1' }] },
+  }
+  const otherArgStatsZone: ZoneNode = {
+    kind: 'zone',
+    address: { resource: 'invoices', zone: 'stats', args: ['99'] },
+    slots: { content: [{ kind: 'note', title: 'Stats 99 v1' }] },
+  }
+  const notesZone: ZoneNode = {
+    kind: 'zone',
+    address: { resource: 'invoices', zone: 'notes', args: ['42'] },
+    slots: { content: [{ kind: 'note', title: 'Notes 42 v1' }] },
+  }
+  worker.resetHandlers(
+    http.get('/backlit/manifest', () => {
+      manifestRequested.resolve(undefined)
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    }),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            { kind: 'card', title: 'Card 1', slots: { content: [matchingStatsZone] } },
+            { kind: 'card', title: 'Card 2', slots: { content: [matchingStatsZone] } },
+            {
+              kind: 'card',
+              title: 'Card 3',
+              slots: {
+                content: [
+                  { kind: 'editor', label: 'Card 3 draft', initialValue: 'Initial 3' },
+                  otherArgStatsZone,
+                ],
+              },
+            },
+            {
+              kind: 'card',
+              title: 'Card 4',
+              slots: {
+                content: [
+                  { kind: 'editor', label: 'Card 4 draft', initialValue: 'Initial 4' },
+                  notesZone,
+                ],
+              },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/stats/42', async () => {
+      await pendingMatching.promise
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              ...matchingStatsZone,
+              slots: { content: [{ kind: 'note', title: 'Stats 42 v2' }] },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  function Card({ node }: BlockProps<Blocks['card']>) {
+    return (
+      <section aria-label={node.title}>
+        <Slot nodes={node.slots.content} />
+      </section>
+    )
+  }
+  function FormEditor({ node }: BlockProps<Blocks['editor']>) {
+    const [value, setValue] = useState(node.initialValue)
+    return (
+      <form>
+        <label>
+          {node.label}
+          <input
+            type="text"
+            value={value}
+            onChange={(event) => {
+              setValue(event.target.value)
+            }}
+          />
+        </label>
+      </form>
+    )
+  }
+  function Page() {
+    const refresh = useRefresh()
+    return (
+      <>
+        <BacklitView />
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'stats', args: ['42'] }] })
+          }
+        >
+          Refresh stats 42
+        </button>
+      </>
+    )
+  }
+  const { Provider } = createBacklitTestProvider({
+    initialPath: '/invoices/show/42',
+    blocks: { card: Card, editor: FormEditor, note: ({ node }) => <h2>{node.title}</h2> },
+  })
+  await render(<Page />, { wrapper: Provider })
+  await expect.element(page.getByRole('heading', { name: 'Notes 42 v1' })).toBeVisible()
+  await manifestRequested.promise
+
+  const card3Input = page.getByLabelText('Card 3 draft')
+  const card4Input = page.getByLabelText('Card 4 draft')
+  await userEvent.clear(card3Input)
+  await userEvent.type(card3Input, 'Unsaved 3')
+  await userEvent.clear(card4Input)
+  await userEvent.type(card4Input, 'Unsaved 4')
+  const card3InputNodeBefore = card3Input.element()
+  const card4InputNodeBefore = card4Input.element()
+  const statsZones = elementsByZone('invoices.stats')
+  const [firstStatsZone, secondStatsZone, thirdStatsZone] = statsZones
+  const hasMissingStatsZone =
+    firstStatsZone === undefined || secondStatsZone === undefined || thirdStatsZone === undefined
+  if (hasMissingStatsZone) {
+    throw new Error('Expected three mounted stats zone elements')
+  }
+
+  await userEvent.click(page.getByRole('button', { name: 'Refresh stats 42' }))
+  await expect
+    .element(page.elementLocator(firstStatsZone))
+    .toHaveAttribute('data-state', 'refreshing')
+  await expect
+    .element(page.elementLocator(secondStatsZone))
+    .toHaveAttribute('data-state', 'refreshing')
+  await expect.element(page.elementLocator(thirdStatsZone)).toHaveAttribute('data-state', 'ready')
+  await expect
+    .element(page.elementLocator(elementByZone('invoices.notes')))
+    .toHaveAttribute('data-state', 'ready')
+
+  await userEvent.click(card3Input)
+  await expect.element(card3Input).toHaveFocus()
+
+  pendingMatching.resolve(undefined)
+  await expect
+    .element(
+      page.getByRole('region', { name: 'Card 1' }).getByRole('heading', { name: 'Stats 42 v2' })
+    )
+    .toBeVisible()
+  await expect
+    .element(
+      page.getByRole('region', { name: 'Card 2' }).getByRole('heading', { name: 'Stats 42 v2' })
+    )
+    .toBeVisible()
   expect(card3Input.element()).toBe(card3InputNodeBefore)
   expect(card4Input.element()).toBe(card4InputNodeBefore)
   await expect.element(card3Input).toHaveValue('Unsaved 3')
