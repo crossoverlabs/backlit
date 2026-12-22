@@ -113,6 +113,11 @@ export class Context extends Macroable {
    * Before running the handler, `HandlerExecutor` populates the map using the
    * handler’s parameter names. The map has no prototype, so undeclared names
    * such as `constructor` return `undefined`.
+   *
+   * @example
+   * ```ts
+   * const invoiceId = ctx.params.id
+   * ```
    */
   params: Record<string, string | undefined> = Object.create(null) as Record<
     string,
@@ -256,6 +261,7 @@ export class Context extends Macroable {
    * })
    * ```
    */
+  // beacon-allow server/code-style.md: "Keep a public method short. When it has three or more steps that each deserve a name, call each step as a #private method" — Decision 0081 forbids #private members on Context so emitted .d.ts stays structural for HandlerContext<Params> in @usebacklit/sdk.
   child(values: {
     kind: HandlerKind
     resource: string
@@ -302,6 +308,9 @@ export class Context extends Macroable {
      * middleware-attached values) by reference.
      */
     Object.entries(this).forEach(([key, value]) => {
+      /**
+       * Skip properties that `child()` replaces or resets.
+       */
       if (CHILD_EXCLUDED_KEYS.has(key)) {
         return
       }

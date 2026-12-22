@@ -275,34 +275,6 @@ test.group('App | execute', () => {
     assert.deepEqual(received, { ctx, args: ['7'], input: { note: 'Paid' } })
   })
 
-  test('populate ctx.params when the resolved handler declares parameter names', async ({
-    assert,
-  }) => {
-    let receivedParams: Record<string, string | undefined> | undefined
-    const resolver = new InMemoryResolver().addView(
-      { resource: 'invoices', name: 'show' },
-      {
-        isPublic: true,
-        params: ['id'],
-        execute: async (ctx) => {
-          receivedParams = ctx.params
-          return { ...successResponse }
-        },
-      }
-    )
-
-    const resolved = await new App(resolver).resolve({
-      kind: 'view',
-      resource: 'invoices',
-      name: 'show',
-      args: ['42'],
-    })
-    await resolved?.execute(new ContextFactory().create())
-
-    assert.isNull(Object.getPrototypeOf(receivedParams))
-    assert.equal(receivedParams?.id, '42')
-  })
-
   test('return the stream from a handler', async ({ assert }) => {
     const resolver = new InMemoryResolver().addAction(
       { resource: 'invoices', name: 'import' },

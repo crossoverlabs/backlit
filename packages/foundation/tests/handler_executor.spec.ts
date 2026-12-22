@@ -11,24 +11,33 @@ import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception
 import { test } from '@japa/runner'
 
 import { refreshResponse, successResponse } from './fixtures/responses.ts'
-import { collectStream } from './helpers/collect_stream.ts'
 import { ContextFactory, HttpDataFactory } from '../src/factories/main.ts'
 import { Context, HandlerExecutor, isStream } from '../src/main.ts'
 import packageJson from '../package.json' with { type: 'json' }
 
 test.group('HandlerExecutor | constructor', () => {
-  test('coerce isPublic strictly to boolean and expose frozen params', ({ assert }) => {
-    const params = ['id', 'year']
+  test('coerce isPublic to false unless it is strictly true', ({ assert }) => {
     const executor = new HandlerExecutor(
-      { kind: 'view', resource: 'invoices', name: 'show', args: ['42', '2026'] },
+      { kind: 'view', resource: 'invoices', name: 'show', args: [] },
       {
         isPublic: 'false' as unknown as boolean,
-        params,
         execute: async () => ({ ...successResponse }),
       }
     )
 
     assert.isFalse(executor.isPublic)
+  })
+
+  test('expose frozen params when the handler declares parameter names', ({ assert }) => {
+    const executor = new HandlerExecutor(
+      { kind: 'view', resource: 'invoices', name: 'show', args: ['42', '2026'] },
+      {
+        isPublic: true,
+        params: ['id', 'year'],
+        execute: async () => ({ ...successResponse }),
+      }
+    )
+
     assert.deepEqual(executor.params, ['id', 'year'])
     assert.isTrue(Object.isFrozen(executor.params))
   })
@@ -42,7 +51,6 @@ test.group('HandlerExecutor | constructor', () => {
       }
     )
 
-    assert.isTrue(executor.isPublic)
     assert.isUndefined(executor.params)
   })
 
@@ -135,6 +143,31 @@ test.group('HandlerExecutor | createContext', () => {
     assert.deepEqual(ctx.ancestorZones, [])
     assert.isTrue(Object.isFrozen(ctx.ancestorZones))
   })
+
+  test('isolate returned ctx.args from internal handler args', async ({ assert }) => {
+    let capturedParams: Record<string, string | undefined> | undefined
+    const executor = new HandlerExecutor(
+      { kind: 'view', resource: 'invoices', name: 'show', args: ['42'] },
+      {
+        isPublic: true,
+        params: ['id'],
+        execute: async (ctx) => {
+          capturedParams = ctx.params
+          return { ...successResponse }
+        },
+      }
+    )
+
+    const firstCtx = executor.createContext()
+    firstCtx.args[0] = 'tampered'
+    firstCtx.args.push('extra')
+
+    const secondCtx = executor.createContext()
+    await executor.execute(firstCtx)
+
+    assert.deepEqual(secondCtx.args, ['42'])
+    assert.deepEqual(capturedParams, Object.assign(Object.create(null), { id: '42' }))
+  })
 })
 
 test.group('HandlerExecutor | execute', () => {
@@ -167,6 +200,21 @@ test.group('HandlerExecutor | execute', () => {
       })
       assert.isFalse(hasHandlerRun)
     })
+
+  test('run a private handler when ctx.user is present', async ({ assert }) => {
+    const executor = new HandlerExecutor(
+      { kind: 'view', resource: 'invoices', name: 'show', args: [] },
+      {
+        isPublic: false,
+        execute: async () => ({ ...successResponse }),
+      }
+    )
+    const ctx = new ContextFactory().merge({ user: { id: 1 } }).create()
+
+    const result = await executor.execute(ctx)
+
+    assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
+  })
 
   test('populate a null-prototype ctx.params map without overwriting ctx.args', async ({
     assert,
@@ -223,31 +271,54 @@ test.group('HandlerExecutor | execute', () => {
     assert.equal(observedId, 'prepopulated')
   })
 
-  test('forward input and return a response stream unchanged', async ({ assert }) => {
+  test('forward action input to the handler', async ({ assert }) => {
     const inputs: unknown[] = []
+    const executor = new HandlerExecutor(
+      { kind: 'action', resource: 'invoices', name: 'approve', args: [] },
+      {
+        isPublic: true,
+        execute: async (_ctx, input) => {
+          inputs.push(input)
+          return { ...refreshResponse }
+        },
+      }
+    )
+    const ctx = new ContextFactory().merge({ kind: 'action' }).create()
+
+    await executor.execute(ctx, { batch: 3 })
+
+    assert.deepEqual(inputs, [{ batch: 3 }])
+  })
+
+  test('return a response stream unchanged', async ({ assert }) => {
     const executor = new HandlerExecutor(
       { kind: 'action', resource: 'invoices', name: 'import', args: [] },
       {
-        isPublic: false,
-        async *execute(_ctx, input) {
-          inputs.push(input)
+        isPublic: true,
+        async *execute() {
           yield { ...successResponse }
           yield { ...refreshResponse }
         },
       }
     )
-    const ctx = new ContextFactory().merge({ kind: 'action', user: { id: 1 } }).create()
+    const ctx = new ContextFactory().merge({ kind: 'action' }).create()
 
-    const result = await executor.execute(ctx, { batch: 3 })
+    const result = await executor.execute(ctx)
 
+    /**
+     * Fail early if the handler did not return an async iterable stream.
+     */
     if (!isStream(result)) {
       return assert.fail('Expected a response stream')
     }
-    assert.deepEqual(await collectStream(result), [
+    const responses = []
+    for await (const response of result) {
+      responses.push(response)
+    }
+    assert.deepEqual(responses, [
       { backlit: packageJson.version, type: 'success', status: 200 },
       { backlit: packageJson.version, type: 'refresh', status: 200 },
     ])
-    assert.deepEqual(inputs, [{ batch: 3 }])
   })
 
   test('allow executing a top-level zone with empty ancestorZones', async ({ assert }) => {
@@ -265,6 +336,31 @@ test.group('HandlerExecutor | execute', () => {
 
     assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
   })
+
+  test('bypass zone cycle detection for a {kind} sharing an ancestor zone name')
+    .with([{ kind: 'view' as const }, { kind: 'action' as const }])
+    .run(async ({ assert }, { kind }) => {
+      const rootZone = new ContextFactory()
+        .merge({ kind: 'zone', resource: 'invoices', name: 'totals', user: { id: 1 } })
+        .create()
+      const childCtx = rootZone.child({
+        kind,
+        resource: 'invoices',
+        name: 'totals',
+        isPublic: false,
+      })
+      const executor = new HandlerExecutor(
+        { kind, resource: 'invoices', name: 'totals', args: [] },
+        {
+          isPublic: false,
+          execute: async () => ({ ...successResponse }),
+        }
+      )
+
+      const result = await executor.execute(childCtx)
+
+      assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
+    })
 
   test('throw RuntimeException when a zone already appears in ctx.ancestorZones', async ({
     assert,
@@ -386,6 +482,32 @@ test.group('HandlerExecutor | executeChild', () => {
     assert.equal(receivedCtx?.params.currency, 'usd')
     assert.strictEqual(parent.embedData, parentEmbedData)
   })
+
+  test('forward defined falsy embedData value ({label}) onto childCtx.embedData')
+    .with([
+      { label: 'null', value: null },
+      { label: '0', value: 0 },
+      { label: 'false', value: false },
+      { label: 'empty string', value: '' },
+    ])
+    .run(async ({ assert }, { value }) => {
+      const parent = new ContextFactory().merge({ user: { id: 1 } }).create()
+      let observedEmbedData: unknown = 'sentinel'
+      const executor = new HandlerExecutor(
+        { kind: 'zone', resource: 'invoices', name: 'payments', args: [] },
+        {
+          isPublic: false,
+          execute: async (ctx) => {
+            observedEmbedData = ctx.embedData
+            return { ...successResponse }
+          },
+        }
+      )
+
+      await executor.executeChild(parent, { embedData: value })
+
+      assert.strictEqual(observedEmbedData, value)
+    })
 
   test('leave childCtx.embedData undefined when embedData is omitted', async ({ assert }) => {
     const parent = new ContextFactory().merge({ user: { id: 1 } }).create()

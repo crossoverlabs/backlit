@@ -502,7 +502,9 @@ test.group('Context | child', () => {
     assert.equal(child.locale, 'payments-en')
     assert.deepEqual(evaluatedFor, ['invoices', 'payments'])
   })
+})
 
+test.group('Context | ancestorZones', () => {
   test('default ancestorZones to an empty frozen array on root {kind} contexts')
     .with([{ kind: 'view' as const }, { kind: 'zone' as const }, { kind: 'action' as const }])
     .run(({ assert }, { kind }) => {
@@ -553,9 +555,7 @@ test.group('Context | child', () => {
     assert.isTrue(Object.isFrozen(grandchildZone.ancestorZones))
   })
 
-  test('preserve ancestorZones through intermediate non-zone children and isolate siblings', ({
-    assert,
-  }) => {
+  test('preserve ancestorZones through intermediate non-zone children', ({ assert }) => {
     const rootZone = new ContextFactory()
       .merge({ kind: 'zone', resource: 'invoices', name: 'summary' })
       .create()
@@ -572,15 +572,38 @@ test.group('Context | child', () => {
       name: 'totals',
       isPublic: false,
     })
-    const siblingZone = rootZone.child({
+
+    assert.deepEqual(intermediateAction.ancestorZones, ['invoices.summary'])
+    assert.deepEqual(nestedZone.ancestorZones, ['invoices.summary'])
+  })
+
+  test('keep sibling zone ancestorZones isolated when another branch nests deeper', ({
+    assert,
+  }) => {
+    const rootZone = new ContextFactory()
+      .merge({ kind: 'zone', resource: 'invoices', name: 'summary' })
+      .create()
+
+    const firstChild = rootZone.child({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      isPublic: false,
+    })
+    const firstGrandchild = firstChild.child({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'breakdown',
+      isPublic: false,
+    })
+    const siblingChild = rootZone.child({
       kind: 'zone',
       resource: 'invoices',
       name: 'notes',
       isPublic: false,
     })
 
-    assert.deepEqual(intermediateAction.ancestorZones, ['invoices.summary'])
-    assert.deepEqual(nestedZone.ancestorZones, ['invoices.summary'])
-    assert.deepEqual(siblingZone.ancestorZones, ['invoices.summary'])
+    assert.deepEqual(firstGrandchild.ancestorZones, ['invoices.summary', 'invoices.totals'])
+    assert.deepEqual(siblingChild.ancestorZones, ['invoices.summary'])
   })
 })

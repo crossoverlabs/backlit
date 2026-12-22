@@ -1878,7 +1878,7 @@ test.group('HttpKernel | handler execution', () => {
   }) => {
     const snapshots: { stage: string; params: Record<string, string | undefined> }[] = []
     const inspect: Middleware = async (ctx, next) => {
-      snapshots.push({ stage: 'middleware', params: { ...ctx.params } })
+      snapshots.push({ stage: 'middleware', params: ctx.params })
       return next()
     }
     const resolver = new InMemoryResolver().addView(
@@ -1887,7 +1887,7 @@ test.group('HttpKernel | handler execution', () => {
         isPublic: true,
         params: ['id', 'tab'],
         execute: async (ctx) => {
-          snapshots.push({ stage: 'handler', params: { ...ctx.params } })
+          snapshots.push({ stage: 'handler', params: ctx.params })
           return { ...successResponse }
         },
       }
@@ -1907,15 +1907,17 @@ test.group('HttpKernel | handler execution', () => {
 
     assert.equal(reply.status, 200)
     assert.deepEqual(snapshots, [
-      { stage: 'middleware', params: {} },
-      { stage: 'handler', params: { id: '42', tab: 'payments' } },
+      { stage: 'middleware', params: Object.create(null) },
+      {
+        stage: 'handler',
+        params: Object.assign(Object.create(null), { id: '42', tab: 'payments' }),
+      },
     ])
+    assert.isNull(Object.getPrototypeOf(snapshots[0]?.params))
+    assert.isNull(Object.getPrototypeOf(snapshots[1]?.params))
   })
 
-  test('report a cyclic embedded zone RuntimeException to onError and return 500', async ({
-    assert,
-  }) => {
-    const reported: unknown[] = []
+  test('return 500 when a cyclic embedded zone throws RuntimeException', async ({ assert }) => {
     const selfEmbed = new HandlerExecutor(
       { kind: 'zone', resource: 'invoices', name: 'loop', args: [] },
       {
@@ -1932,6 +1934,35 @@ test.group('HttpKernel | handler execution', () => {
     )
 
     const reply = await new HttpKernel(new App(resolver), {
+      onError: () => {},
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'loop',
+      args: [],
+    })
+
+    assert.equal(reply.status, 500)
+  })
+
+  test('report a cyclic embedded zone RuntimeException to onError', async ({ assert }) => {
+    const reported: unknown[] = []
+    const selfEmbed = new HandlerExecutor(
+      { kind: 'zone', resource: 'invoices', name: 'loop', args: [] },
+      {
+        isPublic: true,
+        execute: async () => ({ ...successResponse }),
+      }
+    )
+    const resolver = new InMemoryResolver().addZone(
+      { resource: 'invoices', name: 'loop' },
+      {
+        isPublic: true,
+        execute: async (ctx) => selfEmbed.executeChild(ctx),
+      }
+    )
+
+    await new HttpKernel(new App(resolver), {
       onError: (reportedError) => {
         reported.push(reportedError)
       },
@@ -1942,7 +1973,6 @@ test.group('HttpKernel | handler execution', () => {
       args: [],
     })
 
-    assert.equal(reply.status, 500)
     assert.lengthOf(reported, 1)
     assert.instanceOf(reported[0], RuntimeException)
     assert.equal(

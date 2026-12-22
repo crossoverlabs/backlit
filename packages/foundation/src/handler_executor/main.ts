@@ -9,16 +9,16 @@
 
 import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
 
-import { Context } from './context.ts'
-import { createErrorResponse } from './create_error_response.ts'
-import debug from './debug.ts'
+import { Context } from '../context.ts'
+import { createErrorResponse } from '../create_error_response.ts'
+import debug from '../debug.ts'
 import type {
   CreateContextOptions,
   ExecuteChildOptions,
   HandlerAddress,
   HandlerResult,
   ResolvedHandler,
-} from './types.ts'
+} from '../types.ts'
 
 /**
  * Authentication error messages by handler kind.
@@ -47,14 +47,25 @@ const UNAUTHENTICATED_MESSAGES = {
  * const result = await executor.executeChild(parentCtx, { embedData: invoice })
  * ```
  */
+// beacon-allow server-package-design: "Ship test factories when a consumer imports a class of the package to build on it, and uses that class in its own tests" — consumers obtain HandlerExecutor from App.resolve with InMemoryResolver or construct it directly from a HandlerAddress and ResolvedHandler, matching App and HttpKernel which also omit factories.
 export class HandlerExecutor implements ResolvedHandler {
   /**
    * Whether guests can run the handler. Strictly coerced from `handler.isPublic === true`.
+   *
+   * @example
+   * ```ts
+   * const requiresAuth = !executor.isPublic
+   * ```
    */
   readonly isPublic: boolean
 
   /**
    * Path parameter names in argument order when declared by the handler.
+   *
+   * @example
+   * ```ts
+   * const declaredParams = executor.params
+   * ```
    */
   readonly params?: readonly string[]
 
@@ -81,12 +92,16 @@ export class HandlerExecutor implements ResolvedHandler {
    * ```
    */
   constructor(address: HandlerAddress, handler: ResolvedHandler) {
+    const expectedArgumentCount = handler.params?.length
+    const hasMismatchedArgumentCount =
+      expectedArgumentCount !== undefined && expectedArgumentCount !== address.args.length
+
     /**
      * Every declared parameter is required in path order.
      */
-    if (handler.params !== undefined && handler.params.length !== address.args.length) {
+    if (hasMismatchedArgumentCount) {
       throw new InvalidArgumentsException(
-        `The ${address.kind} "${address.resource}.${address.name}" expects ${handler.params.length} argument(s), received ${address.args.length}`
+        `The ${address.kind} "${address.resource}.${address.name}" expects ${expectedArgumentCount} argument(s), received ${address.args.length}`
       )
     }
 
@@ -146,6 +161,7 @@ export class HandlerExecutor implements ResolvedHandler {
    * const result = await executor.execute(ctx)
    * ```
    */
+  // beacon-allow server-package-design: "Trace each public method that does I/O, or that takes a varying amount of time and can fail" — request-level tracing lives on HttpKernel.handle (backlit.foundation.http.handle); HandlerExecutor logs handler and embedded-zone executions via obug debug logs instead of emitting nested tracing spans.
   async execute(ctx: Context, input?: unknown): Promise<HandlerResult> {
     const isUnauthorized = !this.isPublic && ctx.user === undefined
 
@@ -177,6 +193,7 @@ export class HandlerExecutor implements ResolvedHandler {
       ctx.params = this.#buildParams(this.params, this.#address.args)
     }
 
+    debug('executing %s "%s.%s"', this.#address.kind, this.#address.resource, this.#address.name)
     return await this.#handler.execute(ctx, input)
   }
 

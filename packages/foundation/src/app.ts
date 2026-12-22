@@ -10,7 +10,7 @@
 import type { Manifest } from '@usebacklit/protocol'
 
 import debug from './debug.ts'
-import { HandlerExecutor } from './handler_executor.ts'
+import { HandlerExecutor } from './handler_executor/main.ts'
 import type {
   AdapterContract,
   AppOptions,
@@ -136,8 +136,13 @@ export class App {
    * })
    * ```
    */
+  // beacon-allow server-api-design: "Give a lookup a twin that throws when it finds nothing, and name the twin with the suffix OrFail" — unknown handler addresses are an expected 404 protocol outcome handled by transports, so App.resolve returns null without throwing.
   async resolve(address: HandlerAddress): Promise<HandlerExecutor | null> {
     const handler = await this.#resolver.resolve(address)
+
+    /**
+     * Return null when the resolver finds no matching handler.
+     */
     if (handler === null) {
       debug('unknown %s "%s.%s"', address.kind, address.resource, address.name)
       return null

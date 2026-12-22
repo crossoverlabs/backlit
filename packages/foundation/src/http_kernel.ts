@@ -14,7 +14,7 @@ import type { App } from './app.ts'
 import { Context } from './context.ts'
 import { createErrorResponse } from './create_error_response.ts'
 import debug from './debug.ts'
-import type { HandlerExecutor } from './handler_executor.ts'
+import type { HandlerExecutor } from './handler_executor/main.ts'
 import { isStream } from './is_stream.ts'
 import { httpHandle } from './tracing_channels.ts'
 import type {
@@ -161,6 +161,9 @@ export class HttpKernel {
       return this.#serverError('the resolver', error, this.#createFallbackContext(http, address))
     }
 
+    /**
+     * Return 404 when no handler matches the address.
+     */
     if (executor === null) {
       debug('unknown %s "%s.%s" (404)', address.kind, address.resource, address.name)
       return this.#createErrorReply(
