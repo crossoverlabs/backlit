@@ -13,15 +13,6 @@ import debug from './debug.ts'
 import type { DefectReporter, HandlerKind, HttpData, User } from './types.ts'
 
 /**
- * Defect reporters stored per `Context` instance. Keeping this callback out of
- * a `#private` field avoids emitting `#private;` in `Context`'s declaration
- * file, which would make `Context` nominal and break `HandlerContext<Params>`
- * (`Omit<Context, 'args' | 'params'> & ...`) extending `Context` in `sdk`.
- */
-// beacon-allow server-code-style: "Make each field and method that only the class uses an ECMAScript `#private` member" — emitting `#private;` on `Context` makes the class nominal in `.d.ts` and breaks `HandlerContext<Params>` (`Omit<Context, 'args' | 'params'>`) assignability to `Context` in `@usebacklit/sdk`.
-const defectReporters = new WeakMap<Context, DefectReporter>()
-
-/**
  * A view, zone or action shares one context with its middleware. Before
  * running middleware, the integration calls `App.resolve` and sets `kind`,
  * `resource`, `name`, `args` and `isPublic`.
@@ -123,6 +114,21 @@ export class Context extends Macroable {
   user?: User
 
   /**
+   * Callback that receives recoverable defects reported during this request.
+   * Integrations set it from `App.getDefectReporter()`, and middleware can
+   * read or override it. When omitted, `reportDefect` falls back to
+   * `console.warn`.
+   *
+   * @example
+   * ```ts
+   * ctx.onDefect = (defect, ctx) => {
+   *   logger.warn({ resource: ctx.resource, name: ctx.name }, defect.message)
+   * }
+   * ```
+   */
+  onDefect?: DefectReporter
+
+  /**
    * @param values - Handler address, transport data, optional user and optional
    *   defect reporter. If omitted, `args` defaults to an empty array.
    *
@@ -152,16 +158,15 @@ export class Context extends Macroable {
     this.name = values.name
     this.args = values.args ?? []
     this.isPublic = values.isPublic
-    // beacon-allow server-api-design: "Check at run time the config that the consumer gives when it sets up the package" — @usebacklit/foundation is an internal server core package without @poppinss/exception; TypeScript types and @usebacklit/sdk own consumer config validation.
-    if (values.onDefect !== undefined) {
-      defectReporters.set(this, values.onDefect)
-    }
-
     if (values.http !== undefined) {
       this.http = values.http
     }
     if (values.user !== undefined) {
       this.user = values.user
+    }
+    // beacon-allow server-api-design: "Check at run time the config that the consumer gives when it sets up the package" — @usebacklit/foundation is an internal server core package without @poppinss/exception; TypeScript types and @usebacklit/sdk own consumer config validation.
+    if (values.onDefect !== undefined) {
+      this.onDefect = values.onDefect
     }
   }
 
@@ -179,14 +184,12 @@ export class Context extends Macroable {
    * ```
    */
   reportDefect(message: string): void {
-    const onDefect = defectReporters.get(this)
-
     /**
      * Forward the defect to the configured reporter
      */
-    if (onDefect !== undefined) {
+    if (this.onDefect !== undefined) {
       debug('reporting defect for %s "%s.%s": %s', this.kind, this.resource, this.name, message)
-      onDefect({ message }, this)
+      this.onDefect({ message }, this)
       return
     }
 

@@ -38,7 +38,9 @@ import type {
 } from '../../src/types.ts'
 
 test.group('Types | context', () => {
-  test('expose the address, transport data and user on Context', ({ expectTypeOf }) => {
+  test('expose the address, transport data, user and defect reporter on Context', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<Context['kind']>().toEqualTypeOf<'view' | 'zone' | 'action'>()
     expectTypeOf<Context['resource']>().toEqualTypeOf<string>()
     expectTypeOf<Context['name']>().toEqualTypeOf<string>()
@@ -47,6 +49,7 @@ test.group('Types | context', () => {
     expectTypeOf<Context['isPublic']>().toEqualTypeOf<boolean>()
     expectTypeOf<Context>().toHaveProperty('http').toEqualTypeOf<HttpData | undefined>()
     expectTypeOf<Context>().toHaveProperty('user').toEqualTypeOf<User | undefined>()
+    expectTypeOf<Context>().toHaveProperty('onDefect').toEqualTypeOf<DefectReporter | undefined>()
   })
 
   test('accept the handler address, optional transport data and optional defect reporter in the Context constructor', ({
