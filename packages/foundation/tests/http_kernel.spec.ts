@@ -1829,4 +1829,43 @@ test.group('HttpKernel | source zone', () => {
       assert.lengthOf(contexts, 1)
       assert.isUndefined(contexts[0]?.sourceZone)
     })
+
+  test('parse x-backlit-zone onto the private context passed to onError when resolving an action fails', async ({
+    assert,
+  }) => {
+    const failure = new TypeError('Failed to import resource')
+    const reported: { error: unknown; ctx: Context }[] = []
+    const resolver = {
+      resolve: async () => {
+        throw failure
+      },
+    }
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        headers: new Headers({ 'x-backlit-zone': 'invoices/totals/42' }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError, ctx) => {
+        if (reportedError !== failure) {
+          throw reportedError
+        }
+        reported.push({ error: reportedError, ctx })
+      },
+    }).handle(http, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'recalculate',
+      args: [],
+    })
+
+    assert.lengthOf(reported, 1)
+    assert.deepEqual(reported[0]?.ctx.sourceZone, {
+      resource: 'invoices',
+      zone: 'totals',
+      args: ['42'],
+    })
+  })
 })

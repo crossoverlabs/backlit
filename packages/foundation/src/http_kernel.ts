@@ -244,7 +244,7 @@ export class HttpKernel {
    */
   #createContext(http: HttpData, address: HandlerAddress, isPublic: boolean): Context {
     const onDefect = this.#app.getDefectReporter()
-    const sourceZone = address.kind === 'action' ? this.#parseSourceZone(http) : undefined
+    const sourceZone = this.#parseSourceZone(http, address)
     return new Context({
       kind: address.kind,
       resource: address.resource,
@@ -258,16 +258,41 @@ export class HttpKernel {
   }
 
   /**
-   * Parse the `x-backlit-zone` header into a `ZoneAddress`, omitting `args`
-   * when empty. Returns `undefined` when the header is missing or malformed.
+   * Parse the `x-backlit-zone` header on action requests into a `ZoneAddress`,
+   * omitting `args` when empty. Returns `undefined` for non-action requests or
+   * when the header is missing or malformed.
    */
-  #parseSourceZone(http: HttpData): ZoneAddress | undefined {
+  #parseSourceZone(http: HttpData, address: HandlerAddress): ZoneAddress | undefined {
+    /**
+     * Ignore the source zone header on non-action requests
+     */
+    if (address.kind !== 'action') {
+      const shouldLogIgnoredHeader = debug.enabled && http.headers.has('x-backlit-zone')
+      if (shouldLogIgnoredHeader) {
+        debug(
+          'ignoring x-backlit-zone header for %s "%s.%s"',
+          address.kind,
+          address.resource,
+          address.name
+        )
+      }
+      return undefined
+    }
+
     const header = http.headers.get('x-backlit-zone')
 
     /**
      * Ignore requests without a source zone header
      */
-    if (header === null || header === '') {
+    if (header === null) {
+      return undefined
+    }
+
+    /**
+     * Ignore an explicitly empty source zone header
+     */
+    if (header === '') {
+      debug('ignoring malformed x-backlit-zone header: empty value')
       return undefined
     }
 
@@ -285,6 +310,9 @@ export class HttpKernel {
     try {
       segments = rawSegments.map((segment) => decodeURIComponent(segment))
     } catch (error) {
+      /**
+       * Ignore headers with invalid percent-encoding
+       */
       if (error instanceof URIError) {
         debug('ignoring malformed x-backlit-zone header: invalid percent-encoding')
         return undefined

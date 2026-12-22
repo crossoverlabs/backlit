@@ -82,7 +82,7 @@ test.group('Types | context', () => {
     ).toEqualTypeOf<Context>()
   })
 
-  test('define Context.child and reject embedData and sourceZone options', ({ expectTypeOf }) => {
+  test('define Context.child', ({ expectTypeOf }) => {
     expectTypeOf<Context['child']>().toEqualTypeOf<
       (values: {
         kind: HandlerKind
@@ -93,7 +93,9 @@ test.group('Types | context', () => {
         isPublic: boolean
       }) => Context
     >()
+  })
 
+  test('reject embedData and sourceZone options in Context.child', () => {
     const ctx = new ContextFactory().create()
     /** Type-check invalid child calls without running them. */
     void (() => {
