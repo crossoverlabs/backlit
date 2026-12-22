@@ -37,7 +37,7 @@ invoices.view('show', ['id']).use(async (ctx) => {
 export default invoices
 ```
 
-Every built-in block builder also exposes `.clone()` so you can create an independent copy of a shared builder before customizing it for a specific screen.
+Built-in block builders (including `blocks.callout` and `blocks.embed`) also expose `.clone()` so you can create an independent copy of a shared builder safely across screens.
 
 ## Zero client setup for built-in blocks
 
@@ -47,8 +47,9 @@ When you want to replace how a built-in block looks or build your own domain-spe
 
 ## Built-in blocks
 
-| Block            | Use for                                                          |
-| ---------------- | ---------------------------------------------------------------- |
-| `blocks.callout` | Inline status notices, warnings, alerts, and contextual guidance |
+| Block            | Use for                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| `blocks.callout` | Inline status notices, warnings, alerts, and contextual guidance                              |
+| `blocks.embed`   | Embed a refreshable [zone](/server/resources#refreshable-zones) inside a view or another zone |
 
 Additional built-in blocks (tables, detail views, and forms) are in development. Start with [Callout](/blocks/callout) for live previews and options.

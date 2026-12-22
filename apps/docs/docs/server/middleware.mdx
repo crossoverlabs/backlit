@@ -40,7 +40,7 @@ export const authenticate: Middleware = async (ctx, next) => {
 }
 ```
 
-Register middleware in execution order on your framework adapter (see [Installation](/getting-started/installation) for framework wiring).
+Register middleware in execution order when mounting Backlit (see [Installation](/getting-started/installation) for framework wiring).
 
 :::note
 Backlit serves the initial app configuration (title, home screen, and sidebar navigation) without running middleware so the React client can bootstrap.
@@ -66,7 +66,7 @@ export const requireAdmin: Middleware = async (ctx, next) => {
 }
 ```
 
-You can also inspect `ctx.kind` (`'view'`, `'zone'`, or `'action'`), `ctx.name`, and `ctx.args` in middleware. Backlit populates named `ctx.params` right before the resource handler runs, so read path segments by position from `ctx.args` (a string array in declaration order, such as `['42']`) while inside middleware.
+You can also inspect `ctx.kind` (`'view'`, `'zone'`, or `'action'`), `ctx.name`, and `ctx.args` in middleware. Backlit populates named `ctx.params` right before the resource handler runs, so read path segments by position from `ctx.args` (a string array in declaration order, such as `['42']`) while inside middleware. On action requests triggered from inside a zone, `ctx.sourceZone` holds that zone's address (`{ resource, zone, args? }`).
 
 ## Reading HTTP data and cookies
 
@@ -115,7 +115,7 @@ You can attach request-scoped properties, reusable helper methods, or lazy gette
 
 ### Custom properties
 
-Declare custom properties on the `Context` interface in the middleware file that populates them. Mark a property optional when some requests (such as `.public()` routes) may skip setting it:
+Declare custom properties on the `Context` interface in the middleware file that populates them. Mark a property optional when some requests (such as `.public()` routes) may skip setting it. Middleware runs once per incoming HTTP request against the top-level view, zone, or action (`ctx.resource` and `ctx.name`), and any custom properties attached to `ctx` are carried automatically onto embedded zones rendered during that request (put per-zone authorization checks in the zone handler or a shared helper):
 
 ```ts title="middleware/tenant.ts"
 import type { Middleware } from '@usebacklit/sdk'

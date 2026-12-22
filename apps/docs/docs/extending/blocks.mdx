@@ -68,7 +68,7 @@ Avoid the reserved `kind` names `'zone'` (used for refreshable zones) and `'fall
 
 ### 2. Implement the builder and register it on `BlocksFactory`
 
-A server block builder implements `BlockBuilderContract<Node>` from `@usebacklit/sdk`. Its `[TO_NODE](ctx: Context)` method is asynchronous so builders can await nested child builders (`await child[TO_NODE](ctx)`), inspect request context (`ctx.user`, `ctx.resource`, custom middleware properties), and report recoverable problems through `ctx.reportDefect(message)` without failing the request.
+A server block builder implements `BlockBuilderContract<Node>` from `@usebacklit/sdk`. Its `[TO_NODE](ctx: Context)` method is asynchronous so builders can await nested child builders (`child[TO_NODE](ctx)`), inspect request context (`ctx.user`, `ctx.resource`, custom middleware properties), and report recoverable problems through `ctx.reportDefect(message)` without failing the request. Because `BlockBuilderContract` also matches embedded zones (`blocks.embed(...)`), accept `BlockBuilderContract[]` for nested children on your builder, serialize them into a `Slot`, and forward the same `ctx` to each child so embedded zones inside your custom block inherit the request context and participate in circular-embed detection.
 
 Attach your factory method to `BlocksFactory` with `BlocksFactory.macro(...)` and declare its TypeScript signature on `interface BlocksFactory` so `blocks.note(...)` works with full type safety:
 
@@ -76,9 +76,9 @@ Attach your factory method to `BlocksFactory` with `BlocksFactory.macro(...)` an
 import {
   BlocksFactory,
   TO_NODE,
-  type Block,
   type BlockBuilderContract,
   type Context,
+  type Slot,
   type Tone,
 } from '@usebacklit/sdk'
 import type { NoteBlock } from '../shared/backlit-protocol.js'
@@ -111,13 +111,9 @@ export class NoteBuilder implements BlockBuilderContract<NoteBlock> {
     }
 
     const { body, tone, children } = this.#options
-    const content: Block[] = []
-    if (children !== undefined) {
-      // Serialize nested child builders sequentially to preserve order
-      for (const child of children) {
-        content.push(await child[TO_NODE](ctx))
-      }
-    }
+    // Resolve child builders (including embedded zones) in parallel while preserving order
+    const content: Slot =
+      children === undefined ? [] : await Promise.all(children.map((child) => child[TO_NODE](ctx)))
 
     return {
       kind: 'note',
@@ -142,7 +138,7 @@ BlocksFactory.macro('note', function (title, options) {
 
 Import `blocks/note_builder.ts` once at server startup so the macro registers before requests arrive.
 
-Now any view or zone handler can return your custom builder alongside built-in blocks, and view handlers or middleware can also pass builders to `await ctx.success(...)` (which awaits `[TO_NODE](ctx)` on each builder):
+Now any view or zone handler can return your custom builder alongside built-in blocks, and view handlers, zone handlers, or middleware can also pass builders to `await ctx.success(...)` (which awaits `[TO_NODE](ctx)` on each builder):
 
 ```ts title="resources/invoices.ts"
 import { blocks, defineResource } from '@usebacklit/sdk'
@@ -227,12 +223,51 @@ export function AdminLayout() {
 
 ## Hooks for custom blocks
 
-`@usebacklit/ui` exports four hooks for custom block components:
+`@usebacklit/ui` exports five hooks for custom block components:
 
 - **`useRequestState()`** returns the request state (`'loading' | 'refreshing' | 'ready' | 'error'`) of the nearest enclosing view or zone (`'refreshing'` propagates down from a parent view or zone into nested zones).
-- **`useRefresh()`** returns an async `refresh` function with three forms:
+- **`useCurrentZone()`** returns `CurrentZone | null` (`{ id: string; address: ZoneAddress } | null`) for the nearest enclosing mounted zone, or `null` when the block renders directly inside a view outside any zone. Each mounted zone generates its own client `id` via React `useId()` (a `ZoneNode` carries no wire `id`), so multiple copies of the same zone on one page keep distinct instance IDs.
+- **`useRefresh()`** returns an async `refresh` function with four forms:
   - `refresh()` reloads every cached Backlit view.
-  - `refresh({ zones: ['invoices_payments_42'] })` reloads specific zones by `ZoneNode.id` (default IDs join `resource`, `zone`, and `args` with underscores).
   - `refresh({ resource: 'invoices', view: 'show', args: ['42'] })` reloads one view by address.
+  - `refresh({ zoneId: currentZone.id })` reloads only that single mounted zone instance, leaving sibling copies of the same zone untouched.
+  - `refresh({ zones: [{ resource: 'invoices', zone: 'payments', args: ['42'] }] })` reloads every mounted zone matching any of the given `ZoneAddress` entries (matching exact `resource`, `zone`, and normalized `args`, so omitted `args` and `[]` match each other).
 - **`useRouter()`** returns the active `RouterAdapterContract` (`Link`, `useLocation`, `useNavigate`, `useIsNavigating`, `useNavigationBlocker`) so reusable blocks can render router-agnostic links without depending on a specific router package.
 - **`useReportDefect(message)`** reports a non-fatal configuration or data problem to `BacklitProvider`'s `onDefect` reporter (pass `undefined` when valid; the hook skips consecutive identical messages across re-renders, and the default console reporter warns once per distinct message).
+
+Combine `useCurrentZone()` with `useRefresh()` and `useRequestState()` when a custom block needs to reload just its enclosing zone without disturbing sibling instances:
+
+```tsx title="blocks/refresh_region_button.tsx"
+import { useCurrentZone, useRefresh, useRequestState } from '@usebacklit/ui'
+
+export function RefreshRegionButton() {
+  const currentZone = useCurrentZone()
+  const refresh = useRefresh()
+  const requestState = useRequestState()
+
+  function handleRefresh() {
+    // Reload only this mounted zone instance when inside a zone; otherwise reload the view
+    if (currentZone) {
+      void refresh({ zoneId: currentZone.id })
+      return
+    }
+    void refresh()
+  }
+
+  return (
+    <button type="button" disabled={requestState === 'refreshing'} onClick={handleRefresh}>
+      {requestState === 'refreshing' ? 'Refreshing...' : 'Refresh'}
+    </button>
+  )
+}
+```
+
+When a custom block invokes a Backlit action endpoint (`POST <endpoint>/actions/...`) from inside a zone, send the enclosing zone's address in the `x-backlit-zone` header (omit the header when `useCurrentZone()` returns `null`) so the server populates `ctx.sourceZone`. Percent-encode each segment individually and join with `/` (with no trailing slash when `args` is empty):
+
+```ts title="blocks/format_source_zone_header.ts"
+import type { ZoneAddress } from '@usebacklit/protocol'
+
+export function formatSourceZoneHeader(address: ZoneAddress): string {
+  return [address.resource, address.zone, ...(address.args ?? [])].map(encodeURIComponent).join('/')
+}
+```
