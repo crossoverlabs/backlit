@@ -183,7 +183,14 @@ export class HandlerExecutor implements ResolvedHandler {
      * Populate the null-prototype parameter map when the handler declares parameter names.
      */
     if (this.params !== undefined) {
-      ctx.params = this.#buildParams(this.params, this.#address.args)
+      const params = Object.create(null) as Record<string, string>
+      this.params.forEach((name, index) => {
+        const value = this.#address.args[index]
+        if (value !== undefined) {
+          params[name] = value
+        }
+      })
+      ctx.params = params
     }
 
     debug('executing %s "%s.%s"', this.#address.kind, this.#address.resource, this.#address.name)
@@ -228,20 +235,5 @@ export class HandlerExecutor implements ResolvedHandler {
     }
 
     return this.execute(childCtx, options.input)
-  }
-
-  /**
-   * Map path arguments onto a null-prototype parameter map so undeclared keys
-   * such as `constructor` stay `undefined` and `__proto__` works safely.
-   */
-  #buildParams(paramNames: readonly string[], args: readonly string[]): Record<string, string> {
-    const params = Object.create(null) as Record<string, string>
-    paramNames.forEach((name, index) => {
-      const value = args[index]
-      if (value !== undefined) {
-        params[name] = value
-      }
-    })
-    return params
   }
 }

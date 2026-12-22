@@ -201,6 +201,32 @@ test.group('HandlerExecutor | execute', () => {
       assert.isFalse(hasHandlerRun)
     })
 
+  test('return 401 without running a handler unless isPublic is exactly true', async ({
+    assert,
+  }) => {
+    let hasHandlerRun = false
+    const executor = new HandlerExecutor(
+      { kind: 'view', resource: 'invoices', name: 'show', args: [] },
+      {
+        isPublic: 'false' as unknown as boolean,
+        execute: async () => {
+          hasHandlerRun = true
+          return { ...successResponse }
+        },
+      }
+    )
+
+    const result = await executor.execute(new ContextFactory().create())
+
+    assert.deepEqual(result, {
+      backlit: packageJson.version,
+      type: 'error',
+      status: 401,
+      message: 'Sign in to see this view',
+    })
+    assert.isFalse(hasHandlerRun)
+  })
+
   test('run a private handler when ctx.user is present', async ({ assert }) => {
     const executor = new HandlerExecutor(
       { kind: 'view', resource: 'invoices', name: 'show', args: [] },
@@ -212,6 +238,20 @@ test.group('HandlerExecutor | execute', () => {
     const ctx = new ContextFactory().merge({ user: { id: 1 } }).create()
 
     const result = await executor.execute(ctx)
+
+    assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
+  })
+
+  test('run a public handler without a user', async ({ assert }) => {
+    const executor = new HandlerExecutor(
+      { kind: 'view', resource: 'invoices', name: 'show', args: [] },
+      {
+        isPublic: true,
+        execute: async () => ({ ...successResponse }),
+      }
+    )
+
+    const result = await executor.execute(new ContextFactory().create())
 
     assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
   })
