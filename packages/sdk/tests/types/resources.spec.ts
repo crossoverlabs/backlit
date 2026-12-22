@@ -296,10 +296,21 @@ test.group('Types | ctx helpers', () => {
       ctx.refreshZone(payments)
       // @ts-expect-error -- the zone takes one arg
       ctx.refreshZone(payments, ['7', '8'])
+    }
+    void checkZoneArguments
+  })
+
+  test('reject a second type parameter on ctx.refreshZone', () => {
+    const invoices = defineResource('invoices')
+    const payments = invoices
+      .zone('payments', ['id'])
+      .embedData<{ total: number }>()
+      .use(() => blocks.callout('Payments'))
+    const checkZoneTypeArguments = (ctx: Context) => {
       /** @ts-expect-error -- refreshZone takes only the Params type parameter */
       ctx.refreshZone<readonly ['id'], { total: number }>(payments, ['7'])
     }
-    void checkZoneArguments
+    void checkZoneTypeArguments
   })
 
   test('reject redirects to zones, actions and objects without a URL', () => {
