@@ -162,30 +162,20 @@ test.group('ZoneEmbedBuilder | embedding', () => {
     })
   })
 
-  test('copy user, http, onDefect and middleware properties onto the child context while clearing sourceZone', async ({
+  test('copy user, http and middleware properties onto the child context by reference', async ({
     assert,
   }) => {
     const user = { id: 'u1' }
     const http = new HttpDataFactory().create()
-    const defects: { defect: Defect; resource: string; name: string }[] = []
     const tenant = { slug: 'acme' }
-    const observed: {
-      user: unknown
-      http: unknown
-      tenant: unknown
-      sourceZone: unknown
-      hasProto: boolean
-    }[] = []
+    const observed: { user: unknown; http: unknown; tenant: unknown }[] = []
     const invoices = defineResource('invoices')
     const totals = invoices.zone('totals').use((ctx) => {
       observed.push({
         user: ctx.user,
         http: ctx.http,
         tenant: (ctx as unknown as Record<string, unknown>).tenant,
-        sourceZone: ctx.sourceZone,
-        hasProto: Object.getPrototypeOf(ctx.params) !== null,
       })
-      ctx.reportDefect('Missing currency')
       return blocks.callout('Totals')
     })
     invoices.view('index').use(() => blocks.embed(totals))
@@ -195,18 +185,7 @@ test.group('ZoneEmbedBuilder | embedding', () => {
       home: { resource: 'invoices', view: 'index' },
       navigation: [],
     })
-
-    const ctx = new ContextFactory()
-      .merge({
-        kind: 'view',
-        user,
-        http,
-        sourceZone: { resource: 'invoices', zone: 'other' },
-        onDefect: (defect, defectCtx) => {
-          defects.push({ defect, resource: defectCtx.resource, name: defectCtx.name })
-        },
-      })
-      .create()
+    const ctx = new ContextFactory().merge({ kind: 'view', user, http }).create()
     ;(ctx as unknown as Record<string, unknown>).tenant = tenant
 
     const resolved = await app.resolve({
@@ -221,8 +200,105 @@ test.group('ZoneEmbedBuilder | embedding', () => {
     assert.strictEqual(observed[0]?.user, user)
     assert.strictEqual(observed[0]?.http, http)
     assert.strictEqual(observed[0]?.tenant, tenant)
-    assert.isUndefined(observed[0]?.sourceZone)
-    assert.isFalse(observed[0]?.hasProto)
+  })
+
+  test('clear sourceZone on the embedded zone child context', async ({ assert }) => {
+    const observedSourceZones: unknown[] = []
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use((ctx) => {
+      observedSourceZones.push(ctx.sourceZone)
+      return blocks.callout('Totals')
+    })
+    invoices.view('index').use(() => blocks.embed(totals))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+    await resolved?.execute(
+      new ContextFactory()
+        .merge({
+          kind: 'view',
+          user: {},
+          sourceZone: { resource: 'invoices', zone: 'other' },
+        })
+        .create()
+    )
+
+    assert.deepEqual(observedSourceZones, [undefined])
+  })
+
+  test('create a null-prototype params map on the embedded zone child context', async ({
+    assert,
+  }) => {
+    const prototypes: unknown[] = []
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use((ctx) => {
+      prototypes.push(Object.getPrototypeOf(ctx.params))
+      return blocks.callout('Totals')
+    })
+    invoices.view('index').use(() => blocks.embed(totals))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+    await resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create())
+
+    assert.deepEqual(prototypes, [null])
+  })
+
+  test('forward onDefect with the embedded zone context when reporting a defect', async ({
+    assert,
+  }) => {
+    const defects: { defect: Defect; resource: string; name: string }[] = []
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use((ctx) => {
+      ctx.reportDefect('Missing currency')
+      return blocks.callout('Totals')
+    })
+    invoices.view('index').use(() => blocks.embed(totals))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+    await resolved?.execute(
+      new ContextFactory()
+        .merge({
+          kind: 'view',
+          user: {},
+          onDefect: (defect, defectCtx) => {
+            defects.push({ defect, resource: defectCtx.resource, name: defectCtx.name })
+          },
+        })
+        .create()
+    )
+
     assert.deepEqual(defects, [
       { defect: { message: 'Missing currency' }, resource: 'invoices', name: 'totals' },
     ])
@@ -377,21 +453,93 @@ test.group('ZoneEmbedBuilder | embedding', () => {
     })
   })
 
-  test('allow multiple sibling embeds of the same zone and diamond embeds across branches', async ({
+  test('wrap an explicit empty ctx.success() response from a parameterless embedded zone without args', async ({
     assert,
   }) => {
     const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use((ctx) => ctx.success())
+    invoices.view('index').use(() => blocks.embed(totals))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create()
+    )
+
+    assert.deepEqual(response, {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+      content: [
+        {
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'totals' },
+          slots: { content: [] },
+        },
+      ],
+    })
+  })
+
+  test('preserve the outer zone wrapper when an embedded zone returns ctx.success(blocks.embed(inner))', async ({
+    assert,
+  }) => {
+    const invoices = defineResource('invoices')
+    const inner = invoices.zone('inner').use(() => blocks.callout('Inner'))
+    const outer = invoices.zone('outer').use((ctx) => ctx.success(blocks.embed(inner)))
+    invoices.view('index').use(() => blocks.embed(outer))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create()
+    )
+
+    assert.deepEqual(response, {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+      content: [
+        {
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'outer' },
+          slots: {
+            content: [
+              {
+                kind: 'zone',
+                address: { resource: 'invoices', zone: 'inner' },
+                slots: { content: [{ kind: 'callout', title: 'Inner' }] },
+              },
+            ],
+          },
+        },
+      ],
+    })
+  })
+
+  test('allow multiple sibling embeds of the same zone', async ({ assert }) => {
+    const invoices = defineResource('invoices')
     const leaf = invoices.zone('leaf', ['id']).use((ctx) => blocks.callout(`Leaf ${ctx.params.id}`))
-    const left = invoices.zone('left').use(() => blocks.embed(leaf, ['L']))
-    const right = invoices.zone('right').use(() => blocks.embed(leaf, ['R']))
-    invoices
-      .view('dashboard')
-      .use(() => [
-        blocks.embed(leaf, ['1']),
-        blocks.embed(leaf, ['1']),
-        blocks.embed(left),
-        blocks.embed(right),
-      ])
+    invoices.view('dashboard').use(() => [blocks.embed(leaf, ['1']), blocks.embed(leaf, ['1'])])
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -424,6 +572,38 @@ test.group('ZoneEmbedBuilder | embedding', () => {
           address: { resource: 'invoices', zone: 'leaf', args: ['1'] },
           slots: { content: [{ kind: 'callout', title: 'Leaf 1' }] },
         },
+      ],
+    })
+  })
+
+  test('allow diamond embeds of the same zone across branches', async ({ assert }) => {
+    const invoices = defineResource('invoices')
+    const leaf = invoices.zone('leaf', ['id']).use((ctx) => blocks.callout(`Leaf ${ctx.params.id}`))
+    const left = invoices.zone('left').use(() => blocks.embed(leaf, ['L']))
+    const right = invoices.zone('right').use(() => blocks.embed(leaf, ['R']))
+    invoices.view('dashboard').use(() => [blocks.embed(left), blocks.embed(right)])
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'dashboard' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'dashboard',
+      args: [],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create()
+    )
+
+    assert.deepEqual(response, {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+      content: [
         {
           kind: 'zone',
           address: { resource: 'invoices', zone: 'left' },
@@ -708,10 +888,78 @@ test.group('ZoneEmbedBuilder | auth and bubbling', () => {
     })
   })
 
-  test('fail fast on the first bubbled response while a slower sibling is still pending', async ({
+  test('set childCtx.isPublic to true when a private view embeds a public zone', async ({
     assert,
   }) => {
+    const observedVisibility: boolean[] = []
+    const invoices = defineResource('invoices')
+    const rates = invoices
+      .zone('rates')
+      .public()
+      .use((ctx) => {
+        observedVisibility.push(ctx.isPublic)
+        return blocks.callout('Rates')
+      })
+    invoices.view('dashboard').use(() => blocks.embed(rates))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'dashboard' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'dashboard',
+      args: [],
+    })
+    await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', isPublic: false, user: {} }).create()
+    )
+
+    assert.deepEqual(observedVisibility, [true])
+  })
+
+  test('set childCtx.isPublic to false when a public view embeds a private zone for a signed-in user', async ({
+    assert,
+  }) => {
+    const observedVisibility: boolean[] = []
+    const invoices = defineResource('invoices')
+    const secret = invoices.zone('secret').use((ctx) => {
+      observedVisibility.push(ctx.isPublic)
+      return blocks.callout('Secret')
+    })
+    invoices
+      .view('landing')
+      .public()
+      .use(() => blocks.embed(secret))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'landing' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'landing',
+      args: [],
+    })
+    await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', isPublic: true, user: {} }).create()
+    )
+
+    assert.deepEqual(observedVisibility, [false])
+  })
+
+  test('fail fast on the first bubbled response while a slower sibling is still pending', async ({
+    assert,
+    cleanup,
+  }) => {
     const slowGate = Promise.withResolvers<void>()
+    cleanup(() => slowGate.resolve())
     let hasSlowFinished = false
     const invoices = defineResource('invoices')
     const slow = invoices.zone('slow').use(async () => {
@@ -745,7 +993,6 @@ test.group('ZoneEmbedBuilder | auth and bubbling', () => {
       status: 404,
       message: 'Fast failure',
     })
-    slowGate.resolve()
   })
 
   test('propagate RuntimeException when an embedded zone has no handler', async ({ assert }) => {

@@ -331,7 +331,7 @@ test.group('Types | ctx helpers', () => {
       void ctx.success(rawSlot)
       // @ts-expect-error -- the status is a number
       ctx.fail('Locked', '423')
-      // @ts-expect-error -- refreshCurrentZone takes no arguments
+      /** @ts-expect-error -- refreshCurrentZone takes no arguments */
       ctx.refreshCurrentZone('totals')
     }
     void checkResponseArguments

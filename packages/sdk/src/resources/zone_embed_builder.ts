@@ -110,17 +110,18 @@ export class ZoneEmbedBuilder<
   // beacon-allow server-api-design: "turn it into a plain object with `toJSON()` before the package uses it" — Backlit block builders serialize asynchronously with request `Context` via `[TO_NODE](ctx)` rather than synchronous `toJSON()` so embedded zones run against the request context.
   async [TO_NODE](ctx: Context): Promise<ZoneNode> {
     const isPublic = this.#zone.isPublic === true
+    const isUnauthorized = !isPublic && ctx.user === undefined
 
     /**
      * Enforce the same private-by-default authentication check as App.resolve.
      */
-    if (!isPublic && ctx.user === undefined) {
+    if (isUnauthorized) {
       debug(
         'embedded private zone "%s.%s" requires authentication (401)',
         this.#zone.resource,
         this.#zone.name
       )
-      throw new ZoneResponseAbort({
+      throw new ZoneResponseAbort(`${this.#zone.resource}.${this.#zone.name}`, {
         backlit: packageJson.version,
         type: 'error',
         status: 401,
@@ -199,7 +200,12 @@ export class ZoneEmbedBuilder<
    */
   async #executeZone(childCtx: Context, ancestors: Set<string>): Promise<ZoneNode> {
     ZoneEmbedBuilder.#activeZones.set(childCtx, ancestors)
-    debug('embedding zone "%s.%s"', this.#zone.resource, this.#zone.name)
+    debug(
+      'embedding zone "%s.%s" (%s)',
+      this.#zone.resource,
+      this.#zone.name,
+      this.#embedData !== undefined ? 'with embedData' : 'without embedData'
+    )
 
     const response = await this.#zone.execute(childCtx as HandlerContext)
 
@@ -214,7 +220,7 @@ export class ZoneEmbedBuilder<
         response.type,
         response.status
       )
-      throw new ZoneResponseAbort(response)
+      throw new ZoneResponseAbort(`${this.#zone.resource}.${this.#zone.name}`, response)
     }
 
     const content = response.content ?? []
@@ -230,12 +236,18 @@ export class ZoneEmbedBuilder<
      * Unwrap the ZoneNode emitted by ZoneDefinition.execute().
      */
     if (isOwnZoneNode) {
+      debug('unwrapped zone node for embedded zone "%s.%s"', this.#zone.resource, this.#zone.name)
       return firstNode
     }
 
     /**
      * Wrap an explicit ctx.success(...) response inside this zone's node.
      */
+    debug(
+      'wrapped explicit success response in a zone node for embedded zone "%s.%s"',
+      this.#zone.resource,
+      this.#zone.name
+    )
     return {
       kind: 'zone',
       address: {

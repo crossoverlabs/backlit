@@ -153,15 +153,15 @@ test.group('Types | blocks.embed', () => {
     blocks.embed(payments, ['7'])
 
     void (() => {
-      // @ts-expect-error -- the parameterless zone takes no args
+      /** @ts-expect-error -- the parameterless zone takes no args */
       blocks.embed(totals, ['7'])
-      // @ts-expect-error -- the zone does not declare embedData
+      /** @ts-expect-error -- the zone does not declare embedData */
       blocks.embed(totals, [], { total: 100 })
-      // @ts-expect-error -- the zone takes one arg
+      /** @ts-expect-error -- the zone takes one arg */
       blocks.embed(payments)
-      // @ts-expect-error -- the zone takes one arg
+      /** @ts-expect-error -- the zone takes one arg */
       blocks.embed(payments, [])
-      // @ts-expect-error -- the zone does not declare embedData
+      /** @ts-expect-error -- the zone does not declare embedData */
       blocks.embed(payments, ['7'], { total: 100 })
     })
   })
@@ -182,17 +182,17 @@ test.group('Types | blocks.embed', () => {
     blocks.embed(payments, ['7'], { total: 100 })
 
     void (() => {
-      // @ts-expect-error -- embedData is required
+      /** @ts-expect-error -- embedData is required */
       blocks.embed(totals)
-      // @ts-expect-error -- embedData is required
+      /** @ts-expect-error -- embedData is required */
       blocks.embed(totals, [])
-      // @ts-expect-error -- undefined is not assignable to Invoice
+      /** @ts-expect-error -- undefined is not assignable to Invoice */
       blocks.embed(totals, [], undefined)
-      // @ts-expect-error -- embedData is required
+      /** @ts-expect-error -- embedData is required */
       blocks.embed(payments, ['7'])
-      // @ts-expect-error -- undefined is not assignable to Invoice
+      /** @ts-expect-error -- undefined is not assignable to Invoice */
       blocks.embed(payments, ['7'], undefined)
-      // @ts-expect-error -- wrong embedData shape
+      /** @ts-expect-error -- wrong embedData shape */
       blocks.embed(payments, ['7'], { wrong: true })
     })
   })
@@ -218,13 +218,13 @@ test.group('Types | blocks.embed', () => {
     blocks.embed(payments, ['7'], { total: 100 })
 
     void (() => {
-      // @ts-expect-error -- the parameterless zone takes no args
+      /** @ts-expect-error -- the parameterless zone takes no args */
       blocks.embed(totals, ['7'])
-      // @ts-expect-error -- wrong embedData shape
+      /** @ts-expect-error -- wrong embedData shape */
       blocks.embed(totals, [], { wrong: true })
-      // @ts-expect-error -- the zone takes one arg
+      /** @ts-expect-error -- the zone takes one arg */
       blocks.embed(payments)
-      // @ts-expect-error -- wrong embedData shape
+      /** @ts-expect-error -- wrong embedData shape */
       blocks.embed(payments, ['7'], { wrong: true })
     })
   })
