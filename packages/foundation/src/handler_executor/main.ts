@@ -200,23 +200,28 @@ export class HandlerExecutor implements ResolvedHandler {
   }
 
   /**
-   * Derive a child context from `parent` via `parent.child(...)`, attach optional
-   * preloaded `embedData`, and run the handler through `execute`.
+   * Derive a child context from `parent` via `parent.child(...)`, forwarding
+   * optional `embedId`, attaching optional preloaded `embedData`, and running
+   * the handler through `execute`.
    *
    * @param parent - Enclosing request context to derive the child from
-   * @param options - Optional action input and preloaded `embedData`
+   * @param options - Optional action input, `embedId` and preloaded `embedData`
    *
    * @example
    * ```ts
-   * const result = await executor.executeChild(parentCtx, { embedData: invoice })
+   * const result = await executor.executeChild(parentCtx, {
+   *   embedId: 'payments',
+   *   embedData: invoice,
+   * })
    * ```
    */
   async executeChild(parent: Context, options: ExecuteChildOptions = {}): Promise<HandlerResult> {
     debug(
-      'executing child %s "%s.%s" (%s)',
+      'executing child %s "%s.%s" (%s, %s)',
       this.#address.kind,
       this.#address.resource,
       this.#address.name,
+      options.embedId !== undefined ? `embedId "${options.embedId}"` : 'without embedId',
       options.embedData !== undefined ? 'with embedData' : 'without embedData'
     )
 
@@ -226,6 +231,7 @@ export class HandlerExecutor implements ResolvedHandler {
       name: this.#address.name,
       args: [...this.#address.args],
       isPublic: this.isPublic,
+      ...(options.embedId !== undefined && { embedId: options.embedId }),
     })
 
     /**

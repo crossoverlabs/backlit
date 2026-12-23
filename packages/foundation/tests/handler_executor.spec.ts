@@ -540,4 +540,53 @@ test.group('HandlerExecutor | executeChild', () => {
     assert.deepEqual(result, { backlit: packageJson.version, type: 'refresh', status: 200 })
     assert.deepEqual(receivedInputs, [{ note: 'Approved' }])
   })
+
+  test('forward embedId onto childCtx and share parent embedIds', async ({ assert }) => {
+    const parent = new ContextFactory()
+      .merge({ kind: 'zone', user: { id: 1 }, embedId: 'outer' })
+      .create()
+    parent.embedIds.add('outer')
+
+    let receivedCtx: Context | undefined
+    const executor = new HandlerExecutor(
+      { kind: 'zone', resource: 'invoices', name: 'payments', args: [] },
+      {
+        isPublic: false,
+        execute: async (ctx) => {
+          receivedCtx = ctx
+          return { ...successResponse }
+        },
+      }
+    )
+
+    await executor.executeChild(parent, { embedId: 'inner' })
+
+    assert.equal(receivedCtx?.embedId, 'inner')
+    assert.strictEqual(receivedCtx?.embedIds, parent.embedIds)
+    assert.isTrue(receivedCtx?.embedIds.has('outer'))
+    assert.equal(parent.embedId, 'outer')
+  })
+
+  test('leave childCtx.embedId undefined when embedId is omitted', async ({ assert }) => {
+    const parent = new ContextFactory()
+      .merge({ kind: 'zone', user: { id: 1 }, embedId: 'outer' })
+      .create()
+
+    let observedEmbedId: string | undefined = 'sentinel'
+    const executor = new HandlerExecutor(
+      { kind: 'zone', resource: 'invoices', name: 'payments', args: [] },
+      {
+        isPublic: false,
+        execute: async (ctx) => {
+          observedEmbedId = ctx.embedId
+          return { ...successResponse }
+        },
+      }
+    )
+
+    await executor.executeChild(parent)
+
+    assert.isUndefined(observedEmbedId)
+    assert.equal(parent.embedId, 'outer')
+  })
 })

@@ -9,6 +9,7 @@
 
 export { App } from './app.ts'
 export { Context } from './context.ts'
+export { EmbedId } from './embed_id/main.ts'
 export {
   HttpException,
   NotFoundException,

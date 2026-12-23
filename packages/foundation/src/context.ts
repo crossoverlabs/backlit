@@ -33,6 +33,8 @@ const CHILD_EXCLUDED_KEYS = new Set([
   'isPublic',
   'sourceZone',
   'embedData',
+  'embedId',
+  'embedIds',
   'zonesReference',
 ])
 
@@ -182,6 +184,32 @@ export class Context extends Macroable {
   embedData?: unknown
 
   /**
+   * Stable embed identifier for the currently executing embedded zone.
+   * `undefined` on top-level requests and child contexts created without an
+   * `embedId`.
+   *
+   * @example
+   * ```ts
+   * const currentEmbedId = ctx.embedId
+   * ```
+   */
+  embedId?: string
+
+  /**
+   * Request-wide set of embed IDs already claimed in this request tree. Shared
+   * by reference across all child contexts so concurrent sibling and nested
+   * embeds detect duplicate `embedId`s.
+   *
+   * @example
+   * ```ts
+   * if (ctx.embedIds.has(embedId)) {
+   *   throw new RuntimeException(`Duplicate embed ID "${embedId}"`)
+   * }
+   * ```
+   */
+  readonly embedIds: Set<string> = new Set()
+
+  /**
    * Tracks active zones in the current execution chain so zone embedding can
    * detect direct and indirect circular chains. Each child context receives an
    * independent clone so concurrent sibling branches do not interfere.
@@ -195,8 +223,8 @@ export class Context extends Macroable {
 
   /**
    * @param values - Handler address, transport data, optional user, optional
-   *   defect reporter and optional enclosing zone address. If omitted, `args`
-   *   defaults to an empty array.
+   *   defect reporter, optional enclosing zone address and optional embed ID.
+   *   If omitted, `args` defaults to an empty array.
    *
    * @example
    * ```ts
@@ -228,6 +256,9 @@ export class Context extends Macroable {
     if (values.sourceZone !== undefined) {
       this.sourceZone = values.sourceZone
     }
+    if (values.embedId !== undefined) {
+      this.embedId = values.embedId
+    }
   }
 
   /**
@@ -235,11 +266,12 @@ export class Context extends Macroable {
    * zone. Copies own enumerable properties (`user`, `http`, `onDefect` and
    * middleware properties) by reference, initializes a fresh empty
    * null-prototype `params` map, clears `sourceZone` and `embedData` to
-   * `undefined`, and clones `zonesReference` so concurrent sibling branches
-   * stay isolated.
+   * `undefined`, clears `embedId` unless supplied in `values`, shares
+   * `embedIds` by reference across the request tree, and clones
+   * `zonesReference` so concurrent sibling branches stay isolated.
    *
-   * @param values - Handler address, optional arguments and visibility for the
-   *   child context
+   * @param values - Handler address, optional arguments, visibility and
+   *   optional embed ID for the child context
    *
    * @example
    * ```ts
@@ -249,12 +281,16 @@ export class Context extends Macroable {
    *   name: 'totals',
    *   args: ['42'],
    *   isPublic: false,
+   *   embedId: 'totals',
    * })
    * ```
    */
   // beacon-allow server/code-style.md: "Keep a public method short. When it has three or more steps that each deserve a name, call each step as a #private method" — Decision 0081 forbids #private members on Context so emitted .d.ts stays structural for HandlerContext<Params> in @usebacklit/sdk.
   child(
-    values: Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'>
+    values: Pick<
+      CreateContextOptions,
+      'kind' | 'resource' | 'name' | 'args' | 'isPublic' | 'embedId'
+    >
   ): Context {
     debug(
       'creating child %s context "%s.%s" from %s "%s.%s"',
@@ -272,6 +308,18 @@ export class Context extends Macroable {
       name: values.name,
       ...(values.args !== undefined && { args: [...values.args] }),
       isPublic: values.isPublic,
+      ...(values.embedId !== undefined && { embedId: values.embedId }),
+    })
+
+    /**
+     * Share the request-wide embed ID set by reference so concurrent sibling
+     * and nested branches detect duplicate embed IDs across the request tree.
+     */
+    Object.defineProperty(child, 'embedIds', {
+      value: this.embedIds,
+      enumerable: true,
+      writable: false,
+      configurable: false,
     })
 
     /**

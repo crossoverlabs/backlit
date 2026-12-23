@@ -49,6 +49,7 @@ export type {
   ActionResponse,
   ActionSuccessResponse,
   BacklitResponse,
+  EmbedNode,
   ErrorResponse,
   Manifest,
   RedirectResponse,
@@ -58,7 +59,6 @@ export type {
   ViewResponse,
   ViewSuccessResponse,
   ZoneAddress,
-  ZoneNode,
   ZoneResponse,
   ZoneSuccessResponse,
 } from '@usebacklit/protocol'
@@ -315,15 +315,21 @@ export type CreateContextOptions = {
 
   /** Enclosing zone address when an action was invoked from inside a zone. */
   sourceZone?: ZoneAddress
+
+  /** Stable embed identifier for this execution when running as an embedded zone. */
+  embedId?: string
 }
 
 /**
- * Optional input and preloaded embed data passed when executing a child
- * handler through `HandlerExecutor.executeChild`.
+ * Optional input, embed identifier and preloaded embed data passed when
+ * executing a child handler through `HandlerExecutor.executeChild`.
  */
 export type ExecuteChildOptions = {
   /** Action input forwarded to the handler when executing a child action. */
   input?: unknown
+
+  /** Stable embed identifier forwarded onto `childCtx.embedId`. */
+  embedId?: string
 
   /** Preloaded data assigned onto `childCtx.embedData` after deriving the child context. */
   embedData?: unknown

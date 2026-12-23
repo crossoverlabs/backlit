@@ -541,3 +541,87 @@ test.group('Context | zonesReference', () => {
     assert.deepEqual(siblingChild.zonesReference.toArray(), ['invoices.summary', 'invoices.totals'])
   })
 })
+
+test.group('Context | embedId and embedIds', () => {
+  test('default embedId to undefined and initialize an empty embedIds set on root contexts', ({
+    assert,
+  }) => {
+    const ctx = new ContextFactory().create()
+
+    assert.isUndefined(ctx.embedId)
+    assert.instanceOf(ctx.embedIds, Set)
+    assert.equal(ctx.embedIds.size, 0)
+  })
+
+  test('preserve embedId supplied to the constructor', ({ assert }) => {
+    const ctx = new ContextFactory().merge({ kind: 'zone', embedId: 'totals' }).create()
+
+    assert.equal(ctx.embedId, 'totals')
+  })
+
+  test('clear embedId on a child context when omitted from child options', ({ assert }) => {
+    const parent = new ContextFactory().merge({ kind: 'zone', embedId: 'outer' }).create()
+
+    const child = parent.child({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'lines',
+      isPublic: false,
+    })
+
+    assert.isUndefined(child.embedId)
+    assert.equal(parent.embedId, 'outer')
+  })
+
+  test('forward embedId onto a child context without changing the parent embedId', ({ assert }) => {
+    const parent = new ContextFactory().merge({ kind: 'zone', embedId: 'outer' }).create()
+
+    const child = parent.child({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'lines',
+      isPublic: false,
+      embedId: 'inner',
+    })
+
+    assert.equal(child.embedId, 'inner')
+    assert.equal(parent.embedId, 'outer')
+  })
+
+  test('share embedIds by reference across parent, sibling and nested child contexts', ({
+    assert,
+  }) => {
+    const parent = new ContextFactory().create()
+    const firstChild = parent.child({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      isPublic: false,
+      embedId: 'left',
+    })
+    const secondChild = parent.child({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      isPublic: false,
+      embedId: 'right',
+    })
+    const grandchild = firstChild.child({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'lines',
+      isPublic: false,
+      embedId: 'nested',
+    })
+
+    firstChild.embedIds.add('left')
+    grandchild.embedIds.add('nested')
+
+    assert.strictEqual(firstChild.embedIds, parent.embedIds)
+    assert.strictEqual(secondChild.embedIds, parent.embedIds)
+    assert.strictEqual(grandchild.embedIds, parent.embedIds)
+    assert.isTrue(secondChild.embedIds.has('left'))
+    assert.isTrue(secondChild.embedIds.has('nested'))
+    assert.isTrue(parent.embedIds.has('nested'))
+  })
+})
