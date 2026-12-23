@@ -9,24 +9,25 @@
 
 import { InvalidArgumentsException } from '@poppinss/exception'
 import { type Context, HandlerExecutor } from '@usebacklit/foundation'
-import type { BacklitResponse, ZoneNode } from '@usebacklit/protocol'
+import type { ZoneNode } from '@usebacklit/protocol'
 
 import debug from '../debug.ts'
 import { TO_NODE } from '../symbols.ts'
 import type { BlockBuilderContract } from '../types/blocks.ts'
-import type { EmbedArgs, HandlerContext } from '../types/resources.ts'
+import type { EmbedArgs, ZoneContext } from '../types/resources.ts'
+import { responseProcessor } from './response_processor.ts'
 import type { ZoneDefinition } from './zone_definition.ts'
-import { ZoneResponseAbort } from './zone_response_abort.ts'
 
 /**
- * Builds an embedded `ZoneNode` by verifying on `ctx.zonesReference` that
- * embedding the zone does not form a cycle, then running `ZoneDefinition.render`
- * through `HandlerExecutor.executeChild` (which clones `ctx.zonesReference`
- * onto the child context, attaches optional preloaded `embedData`, enforces the
- * zone's private-by-default authentication check, and maps `ctx.params`).
+ * Builds an embedded `ZoneNode` by running `ZoneDefinition.execute` through
+ * `HandlerExecutor.executeChild` (which clones `ctx.zonesReference` onto the
+ * child context, attaches optional preloaded `embedData`, enforces the zone’s
+ * private-by-default authentication check, and maps `ctx.params`), then
+ * unwrapping the `ZoneNode` via `responseProcessor`.
  *
- * Any `BacklitResponse` returned by `HandlerExecutor` or the zone (including
- * `401`) is bubbled through `ZoneResponseAbort`.
+ * Any exception thrown by authentication, cycle detection, or the zone handler
+ * (including self-handled errors such as `UnauthorizedException` or
+ * `NotFoundException`) propagates directly to the request’s error boundary.
  */
 export class ZoneEmbedBuilder<
   Params extends readonly string[] = readonly string[],
@@ -91,9 +92,8 @@ export class ZoneEmbedBuilder<
   }
 
   /**
-   * Verify on `ctx.zonesReference` that embedding this zone does not form a
-   * cycle, render it through `HandlerExecutor.executeChild`, and return its
-   * protocol `ZoneNode`.
+   * Execute the embedded zone through `HandlerExecutor.executeChild` and
+   * unwrap its rendered `ZoneNode`.
    *
    * @param ctx - The parent request context
    *
@@ -104,12 +104,7 @@ export class ZoneEmbedBuilder<
    */
   // beacon-allow server-api-design: "turn it into a plain object with `toJSON()` before the package uses it" — Backlit block builders serialize asynchronously with request `Context` via `[TO_NODE](ctx)` rather than synchronous `toJSON()` so embedded zones run against the request context.
   async [TO_NODE](ctx: Context): Promise<ZoneNode> {
-    /**
-     * Reject direct and indirect circular embeds before creating a child context.
-     */
-    ctx.zonesReference.assertNotCircular(this.#zone.resource, this.#zone.name)
-
-    const executor = new HandlerExecutor<ZoneNode | BacklitResponse>(
+    const executor = new HandlerExecutor(
       {
         kind: 'zone',
         resource: this.#zone.resource,
@@ -119,31 +114,15 @@ export class ZoneEmbedBuilder<
       {
         isPublic: this.#zone.isPublic,
         params: this.#zone.params,
-        execute: (childCtx) => this.#zone.render(childCtx as HandlerContext),
+        execute: (childCtx) => this.#zone.execute(childCtx as ZoneContext),
       }
     )
 
-    const result = await executor.executeChild(ctx, {
+    const response = await executor.executeChild(ctx, {
       ...(this.#embedData !== undefined && { embedData: this.#embedData }),
     })
 
-    /**
-     * Bubble any BacklitResponse (including 401 from HandlerExecutor or
-     * non-success responses returned by the zone) up to the enclosing view or
-     * zone.
-     */
-    if ('backlit' in result) {
-      debug(
-        'embedded zone "%s.%s" returned non-success %s response (status %d)',
-        this.#zone.resource,
-        this.#zone.name,
-        result.type,
-        result.status
-      )
-      throw new ZoneResponseAbort(`${this.#zone.resource}.${this.#zone.name}`, result)
-    }
-
     debug('rendered embedded zone "%s.%s"', this.#zone.resource, this.#zone.name)
-    return result
+    return responseProcessor.unwrapZoneNode(response, `${this.#zone.resource}.${this.#zone.name}`)
   }
 }

@@ -7,15 +7,17 @@
  * file that was distributed with this source code.
  */
 
+import { RuntimeException } from '@poppinss/exception'
 import MiddlewareStack from '@poppinss/middleware'
-import type { BacklitResponse } from '@usebacklit/protocol'
+import type { BacklitResponse, ErrorResponse } from '@usebacklit/protocol'
 
 import type { App } from './app.ts'
 import { Context } from './context.ts'
-import { createErrorResponse } from './create_error_response.ts'
 import debug from './debug.ts'
+import { BacklitException } from './errors.ts'
 import type { HandlerExecutor } from './handler_executor/main.ts'
 import { isStream } from './is_stream.ts'
+import { responseBuilder } from './response_builder/main.ts'
 import { httpHandle } from './tracing_channels.ts'
 import type {
   HandlerAddress,
@@ -206,24 +208,38 @@ export class HttpKernel {
     const rawResult: unknown = await this.#middleware
       .runner()
       .finalHandler(async () => executor.execute(ctx, input))
-      .errorHandler(async (error: unknown) => {
-        await this.#reportError('the middleware chain', error, ctx)
-        return createErrorResponse(500, 'Server error')
-      })
+      .errorHandler(async (error: unknown) => this.#handleError('the middleware chain', error, ctx))
       .run(async (handler, next) => handler(ctx, next))
-    const result = rawResult as HandlerResult
 
-    if (isStream(result)) {
+    const isStreamResult =
+      typeof rawResult === 'object' && rawResult !== null && isStream(rawResult as HandlerResult)
+
+    if (isStreamResult) {
       debug('streaming %s "%s.%s" (200)', ctx.kind, ctx.resource, ctx.name)
       return {
         status: 200,
         contentType: 'text/event-stream',
-        body: this.#encodeEvents(result, ctx),
+        body: this.#encodeEvents(rawResult as AsyncIterable<BacklitResponse>, ctx),
       }
     }
 
+    /**
+     * Report a clear error when middleware or a handler returns anything other
+     * than a Backlit response or stream.
+     */
+    if (!responseBuilder.isBacklitResponse(rawResult)) {
+      const errorResponse = await this.#handleError(
+        'the response',
+        new RuntimeException(
+          `Handler or middleware for ${ctx.kind} "${ctx.resource}.${ctx.name}" must return a Backlit response`
+        ),
+        ctx
+      )
+      return this.#createJsonReply(errorResponse)
+    }
+
     try {
-      return this.#createJsonReply(result)
+      return this.#createJsonReply(rawResult)
       /* oxlint-disable-next-line backlit/catch-rethrows -- Decision 0061 maps response serialization errors to a 500 response. */
     } catch (error) {
       return this.#serverError('the response', error, ctx)
@@ -245,7 +261,7 @@ export class HttpKernel {
    * Serialize an error response as an HTTP JSON reply.
    */
   #createErrorReply(status: number, message: string): HttpReply {
-    return this.#createJsonReply(createErrorResponse(status, message))
+    return this.#createJsonReply(responseBuilder.error(message, status))
   }
 
   /**
@@ -347,6 +363,31 @@ export class HttpKernel {
   }
 
   /**
+   * Convert a thrown error into a protocol `ErrorResponse`. Self-handled
+   * errors invoke their own optional `report(error, ctx)` and `handle(error, ctx)`
+   * methods; all other errors are reported to `onError` and converted into a
+   * 500 response.
+   */
+  async #handleError(
+    step: 'the resolver' | 'the body' | 'the middleware chain' | 'the response' | 'the stream',
+    error: unknown,
+    ctx: Context
+  ): Promise<ErrorResponse> {
+    /**
+     * Delegate self-handled errors to their own report and handle hooks.
+     */
+    if (BacklitException.isSelfHandled(error)) {
+      if (typeof error.report === 'function') {
+        await error.report(error, ctx)
+      }
+      return error.handle(error, ctx)
+    }
+
+    await this.#reportError(step, error, ctx)
+    return responseBuilder.error('Server error', 500)
+  }
+
+  /**
    * Report the error to `onError` and return a 500 reply.
    */
   async #serverError(
@@ -400,8 +441,8 @@ export class HttpKernel {
       }
       /* oxlint-disable-next-line backlit/catch-rethrows -- The headers have already been sent. Report the stream failure in the last event. */
     } catch (error) {
-      await this.#reportError('the stream', error, ctx)
-      yield `data: ${JSON.stringify(createErrorResponse(500, 'Server error'))}\n\n`
+      const errorResponse = await this.#handleError('the stream', error, ctx)
+      yield `data: ${JSON.stringify(errorResponse)}\n\n`
     }
   }
 }

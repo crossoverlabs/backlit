@@ -7,47 +7,48 @@
  * file that was distributed with this source code.
  */
 
-import { Context } from '@usebacklit/foundation'
+import {
+  BacklitException,
+  Context,
+  NotFoundException,
+  responseBuilder,
+  ValidationException,
+} from '@usebacklit/foundation'
 import type {
-  ErrorResponse,
+  ActionSuccessResponse,
   RedirectResponse,
   RefreshResponse,
-  Slot,
-  SuccessResponse,
 } from '@usebacklit/protocol'
 
-import debug from '../debug.ts'
-import { TO_NODE } from '../symbols.ts'
-import type { ContentResult, DefinitionArgs, RedirectUrl } from '../types/resources.ts'
-import { responseBuilder } from './response_builder.ts'
+import type { DefinitionArgs, RedirectUrl } from '../types/resources.ts'
 import type { ViewDefinition } from './view_definition.ts'
 import type { ZoneDefinition } from './zone_definition.ts'
 
 /**
- * Importing `@usebacklit/sdk` adds response helpers to the Foundation `Context`
- * through macros. Views, zones, actions and middleware can call them to create
- * responses that include the package version.
+ * Importing `@usebacklit/sdk` adds response and error helpers to the Foundation
+ * `Context` through macros.
+ *
+ * - Success, redirect and refresh helpers return synchronous `BacklitResponse`
+ *   objects stamped with the release version.
+ * - Error helpers (`notFound`, `fail`, `validationError`) throw self-handled
+ *   exceptions converted into `ErrorResponse` envelopes by `HttpKernel`.
  *
  * Declare the helpers on `@usebacklit/sdk` alongside application extensions to
- * `Context` (decision 0070). TypeScript may keep declarations separate when
- * they target different modules. The SDK path in `tsconfig.json` resolves to
- * `src/main.ts`.
+ * `Context` (decision 0070).
  */
 declare module '@usebacklit/sdk' {
-  // oxlint-disable-next-line backlit/types-in-types-folder -- this declares the seven macros of the `Context` of `foundation`, and is not a type of `sdk`; T-069 keeps it next to the macros, so that each macro and its declaration change together
+  // oxlint-disable-next-line backlit/types-in-types-folder -- this declares the eight macros of the `Context` of `foundation`, and is not a type of `sdk`; T-069 keeps it next to the macros, so that each macro and its declaration change together
   interface Context {
     /**
-     * Return success without navigating away. Views and zones can include a
-     * single block builder or a list of block builders.
-     *
-     * @param content - The content of a view or a zone
+     * Return an empty 200 success response without navigating away or
+     * refreshing. Used by actions.
      *
      * @example
      * ```ts
-     * return await ctx.success(blocks.callout('Paid'))
+     * return ctx.success()
      * ```
      */
-    success(content?: ContentResult): Promise<SuccessResponse>
+    success(): ActionSuccessResponse
 
     /**
      * Redirect the client to a view with the supplied arguments or to a URL.
@@ -68,31 +69,44 @@ declare module '@usebacklit/sdk' {
     redirect(target: RedirectUrl): RedirectResponse
 
     /**
-     * Return a 404 error response.
+     * Throw a self-handled 404 `NotFoundException`.
      *
      * @param message - The message of the failure. It is `Not found` by
      *   default
      *
      * @example
      * ```ts
-     * return ctx.notFound('Invoice not found')
+     * ctx.notFound('Invoice not found')
      * ```
      */
-    notFound(message?: string): ErrorResponse
+    notFound(message?: string): never
 
     /**
-     * Return an error with the supplied message and HTTP status. The status
-     * defaults to 400.
+     * Throw a self-handled `BacklitException` with the supplied message and
+     * HTTP status (defaults to 400).
      *
      * @param message - The message of the failure
      * @param status - The HTTP status of the failure
      *
      * @example
      * ```ts
-     * return ctx.fail('The invoice is already paid', 409)
+     * ctx.fail('The invoice is already paid', 409)
      * ```
      */
-    fail(message: string, status?: number): ErrorResponse
+    fail(message: string, status?: number): never
+
+    /**
+     * Throw a self-handled 422 `ValidationException` with messages grouped by
+     * field path.
+     *
+     * @param fields - Validation messages keyed by field path
+     *
+     * @example
+     * ```ts
+     * ctx.validationError({ email: ['The email is already taken'] })
+     * ```
+     */
+    validationError(fields: Record<string, string[]>): never
 
     /**
      * Ask the client to reload the current page.
@@ -136,35 +150,11 @@ declare module '@usebacklit/sdk' {
 }
 
 /**
- * Serialize view or zone block builders into protocol nodes and return a
- * success response. Actions can return success without content.
- *
- * @param content - The content of a view or a zone
+ * Return an empty 200 success response without a content payload.
  */
-Context.macro(
-  'success',
-  async function (this: Context, content?: ContentResult): Promise<SuccessResponse> {
-    /**
-     * Return success without a content payload.
-     */
-    if (content === undefined) {
-      debug('building empty success response for %s "%s.%s"', this.kind, this.resource, this.name)
-      return responseBuilder.success()
-    }
-
-    const builders = Array.isArray(content) ? content : [content]
-    debug(
-      'building success response with %d block(s) for %s "%s.%s"',
-      builders.length,
-      this.kind,
-      this.resource,
-      this.name
-    )
-
-    const nodes: Slot = await Promise.all(builders.map((builder) => builder[TO_NODE](this)))
-    return responseBuilder.success(nodes)
-  }
-)
+Context.macro('success', function (): ActionSuccessResponse {
+  return responseBuilder.actionSuccess()
+})
 
 /**
  * Redirect the client to a view with the supplied arguments or to a URL.
@@ -190,23 +180,32 @@ Context.macro(
 )
 
 /**
- * Return a 404 error response.
+ * Throw a self-handled 404 `NotFoundException`.
  *
  * @param message - The message of the failure
  */
-Context.macro('notFound', function (message: string = 'Not found'): ErrorResponse {
-  return responseBuilder.notFound(message)
+Context.macro('notFound', function (message: string = 'Not found'): never {
+  throw new NotFoundException(message)
 })
 
 /**
- * Return an error with the supplied message and HTTP status. The status
- * defaults to 400.
+ * Throw a self-handled `BacklitException` with the supplied message and HTTP
+ * status (defaults to 400).
  *
  * @param message - The message of the failure
  * @param status - The HTTP status of the failure
  */
-Context.macro('fail', function (message: string, status: number = 400): ErrorResponse {
-  return responseBuilder.error(message, status)
+Context.macro('fail', function (message: string, status: number = 400): never {
+  throw new BacklitException(message, { status })
+})
+
+/**
+ * Throw a self-handled 422 `ValidationException`.
+ *
+ * @param fields - Validation messages keyed by field path
+ */
+Context.macro('validationError', function (fields: Record<string, string[]>): never {
+  throw new ValidationException(fields)
 })
 
 /**

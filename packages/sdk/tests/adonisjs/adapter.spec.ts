@@ -227,13 +227,16 @@ test.group('AdonisJS adapter | args', () => {
     .run(async ({ assert }, { segment, init }) => {
       const handlerCalls: { args: string[]; params: Record<string, string | undefined> }[] = []
       const invoices = defineResource('invoices')
-      const onRun = (ctx: { args: string[]; params: Record<string, string | undefined> }) => {
+      const onContent = (ctx: { args: string[]; params: Record<string, string | undefined> }) => {
         handlerCalls.push({ args: ctx.args, params: { ...ctx.params } })
-        return { ...successResponse }
+        return []
       }
-      invoices.view('show').public().use(onRun)
-      invoices.zone('show').public().use(onRun)
-      invoices.action('show').public().use(onRun)
+      const onAction = (ctx: { args: string[]; params: Record<string, string | undefined> }) => {
+        handlerCalls.push({ args: ctx.args, params: { ...ctx.params } })
+      }
+      invoices.view('show').public().use(onContent)
+      invoices.zone('show').public().use(onContent)
+      invoices.action('show').public().use(onAction)
       const app = defineApp({
         title: 'Test',
         resources: { invoices: async () => ({ default: invoices }) },
@@ -253,13 +256,16 @@ test.group('AdonisJS adapter | args', () => {
     .run(async ({ assert }, { segment, init }) => {
       const handlerCalls: { args: string[]; params: Record<string, string | undefined> }[] = []
       const invoices = defineResource('invoices')
-      const onRun = (ctx: { args: string[]; params: Record<string, string | undefined> }) => {
+      const onContent = (ctx: { args: string[]; params: Record<string, string | undefined> }) => {
         handlerCalls.push({ args: ctx.args, params: { ...ctx.params } })
-        return { ...successResponse }
+        return []
       }
-      invoices.view('show', ['id', 'line']).public().use(onRun)
-      invoices.zone('show', ['id', 'line']).public().use(onRun)
-      invoices.action('show', ['id', 'line']).public().use(onRun)
+      const onAction = (ctx: { args: string[]; params: Record<string, string | undefined> }) => {
+        handlerCalls.push({ args: ctx.args, params: { ...ctx.params } })
+      }
+      invoices.view('show', ['id', 'line']).public().use(onContent)
+      invoices.zone('show', ['id', 'line']).public().use(onContent)
+      invoices.action('show', ['id', 'line']).public().use(onAction)
       const app = defineApp({
         title: 'Test',
         resources: { invoices: async () => ({ default: invoices }) },
@@ -279,13 +285,16 @@ test.group('AdonisJS adapter | args', () => {
     .run(async ({ assert }, { segment, init }) => {
       const handlerArgs: string[][] = []
       const invoices = defineResource('invoices')
-      const onRun = (ctx: { args: string[] }) => {
+      const onContent = (ctx: { args: string[] }) => {
         handlerArgs.push(ctx.args)
-        return { ...successResponse }
+        return []
       }
-      invoices.view('show', ['path']).public().use(onRun)
-      invoices.zone('show', ['path']).public().use(onRun)
-      invoices.action('show', ['path']).public().use(onRun)
+      const onAction = (ctx: { args: string[] }) => {
+        handlerArgs.push(ctx.args)
+      }
+      invoices.view('show', ['path']).public().use(onContent)
+      invoices.zone('show', ['path']).public().use(onContent)
+      invoices.action('show', ['path']).public().use(onAction)
       const app = defineApp({
         title: 'Test',
         resources: { invoices: async () => ({ default: invoices }) },
@@ -311,13 +320,16 @@ test.group('AdonisJS adapter | args', () => {
     .run(async ({ assert }, { kind, segment, init, args }) => {
       let hasHandlerRun = false
       const invoices = defineResource('invoices')
-      const onRun = () => {
+      const onContent = () => {
         hasHandlerRun = true
-        return { ...successResponse }
+        return []
       }
-      invoices.view('show', ['id']).public().use(onRun)
-      invoices.zone('show', ['id']).public().use(onRun)
-      invoices.action('show', ['id']).public().use(onRun)
+      const onAction = () => {
+        hasHandlerRun = true
+      }
+      invoices.view('show', ['id']).public().use(onContent)
+      invoices.zone('show', ['id']).public().use(onContent)
+      invoices.action('show', ['id']).public().use(onAction)
       const app = defineApp({
         title: 'Test',
         resources: { invoices: async () => ({ default: invoices }) },

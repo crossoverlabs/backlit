@@ -13,6 +13,7 @@ import type { Slot, ViewAddress } from '@usebacklit/protocol'
 import type { ContentResult } from '../types.ts'
 import { useData } from './data_provider.tsx'
 import { QueryStatus } from './query_status.ts'
+import { ZoneQueryAddress } from './zone_query_address.ts'
 
 /** The content of a view before its first response. */
 const NO_CONTENT: Slot = []
@@ -37,9 +38,9 @@ export function useView(address: ViewAddress | null): ContentResult {
         address === null
           ? skipToken
           : async ({ signal }) => {
-              await queryClient.cancelQueries({ queryKey: ['zone'] })
+              await queryClient.cancelQueries({ queryKey: ZoneQueryAddress.rootKey })
               const content = await backlitClient.getView(address, signal)
-              queryClient.setQueriesData({ queryKey: ['zone'] }, null)
+              queryClient.setQueriesData({ queryKey: ZoneQueryAddress.rootKey }, null)
               return content
             },
     },

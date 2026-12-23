@@ -11,15 +11,17 @@ import { test } from '@japa/runner'
 import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
 
 import {
+  BacklitException,
   blocks,
   defineApp,
   defineResource,
+  NotFoundException,
   TO_NODE,
+  UnauthorizedException,
   ZoneEmbedBuilder,
-  type BacklitResponse,
   type BlockBuilderContract,
-  type Context,
   type Defect,
+  type ZoneContext,
   type ZoneDefinition,
 } from '../../src/main.ts'
 import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
@@ -206,7 +208,7 @@ test.group('ZoneEmbedBuilder | embedding', () => {
     const observedSourceZones: unknown[] = []
     const invoices = defineResource('invoices')
     const totals = invoices.zone('totals').use((ctx) => {
-      observedSourceZones.push(ctx.sourceZone)
+      observedSourceZones.push((ctx as unknown as { sourceZone?: unknown }).sourceZone)
       return blocks.callout('Totals')
     })
     invoices.view('index').use(() => blocks.embed(totals))
@@ -414,50 +416,11 @@ test.group('ZoneEmbedBuilder | embedding', () => {
     assert.deepEqual(observedEmbedData, [undefined])
   })
 
-  test('wrap an explicit ctx.success response returned by an embedded zone into its ZoneNode', async ({
+  test('render an empty zone node when an embedded zone returns an empty block list', async ({
     assert,
   }) => {
     const invoices = defineResource('invoices')
-    const totals = invoices
-      .zone('totals', ['id'])
-      .use((ctx) => ctx.success(blocks.callout(`Explicit ${ctx.params.id}`)))
-    invoices.view('show', ['id']).use((ctx) => blocks.embed(totals, [ctx.params.id]))
-    const app = defineApp({
-      title: 'Test',
-      resources: { invoices: async () => ({ default: invoices }) },
-      home: { resource: 'invoices', view: 'show' },
-      navigation: [],
-    })
-
-    const resolved = await app.resolve({
-      kind: 'view',
-      resource: 'invoices',
-      name: 'show',
-      args: ['7'],
-    })
-    const response = await resolved?.execute(
-      new ContextFactory().merge({ kind: 'view', args: ['7'], user: {} }).create()
-    )
-
-    assert.deepEqual(response, {
-      backlit: packageJson.version,
-      type: 'success',
-      status: 200,
-      content: [
-        {
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'totals', args: ['7'] },
-          slots: { content: [{ kind: 'callout', title: 'Explicit 7' }] },
-        },
-      ],
-    })
-  })
-
-  test('wrap an explicit empty ctx.success() response from a parameterless embedded zone without args', async ({
-    assert,
-  }) => {
-    const invoices = defineResource('invoices')
-    const totals = invoices.zone('totals').use((ctx) => ctx.success())
+    const totals = invoices.zone('totals').use(() => [])
     invoices.view('index').use(() => blocks.embed(totals))
     const app = defineApp({
       title: 'Test',
@@ -490,12 +453,12 @@ test.group('ZoneEmbedBuilder | embedding', () => {
     })
   })
 
-  test('preserve the outer zone wrapper when an embedded zone returns ctx.success(blocks.embed(inner))', async ({
+  test('preserve the outer zone wrapper when an embedded zone returns another embedded zone', async ({
     assert,
   }) => {
     const invoices = defineResource('invoices')
     const inner = invoices.zone('inner').use(() => blocks.callout('Inner'))
-    const outer = invoices.zone('outer').use((ctx) => ctx.success(blocks.embed(inner)))
+    const outer = invoices.zone('outer').use(() => blocks.embed(inner))
     invoices.view('index').use(() => blocks.embed(outer))
     const app = defineApp({
       title: 'Test',
@@ -795,10 +758,11 @@ test.group('ZoneEmbedBuilder | embedding', () => {
   })
 })
 
-test.group('ZoneEmbedBuilder | auth and bubbling', () => {
-  test('return 401 without running the handler when a public view embeds a private zone without ctx.user', async ({
+test.group('ZoneEmbedBuilder | auth and errors', () => {
+  test('throw UnauthorizedException without running the handler when a public view embeds a private zone without ctx.user', async ({
     assert,
   }) => {
+    assert.plan(4)
     let hasZoneRun = false
     const invoices = defineResource('invoices')
     const secret = invoices.zone('secret').use(() => {
@@ -822,20 +786,18 @@ test.group('ZoneEmbedBuilder | auth and bubbling', () => {
       name: 'landing',
       args: [],
     })
-    const response = await resolved?.execute(
-      new ContextFactory().merge({ kind: 'view', isPublic: true }).create()
-    )
 
+    try {
+      await resolved?.execute(new ContextFactory().merge({ kind: 'view', isPublic: true }).create())
+    } catch (error) {
+      assert.instanceOf(error, UnauthorizedException)
+      assert.equal((error as UnauthorizedException).status, 401)
+      assert.equal((error as UnauthorizedException).message, 'Sign in to see this zone')
+    }
     assert.isFalse(hasZoneRun)
-    assert.deepEqual(response, {
-      backlit: packageJson.version,
-      type: 'error',
-      status: 401,
-      message: 'Sign in to see this zone',
-    })
   })
 
-  test('throw an abort error when serializing an unauthenticated private embedded zone directly', async ({
+  test('throw UnauthorizedException when serializing an unauthenticated private embedded zone directly', async ({
     assert,
   }) => {
     const invoices = defineResource('invoices')
@@ -845,7 +807,8 @@ test.group('ZoneEmbedBuilder | auth and bubbling', () => {
 
     await assert.rejects(
       async () => embedded[TO_NODE](ctx),
-      'Embedded zone "invoices.secret" returned a non-success "error" response (status 401). Render embedded zones inside a view or zone handler'
+      UnauthorizedException,
+      'Sign in to see this zone'
     )
   })
 
@@ -890,53 +853,27 @@ test.group('ZoneEmbedBuilder | auth and bubbling', () => {
     })
   })
 
-  test('bubble {label} response returned by an embedded zone')
+  test('propagate {label} exception thrown by an embedded zone')
     .with([
       {
         label: '404 notFound',
-        buildResponse: (ctx: Context): BacklitResponse => ctx.notFound('Zone not found'),
-        expected: {
-          backlit: packageJson.version,
-          type: 'error',
-          status: 404,
-          message: 'Zone not found',
-        },
+        failZone: (ctx: ZoneContext<[]>): never => ctx.notFound('Zone not found'),
+        expectedClass: NotFoundException,
+        expectedStatus: 404,
+        expectedMessage: 'Zone not found',
       },
       {
         label: '409 fail',
-        buildResponse: (ctx: Context): BacklitResponse => ctx.fail('Conflict', 409),
-        expected: {
-          backlit: packageJson.version,
-          type: 'error',
-          status: 409,
-          message: 'Conflict',
-        },
-      },
-      {
-        label: 'redirect to URL',
-        buildResponse: (ctx: Context): BacklitResponse =>
-          ctx.redirect({ url: 'https://example.com/login' }),
-        expected: {
-          backlit: packageJson.version,
-          type: 'redirect',
-          status: 200,
-          to: { url: 'https://example.com/login' },
-        },
-      },
-      {
-        label: 'refresh current zone',
-        buildResponse: (ctx: Context): BacklitResponse => ctx.refreshCurrentZone(),
-        expected: {
-          backlit: packageJson.version,
-          type: 'refresh',
-          status: 200,
-          scope: 'zone',
-        },
+        failZone: (ctx: ZoneContext<[]>): never => ctx.fail('Conflict', 409),
+        expectedClass: BacklitException,
+        expectedStatus: 409,
+        expectedMessage: 'Conflict',
       },
     ])
-    .run(async ({ assert }, { buildResponse, expected }) => {
+    .run(async ({ assert }, { failZone, expectedClass, expectedStatus, expectedMessage }) => {
+      assert.plan(3)
       const invoices = defineResource('invoices')
-      const embedded = invoices.zone('embedded').use((ctx) => buildResponse(ctx))
+      const embedded = invoices.zone('embedded').use((ctx) => failZone(ctx))
       invoices.view('index').use(() => [blocks.callout('Header'), blocks.embed(embedded)])
       const app = defineApp({
         title: 'Test',
@@ -951,16 +888,20 @@ test.group('ZoneEmbedBuilder | auth and bubbling', () => {
         name: 'index',
         args: [],
       })
-      const response = await resolved?.execute(
-        new ContextFactory().merge({ kind: 'view', user: {} }).create()
-      )
 
-      assert.deepEqual(response, expected)
+      try {
+        await resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create())
+      } catch (error) {
+        assert.instanceOf(error, expectedClass)
+        assert.equal((error as BacklitException).status, expectedStatus)
+        assert.equal((error as BacklitException).message, expectedMessage)
+      }
     })
 
-  test('bubble a non-success response through nested embedded zones to the outer view', async ({
+  test('propagate a self-handled error through nested embedded zones to the outer view', async ({
     assert,
   }) => {
+    assert.plan(3)
     const invoices = defineResource('invoices')
     const deepest = invoices.zone('deepest').use((ctx) => ctx.fail('Upstream unavailable', 503))
     const middle = invoices.zone('middle').use(() => blocks.embed(deepest))
@@ -978,19 +919,17 @@ test.group('ZoneEmbedBuilder | auth and bubbling', () => {
       name: 'index',
       args: [],
     })
-    const response = await resolved?.execute(
-      new ContextFactory().merge({ kind: 'view', user: {} }).create()
-    )
 
-    assert.deepEqual(response, {
-      backlit: packageJson.version,
-      type: 'error',
-      status: 503,
-      message: 'Upstream unavailable',
-    })
+    try {
+      await resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create())
+    } catch (error) {
+      assert.instanceOf(error, BacklitException)
+      assert.equal((error as BacklitException).status, 503)
+      assert.equal((error as BacklitException).message, 'Upstream unavailable')
+    }
   })
 
-  test('bubble a non-success response from an embedded zone inside a custom block slot', async ({
+  test('propagate a self-handled error from an embedded zone inside a custom block slot', async ({
     assert,
   }) => {
     const invoices = defineResource('invoices')
@@ -1015,16 +954,13 @@ test.group('ZoneEmbedBuilder | auth and bubbling', () => {
       name: 'index',
       args: [],
     })
-    const response = await resolved?.execute(
-      new ContextFactory().merge({ kind: 'view', user: {} }).create()
-    )
 
-    assert.deepEqual(response, {
-      backlit: packageJson.version,
-      type: 'error',
-      status: 404,
-      message: 'Missing in slot',
-    })
+    await assert.rejects(
+      async () =>
+        resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create()),
+      NotFoundException,
+      'Missing in slot'
+    )
   })
 
   test('set childCtx.isPublic to true when a private view embeds a public zone', async ({
@@ -1093,7 +1029,7 @@ test.group('ZoneEmbedBuilder | auth and bubbling', () => {
     assert.deepEqual(observedVisibility, [false])
   })
 
-  test('fail fast on the first bubbled response while a slower sibling is still pending', async ({
+  test('fail fast on the first thrown error while a slower sibling is still pending', async ({
     assert,
     cleanup,
   }) => {
@@ -1121,17 +1057,14 @@ test.group('ZoneEmbedBuilder | auth and bubbling', () => {
       name: 'index',
       args: [],
     })
-    const response = await resolved?.execute(
-      new ContextFactory().merge({ kind: 'view', user: {} }).create()
-    )
 
+    await assert.rejects(
+      async () =>
+        resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create()),
+      NotFoundException,
+      'Fast failure'
+    )
     assert.isFalse(hasSlowFinished)
-    assert.deepEqual(response, {
-      backlit: packageJson.version,
-      type: 'error',
-      status: 404,
-      message: 'Fast failure',
-    })
   })
 
   test('propagate RuntimeException when an embedded zone has no handler', async ({ assert }) => {
@@ -1322,39 +1255,7 @@ test.group('ZoneEmbedBuilder | cycle detection', () => {
     )
   })
 
-  test('throw RuntimeException when a zone embeds itself inside ctx.success', async ({
-    assert,
-  }) => {
-    const invoices = defineResource('invoices')
-    const selfZone = invoices.zone('loop')
-    selfZone.use((ctx) => ctx.success(blocks.embed(selfZone)))
-    const app = defineApp({
-      title: 'Test',
-      resources: { invoices: async () => ({ default: invoices }) },
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
-
-    const resolved = await app.resolve({
-      kind: 'zone',
-      resource: 'invoices',
-      name: 'loop',
-      args: [],
-    })
-
-    await assert.rejects(
-      async () =>
-        resolved?.execute(
-          new ContextFactory()
-            .merge({ kind: 'zone', resource: 'invoices', name: 'loop', user: {} })
-            .create()
-        ),
-      RuntimeException,
-      'Circular zone embed detected for "invoices.loop" (invoices.loop -> invoices.loop). Remove the cycle between embedded zones'
-    )
-  })
-
-  test('reject a circular embed before HandlerExecutor runs authentication on the child context', async ({
+  test('reject an unauthenticated private embedded zone with UnauthorizedException even if already tracked', async ({
     assert,
   }) => {
     const invoices = defineResource('invoices')
@@ -1381,8 +1282,8 @@ test.group('ZoneEmbedBuilder | cycle detection', () => {
 
     await assert.rejects(
       async () => resolved?.execute(ctx),
-      RuntimeException,
-      'Circular zone embed detected for "invoices.secret" (invoices.secret -> invoices.secret). Remove the cycle between embedded zones'
+      UnauthorizedException,
+      'Sign in to see this zone'
     )
   })
 })

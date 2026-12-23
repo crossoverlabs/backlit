@@ -10,7 +10,11 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Context } from '@usebacklit/foundation'
 import type { DefectReporter } from '@usebacklit/foundation/types'
-import type { BacklitResponse } from '@usebacklit/protocol'
+import type {
+  ActionSuccessResponse,
+  RedirectResponse,
+  RefreshResponse,
+} from '@usebacklit/protocol'
 
 import type { BlockBuilderContract } from './blocks.ts'
 import type { Resource } from '../resources/resource.ts'
@@ -32,7 +36,7 @@ export type ParamValues<Params extends readonly string[]> = string extends Param
   : { readonly [Name in Params[number]]: string }
 
 /**
- * Context passed to view, zone and action handlers. The declared path
+ * Base typed context shared across views, zones and actions. The declared path
  * parameters determine the keys of `ctx.params` and the length of the
  * `ctx.args` tuple. TypeScript rejects undeclared parameter names. When a zone
  * declares `.embedData<Data>()`, `ctx.embedData` is typed as
@@ -40,7 +44,7 @@ export type ParamValues<Params extends readonly string[]> = string extends Param
  *
  * @example
  * ```ts
- * invoices.view('show', ['id']).use(async (ctx) => findInvoice(ctx.params.id))
+ * invoices.view('show', ['id']).use(async (ctx) => blocks.callout(ctx.params.id))
  * ```
  */
 export type HandlerContext<
@@ -56,6 +60,49 @@ export type HandlerContext<
   /** Preloaded data passed by an embedding parent view or zone. */
   embedData: EmbedData | undefined
 }
+
+/**
+ * Context passed to a view handler. Exposes `fail`, `notFound` and `redirect`,
+ * omitting action-only and zone-only members.
+ */
+export type ViewContext<Params extends readonly string[] = readonly string[]> = Omit<
+  HandlerContext<Params>,
+  | 'success'
+  | 'refresh'
+  | 'refreshCurrentZone'
+  | 'refreshZone'
+  | 'validationError'
+  | 'sourceZone'
+  | 'embedData'
+>
+
+/**
+ * Context passed to a zone handler. Exposes `fail`, `notFound` and typed
+ * `embedData`, omitting `redirect`, `refresh*` and `sourceZone`.
+ */
+export type ZoneContext<
+  Params extends readonly string[] = readonly string[],
+  EmbedData = undefined,
+> = Omit<
+  HandlerContext<Params, EmbedData>,
+  | 'success'
+  | 'redirect'
+  | 'refresh'
+  | 'refreshCurrentZone'
+  | 'refreshZone'
+  | 'validationError'
+  | 'sourceZone'
+>
+
+/**
+ * Context passed to an action handler. Exposes `success` (empty), `redirect`,
+ * `refresh*`, `fail`, `notFound`, `validationError` and `sourceZone`, omitting
+ * `embedData`.
+ */
+export type ActionContext<Params extends readonly string[] = readonly string[]> = Omit<
+  HandlerContext<Params>,
+  'embedData'
+>
 
 /**
  * Arguments accepted by a context helper such as `ctx.redirect(show, [id])`.
@@ -88,26 +135,45 @@ export type EmbedArgs<Params extends readonly string[], EmbedData = undefined> =
 export type ContentResult = BlockBuilderContract | BlockBuilderContract[]
 
 /**
- * A view or zone handler can return content for the SDK to wrap in a success
- * response, or an explicit response such as `ctx.notFound()`.
+ * A view handler can return block builders or a redirect response. Errors are
+ * thrown as self-handled exceptions (such as `ctx.notFound()` or `ctx.fail()`).
  */
-export type ContentHandlerResult = ContentResult | BacklitResponse
+export type ViewHandlerResult = ContentResult | RedirectResponse
 
 /**
- * Read data and return view or zone content or a Backlit response.
+ * A zone handler returns block builders. Errors are thrown as self-handled
+ * exceptions (such as `ctx.notFound()` or `ctx.fail()`).
  */
-export type ContentHandler<Params extends readonly string[], EmbedData = undefined> = (
-  ctx: HandlerContext<Params, EmbedData>
-) => ContentHandlerResult | Promise<ContentHandlerResult>
+export type ZoneHandlerResult = ContentResult
 
 /**
- * Receive the action input after any schema validation. Return a Backlit
- * response or omit the return value to signal success.
+ * An action handler returns empty success (or nothing), a redirect, or a
+ * refresh. Errors are thrown as self-handled exceptions.
+ */
+export type ActionHandlerResult = ActionSuccessResponse | RedirectResponse | RefreshResponse | void
+
+/**
+ * Read data and return view content or a redirect response.
+ */
+export type ViewHandler<Params extends readonly string[]> = (
+  ctx: ViewContext<Params>
+) => ViewHandlerResult | Promise<ViewHandlerResult>
+
+/**
+ * Read data and return zone content.
+ */
+export type ZoneHandler<Params extends readonly string[], EmbedData = undefined> = (
+  ctx: ZoneContext<Params, EmbedData>
+) => ZoneHandlerResult | Promise<ZoneHandlerResult>
+
+/**
+ * Receive the action input after any schema validation. Return an action
+ * response or omit the return value to signal empty success.
  */
 export type ActionHandler<Params extends readonly string[], Input> = (
-  ctx: HandlerContext<Params>,
+  ctx: ActionContext<Params>,
   input: Input
-) => BacklitResponse | void | Promise<BacklitResponse | void>
+) => ActionHandlerResult | Promise<ActionHandlerResult>
 
 /**
  * The schema’s output type, or `unknown` when the action has no schema.

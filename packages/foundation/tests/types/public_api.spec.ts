@@ -8,18 +8,39 @@
  */
 
 import { test } from '@japa/runner'
-import type { BacklitResponse, Manifest, ZoneAddress } from '@usebacklit/protocol'
+import type {
+  ActionResponse,
+  ActionSuccessResponse,
+  BacklitResponse,
+  ErrorResponse,
+  Manifest,
+  RedirectResponse,
+  RefreshResponse,
+  Slot,
+  ViewResponse,
+  ViewSuccessResponse,
+  ZoneAddress,
+  ZoneNode,
+  ZoneResponse,
+  ZoneSuccessResponse,
+} from '@usebacklit/protocol'
 import type { TracingChannel } from 'node:diagnostics_channel'
 
 import { appManifest } from '../fixtures/manifest.ts'
 import { ContextFactory, InMemoryResolver } from '../../src/factories/main.ts'
 import {
   App,
+  BacklitException,
   Context,
   HandlerExecutor,
   HttpKernel,
   isStream,
+  type NotFoundException,
+  type ResponseBuilder,
+  responseBuilder,
   tracingChannels,
+  type UnauthorizedException,
+  type ValidationException,
   ZonesReference,
 } from '../../src/main.ts'
 import type * as FoundationTypes from '../../src/types.ts'
@@ -44,6 +65,7 @@ import type {
   NextFn,
   ResolvedHandler,
   ResolverContract,
+  SelfHandledError,
   User,
 } from '../../src/types.ts'
 
@@ -99,11 +121,7 @@ test.group('Types | context', () => {
 
   test('define Context.child from CreateContextOptions', ({ expectTypeOf }) => {
     expectTypeOf<Context['child']>().toEqualTypeOf<
-      (
-        values: Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'> & {
-          params?: Record<string, string>
-        }
-      ) => Context
+      (values: Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'>) => Context
     >()
   })
 
@@ -227,9 +245,11 @@ test.group('Types | middleware', () => {
     >()
   })
 
-  test('exclude ErrorResponse from the types subpath', ({ expectTypeOf }) => {
-    // @ts-expect-error -- the types subpath exports BacklitResponse without its individual variants
-    expectTypeOf<FoundationTypes.ErrorResponse>().toBeObject()
+  test('re-export protocol response variants from the types subpath', ({ expectTypeOf }) => {
+    expectTypeOf<FoundationTypes.ErrorResponse>().toEqualTypeOf<ErrorResponse>()
+    expectTypeOf<FoundationTypes.ViewResponse>().toEqualTypeOf<ViewResponse>()
+    expectTypeOf<FoundationTypes.ZoneResponse>().toEqualTypeOf<ZoneResponse>()
+    expectTypeOf<FoundationTypes.ActionResponse>().toEqualTypeOf<ActionResponse>()
   })
 
   test('narrow a handler result with isStream', ({ expectTypeOf }) => {
@@ -246,30 +266,11 @@ test.group('Types | App', () => {
   test('require isPublic and execute and allow optional params on each resolved handler', ({
     expectTypeOf,
   }) => {
-    expectTypeOf<ResolvedHandler>().toEqualTypeOf<ResolvedHandler<HandlerResult>>()
     expectTypeOf<ResolvedHandler['isPublic']>().toEqualTypeOf<boolean>()
     expectTypeOf<ResolvedHandler['params']>().toEqualTypeOf<readonly string[] | undefined>()
     expectTypeOf<ResolvedHandler['execute']>().toEqualTypeOf<
       (ctx: Context, input?: unknown) => Promise<HandlerResult> | HandlerResult
     >()
-  })
-
-  test('allow ResolvedHandler to parameterize its execute return type', ({ expectTypeOf }) => {
-    type CustomResult = { rendered: true; count: number }
-
-    expectTypeOf<ResolvedHandler<CustomResult>['execute']>().toEqualTypeOf<
-      (ctx: Context, input?: unknown) => Promise<CustomResult> | CustomResult
-    >()
-  })
-
-  test('reject handlers returning a value incompatible with ResolvedHandler<Result>', () => {
-    type CustomResult = { rendered: true }
-    const handler: ResolvedHandler<CustomResult> = {
-      isPublic: true,
-      // @ts-expect-error -- `execute` must return `CustomResult` or `Promise<CustomResult>`
-      execute: async () => ({ rendered: false }),
-    }
-    void handler
   })
 
   test('reject handlers that use public instead of isPublic', () => {
@@ -404,9 +405,8 @@ test.group('Types | HandlerExecutor', () => {
     expectTypeOf,
   }) => {
     expectTypeOf<ConstructorParameters<typeof HandlerExecutor>>().toEqualTypeOf<
-      [HandlerAddress, ResolvedHandler<unknown>]
+      [HandlerAddress, ResolvedHandler]
     >()
-    expectTypeOf<HandlerExecutor>().toEqualTypeOf<HandlerExecutor<HandlerResult>>()
     expectTypeOf<HandlerExecutor>().toExtend<ResolvedHandler>()
     expectTypeOf<HandlerExecutor['isPublic']>().toEqualTypeOf<boolean>()
     expectTypeOf<HandlerExecutor['params']>().toEqualTypeOf<readonly string[] | undefined>()
@@ -419,70 +419,6 @@ test.group('Types | HandlerExecutor', () => {
     expectTypeOf<HandlerExecutor['executeChild']>().toEqualTypeOf<
       (parent: Context, options?: ExecuteChildOptions) => Promise<HandlerResult>
     >()
-  })
-
-  test('parameterize execute and executeChild return types on HandlerExecutor<Result>', ({
-    expectTypeOf,
-  }) => {
-    type CustomResult = { rendered: true; count: number }
-
-    expectTypeOf<HandlerExecutor<CustomResult>>().toExtend<
-      ResolvedHandler<CustomResult | BacklitResponse>
-    >()
-    expectTypeOf<HandlerExecutor<CustomResult>['execute']>().toEqualTypeOf<
-      (ctx: Context, input?: unknown) => Promise<CustomResult | BacklitResponse>
-    >()
-    expectTypeOf<HandlerExecutor<CustomResult>['executeChild']>().toEqualTypeOf<
-      (parent: Context, options?: ExecuteChildOptions) => Promise<CustomResult | BacklitResponse>
-    >()
-    expectTypeOf<HandlerExecutor<CustomResult | BacklitResponse>['execute']>().toEqualTypeOf<
-      (ctx: Context, input?: unknown) => Promise<CustomResult | BacklitResponse>
-    >()
-    expectTypeOf<HandlerExecutor<CustomResult | BacklitResponse>['executeChild']>().toEqualTypeOf<
-      (parent: Context, options?: ExecuteChildOptions) => Promise<CustomResult | BacklitResponse>
-    >()
-
-    const inferred = new HandlerExecutor(
-      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
-      { isPublic: true, execute: async () => ({ rendered: true as const, count: 3 }) }
-    )
-    expectTypeOf(inferred).toEqualTypeOf<HandlerExecutor<CustomResult>>()
-    expectTypeOf(inferred.execute).returns.toEqualTypeOf<Promise<CustomResult | BacklitResponse>>()
-    expectTypeOf(inferred.executeChild).returns.toEqualTypeOf<
-      Promise<CustomResult | BacklitResponse>
-    >()
-
-    const syncInferred = new HandlerExecutor(
-      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
-      { isPublic: true, execute: () => ({ rendered: true as const, count: 1 }) }
-    )
-    expectTypeOf(syncInferred).toEqualTypeOf<HandlerExecutor<CustomResult>>()
-  })
-
-  test('reject mismatched handler results and unnarrowed results on HandlerExecutor<Result>', () => {
-    type CustomResult = { rendered: true }
-    const executor = new HandlerExecutor<CustomResult>(
-      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
-      { isPublic: false, execute: async () => ({ rendered: true }) }
-    )
-    const ctx = executor.createContext()
-
-    /** Type-check mismatched handler and unnarrowed results without running them. */
-    void (async () => {
-      const mismatched = new HandlerExecutor<CustomResult>(
-        { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
-        {
-          isPublic: true,
-          // @ts-expect-error -- handler return type must match `Result`
-          execute: async () => ({ rendered: false }),
-        }
-      )
-      // @ts-expect-error -- `execute` can also return a `BacklitResponse` (such as 401)
-      const directResult: CustomResult = await executor.execute(ctx)
-      // @ts-expect-error -- `executeChild` can also return a `BacklitResponse` (such as 401)
-      const childResult: CustomResult = await executor.executeChild(ctx)
-      void [mismatched, directResult, childResult]
-    })
   })
 
   test('define ExecuteChildOptions', ({ expectTypeOf }) => {
@@ -707,5 +643,48 @@ test.group('Types | tracing channels', () => {
       args: ['7'],
     }
     void [body, user, args]
+  })
+})
+
+test.group('Types | ResponseBuilder and errors', () => {
+  test('expose response builder methods and singleton', ({ expectTypeOf }) => {
+    expectTypeOf(responseBuilder).toEqualTypeOf<ResponseBuilder>()
+    expectTypeOf<ResponseBuilder['viewSuccess']>().toEqualTypeOf<
+      (content: Slot) => ViewSuccessResponse
+    >()
+    expectTypeOf<ResponseBuilder['zoneSuccess']>().toEqualTypeOf<
+      (node: ZoneNode) => ZoneSuccessResponse
+    >()
+    expectTypeOf<ResponseBuilder['actionSuccess']>().toEqualTypeOf<() => ActionSuccessResponse>()
+    expectTypeOf<ResponseBuilder['redirectToView']>().toEqualTypeOf<
+      (resource: string, view: string, args?: readonly string[]) => RedirectResponse
+    >()
+    expectTypeOf<ResponseBuilder['redirectToUrl']>().toEqualTypeOf<
+      (url: string) => RedirectResponse
+    >()
+    expectTypeOf<ResponseBuilder['refresh']>().toEqualTypeOf<() => RefreshResponse>()
+    expectTypeOf<ResponseBuilder['refreshCurrentZone']>().toEqualTypeOf<() => RefreshResponse>()
+    expectTypeOf<ResponseBuilder['refreshZones']>().toEqualTypeOf<
+      (zones: readonly ZoneAddress[]) => RefreshResponse
+    >()
+    expectTypeOf<ResponseBuilder['notFound']>().toEqualTypeOf<(message?: string) => ErrorResponse>()
+    expectTypeOf<ResponseBuilder['error']>().toEqualTypeOf<
+      (message: string, status?: number) => ErrorResponse
+    >()
+    expectTypeOf<ResponseBuilder['validationError']>().toEqualTypeOf<
+      (fields: Record<string, string[]>) => ErrorResponse
+    >()
+  })
+
+  test('expose self-handled exception classes and guard', ({ expectTypeOf }) => {
+    expectTypeOf<BacklitException>().toExtend<SelfHandledError>()
+    expectTypeOf<UnauthorizedException>().toExtend<BacklitException>()
+    expectTypeOf<NotFoundException>().toExtend<BacklitException>()
+    expectTypeOf<ValidationException>().toExtend<BacklitException>()
+    expectTypeOf<ValidationException['fields']>().toEqualTypeOf<Record<string, string[]>>()
+    const value: unknown = null
+    if (BacklitException.isSelfHandled(value)) {
+      expectTypeOf(value).toEqualTypeOf<SelfHandledError>()
+    }
   })
 })

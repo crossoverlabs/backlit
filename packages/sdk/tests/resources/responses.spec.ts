@@ -9,95 +9,22 @@
 
 import { test } from '@japa/runner'
 
-import { blocks, defineResource } from '../../src/main.ts'
+import {
+  BacklitException,
+  blocks,
+  defineResource,
+  NotFoundException,
+  ValidationException,
+} from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { NoteBlockBuilder } from '../helpers/note_block_builder.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('Context helpers | success', () => {
-  test('return a success response without content', async ({ assert }) => {
-    assert.deepEqual(await new ContextFactory().merge({ kind: 'action' }).create().success(), {
+  test('return an empty success response synchronously', ({ assert }) => {
+    assert.deepEqual(new ContextFactory().merge({ kind: 'action' }).create().success(), {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
-    })
-  })
-
-  test('serialize a single block builder into a success response', async ({ assert }) => {
-    assert.deepEqual(
-      await new ContextFactory().merge({ kind: 'view' }).create().success(blocks.callout('Paid')),
-      {
-        backlit: packageJson.version,
-        type: 'success',
-        status: 200,
-        content: [{ kind: 'callout', title: 'Paid' }],
-      }
-    )
-  })
-
-  test('serialize a list of block builders into a success response', async ({ assert }) => {
-    assert.deepEqual(
-      await new ContextFactory()
-        .merge({ kind: 'view' })
-        .create()
-        .success([blocks.callout('Paid'), blocks.callout('Due')]),
-      {
-        backlit: packageJson.version,
-        type: 'success',
-        status: 200,
-        content: [
-          { kind: 'callout', title: 'Paid' },
-          { kind: 'callout', title: 'Due' },
-        ],
-      }
-    )
-  })
-
-  test('pass the context to each block builder when building a success response', async ({
-    assert,
-  }) => {
-    const seenContexts: unknown[] = []
-    const ctx = new ContextFactory().merge({ kind: 'view' }).create()
-
-    await ctx.success([
-      new NoteBlockBuilder('First', async (builderCtx) => {
-        seenContexts.push(builderCtx)
-      }),
-      new NoteBlockBuilder('Second', async (builderCtx) => {
-        seenContexts.push(builderCtx)
-      }),
-    ])
-
-    assert.deepEqual(seenContexts, [ctx, ctx])
-  })
-
-  test('serialize sibling block builders concurrently', async ({ assert }) => {
-    const secondStarted = Promise.withResolvers<void>()
-    const order: string[] = []
-    const ctx = new ContextFactory().merge({ kind: 'view' }).create()
-
-    const response = await ctx.success([
-      new NoteBlockBuilder('First', async () => {
-        order.push('first:start')
-        await secondStarted.promise
-        order.push('first:end')
-      }),
-      new NoteBlockBuilder('Second', async () => {
-        order.push('second:start')
-        secondStarted.resolve()
-        order.push('second:end')
-      }),
-    ])
-
-    assert.deepEqual(order, ['first:start', 'second:start', 'second:end', 'first:end'])
-    assert.deepEqual(response, {
-      backlit: packageJson.version,
-      type: 'success',
-      status: 200,
-      content: [
-        { kind: 'note', title: 'First' },
-        { kind: 'note', title: 'Second' },
-      ],
     })
   })
 })
@@ -119,7 +46,7 @@ test.group('Context helpers | redirect', () => {
     )
   })
 
-  test('redirect to a parameterless view without arguments', ({ assert }) => {
+  test('omit args when redirecting to a parameterless view', ({ assert }) => {
     const index = defineResource('invoices')
       .view('index')
       .use(() => blocks.callout('Invoices'))
@@ -128,7 +55,7 @@ test.group('Context helpers | redirect', () => {
       backlit: packageJson.version,
       type: 'redirect',
       status: 200,
-      to: { resource: 'invoices', view: 'index', args: [] },
+      to: { resource: 'invoices', view: 'index' },
     })
   })
 
@@ -149,52 +76,71 @@ test.group('Context helpers | redirect', () => {
 })
 
 test.group('Context helpers | errors', () => {
-  test('return 404 with the default message "Not found"', ({ assert }) => {
-    assert.deepEqual(new ContextFactory().merge({ kind: 'view' }).create().notFound(), {
-      backlit: packageJson.version,
-      type: 'error',
-      status: 404,
-      message: 'Not found',
-    })
+  test('throw NotFoundException with the default message "Not found"', ({ assert }) => {
+    assert.plan(3)
+    const ctx = new ContextFactory().merge({ kind: 'view' }).create()
+
+    try {
+      ctx.notFound()
+    } catch (error) {
+      assert.instanceOf(error, NotFoundException)
+      assert.equal((error as NotFoundException).status, 404)
+      assert.equal((error as NotFoundException).message, 'Not found')
+    }
   })
 
-  test('return 404 with a custom message', ({ assert }) => {
-    assert.deepEqual(
-      new ContextFactory().merge({ kind: 'view' }).create().notFound('Invoice not found'),
-      {
-        backlit: packageJson.version,
-        type: 'error',
-        status: 404,
-        message: 'Invoice not found',
-      }
-    )
+  test('throw NotFoundException with a custom message', ({ assert }) => {
+    assert.plan(3)
+    const ctx = new ContextFactory().merge({ kind: 'view' }).create()
+
+    try {
+      ctx.notFound('Invoice not found')
+    } catch (error) {
+      assert.instanceOf(error, NotFoundException)
+      assert.equal((error as NotFoundException).status, 404)
+      assert.equal((error as NotFoundException).message, 'Invoice not found')
+    }
   })
 
-  test('default to status 400 for an error', ({ assert }) => {
-    assert.deepEqual(
-      new ContextFactory().merge({ kind: 'action' }).create().fail('The invoice is locked'),
-      {
-        backlit: packageJson.version,
-        type: 'error',
-        status: 400,
-        message: 'The invoice is locked',
-      }
-    )
+  test('throw BacklitException with default status 400 from fail', ({ assert }) => {
+    assert.plan(3)
+    const ctx = new ContextFactory().merge({ kind: 'action' }).create()
+
+    try {
+      ctx.fail('The invoice is locked')
+    } catch (error) {
+      assert.instanceOf(error, BacklitException)
+      assert.equal((error as BacklitException).status, 400)
+      assert.equal((error as BacklitException).message, 'The invoice is locked')
+    }
   })
 
-  test('return an error with the supplied status', ({ assert }) => {
-    assert.deepEqual(
-      new ContextFactory()
-        .merge({ kind: 'action' })
-        .create()
-        .fail('The invoice is already paid', 409),
-      {
-        backlit: packageJson.version,
-        type: 'error',
-        status: 409,
-        message: 'The invoice is already paid',
-      }
-    )
+  test('throw BacklitException with the supplied status from fail', ({ assert }) => {
+    assert.plan(3)
+    const ctx = new ContextFactory().merge({ kind: 'action' }).create()
+
+    try {
+      ctx.fail('The invoice is already paid', 409)
+    } catch (error) {
+      assert.instanceOf(error, BacklitException)
+      assert.equal((error as BacklitException).status, 409)
+      assert.equal((error as BacklitException).message, 'The invoice is already paid')
+    }
+  })
+
+  test('throw ValidationException with grouped fields from validationError', ({ assert }) => {
+    assert.plan(3)
+    const ctx = new ContextFactory().merge({ kind: 'action' }).create()
+
+    try {
+      ctx.validationError({ email: ['The email is already taken'] })
+    } catch (error) {
+      assert.instanceOf(error, ValidationException)
+      assert.equal((error as ValidationException).status, 422)
+      assert.deepEqual((error as ValidationException).fields, {
+        email: ['The email is already taken'],
+      })
+    }
   })
 })
 

@@ -12,13 +12,22 @@ import type { BacklitResponse as ProtocolBacklitResponse } from '@usebacklit/pro
 
 import {
   App,
+  type BacklitException,
   Context,
+  errors,
   HandlerExecutor,
   type HttpData,
   isStream,
+  type NotFoundException,
+  type ResponseBuilder,
+  responseBuilder,
+  type UnauthorizedException,
+  type ValidationException,
   ZonesReference,
 } from '../../src/main.ts'
 import type {
+  ActionResponse,
+  ActionSuccessResponse,
   BacklitResponse,
   CreateContextOptions,
   Defect,
@@ -30,8 +39,11 @@ import type {
   Next,
   ResolvedHandler,
   ResolverContract,
+  SelfHandledError,
   User,
-  ZoneNode,
+  ViewResponse,
+  ZoneResponse,
+  ZoneSuccessResponse,
 } from '../../src/types/main.ts'
 
 test.group('Types | macros on the context', () => {
@@ -153,60 +165,29 @@ test.group('Types | the server API of the transports', () => {
     void checkReadonly
   })
 
-  test('parameterize ResolvedHandler and HandlerExecutor over the handler return type', ({
-    expectTypeOf,
-  }) => {
-    expectTypeOf<ResolvedHandler>().toEqualTypeOf<ResolvedHandler<HandlerResult>>()
-    expectTypeOf<HandlerExecutor>().toEqualTypeOf<HandlerExecutor<HandlerResult>>()
-
-    const nodeExecutor = new HandlerExecutor(
-      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
-      {
-        isPublic: false,
-        execute: async (): Promise<ZoneNode> => ({
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'totals' },
-          slots: { content: [] },
-        }),
-      }
-    )
-
-    expectTypeOf(nodeExecutor).toEqualTypeOf<HandlerExecutor<ZoneNode>>()
-    expectTypeOf(nodeExecutor.execute).returns.toEqualTypeOf<Promise<ZoneNode | BacklitResponse>>()
-    expectTypeOf(nodeExecutor.executeChild).returns.toEqualTypeOf<
-      Promise<ZoneNode | BacklitResponse>
+  test('type ResolvedHandler and HandlerExecutor over HandlerResult', ({ expectTypeOf }) => {
+    expectTypeOf<ResolvedHandler['execute']>().toEqualTypeOf<
+      (ctx: Context, input?: unknown) => Promise<HandlerResult> | HandlerResult
+    >()
+    expectTypeOf<HandlerExecutor>().toExtend<ResolvedHandler>()
+    expectTypeOf<HandlerExecutor['execute']>().toEqualTypeOf<
+      (ctx: Context, input?: unknown) => Promise<HandlerResult>
+    >()
+    expectTypeOf<HandlerExecutor['executeChild']>().toEqualTypeOf<
+      (parent: Context, options?: { input?: unknown; embedData?: unknown }) => Promise<HandlerResult>
     >()
 
-    const renderExecutor = new HandlerExecutor<ZoneNode | BacklitResponse>(
-      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
-      {
-        isPublic: false,
-        execute: async (): Promise<ZoneNode | BacklitResponse> => ({
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'totals' },
-          slots: { content: [] },
-        }),
-      }
-    )
-    expectTypeOf(renderExecutor.executeChild).returns.toEqualTypeOf<
-      Promise<ZoneNode | BacklitResponse>
-    >()
-
-    const checkNarrowing = async (ctx: Context) => {
-      const result = await nodeExecutor.executeChild(ctx)
-      /** @ts-expect-error -- executeChild may return a 401 BacklitResponse */
-      const asNode: ZoneNode = result
-      void asNode
-      new HandlerExecutor<ZoneNode>(
+    const checkInvalidHandler = () => {
+      new HandlerExecutor(
         { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
         {
           isPublic: false,
-          /** @ts-expect-error -- handler return type must match HandlerExecutor Result */
-          execute: async () => 'not-a-zone-node',
+          /** @ts-expect-error -- handler return type must be HandlerResult */
+          execute: async () => 'not-a-response',
         }
       )
     }
-    void checkNarrowing
+    void checkInvalidHandler
   })
 
   test('allow undefined when middleware reads a named parameter', ({ expectTypeOf }) => {
@@ -296,5 +277,21 @@ test.group('Types | BacklitResponse', () => {
     // @ts-expect-error -- redirects require a destination in `to`
     const response: BacklitResponse = { backlit: '0.3.0', type: 'redirect', status: 200 }
     void response
+  })
+
+  test('re-export ResponseBuilder, self-handled exceptions and per-kind response types from sdk', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf(responseBuilder).toEqualTypeOf<ResponseBuilder>()
+    expectTypeOf(errors.BacklitException).toEqualTypeOf<typeof BacklitException>()
+    expectTypeOf<BacklitException>().toExtend<SelfHandledError>()
+    expectTypeOf<UnauthorizedException>().toExtend<BacklitException>()
+    expectTypeOf<NotFoundException>().toExtend<BacklitException>()
+    expectTypeOf<ValidationException>().toExtend<BacklitException>()
+    expectTypeOf<ViewResponse>().toExtend<BacklitResponse>()
+    expectTypeOf<ZoneResponse>().toExtend<BacklitResponse>()
+    expectTypeOf<ZoneSuccessResponse>().toExtend<ZoneResponse>()
+    expectTypeOf<ActionResponse>().toExtend<BacklitResponse>()
+    expectTypeOf<ActionSuccessResponse>().toExtend<ActionResponse>()
   })
 })

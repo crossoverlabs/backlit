@@ -7,7 +7,12 @@
  * file that was distributed with this source code.
  */
 
-import type { BacklitResponse, Manifest, ZoneAddress } from '@usebacklit/protocol'
+import type {
+  BacklitResponse,
+  ErrorResponse,
+  Manifest,
+  ZoneAddress,
+} from '@usebacklit/protocol'
 
 import type { App } from './app.ts'
 import type { Context } from './context.ts'
@@ -42,10 +47,44 @@ export type HttpData = {
 }
 
 /**
- * Use these protocol types for middleware results, the app manifest and
- * request zone addresses without importing the protocol package directly.
+ * Re-export protocol types used by Foundation’s public API (middleware,
+ * response builder, self-handled errors, manifest and zone addresses).
  */
-export type { BacklitResponse, Manifest, ZoneAddress } from '@usebacklit/protocol'
+export type {
+  ActionResponse,
+  ActionSuccessResponse,
+  BacklitResponse,
+  ErrorResponse,
+  Manifest,
+  RedirectResponse,
+  RefreshResponse,
+  Slot,
+  SuccessResponse,
+  ViewResponse,
+  ViewSuccessResponse,
+  ZoneAddress,
+  ZoneNode,
+  ZoneResponse,
+  ZoneSuccessResponse,
+} from '@usebacklit/protocol'
+
+/**
+ * Contract for exceptions that convert themselves into a protocol
+ * `ErrorResponse` (and optionally perform custom reporting) when caught by
+ * `HttpKernel`.
+ */
+export interface SelfHandledError {
+  /**
+   * Convert this error into a protocol `ErrorResponse`.
+   */
+  handle(error: this, ctx: Context): ErrorResponse | Promise<ErrorResponse>
+
+  /**
+   * Optional custom reporting hook invoked before `handle`. When omitted on a
+   * self-handled error, `HttpKernel` skips `onError`.
+   */
+  report?(error: this, ctx: Context): void | Promise<void>
+}
 
 /**
  * The authenticated user for this request. Declare the properties your
@@ -227,7 +266,7 @@ export type Middleware = (ctx: Context, next: NextFn) => Promise<HandlerResult>
 /**
  * A matched view, zone or action handler ready to execute.
  */
-export type ResolvedHandler<Result = HandlerResult> = {
+export type ResolvedHandler = {
   /** Whether guests can run the handler. */
   readonly isPublic: boolean
 
@@ -248,7 +287,7 @@ export type ResolvedHandler<Result = HandlerResult> = {
    * const result = await handler.execute(ctx)
    * ```
    */
-  execute(ctx: Context, input?: unknown): Promise<Result> | Result
+  execute(ctx: Context, input?: unknown): Promise<HandlerResult> | HandlerResult
 }
 
 /**

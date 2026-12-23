@@ -8,27 +8,27 @@
  */
 
 import { RuntimeException } from '@poppinss/exception'
-import type { BacklitResponse } from '@usebacklit/protocol'
+import type { Context } from '@usebacklit/foundation'
+import type { ViewResponse } from '@usebacklit/protocol'
 
 import './responses.ts'
 import debug from '../debug.ts'
-import type { ContentHandler, HandlerContext, ContentHandlerResult } from '../types/resources.ts'
-import { ZoneResponseAbort } from './zone_response_abort.ts'
+import type { ViewContext, ViewHandler } from '../types/resources.ts'
+import { responseProcessor } from './response_processor.ts'
 
 /**
  * Define a screen such as `index` or `show` with `Resource.view`. Register the
  * handler with `.use()`.
  *
- * The SDK wraps a block builder or list of block builders in a success
- * response. A handler can also return a Backlit response directly, such as
- * `ctx.notFound()`.
+ * Return block builders (or `[]`) or `ctx.redirect(...)`. Throw errors with
+ * `ctx.notFound(...)`, `ctx.fail(...)`, or a custom self-handled exception.
  *
  * @example
  * ```ts
  * const show = invoices.view('show', ['id']).use(async (ctx) => {
  *   const invoice = await Invoice.find(ctx.params.id)
  *   if (!invoice) {
- *     return ctx.notFound('Invoice not found')
+ *     ctx.notFound('Invoice not found')
  *   }
  *   return blocks.callout(invoice.number)
  * })
@@ -78,7 +78,7 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
   /**
    * Handler registered with `.use()`.
    */
-  #handler: ContentHandler<Params> | undefined
+  #handler: ViewHandler<Params> | undefined
 
   /**
    * @param resource - Resource name
@@ -99,7 +99,7 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
   /**
    * Register the view handler, replacing any previous handler.
    *
-   * @param handler - Returns view content or a Backlit response
+   * @param handler - Returns view content or a redirect response
    *
    * @example
    * ```ts
@@ -108,7 +108,7 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
    *   .use(async (ctx) => blocks.callout(`Invoice ${ctx.params.id}`))
    * ```
    */
-  use(handler: ContentHandler<Params>): this {
+  use(handler: ViewHandler<Params>): this {
     if (this.#handler !== undefined) {
       debug('view "%s.%s" replaces its handler', this.resource, this.name)
     }
@@ -131,9 +131,9 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
   }
 
   /**
-   * Run the view handler. Wrap content in a success response, pass through an
-   * explicit Backlit response, and bubble non-success responses from embedded
-   * zones. Throw `RuntimeException` if no handler is registered.
+   * Run the view handler and normalize its return value into a `ViewResponse`.
+   * Throw `RuntimeException` if no handler is registered or if the handler
+   * returns a disallowed response type.
    *
    * @param ctx - The `Context` for this view, including its arguments and named parameters
    *
@@ -142,7 +142,7 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
    * const response = await show.execute(ctx)
    * ```
    */
-  async execute(ctx: HandlerContext<Params>): Promise<BacklitResponse> {
+  async execute(ctx: ViewContext<Params>): Promise<ViewResponse> {
     const handler = this.#handler
 
     /**
@@ -154,40 +154,7 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
       )
     }
 
-    try {
-      const result: ContentHandlerResult = await handler(ctx)
-
-      /**
-       * Forward explicit Backlit responses unchanged.
-       */
-      const isResponse =
-        typeof result === 'object' &&
-        result !== null &&
-        !Array.isArray(result) &&
-        'backlit' in result
-      if (isResponse) {
-        debug('view "%s.%s" returned the handler’s response unchanged', this.resource, this.name)
-        return result
-      }
-
-      const response = await ctx.success(result)
-      debug('view "%s.%s" wrapped the view content in a success response', this.resource, this.name)
-      return response
-    } catch (error: unknown) {
-      /**
-       * Return a non-success response bubbled up from an embedded zone.
-       */
-      if (error instanceof ZoneResponseAbort) {
-        debug(
-          'view "%s.%s" returned bubbled %s response (status %d) from embedded zone',
-          this.resource,
-          this.name,
-          error.response.type,
-          error.response.status
-        )
-        return error.response
-      }
-      throw error
-    }
+    const result = await handler(ctx)
+    return responseProcessor.processView(ctx as unknown as Context, result)
   }
 }

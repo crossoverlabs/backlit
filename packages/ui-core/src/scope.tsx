@@ -11,6 +11,7 @@ import type { ZoneAddress } from '@usebacklit/protocol'
 import type React from 'react'
 import { createContext, use, useMemo } from 'react'
 
+import { ZoneQueryAddress } from './queries/zone_query_address.ts'
 import type { CurrentZone, RequestState } from './types.ts'
 
 type ScopeValue = {
@@ -20,7 +21,7 @@ type ScopeValue = {
 }
 
 const ROOT_SCOPE: ScopeValue = {
-  zonePrefix: ['zone'],
+  zonePrefix: ZoneQueryAddress.rootKey,
   state: 'ready',
   currentZone: null,
 }
@@ -67,7 +68,7 @@ export function ZoneScope({
   const effectiveState = parent.state === 'refreshing' ? 'refreshing' : state
   const value = useMemo<ScopeValue>(
     () => ({
-      zonePrefix: [...parent.zonePrefix, id],
+      zonePrefix: ZoneQueryAddress.scopePrefix(parent.zonePrefix, id),
       state: effectiveState,
       currentZone: { id, address },
     }),

@@ -114,16 +114,10 @@ test.group('Types | blocks', () => {
     })
   })
 
-  test('accept custom BlockBuilderContract implementations in views, zones and ctx.success', () => {
+  test('accept custom BlockBuilderContract implementations in views and zones', () => {
     const invoices = defineResource('invoices')
     invoices.view('note').use(() => new NoteBlockBuilder('Paid'))
     invoices.zone('note').use(async () => [new NoteBlockBuilder('Paid'), blocks.callout('Due')])
-
-    const checkSuccess = (ctx: Context) => {
-      void ctx.success(new NoteBlockBuilder('Paid'))
-      void ctx.success([new NoteBlockBuilder('Paid'), blocks.callout('Due')])
-    }
-    void checkSuccess
   })
 })
 
@@ -229,17 +223,11 @@ test.group('Types | blocks.embed', () => {
     })
   })
 
-  test('compose ZoneEmbedBuilder alongside block builders in views, zones and ctx.success', () => {
+  test('compose ZoneEmbedBuilder alongside block builders in views and zones', () => {
     const invoices = defineResource('invoices')
     const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
 
     invoices.view('index').use(() => [blocks.callout('Header'), blocks.embed(totals)])
     invoices.zone('wrapper').use(() => blocks.embed(totals))
-
-    const checkSuccess = (ctx: Context) => {
-      void ctx.success(blocks.embed(totals))
-      void ctx.success([blocks.callout('Header'), blocks.embed(totals)])
-    }
-    void checkSuccess
   })
 })

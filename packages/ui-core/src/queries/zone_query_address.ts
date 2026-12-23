@@ -7,15 +7,30 @@
  * file that was distributed with this source code.
  */
 
+import type { Query } from '@tanstack/react-query'
 import type { ZoneAddress } from '@usebacklit/protocol'
 
 /**
- * Normalizes a `ZoneAddress` for query keys and cache matching.
+ * Normalizes a `ZoneAddress` and owns the TanStack Query key hierarchy and
+ * matching rules shared by `useView`, `useZone`, `ZoneScope`, and `useRefresh`.
  *
  * Treats omitted `args` and `args: []` identically so a zone matches
  * regardless of whether the server or caller omitted empty arguments.
  */
 export class ZoneQueryAddress {
+  /** Root query key prefix shared by every mounted zone query. */
+  static readonly rootKey: readonly string[] = ['zone']
+
+  /** Append a mounted zone's client instance ID to its enclosing scope prefix. */
+  static scopePrefix(parentPrefix: readonly string[], instanceId: string): readonly string[] {
+    return [...parentPrefix, instanceId]
+  }
+
+  /** Return true when `entry` is a descendant query nested beneath `selfKey`. */
+  static isDescendantQuery(entry: Query, selfKey: readonly string[]): boolean {
+    return entry.queryKey.length > selfKey.length
+  }
+
   readonly #resource: string
   readonly #zone: string
   readonly #args: readonly string[]
@@ -29,6 +44,11 @@ export class ZoneQueryAddress {
   /** Percent-encode resource, zone, and args into one unambiguous query key segment. */
   toKey(): string {
     return [this.#resource, this.#zone, ...this.#args].map(encodeURIComponent).join('/')
+  }
+
+  /** Build the full query key for a zone under its mounted scope prefix. */
+  toQueryKey(scopePrefix: readonly string[]): readonly string[] {
+    return [...scopePrefix, this.toKey()]
   }
 
   /**

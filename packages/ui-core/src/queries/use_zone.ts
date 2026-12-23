@@ -30,10 +30,9 @@ export function useZone(node: ZoneNode): ZoneResult {
   const { backlitClient, queryClient } = useData()
   const instanceId = useId()
   const parentPrefix = useZoneScope()
-  const scopePrefix = [...parentPrefix, instanceId]
-  const serializedAddress = new ZoneQueryAddress(node.address).toKey()
-  const key = [...scopePrefix, serializedAddress]
-  const isDescendant = (entry: Query) => entry.queryKey.length > key.length
+  const scopePrefix = ZoneQueryAddress.scopePrefix(parentPrefix, instanceId)
+  const key = new ZoneQueryAddress(node.address).toQueryKey(scopePrefix)
+  const isDescendant = (entry: Query) => ZoneQueryAddress.isDescendantQuery(entry, key)
 
   const query = useQuery(
     {

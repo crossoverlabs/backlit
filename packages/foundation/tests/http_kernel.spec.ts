@@ -20,7 +20,17 @@ import {
   InMemoryCookies,
   InMemoryResolver,
 } from '../src/factories/main.ts'
-import { App, Context, HandlerExecutor, HttpKernel, tracingChannels } from '../src/main.ts'
+import {
+  App,
+  BacklitException,
+  Context,
+  HandlerExecutor,
+  HttpKernel,
+  NotFoundException,
+  responseBuilder,
+  tracingChannels,
+  ValidationException,
+} from '../src/main.ts'
 import type { HandlerAddress, Middleware } from '../src/types.ts'
 import packageJson from '../package.json' with { type: 'json' }
 
@@ -2002,6 +2012,206 @@ test.group('HttpKernel | handler execution', () => {
     assert.equal(
       (reported[0] as RuntimeException).message,
       'Circular zone embed detected for "invoices.loop" (invoices.loop -> invoices.loop). Remove the cycle between embedded zones'
+    )
+  })
+})
+
+test.group('HttpKernel | self-handled errors and response validation', () => {
+  test('convert a thrown NotFoundException into a 404 reply without calling onError', async ({
+    assert,
+  }) => {
+    const reported: unknown[] = []
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', name: 'show' },
+      {
+        isPublic: true,
+        execute: async () => {
+          throw new NotFoundException('Invoice not found')
+        },
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (error) => {
+        reported.push(error)
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'show',
+      args: [],
+    })
+
+    assert.deepEqual(reply, {
+      status: 404,
+      contentType: 'application/vnd.backlit+json',
+      body: JSON.stringify({
+        backlit: packageJson.version,
+        type: 'error',
+        status: 404,
+        message: 'Invoice not found',
+      }),
+    })
+    assert.deepEqual(reported, [])
+  })
+
+  test('convert a thrown ValidationException into a 422 reply with fields', async ({ assert }) => {
+    const reported: unknown[] = []
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', name: 'approve' },
+      {
+        isPublic: true,
+        execute: async () => {
+          throw new ValidationException({ note: ['Write at least 3 characters'] })
+        },
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (error) => {
+        reported.push(error)
+      },
+    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'approve',
+      args: [],
+    })
+
+    assert.deepEqual(reply, {
+      status: 422,
+      contentType: 'application/vnd.backlit+json',
+      body: JSON.stringify({
+        backlit: packageJson.version,
+        type: 'error',
+        status: 422,
+        fields: { note: ['Write at least 3 characters'] },
+      }),
+    })
+    assert.deepEqual(reported, [])
+  })
+
+  test('invoke custom report and handle hooks on a self-handled error', async ({ assert }) => {
+    const stack: string[] = []
+    const reportedToKernel: unknown[] = []
+    class BillingException extends BacklitException {
+      static override status = 409
+      static override code = 'E_BILLING_CONFLICT'
+
+      report(error: this, ctx: Context) {
+        stack.push(`report:${ctx.resource}.${ctx.name}:${error.message}`)
+      }
+
+      override handle(error: this, ctx: Context) {
+        stack.push(`handle:${ctx.resource}.${ctx.name}:${error.status}`)
+        return responseBuilder.error(`Conflict: ${error.message}`, error.status)
+      }
+    }
+
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', name: 'pay' },
+      {
+        isPublic: true,
+        execute: async () => {
+          throw new BillingException('Already paid')
+        },
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (error) => {
+        reportedToKernel.push(error)
+      },
+    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'pay',
+      args: [],
+    })
+
+    assert.deepEqual(reply, {
+      status: 409,
+      contentType: 'application/vnd.backlit+json',
+      body: JSON.stringify({
+        backlit: packageJson.version,
+        type: 'error',
+        status: 409,
+        message: 'Conflict: Already paid',
+      }),
+    })
+    assert.deepEqual(stack, [
+      'report:invoices.pay:Already paid',
+      'handle:invoices.pay:409',
+    ])
+    assert.deepEqual(reportedToKernel, [])
+  })
+
+  test('emit a self-handled error as the final stream event without calling onError', async ({
+    assert,
+  }) => {
+    const reported: unknown[] = []
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', name: 'import' },
+      {
+        isPublic: true,
+        execute: async function* () {
+          yield { ...successResponse }
+          throw new BacklitException('Import limit reached', { status: 429 })
+        },
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (error) => {
+        reported.push(error)
+      },
+    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'import',
+      args: [],
+    })
+
+    if (typeof reply.body === 'string') {
+      return assert.fail('Expected an event stream')
+    }
+    assert.deepEqual(await collectStream(reply.body), [
+      `data: {"backlit":"${packageJson.version}","type":"success","status":200}\n\n`,
+      `data: {"backlit":"${packageJson.version}","type":"error","status":429,"message":"Import limit reached"}\n\n`,
+    ])
+    assert.deepEqual(reported, [])
+  })
+
+  test('report a RuntimeException and return 500 when middleware returns undefined instead of a Backlit response', async ({
+    assert,
+  }) => {
+    const reported: unknown[] = []
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', name: 'index' },
+      { isPublic: true, execute: async () => ({ ...successResponse }) }
+    )
+    const forgotReturn = (async (_ctx: Context, next: () => Promise<unknown>) => {
+      await next()
+    }) as unknown as Middleware
+
+    const reply = await new HttpKernel(new App(resolver), {
+      middleware: [forgotReturn],
+      onError: (error) => {
+        reported.push(error)
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+
+    assert.equal(reply.status, 500)
+    assert.lengthOf(reported, 1)
+    assert.instanceOf(reported[0], RuntimeException)
+    assert.equal(
+      (reported[0] as RuntimeException).message,
+      'Handler or middleware for view "invoices.index" must return a Backlit response'
     )
   })
 })

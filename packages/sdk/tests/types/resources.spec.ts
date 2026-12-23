@@ -9,28 +9,31 @@
 
 import { test } from '@japa/runner'
 import type {
+  ActionResponse,
+  ActionSuccessResponse,
   Block,
-  ErrorResponse,
   RedirectResponse,
   RefreshResponse,
   Slot,
-  SuccessResponse,
+  ViewResponse,
   ZoneNode,
+  ZoneSuccessResponse,
 } from '@usebacklit/protocol'
 import * as z from 'zod'
 
 import {
   blocks,
   defineResource,
+  type ActionContext,
   type ActionDefinition,
-  type BacklitResponse,
   type BlockBuilderContract,
   type ContentResult,
   type Context,
-  type HandlerContext,
   type Middleware,
   type Resource,
+  type ViewContext,
   type ViewDefinition,
+  type ZoneContext,
   type ZoneDefinition,
 } from '../../src/main.ts'
 
@@ -101,7 +104,7 @@ test.group('Types | resources', () => {
     expectTypeOf(publicTyped).toEqualTypeOf<ZoneDefinition<[], Invoice | undefined>>()
   })
 
-  test('type ZoneDefinition.render as ZoneNode or BacklitResponse and execute as BacklitResponse', ({
+  test('type ZoneDefinition.execute as returning ZoneSuccessResponse and omit render', ({
     expectTypeOf,
   }) => {
     type Invoice = { total: number }
@@ -112,31 +115,36 @@ test.group('Types | resources', () => {
       .embedData<Invoice>()
       .use((ctx) => blocks.callout(ctx.params.id))
 
-    expectTypeOf(totals.render).toEqualTypeOf<
-      (ctx: HandlerContext<[], undefined>) => Promise<ZoneNode | BacklitResponse>
-    >()
-    expectTypeOf(payments.render).toEqualTypeOf<
-      (ctx: HandlerContext<readonly ['id'], Invoice>) => Promise<ZoneNode | BacklitResponse>
-    >()
+    expectTypeOf(totals).not.toHaveProperty('render')
     expectTypeOf(payments.execute).toEqualTypeOf<
-      (ctx: HandlerContext<readonly ['id'], Invoice>) => Promise<BacklitResponse>
+      (ctx: ZoneContext<readonly ['id'], Invoice>) => Promise<ZoneSuccessResponse>
     >()
 
-    const checkNarrowing = async (
-      paymentsCtx: HandlerContext<readonly ['id'], Invoice>,
-      totalsCtx: HandlerContext<[], undefined>
+    const checkExecution = async (
+      paymentsCtx: ZoneContext<readonly ['id'], Invoice>,
+      totalsCtx: ZoneContext<[], undefined>
     ) => {
-      const rendered = await payments.render(paymentsCtx)
-      /** @ts-expect-error -- render may return a non-success BacklitResponse */
-      const asNode: ZoneNode = rendered
-      /** @ts-expect-error -- render may return a rendered ZoneNode */
-      const asResponse: BacklitResponse = rendered
-      /** @ts-expect-error -- render requires matching params and embedData on ctx */
-      await payments.render(totalsCtx)
-      void asNode
-      void asResponse
+      const response = await payments.execute(paymentsCtx)
+      expectTypeOf(response.content).toEqualTypeOf<[ZoneNode]>()
+      /** @ts-expect-error -- execute requires matching params and embedData on ctx */
+      await payments.execute(totalsCtx)
     }
-    void checkNarrowing
+    void checkExecution
+  })
+
+  test('type ViewDefinition.execute and ActionDefinition.execute with per-kind responses', ({
+    expectTypeOf,
+  }) => {
+    const invoices = defineResource('invoices')
+    const show = invoices.view('show', ['id']).use((ctx) => blocks.callout(ctx.params.id))
+    const approve = invoices.action('approve', ['id']).use(() => undefined)
+
+    expectTypeOf(show.execute).toEqualTypeOf<
+      (ctx: ViewContext<readonly ['id']>) => Promise<ViewResponse>
+    >()
+    expectTypeOf(approve.execute).toEqualTypeOf<
+      (ctx: ActionContext<readonly ['id']>, rawInput: unknown) => Promise<ActionResponse>
+    >()
   })
 
   test('require a list of parameter names', () => {
@@ -182,17 +190,31 @@ test.group('Types | ctx.params', () => {
     })
   })
 
-  test('preserve the rest of Context in the handler', ({ expectTypeOf }) => {
-    defineResource('invoices')
-      .view('show', ['id'])
-      .use((ctx) => {
-        expectTypeOf(ctx.resource).toEqualTypeOf<string>()
-        expectTypeOf(ctx.http).toEqualTypeOf<Context['http']>()
-        expectTypeOf(ctx.user).toEqualTypeOf<Context['user']>()
-        expectTypeOf(ctx.sourceZone).toEqualTypeOf<Context['sourceZone']>()
-        expectTypeOf(ctx.zonesReference).toEqualTypeOf<Context['zonesReference']>()
-        return blocks.callout(ctx.params.id)
-      })
+  test('preserve the rest of Context in the handler and scope per-kind members', ({
+    expectTypeOf,
+  }) => {
+    const invoices = defineResource('invoices')
+    invoices.view('show', ['id']).use((ctx) => {
+      expectTypeOf(ctx.resource).toEqualTypeOf<string>()
+      expectTypeOf(ctx.http).toEqualTypeOf<Context['http']>()
+      expectTypeOf(ctx.user).toEqualTypeOf<Context['user']>()
+      expectTypeOf(ctx.zonesReference).toEqualTypeOf<Context['zonesReference']>()
+      expectTypeOf(ctx).not.toHaveProperty('sourceZone')
+      expectTypeOf(ctx).not.toHaveProperty('refresh')
+      expectTypeOf(ctx).not.toHaveProperty('success')
+      return blocks.callout(ctx.params.id)
+    })
+    invoices.zone('totals').use((ctx) => {
+      expectTypeOf(ctx).not.toHaveProperty('redirect')
+      expectTypeOf(ctx).not.toHaveProperty('refresh')
+      expectTypeOf(ctx).not.toHaveProperty('sourceZone')
+      return blocks.callout('Totals')
+    })
+    invoices.action('approve').use((ctx) => {
+      expectTypeOf(ctx.sourceZone).toEqualTypeOf<Context['sourceZone']>()
+      expectTypeOf(ctx).not.toHaveProperty('embedData')
+      return ctx.refresh()
+    })
   })
 })
 
@@ -203,33 +225,47 @@ test.group('Types | handlers', () => {
     expectTypeOf<ContentResult>().toEqualTypeOf<BlockBuilderContract | BlockBuilderContract[]>()
   })
 
-  test('allow views and zones to return one block builder, a list of block builders or a Backlit response', () => {
+  test('allow views to return blocks or redirect and zones to return blocks only', () => {
     const invoices = defineResource('invoices')
-    invoices.view('one').use(() => blocks.callout('One'))
+    const show = invoices.view('show').use(() => blocks.callout('One'))
     invoices.view('many').use(async () => [blocks.callout('One'), blocks.callout('Two')])
     invoices.view('missing').use((ctx) => ctx.notFound())
+    invoices.view('gone').use((ctx) => ctx.redirect(show))
     invoices.zone('totals').use(async () => blocks.callout('Total'))
+    invoices.zone('missing').use((ctx) => ctx.notFound())
   })
 
-  test('restrict view and zone results to block builders or a Backlit response', () => {
+  test('restrict view and zone results to allowed kinds', () => {
     const invoices = defineResource('invoices')
+    const show = invoices.view('show').use(() => blocks.callout('Show'))
     void (() => {
-      // @ts-expect-error -- a view returns block builders or a Backlit response
+      // @ts-expect-error -- a view returns block builders or a redirect
       invoices.view('index').use(() => 'Invoices')
       // @ts-expect-error -- a view rejects raw protocol block nodes
       invoices.view('raw').use(() => ({ kind: 'callout', title: 'Invoices' }))
-      // @ts-expect-error -- a zone returns block builders or a Backlit response
+      // @ts-expect-error -- a view cannot return a refresh response
+      invoices.view('refreshing').use(() => ({ backlit: '0.4.0', type: 'refresh', status: 200 }))
+      // @ts-expect-error -- a zone returns block builders
       invoices.zone('totals').use(() => 42)
       // @ts-expect-error -- a zone rejects raw protocol block nodes
       invoices.zone('raw').use(() => ({ kind: 'callout', title: 'Total' }))
+      // @ts-expect-error -- a zone cannot return a redirect response
+      invoices.zone('redirecting').use(() => ({
+        backlit: '0.4.0',
+        type: 'redirect',
+        status: 200,
+        to: { resource: show.resource, view: show.name },
+      }))
     })
   })
 
-  test('allow actions to return a Backlit response or nothing and reject block builders', () => {
+  test('allow actions to return empty success, refresh, redirect, or nothing and reject block builders', () => {
     const invoices = defineResource('invoices')
     invoices.action('archive').use(async () => {})
     invoices.action('clear').use(() => {})
+    invoices.action('ok').use((ctx) => ctx.success())
     invoices.action('approve').use((ctx) => ctx.refresh())
+    invoices.action('fail').use((ctx) => ctx.validationError({ note: ['Required'] }))
     void (() => {
       // @ts-expect-error -- actions cannot return block builders
       invoices.action('preview').use(() => blocks.callout('Preview'))
@@ -270,7 +306,7 @@ test.group('Types | handlers', () => {
     const approve = invoices
       .action('approve', ['id'])
       .use((ctx) => ctx.refreshZone(payments, [ctx.params.id]))
-    const payments = invoices.zone('payments', ['id']).use((ctx) => ctx.redirect(show, ['1']))
+    const payments = invoices.zone('payments', ['id']).use((ctx) => blocks.callout(ctx.params.id))
 
     expectTypeOf(index).toEqualTypeOf<ViewDefinition<[]>>()
     expectTypeOf(show).toEqualTypeOf<ViewDefinition<readonly ['id']>>()
@@ -289,13 +325,12 @@ test.group('Types | ctx helpers', () => {
       .embedData<{ total: number }>()
       .use(() => blocks.callout('Payments'))
     const checkResponseTypes = (ctx: Context) => {
-      expectTypeOf(ctx.success()).toEqualTypeOf<Promise<SuccessResponse>>()
-      expectTypeOf(ctx.success(blocks.callout('Paid'))).toEqualTypeOf<Promise<SuccessResponse>>()
-      expectTypeOf(ctx.success([blocks.callout('Paid')])).toEqualTypeOf<Promise<SuccessResponse>>()
+      expectTypeOf(ctx.success()).toEqualTypeOf<ActionSuccessResponse>()
       expectTypeOf(ctx.redirect(show, ['7'])).toEqualTypeOf<RedirectResponse>()
       expectTypeOf(ctx.redirect({ url: 'https://example.com' })).toEqualTypeOf<RedirectResponse>()
-      expectTypeOf(ctx.notFound()).toEqualTypeOf<ErrorResponse>()
-      expectTypeOf(ctx.fail('Locked', 423)).toEqualTypeOf<ErrorResponse>()
+      expectTypeOf(ctx.notFound).returns.toEqualTypeOf<never>()
+      expectTypeOf(ctx.fail).returns.toEqualTypeOf<never>()
+      expectTypeOf(ctx.validationError).returns.toEqualTypeOf<never>()
       expectTypeOf(ctx.refresh()).toEqualTypeOf<RefreshResponse>()
       expectTypeOf(ctx.refreshCurrentZone()).toEqualTypeOf<RefreshResponse>()
       expectTypeOf(ctx.refreshZone(totals)).toEqualTypeOf<RefreshResponse>()
@@ -378,13 +413,15 @@ test.group('Types | ctx helpers', () => {
     const rawSlot: Slot = [rawBlock]
 
     const checkResponseArguments = (ctx: Context) => {
-      // @ts-expect-error -- content must be a block builder or a list of block builders
+      // @ts-expect-error -- ctx.success takes no arguments
       void ctx.success('Paid')
-      // @ts-expect-error -- ctx.success rejects raw protocol blocks
+      // @ts-expect-error -- ctx.success takes no arguments
+      void ctx.success(blocks.callout('Paid'))
+      // @ts-expect-error -- ctx.success takes no arguments
       void ctx.success(rawBlock)
-      // @ts-expect-error -- ctx.success rejects raw zone nodes
+      // @ts-expect-error -- ctx.success takes no arguments
       void ctx.success(rawZone)
-      // @ts-expect-error -- ctx.success rejects raw slot arrays
+      // @ts-expect-error -- ctx.success takes no arguments
       void ctx.success(rawSlot)
       // @ts-expect-error -- the status is a number
       ctx.fail('Locked', '423')

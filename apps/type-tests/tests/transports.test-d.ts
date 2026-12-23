@@ -16,7 +16,6 @@ import {
   type ResolvedHandler,
   type ResolverContract,
   type User,
-  type ZoneNode,
 } from '@usebacklit/sdk'
 import * as sdk from '@usebacklit/sdk'
 import { NODE_FOR } from '@usebacklit/sdk/symbols'
@@ -144,69 +143,34 @@ test('exports HandlerExecutor, unified CreateContextOptions, and ZonesReference 
   })
 })
 
-test('parameterizes ResolvedHandler and HandlerExecutor over the handler return type in built sdk', () => {
-  expectTypeOf<ResolvedHandler>().toEqualTypeOf<ResolvedHandler<HandlerResult>>()
-  expectTypeOf<HandlerExecutor>().toEqualTypeOf<HandlerExecutor<HandlerResult>>()
-  expectTypeOf<ResolvedHandler<ZoneNode>['execute']>().toEqualTypeOf<
-    (ctx: Context, input?: unknown) => Promise<ZoneNode> | ZoneNode
+test('types ResolvedHandler and HandlerExecutor over HandlerResult in built sdk', () => {
+  expectTypeOf<ResolvedHandler['execute']>().toEqualTypeOf<
+    (ctx: Context, input?: unknown) => Promise<HandlerResult> | HandlerResult
+  >()
+  expectTypeOf<HandlerExecutor>().toExtend<ResolvedHandler>()
+  expectTypeOf<HandlerExecutor['execute']>().toEqualTypeOf<
+    (ctx: Context, input?: unknown) => Promise<HandlerResult>
+  >()
+  expectTypeOf<HandlerExecutor['executeChild']>().toEqualTypeOf<
+    (parent: Context, options?: ExecuteChildOptions) => Promise<HandlerResult>
   >()
 
-  const zoneHandler: ResolvedHandler<ZoneNode> = {
-    isPublic: false,
-    execute: async () => ({
-      kind: 'zone',
-      address: { resource: 'invoices', zone: 'totals' },
-      slots: { content: [] },
-    }),
-  }
-
-  const nodeExecutor = new HandlerExecutor(
-    { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
-    zoneHandler
-  )
-  expectTypeOf(nodeExecutor).toEqualTypeOf<HandlerExecutor<ZoneNode>>()
-  expectTypeOf(nodeExecutor.execute).returns.toEqualTypeOf<Promise<ZoneNode | BacklitResponse>>()
-  expectTypeOf(nodeExecutor.executeChild).returns.toEqualTypeOf<
-    Promise<ZoneNode | BacklitResponse>
-  >()
-
-  const renderExecutor = new HandlerExecutor<ZoneNode | BacklitResponse>(
-    { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
-    {
+  const checkInvalidHandlers = () => {
+    const invalidHandler: ResolvedHandler = {
       isPublic: false,
-      execute: async (): Promise<ZoneNode | BacklitResponse> => ({
-        kind: 'zone',
-        address: { resource: 'invoices', zone: 'totals' },
-        slots: { content: [] },
-      }),
-    }
-  )
-  expectTypeOf(renderExecutor.execute).returns.toEqualTypeOf<Promise<ZoneNode | BacklitResponse>>()
-  expectTypeOf(renderExecutor.executeChild).returns.toEqualTypeOf<
-    Promise<ZoneNode | BacklitResponse>
-  >()
-
-  const checkExecutorNarrowing = async (ctx: Context) => {
-    const result = await nodeExecutor.executeChild(ctx)
-    // @ts-expect-error -- executeChild may return a 401 BacklitResponse
-    const asZoneNode: ZoneNode = result
-    void asZoneNode
-
-    const invalidHandler: ResolvedHandler<ZoneNode> = {
-      isPublic: false,
-      // @ts-expect-error -- handler return type must match ResolvedHandler Result
-      execute: async () => 'not-a-zone-node',
+      // @ts-expect-error -- handler return type must be HandlerResult
+      execute: async () => 'not-a-response',
     }
     void invalidHandler
 
-    new HandlerExecutor<ZoneNode>(
+    new HandlerExecutor(
       { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
       {
         isPublic: false,
-        // @ts-expect-error -- handler return type must match HandlerExecutor Result
-        execute: async () => 'not-a-zone-node',
+        // @ts-expect-error -- handler return type must be HandlerResult
+        execute: async () => 'not-a-response',
       }
     )
   }
-  void checkExecutorNarrowing
+  void checkInvalidHandlers
 })

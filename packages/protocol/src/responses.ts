@@ -7,26 +7,70 @@
  * file that was distributed with this source code.
  */
 
-import type { Slot } from './blocks/main.ts'
+import type { Slot, ZoneNode } from './blocks/main.ts'
 import type { ViewAddress, ZoneAddress } from './addresses.ts'
 
 /**
- * The call succeeded. Keep the user on the current page.
+ * The view rendered successfully. Carries the view’s serialized block and zone
+ * nodes.
  *
  * ```json
- * { "backlit": "0.4.0", "type": "success", "status": 200 }
- * { "backlit": "0.4.0", "type": "success", "status": 200, "content": [{ "kind": "note", "title": "Paid" }] }
+ * { "backlit": "0.4.0", "type": "success", "status": 200, "content": [{ "kind": "callout", "title": "Paid" }] }
  * ```
  */
-export type SuccessResponse = {
+export type ViewSuccessResponse = {
   /** The release version of the Backlit packages. It marks the object as a Backlit response. */
   backlit: string
   type: 'success'
   /** The HTTP status code for this response. */
   status: number
-  /** Content returned by a view or zone. Actions omit this property. */
-  content?: Slot
+  /** Serialized block and zone nodes returned by the view. */
+  content: Slot
 }
+
+/**
+ * The zone rendered successfully. Carries the single rendered `ZoneNode`.
+ *
+ * ```json
+ * {
+ *   "backlit": "0.4.0",
+ *   "type": "success",
+ *   "status": 200,
+ *   "content": [{ "kind": "zone", "address": { "resource": "invoices", "zone": "totals" }, "slots": { "content": [] } }]
+ * }
+ * ```
+ */
+export type ZoneSuccessResponse = {
+  /** The release version of the Backlit packages. It marks the object as a Backlit response. */
+  backlit: string
+  type: 'success'
+  /** The HTTP status code for this response. */
+  status: number
+  /** Single rendered `ZoneNode` carrying the zone’s address and content slot. */
+  content: [ZoneNode]
+}
+
+/**
+ * The action succeeded without navigating or refreshing. Carries no content.
+ *
+ * ```json
+ * { "backlit": "0.4.0", "type": "success", "status": 200 }
+ * ```
+ */
+export type ActionSuccessResponse = {
+  /** The release version of the Backlit packages. It marks the object as a Backlit response. */
+  backlit: string
+  type: 'success'
+  /** The HTTP status code for this response. */
+  status: number
+  /** Actions never return content nodes. */
+  content?: never
+}
+
+/**
+ * The call succeeded. Keep the user on the current page.
+ */
+export type SuccessResponse = ViewSuccessResponse | ZoneSuccessResponse | ActionSuccessResponse
 
 /**
  * The action succeeded. Refresh the enclosing zone, the listed zone addresses,
@@ -92,7 +136,27 @@ export type ErrorResponse = {
 }
 
 /**
+ * Responses a view can produce: rendered blocks, a redirect, or an error.
+ */
+export type ViewResponse = ViewSuccessResponse | RedirectResponse | ErrorResponse
+
+/**
+ * Responses a zone can produce: a rendered `ZoneNode` or an error.
+ */
+export type ZoneResponse = ZoneSuccessResponse | ErrorResponse
+
+/**
+ * Responses an action can produce: empty success, a refresh, a redirect, or an
+ * error.
+ */
+export type ActionResponse =
+  | ActionSuccessResponse
+  | RefreshResponse
+  | RedirectResponse
+  | ErrorResponse
+
+/**
  * A handler can return one response or stream several responses. For each
  * response, check `type` for `success`, `refresh`, `redirect` or `error`.
  */
-export type BacklitResponse = SuccessResponse | RefreshResponse | RedirectResponse | ErrorResponse
+export type BacklitResponse = ViewResponse | ZoneResponse | ActionResponse

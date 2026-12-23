@@ -10,7 +10,14 @@
 import { test } from '@japa/runner'
 import { RuntimeException } from '@poppinss/exception'
 
-import { blocks, defineApp, defineResource } from '../../src/main.ts'
+import {
+  blocks,
+  defineApp,
+  defineResource,
+  NotFoundException,
+  responseBuilder,
+  type ViewHandler,
+} from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
 import { NoteBlockBuilder } from '../helpers/note_block_builder.ts'
 import packageJson from '../../package.json' with { type: 'json' }
@@ -105,9 +112,10 @@ test.group('ViewDefinition', () => {
     assert.deepEqual(seenContexts, [ctx])
   })
 
-  test('preserve the response returned by the handler', async ({ assert }) => {
+  test('preserve a redirect response returned by the view handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.view('show', ['id']).use((ctx) => ctx.notFound(`No invoice ${ctx.params.id}`))
+    const index = invoices.view('index').use(() => blocks.callout('Invoices'))
+    invoices.view('show', ['id']).use((ctx) => ctx.redirect(index))
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -127,10 +135,68 @@ test.group('ViewDefinition', () => {
 
     assert.deepEqual(response, {
       backlit: packageJson.version,
-      type: 'error',
-      status: 404,
-      message: 'No invoice 9',
+      type: 'redirect',
+      status: 200,
+      to: { resource: 'invoices', view: 'index' },
     })
+  })
+
+  test('propagate NotFoundException thrown by ctx.notFound in a view handler', async ({
+    assert,
+  }) => {
+    const invoices = defineResource('invoices')
+    invoices.view('show', ['id']).use((ctx) => ctx.notFound(`No invoice ${ctx.params.id}`))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'show',
+      args: ['9'],
+    })
+
+    await assert.rejects(
+      async () =>
+        resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create()),
+      NotFoundException,
+      'No invoice 9'
+    )
+  })
+
+  test('reject a disallowed refresh response returned by a view handler at runtime', async ({
+    assert,
+  }) => {
+    const invoices = defineResource('invoices')
+    invoices
+      .view('index')
+      .use((() => responseBuilder.refresh()) as unknown as ViewHandler<[]>)
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+
+    await assert.rejects(
+      async () =>
+        resolved?.execute(
+          new ContextFactory().merge({ kind: 'view', resource: 'invoices', name: 'index', user: {} }).create()
+        ),
+      RuntimeException,
+      'The view "invoices.index" cannot return a "refresh" response'
+    )
   })
 
   test('run the last handler registered with use', async ({ assert }) => {
@@ -206,37 +272,6 @@ test.group('ViewDefinition', () => {
         { kind: 'note', title: 'First' },
         { kind: 'note', title: 'Second' },
       ],
-    })
-  })
-
-  test('bubble a non-success response when the handler calls ctx.success explicitly', async ({
-    assert,
-  }) => {
-    const invoices = defineResource('invoices')
-    const payments = invoices.zone('payments').use((ctx) => ctx.notFound('Payments missing'))
-    invoices.view('index').use((ctx) => ctx.success(blocks.embed(payments)))
-    const app = defineApp({
-      title: 'Test',
-      resources: { invoices: async () => ({ default: invoices }) },
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
-
-    const resolved = await app.resolve({
-      kind: 'view',
-      resource: 'invoices',
-      name: 'index',
-      args: [],
-    })
-    const response = await resolved?.execute(
-      new ContextFactory().merge({ kind: 'view', user: {} }).create()
-    )
-
-    assert.deepEqual(response, {
-      backlit: packageJson.version,
-      type: 'error',
-      status: 404,
-      message: 'Payments missing',
     })
   })
 

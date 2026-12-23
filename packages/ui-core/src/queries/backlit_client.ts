@@ -50,7 +50,7 @@ export class BacklitClient {
 
   /**
    * Fetch a view from `<endpoint>/views/<resource>/<view>/<args...>`.
-   * Returns an empty slot for responses without content.
+   * Returns an empty slot for non-content responses such as redirects.
    */
   async getView(address: ViewAddress, signal: AbortSignal): Promise<Slot> {
     const response = await this.#readResponse(
@@ -72,7 +72,7 @@ export class BacklitClient {
   }
 
   /** Decode a Backlit response and throw `E_CALL_FAILED` on `error` responses. */
-  async #readResponse(response: Response): Promise<BacklitResponse> {
+  async #readResponse(response: Response): Promise<Exclude<BacklitResponse, ErrorResponse>> {
     const payload = (await this.#readBody(response)) as BacklitResponse
     if (payload.type === 'error') {
       throw new E_CALL_FAILED(payload.status, payload.message)
