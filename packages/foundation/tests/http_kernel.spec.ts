@@ -2140,10 +2140,7 @@ test.group('HttpKernel | self-handled errors and response validation', () => {
         message: 'Conflict: Already paid',
       }),
     })
-    assert.deepEqual(stack, [
-      'report:invoices.pay:Already paid',
-      'handle:invoices.pay:409',
-    ])
+    assert.deepEqual(stack, ['report:invoices.pay:Already paid', 'handle:invoices.pay:409'])
     assert.deepEqual(reportedToKernel, [])
   })
 

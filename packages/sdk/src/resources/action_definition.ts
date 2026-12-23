@@ -209,9 +209,7 @@ export class ActionDefinition<
    * Group validation messages by field path, such as `lines.0.amount`. Use
    * the empty string for errors that apply to the entire input.
    */
-  #groupValidationIssues(
-    issues: ReadonlyArray<StandardSchemaV1.Issue>
-  ): Record<string, string[]> {
+  #groupValidationIssues(issues: ReadonlyArray<StandardSchemaV1.Issue>): Record<string, string[]> {
     const grouped = Object.create(null) as Record<string, string[]>
     for (const issue of issues) {
       const path = issue.path

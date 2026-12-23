@@ -7,12 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type {
-  BacklitResponse,
-  ErrorResponse,
-  Manifest,
-  ZoneAddress,
-} from '@usebacklit/protocol'
+import type { BacklitResponse, ErrorResponse, Manifest, ZoneAddress } from '@usebacklit/protocol'
 
 import type { App } from './app.ts'
 import type { Context } from './context.ts'

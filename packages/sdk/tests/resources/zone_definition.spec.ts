@@ -45,7 +45,13 @@ test.group('ZoneDefinition', () => {
     })
     const response = await resolved?.execute(
       new ContextFactory()
-        .merge({ kind: 'zone', resource: 'invoices', name: 'payments', args: ['7', '2026'], user: {} })
+        .merge({
+          kind: 'zone',
+          resource: 'invoices',
+          name: 'payments',
+          args: ['7', '2026'],
+          user: {},
+        })
         .create()
     )
 
@@ -298,7 +304,9 @@ test.group('ZoneDefinition', () => {
     const invoices = defineResource('invoices')
     invoices
       .zone('totals')
-      .use((() => responseBuilder.redirectToUrl('https://example.com')) as unknown as ZoneHandler<[]>)
+      .use((() => responseBuilder.redirectToUrl('https://example.com')) as unknown as ZoneHandler<
+        []
+      >)
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },

@@ -114,7 +114,9 @@ test.group('ResponseBuilder', () => {
     })
   })
 
-  test('identify valid and invalid BacklitResponse objects with isBacklitResponse', ({ assert }) => {
+  test('identify valid and invalid BacklitResponse objects with isBacklitResponse', ({
+    assert,
+  }) => {
     assert.isTrue(responseBuilder.isBacklitResponse(responseBuilder.actionSuccess()))
     assert.isTrue(responseBuilder.isBacklitResponse(responseBuilder.refresh()))
     assert.isTrue(responseBuilder.isBacklitResponse(responseBuilder.redirectToUrl('/home')))
@@ -122,7 +124,9 @@ test.group('ResponseBuilder', () => {
     assert.isFalse(responseBuilder.isBacklitResponse(undefined))
     assert.isFalse(responseBuilder.isBacklitResponse(null))
     assert.isFalse(responseBuilder.isBacklitResponse([]))
-    assert.isFalse(responseBuilder.isBacklitResponse({ backlit: '0.4.0', type: 'unknown', status: 200 }))
+    assert.isFalse(
+      responseBuilder.isBacklitResponse({ backlit: '0.4.0', type: 'unknown', status: 200 })
+    )
     assert.isFalse(responseBuilder.isBacklitResponse({ backlit: '0.4.0', type: 'success' }))
   })
 })

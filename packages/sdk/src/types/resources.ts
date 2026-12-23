@@ -10,11 +10,7 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Context } from '@usebacklit/foundation'
 import type { DefectReporter } from '@usebacklit/foundation/types'
-import type {
-  ActionSuccessResponse,
-  RedirectResponse,
-  RefreshResponse,
-} from '@usebacklit/protocol'
+import type { ActionSuccessResponse, RedirectResponse, RefreshResponse } from '@usebacklit/protocol'
 
 import type { BlockBuilderContract } from './blocks.ts'
 import type { Resource } from '../resources/resource.ts'

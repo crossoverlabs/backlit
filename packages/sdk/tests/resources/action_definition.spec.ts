@@ -85,10 +85,10 @@ test.group('ActionDefinition', () => {
     })
 
     try {
-      await resolved?.execute(
-        new ContextFactory().merge({ kind: 'action', user: {} }).create(),
-        { note: 'ok', lines: [{ amount: 10 }, { amount: 'ten' }] }
-      )
+      await resolved?.execute(new ContextFactory().merge({ kind: 'action', user: {} }).create(), {
+        note: 'ok',
+        lines: [{ amount: 10 }, { amount: 'ten' }],
+      })
     } catch (error) {
       assert.instanceOf(error, ValidationException)
       assert.equal((error as ValidationException).status, 422)
@@ -302,10 +302,10 @@ test.group('ActionDefinition', () => {
     const invoices = defineResource('invoices')
     invoices
       .action('approve')
-      .use((() => responseBuilder.viewSuccess([{ kind: 'callout', title: 'Nope' }])) as unknown as ActionHandler<
-        [],
-        unknown
-      >)
+      .use((() =>
+        responseBuilder.viewSuccess([
+          { kind: 'callout', title: 'Nope' },
+        ])) as unknown as ActionHandler<[], unknown>)
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },

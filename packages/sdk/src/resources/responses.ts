@@ -14,11 +14,7 @@ import {
   responseBuilder,
   ValidationException,
 } from '@usebacklit/foundation'
-import type {
-  ActionSuccessResponse,
-  RedirectResponse,
-  RefreshResponse,
-} from '@usebacklit/protocol'
+import type { ActionSuccessResponse, RedirectResponse, RefreshResponse } from '@usebacklit/protocol'
 
 import type { DefinitionArgs, RedirectUrl } from '../types/resources.ts'
 import type { ViewDefinition } from './view_definition.ts'

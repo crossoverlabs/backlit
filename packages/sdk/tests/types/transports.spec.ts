@@ -174,7 +174,10 @@ test.group('Types | the server API of the transports', () => {
       (ctx: Context, input?: unknown) => Promise<HandlerResult>
     >()
     expectTypeOf<HandlerExecutor['executeChild']>().toEqualTypeOf<
-      (parent: Context, options?: { input?: unknown; embedData?: unknown }) => Promise<HandlerResult>
+      (
+        parent: Context,
+        options?: { input?: unknown; embedData?: unknown }
+      ) => Promise<HandlerResult>
     >()
 
     const checkInvalidHandler = () => {

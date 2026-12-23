@@ -47,11 +47,7 @@ export class HandlerResultSerializer {
    * Verify that a handler returned one block builder or an array of block
    * builders and serialize them into a protocol `Slot` in a single pass.
    */
-  async #serializeBlockBuilders(
-    ctx: Context,
-    handlerLabel: string,
-    value: unknown
-  ): Promise<Slot> {
+  async #serializeBlockBuilders(ctx: Context, handlerLabel: string, value: unknown): Promise<Slot> {
     if (this.#isBlockBuilder(value)) {
       return [await value[TO_NODE](ctx)]
     }

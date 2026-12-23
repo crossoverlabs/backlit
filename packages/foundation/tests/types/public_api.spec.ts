@@ -121,7 +121,9 @@ test.group('Types | context', () => {
 
   test('define Context.child from CreateContextOptions', ({ expectTypeOf }) => {
     expectTypeOf<Context['child']>().toEqualTypeOf<
-      (values: Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'>) => Context
+      (
+        values: Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'>
+      ) => Context
     >()
   })
 

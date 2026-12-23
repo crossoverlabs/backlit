@@ -172,9 +172,7 @@ test.group('ViewDefinition', () => {
     assert,
   }) => {
     const invoices = defineResource('invoices')
-    invoices
-      .view('index')
-      .use((() => responseBuilder.refresh()) as unknown as ViewHandler<[]>)
+    invoices.view('index').use((() => responseBuilder.refresh()) as unknown as ViewHandler<[]>)
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -192,7 +190,9 @@ test.group('ViewDefinition', () => {
     await assert.rejects(
       async () =>
         resolved?.execute(
-          new ContextFactory().merge({ kind: 'view', resource: 'invoices', name: 'index', user: {} }).create()
+          new ContextFactory()
+            .merge({ kind: 'view', resource: 'invoices', name: 'index', user: {} })
+            .create()
         ),
       RuntimeException,
       'The view "invoices.index" cannot return a "refresh" response'
