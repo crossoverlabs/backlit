@@ -15,13 +15,22 @@ import type React from 'react'
 import { Slot } from './slot.tsx'
 
 /** Alert shown by a zone when its own refresh fails. */
-function ZoneRefreshAlert({ onRetry }: { onRetry: () => void }): React.ReactElement {
+function ZoneRefreshAlert({
+  message,
+  onRetry,
+}: {
+  message: string | undefined
+  onRetry: () => void
+}): React.ReactElement {
+  const description =
+    message !== undefined && message !== '' ? message : 'It shows the data from before.'
+
   return (
     <div data-slot="zone-status">
       <FloatingStatus
         icon="warning"
         title="This section did not refresh."
-        description="It shows the data from before."
+        description={description}
         action={
           <button type="button" onClick={onRetry}>
             Try again
@@ -43,7 +52,7 @@ export function Zone({ node }: { node: ZoneNode }): React.ReactElement {
   const parentState = useRequestState()
   const zoneName = `${node.address.resource}.${node.address.zone}`
   const isSelfRefreshing = zone.state === 'refreshing' && parentState !== 'refreshing'
-  const hasZoneFailed = zone.state === 'error' && zone.error !== null
+  const zoneError = zone.state === 'error' ? zone.error : null
 
   const handleRetry = () => {
     void refresh({ zoneId: zone.id })
@@ -61,7 +70,9 @@ export function Zone({ node }: { node: ZoneNode }): React.ReactElement {
         className="contents"
       >
         <Slot nodes={zone.content} />
-        {hasZoneFailed && <ZoneRefreshAlert onRetry={handleRetry} />}
+        {zoneError !== null && (
+          <ZoneRefreshAlert message={zoneError.message} onRetry={handleRetry} />
+        )}
       </div>
     </ZoneScope>
   )

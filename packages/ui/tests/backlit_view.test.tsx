@@ -971,6 +971,62 @@ test('a failed view refresh keeps old content, sets data-state="error", and show
   await manifestRequested.promise
 })
 
+test('a failed view refresh shows the server error message in the alert description', async ({
+  worker,
+}) => {
+  const manifestRequested = Promise.withResolvers<undefined>()
+  const manifestHandler = http.get('/backlit/manifest', () => {
+    manifestRequested.resolve(undefined)
+    return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+  })
+  worker.resetHandlers(
+    manifestHandler,
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', title: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  function Page() {
+    const refresh = useRefresh()
+    return (
+      <>
+        <BacklitView />
+        <button type="button" onClick={() => void refresh()}>
+          Refresh view
+        </button>
+      </>
+    )
+  }
+  const { Provider } = createBacklitTestProvider({
+    initialPath: '/invoices/show/42',
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
+  await render(<Page />, { wrapper: Provider })
+  await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
+  worker.resetHandlers(
+    manifestHandler,
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...errorResponse, status: 503, message: 'Billing service is temporarily offline.' },
+        { status: 503, headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+
+  await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
+
+  const alert = page.getByRole('alert')
+  await expect.element(alert).toBeVisible()
+  await expect.element(alert.getByText('This page did not refresh.', { exact: true })).toBeVisible()
+  await expect
+    .element(alert.getByText('Billing service is temporarily offline.', { exact: true }))
+    .toBeVisible()
+  await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
+  await manifestRequested.promise
+})
+
 test('clicking "Try again" on a failed view refresh alert reloads the view and clears the alert', async ({
   worker,
 }) => {
@@ -1107,6 +1163,70 @@ test('a failed nested zone keeps its old content and data-state="error" and show
   await expect
     .element(page.elementLocator(elementByZone('invoices.activity')))
     .toHaveAttribute('data-state', 'error')
+  await manifestRequested.promise
+})
+
+test('a failed zone refresh shows the server error message in the alert description', async ({
+  worker,
+}) => {
+  const manifestRequested = Promise.withResolvers<undefined>()
+  const activityZone: ZoneNode = {
+    kind: 'zone',
+    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+  }
+  worker.resetHandlers(
+    http.get('/backlit/manifest', () => {
+      manifestRequested.resolve(undefined)
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    }),
+    http.get('/backlit/views/invoices/show/42', () =>
+      HttpResponse.json(
+        { ...successResponse, content: [activityZone] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    ),
+    http.get('/backlit/zones/invoices/activity/42', () =>
+      HttpResponse.json(
+        { ...errorResponse, status: 503, message: 'Payments feed is unavailable.' },
+        { status: 503, headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    )
+  )
+  function Page() {
+    const refresh = useRefresh()
+    return (
+      <>
+        <BacklitView />
+        <button
+          type="button"
+          onClick={() =>
+            void refresh({ zones: [{ resource: 'invoices', zone: 'activity', args: ['42'] }] })
+          }
+        >
+          Refresh activity
+        </button>
+      </>
+    )
+  }
+  const { Provider } = createBacklitTestProvider({
+    initialPath: '/invoices/show/42',
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
+  await render(<Page />, { wrapper: Provider })
+  await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
+
+  await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
+
+  const alert = page.getByRole('alert')
+  await expect.element(alert).toBeVisible()
+  await expect
+    .element(alert.getByText('This section did not refresh.', { exact: true }))
+    .toBeVisible()
+  await expect
+    .element(alert.getByText('Payments feed is unavailable.', { exact: true }))
+    .toBeVisible()
+  await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
   await manifestRequested.promise
 })
 
