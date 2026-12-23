@@ -433,7 +433,7 @@ test.group('Types | ctx helpers', () => {
       void ctx.success(rawBlock)
       // @ts-expect-error -- ctx.success takes no arguments
       void ctx.success(rawZone)
-      // @ts-expect-error -- ctx.success takes no arguments
+      /** @ts-expect-error -- ctx.success takes no arguments */
       void ctx.success(rawEmbed)
       // @ts-expect-error -- ctx.success takes no arguments
       void ctx.success(rawSlot)

@@ -23,6 +23,7 @@ import {
   type EmbedNode,
   type Tone,
   type ZoneEmbedBuilder,
+  type ZoneNode,
 } from '../../src/main.ts'
 import type * as sdkTypes from '../../src/types/main.ts'
 import * as symbols from '../../src/symbols.ts'
@@ -57,6 +58,17 @@ test.group('Types | blocks', () => {
 
     expectTypeOf<SyncBuilder>().not.toExtend<BlockBuilderContract>()
     expectTypeOf<InvalidNodeBuilder>().not.toExtend<BlockBuilderContract>()
+  })
+
+  test('reject ZoneNode as a BlockBuilderContract node', ({ expectTypeOf }) => {
+    type RawZoneBuilder = { [TO_NODE](ctx: Context): Promise<ZoneNode> }
+
+    expectTypeOf<RawZoneBuilder>().not.toExtend<BlockBuilderContract>()
+    void (() => {
+      /** @ts-expect-error -- ZoneNode is not assignable to Block | EmbedNode */
+      const builder = {} as BlockBuilderContract<ZoneNode>
+      void builder
+    })
   })
 
   test('type blocks as BlocksFactory and callout as returning CalloutBuilder', ({

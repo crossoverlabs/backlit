@@ -192,52 +192,6 @@ export class ZoneEmbedBuilder<
   }
 
   /**
-   * Format and cache the call-site stack from `#callSiteError`, stripping
-   * internal `ZoneEmbedBuilder` and `BlocksFactory.embed` frames so duplicate
-   * embed errors point directly to user code.
-   */
-  // beacon-allow server-api-design: "Add a benchmark to the repository for each choice that you make for speed" — this repository has no benchmark suite, and deferring Error.stack string symbolication and regex filtering until a duplicate embed error is actually thrown avoids unnecessary work on every healthy embed without introducing a speculative optimization.
-  #formatCallSite(): string | undefined {
-    /**
-     * Reuse the formatted stack when this builder already computed it.
-     */
-    if (this.#callSite !== undefined) {
-      return this.#callSite
-    }
-
-    const rawStack = this.#callSiteError.stack
-
-    /**
-     * Leave the call site empty if the runtime omits stack traces.
-     */
-    if (rawStack === undefined) {
-      return undefined
-    }
-
-    const lines = rawStack.split('\n')
-    const firstLine = lines[0]
-    const hasErrorHeader = firstLine !== undefined && !firstLine.trimStart().startsWith('at ')
-    const frameLines = hasErrorHeader ? lines.slice(1) : lines
-
-    /**
-     * Skip leading frames belonging to `ZoneEmbedBuilder` and `BlocksFactory.embed`.
-     */
-    const firstUserFrameIndex = frameLines.findIndex(
-      (line) => !INTERNAL_CALL_SITE_PATTERNS.some((pattern) => pattern.test(line))
-    )
-
-    /**
-     * Leave the call site empty when every stack frame is internal.
-     */
-    if (firstUserFrameIndex === -1) {
-      return undefined
-    }
-
-    this.#callSite = frameLines.slice(firstUserFrameIndex).join('\n')
-    return this.#callSite
-  }
-
-  /**
    * Compute the deterministic embed ID for this embed from the parent embed ID,
    * optional explicit key and zone address.
    */
@@ -304,9 +258,10 @@ export class ZoneEmbedBuilder<
 
   /**
    * Claim `embedId` in `ctx.embedIds` or throw `RuntimeException` with the
-   * formatted call-site stack when another embed in the same request already
-   * claimed it.
+   * lazily formatted call-site stack when another embed in the same request
+   * already claimed it.
    */
+  // beacon-allow server-api-design: "Add a benchmark to the repository for each choice that you make for speed" — this repository has no benchmark suite, and deferring Error.stack string symbolication and regex filtering until a duplicate embed error is actually thrown avoids unnecessary work on every healthy embed without introducing a speculative optimization.
   #claimEmbedId(ctx: Context, embedId: string): void {
     /**
      * Record unseen embed IDs immediately so concurrent siblings detect duplicates.
@@ -320,10 +275,45 @@ export class ZoneEmbedBuilder<
     const error = new RuntimeException(
       `Duplicate embed ID "${embedId}" for zone "${this.#zone.resource}.${this.#zone.name}". Pass a unique .key() to blocks.embed()`
     )
-    const callSite = this.#formatCallSite()
-    if (callSite !== undefined) {
-      error.stack = `${error.name}: ${error.message}\n${callSite}`
+
+    /**
+     * Reuse the formatted stack when this builder already computed it.
+     */
+    if (this.#callSite !== undefined) {
+      error.stack = `${error.name}: ${error.message}\n${this.#callSite}`
+      throw error
     }
+
+    const rawStack = this.#callSiteError.stack
+
+    /**
+     * Leave the stack untouched if the runtime omits stack traces.
+     */
+    if (rawStack === undefined) {
+      throw error
+    }
+
+    const lines = rawStack.split('\n')
+    const firstLine = lines[0]
+    const hasErrorHeader = firstLine !== undefined && !firstLine.trimStart().startsWith('at ')
+    const frameLines = hasErrorHeader ? lines.slice(1) : lines
+
+    /**
+     * Skip leading frames belonging to `ZoneEmbedBuilder` and `BlocksFactory.embed`.
+     */
+    const firstUserFrameIndex = frameLines.findIndex(
+      (line) => !INTERNAL_CALL_SITE_PATTERNS.some((pattern) => pattern.test(line))
+    )
+
+    /**
+     * Leave the stack untouched when every stack frame is internal.
+     */
+    if (firstUserFrameIndex === -1) {
+      throw error
+    }
+
+    this.#callSite = frameLines.slice(firstUserFrameIndex).join('\n')
+    error.stack = `${error.name}: ${error.message}\n${this.#callSite}`
     throw error
   }
 

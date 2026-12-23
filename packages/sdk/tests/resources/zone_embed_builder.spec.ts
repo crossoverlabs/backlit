@@ -28,6 +28,7 @@ import {
   type ZoneDefinition,
 } from '../../src/main.ts'
 import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
+import { NoteBlockBuilder } from '../helpers/note_block_builder.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ZoneEmbedBuilder | embedding', () => {
@@ -1480,13 +1481,17 @@ test.group('ZoneEmbedBuilder | embedId and key', () => {
     assert.match(nestedLeafNode.id, /^[0-9a-f]{10}$/)
   })
 
-  test('forward the resolved embedId onto the child context', async ({ assert }) => {
+  test('forward the resolved embedId onto the child context passed to block builders', async ({
+    assert,
+  }) => {
     const observedEmbedIds: (string | undefined)[] = []
     const invoices = defineResource('invoices')
-    const totals = invoices.zone('totals').use((ctx) => {
-      observedEmbedIds.push((ctx as unknown as { embedId?: string }).embedId)
-      return blocks.callout('Totals')
-    })
+    const totals = invoices.zone('totals').use(
+      () =>
+        new NoteBlockBuilder('Totals', (ctx) => {
+          observedEmbedIds.push(ctx.embedId)
+        })
+    )
     const parentCtx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
 
     await blocks.embed(totals).key('primary')[TO_NODE](parentCtx)
