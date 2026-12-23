@@ -59,6 +59,7 @@ export type {
   ViewResponse,
   ViewSuccessResponse,
   ZoneAddress,
+  ZoneNode,
   ZoneResponse,
   ZoneSuccessResponse,
 } from '@usebacklit/protocol'
@@ -318,21 +319,6 @@ export type CreateContextOptions = {
 
   /** Stable embed identifier for this execution when running as an embedded zone. */
   embedId?: string
-}
-
-/**
- * Optional input, embed identifier and preloaded embed data passed when
- * executing a child handler through `HandlerExecutor.executeChild`.
- */
-export type ExecuteChildOptions = {
-  /** Action input forwarded to the handler when executing a child action. */
-  input?: unknown
-
-  /** Stable embed identifier forwarded onto `childCtx.embedId`. */
-  embedId?: string
-
-  /** Preloaded data assigned onto `childCtx.embedData` after deriving the child context. */
-  embedData?: unknown
 }
 
 /**

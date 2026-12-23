@@ -14,7 +14,6 @@ import debug from '../debug.ts'
 import { UnauthorizedException } from '../errors.ts'
 import type {
   CreateContextOptions,
-  ExecuteChildOptions,
   HandlerAddress,
   HandlerResult,
   ResolvedHandler,
@@ -34,9 +33,8 @@ const UNAUTHENTICATED_MESSAGES = {
  * parameter mapping and handler invocation in one place and order.
  *
  * `App.resolve` returns a `HandlerExecutor` for top-level requests handled by
- * `HttpKernel` and other integrations, while internal callers such as embedded
- * zones construct a `HandlerExecutor` and call `executeChild` against the
- * parent context.
+ * `HttpKernel` and other integrations, while embedded zones derive a child
+ * `Context` via `ctx.child(...)` and invoke `executor.execute(childCtx)`.
  *
  * @example
  * ```ts
@@ -44,7 +42,15 @@ const UNAUTHENTICATED_MESSAGES = {
  *   { kind: 'zone', resource: 'invoices', name: 'payments', args: ['42'] },
  *   { isPublic: false, params: ['id'], execute: (ctx) => payments.execute(ctx) }
  * )
- * const result = await executor.executeChild(parentCtx, { embedData: invoice })
+ * const childCtx = parentCtx.child({
+ *   kind: 'zone',
+ *   resource: 'invoices',
+ *   name: 'payments',
+ *   args: ['42'],
+ *   isPublic: false,
+ *   embedId: 'payments',
+ * })
+ * const result = await executor.execute(childCtx)
  * ```
  */
 // beacon-allow server-package-design: "Ship test factories when a consumer imports a class of the package to build on it, and uses that class in its own tests" — consumers obtain HandlerExecutor from App.resolve with InMemoryResolver or construct it directly from a HandlerAddress and ResolvedHandler, matching App and HttpKernel which also omit factories.
@@ -197,51 +203,5 @@ export class HandlerExecutor implements ResolvedHandler {
 
     debug('executing %s "%s.%s"', this.#address.kind, this.#address.resource, this.#address.name)
     return this.#handler.execute(ctx, input)
-  }
-
-  /**
-   * Derive a child context from `parent` via `parent.child(...)`, forwarding
-   * optional `embedId`, attaching optional preloaded `embedData`, and running
-   * the handler through `execute`.
-   *
-   * @param parent - Enclosing request context to derive the child from
-   * @param options - Optional action input, `embedId` and preloaded `embedData`
-   *
-   * @example
-   * ```ts
-   * const result = await executor.executeChild(parentCtx, {
-   *   embedId: 'payments',
-   *   embedData: invoice,
-   * })
-   * ```
-   */
-  async executeChild(parent: Context, options: ExecuteChildOptions = {}): Promise<HandlerResult> {
-    debug(
-      'executing child %s "%s.%s" (%s, %s)',
-      this.#address.kind,
-      this.#address.resource,
-      this.#address.name,
-      options.embedId !== undefined ? `embedId "${options.embedId}"` : 'without embedId',
-      options.embedData !== undefined ? 'with embedData' : 'without embedData'
-    )
-
-    const childCtx = parent.child({
-      kind: this.#address.kind,
-      resource: this.#address.resource,
-      name: this.#address.name,
-      args: [...this.#address.args],
-      isPublic: this.isPublic,
-      ...(options.embedId !== undefined && { embedId: options.embedId }),
-    })
-
-    /**
-     * Assign preloaded embed data after cloning so `ctx.child()` remains
-     * independent of zone embedding.
-     */
-    if (options.embedData !== undefined) {
-      childCtx.embedData = options.embedData
-    }
-
-    return this.execute(childCtx, options.input)
   }
 }

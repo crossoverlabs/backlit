@@ -16,6 +16,7 @@ import type {
   Slot,
   ViewSuccessResponse,
   ZoneAddress,
+  ZoneNode,
   ZoneSuccessResponse,
 } from '@usebacklit/protocol'
 
@@ -64,17 +65,21 @@ export class ResponseBuilder {
   }
 
   /**
-   * Build a 200 success response carrying a zone’s serialized nodes.
+   * Build a 200 success response carrying a single rendered `ZoneNode`.
    *
-   * @param content - Serialized protocol nodes for the zone
+   * @param node - Serialized protocol `ZoneNode` for the zone
    *
    * @example
    * ```ts
-   * const response = responseBuilder.zoneSuccess([{ kind: 'callout', title: 'Paid' }])
+   * const response = responseBuilder.zoneSuccess({
+   *   kind: 'zone',
+   *   address: { resource: 'invoices', zone: 'totals' },
+   *   slots: { content: [] },
+   * })
    * ```
    */
-  zoneSuccess(content: Slot): ZoneSuccessResponse {
-    return { backlit: this.#version, type: 'success', status: 200, content }
+  zoneSuccess(node: ZoneNode): ZoneSuccessResponse {
+    return { backlit: this.#version, type: 'success', status: 200, content: [node] }
   }
 
   /**

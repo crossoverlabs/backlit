@@ -185,8 +185,7 @@ export class Context extends Macroable {
 
   /**
    * Stable embed identifier for the currently executing embedded zone.
-   * `undefined` on top-level requests and child contexts created without an
-   * `embedId`.
+   * `undefined` on top-level requests.
    *
    * @example
    * ```ts
@@ -266,12 +265,12 @@ export class Context extends Macroable {
    * zone. Copies own enumerable properties (`user`, `http`, `onDefect` and
    * middleware properties) by reference, initializes a fresh empty
    * null-prototype `params` map, clears `sourceZone` and `embedData` to
-   * `undefined`, clears `embedId` unless supplied in `values`, shares
-   * `embedIds` by reference across the request tree, and clones
-   * `zonesReference` so concurrent sibling branches stay isolated.
+   * `undefined`, sets `embedId` from `values`, shares `embedIds` by reference
+   * across the request tree, and clones `zonesReference` so concurrent sibling
+   * branches stay isolated.
    *
-   * @param values - Handler address, optional arguments, visibility and
-   *   optional embed ID for the child context
+   * @param values - Handler address, optional arguments, visibility and embed
+   *   ID for the child context
    *
    * @example
    * ```ts
@@ -287,16 +286,15 @@ export class Context extends Macroable {
    */
   // beacon-allow server/code-style.md: "Keep a public method short. When it has three or more steps that each deserve a name, call each step as a #private method" — Decision 0081 forbids #private members on Context so emitted .d.ts stays structural for HandlerContext<Params> in @usebacklit/sdk.
   child(
-    values: Pick<
-      CreateContextOptions,
-      'kind' | 'resource' | 'name' | 'args' | 'isPublic' | 'embedId'
-    >
+    values: Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'> &
+      Required<Pick<CreateContextOptions, 'embedId'>>
   ): Context {
     debug(
-      'creating child %s context "%s.%s" from %s "%s.%s"',
+      'creating child %s context "%s.%s" (embedId "%s") from %s "%s.%s"',
       values.kind,
       values.resource,
       values.name,
+      values.embedId,
       this.kind,
       this.resource,
       this.name
@@ -308,7 +306,7 @@ export class Context extends Macroable {
       name: values.name,
       ...(values.args !== undefined && { args: [...values.args] }),
       isPublic: values.isPublic,
-      ...(values.embedId !== undefined && { embedId: values.embedId }),
+      embedId: values.embedId,
     })
 
     /**

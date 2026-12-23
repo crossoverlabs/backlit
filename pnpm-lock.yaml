@@ -33,6 +33,9 @@ catalogs:
     '@japa/runner':
       specifier: 5.4.0
       version: 5.4.0
+    '@noble/hashes':
+      specifier: 2.5.1
+      version: 2.5.1
     '@playwright/test':
       specifier: 1.65.2
       version: 1.65.2
@@ -499,6 +502,9 @@ importers:
 
   packages/foundation:
     dependencies:
+      '@noble/hashes':
+        specifier: 'catalog:'
+        version: 2.5.1
       '@poppinss/exception':
         specifier: 'catalog:'
         version: 1.2.3
@@ -2646,6 +2652,10 @@ packages:
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
+
+  '@noble/hashes@2.5.1':
+    resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
+    engines: {node: '>= 20.19.0'}
 
   '@nodable/entities@3.1.0':
     resolution: {integrity: sha512-LsS/DjHr+uDM647Gru/cA8+J3a3HfhttwCKLyuoyN7yXTFCxKBtSgMQBvrW9yNPa2/zDRUNuGPaH5QUFoa4arQ==}
@@ -11022,6 +11032,8 @@ snapshots:
 
   '@next/swc-win32-x64-msvc@16.5.1':
     optional: true
+
+  '@noble/hashes@2.5.1': {}
 
   '@nodable/entities@3.1.0': {}
 

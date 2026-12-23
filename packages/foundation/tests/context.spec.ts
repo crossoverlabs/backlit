@@ -223,6 +223,7 @@ test.group('Context | child', () => {
       name: 'summary',
       args: ['42', 'usd'],
       isPublic: false,
+      embedId: 'summary',
     })
 
     assert.instanceOf(child, Context)
@@ -241,6 +242,7 @@ test.group('Context | child', () => {
       resource: 'invoices',
       name: 'totals',
       isPublic: true,
+      embedId: 'totals',
     })
 
     assert.deepEqual(child.args, [])
@@ -256,6 +258,7 @@ test.group('Context | child', () => {
       name: 'totals',
       args: inputArgs,
       isPublic: false,
+      embedId: 'totals',
     })
     inputArgs.push('extra')
 
@@ -271,6 +274,7 @@ test.group('Context | child', () => {
       resource: 'invoices',
       name: 'totals',
       isPublic: false,
+      embedId: 'totals',
     })
 
     assert.deepEqual(Object.keys(child.params), [])
@@ -291,6 +295,7 @@ test.group('Context | child', () => {
       resource: 'invoices',
       name: 'totals',
       isPublic: false,
+      embedId: 'totals',
     })
 
     assert.strictEqual(child.user, user)
@@ -314,12 +319,14 @@ test.group('Context | child', () => {
         resource: 'invoices',
         name: 'totals',
         isPublic: false,
+        embedId: 'totals',
       })
       .child({
         kind: 'zone',
         resource: 'invoices',
         name: 'breakdown',
         isPublic: false,
+        embedId: 'breakdown',
       })
 
     assert.strictEqual(grandchild.user, user)
@@ -341,6 +348,7 @@ test.group('Context | child', () => {
       resource: 'invoices',
       name: 'totals',
       isPublic: false,
+      embedId: 'totals',
     })
     child.tenant = 'beta'
     child.onDefect = childOnDefect
@@ -366,6 +374,7 @@ test.group('Context | child', () => {
       resource: 'invoices',
       name: 'totals',
       isPublic: false,
+      embedId: 'totals',
     })
     child.reportDefect('Missing formatter')
 
@@ -385,6 +394,7 @@ test.group('Context | child', () => {
       resource: 'invoices',
       name: 'lines',
       isPublic: false,
+      embedId: 'lines',
     })
 
     assert.isUndefined(child.sourceZone)
@@ -406,6 +416,7 @@ test.group('Context | child', () => {
       name: 'totals',
       args: ['2'],
       isPublic: false,
+      embedId: 'totals',
     })
     child.args.push('3')
     child.params.extra = 'yes'
@@ -431,6 +442,7 @@ test.group('Context | child', () => {
       resource: 'payments',
       name: 'summary',
       isPublic: true,
+      embedId: 'summary',
     })
 
     assert.isFalse(parent.can('view'))
@@ -458,6 +470,7 @@ test.group('Context | child', () => {
       resource: 'payments',
       name: 'summary',
       isPublic: true,
+      embedId: 'summary',
     })
 
     assert.equal(parentLocale, 'invoices-en')
@@ -488,6 +501,7 @@ test.group('Context | zonesReference', () => {
       resource: 'invoices',
       name: 'totals',
       isPublic: false,
+      embedId: 'totals',
     })
 
     assert.isFalse(child.zonesReference.has('invoices', 'summary'))
@@ -505,6 +519,7 @@ test.group('Context | zonesReference', () => {
       resource: 'invoices',
       name: 'recalculate',
       isPublic: false,
+      embedId: 'recalculate',
     })
 
     assert.notStrictEqual(child.zonesReference, parent.zonesReference)
@@ -525,6 +540,7 @@ test.group('Context | zonesReference', () => {
       resource: 'invoices',
       name: 'totals',
       isPublic: false,
+      embedId: 'left',
     })
     firstChild.zonesReference.track('invoices', 'totals')
 
@@ -533,6 +549,7 @@ test.group('Context | zonesReference', () => {
       resource: 'invoices',
       name: 'totals',
       isPublic: false,
+      embedId: 'right',
     })
     siblingChild.zonesReference.track('invoices', 'totals')
 
@@ -562,21 +579,7 @@ test.group('Context | embedId and embedIds', () => {
     assert.equal(ctx.embedId, 'totals')
   })
 
-  test('clear embedId on a child context when omitted from child options', ({ assert }) => {
-    const parent = new ContextFactory().merge({ kind: 'zone', embedId: 'outer' }).create()
-
-    const child = parent.child({
-      kind: 'zone',
-      resource: 'invoices',
-      name: 'lines',
-      isPublic: false,
-    })
-
-    assert.isUndefined(child.embedId)
-    assert.equal(parent.embedId, 'outer')
-  })
-
-  test('forward embedId onto a child context without changing the parent embedId', ({ assert }) => {
+  test('set embedId on a child context without changing the parent embedId', ({ assert }) => {
     const parent = new ContextFactory().merge({ kind: 'zone', embedId: 'outer' }).create()
 
     const child = parent.child({

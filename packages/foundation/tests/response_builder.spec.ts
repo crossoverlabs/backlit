@@ -16,13 +16,11 @@ test.group('ResponseBuilder', () => {
   test('build view, zone and action success responses stamped with the package version', ({
     assert,
   }) => {
-    const embedNode = {
-      kind: 'embed' as const,
-      id: 'totals',
+    const zoneNode = {
+      kind: 'zone' as const,
       address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-      slots: { content: [] },
+      slots: { content: [{ kind: 'callout' as const, title: 'Paid' }] },
     }
-    const zoneContent = [{ kind: 'callout' as const, title: 'Paid' }, embedNode]
 
     assert.deepEqual(responseBuilder.viewSuccess([{ kind: 'callout', title: 'Paid' }]), {
       backlit: packageJson.version,
@@ -30,11 +28,11 @@ test.group('ResponseBuilder', () => {
       status: 200,
       content: [{ kind: 'callout', title: 'Paid' }],
     })
-    assert.deepEqual(responseBuilder.zoneSuccess(zoneContent), {
+    assert.deepEqual(responseBuilder.zoneSuccess(zoneNode), {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
-      content: zoneContent,
+      content: [zoneNode],
     })
     assert.deepEqual(responseBuilder.actionSuccess(), {
       backlit: packageJson.version,

@@ -101,23 +101,15 @@ test.group('EmbedId | validation', () => {
 })
 
 test.group('EmbedId | fromAddress', () => {
-  test('derive a deterministic 8-character base36 hash for a top-level address', ({ assert }) => {
+  test('derive a deterministic 10-character lowercase hex SHA-256 hash for a top-level address', ({
+    assert,
+  }) => {
     const first = EmbedId.fromAddress({ resource: 'invoices', zone: 'totals', args: ['42'] })
     const second = EmbedId.fromAddress({ resource: 'invoices', zone: 'totals', args: ['42'] })
 
-    assert.match(first.toString(), /^[a-z0-9]{8}$/)
-    assert.equal(first.toString(), 'pumbcy20')
+    assert.match(first.toString(), /^[0-9a-f]{10}$/)
+    assert.equal(first.toString(), 'd0d08e2590')
     assert.equal(first.toString(), second.toString())
-  })
-
-  test('pad base36 hashes shorter than 8 characters with leading zeros', ({ assert }) => {
-    const embedId = EmbedId.fromAddress({
-      resource: 'invoices',
-      zone: 'totals',
-      args: ['a', 'b'],
-    })
-
-    assert.equal(embedId.toString(), '0aij460v')
   })
 
   test('treat omitted args and empty args identically for a top-level address', ({ assert }) => {
@@ -173,21 +165,24 @@ test.group('EmbedId | fromAddress', () => {
     assert.notEqual(joinedDigitsLeft.toString(), joinedDigitsRight.toString())
   })
 
-  test('hash unicode address arguments deterministically into an 8-character base36 ID', ({
+  test('hash unicode address arguments deterministically into a 10-character lowercase hex SHA-256 ID', ({
     assert,
   }) => {
     const first = EmbedId.fromAddress({ resource: 'invoices', zone: 'totals', args: ['café-€'] })
     const second = EmbedId.fromAddress({ resource: 'invoices', zone: 'totals', args: ['café-€'] })
     const ascii = EmbedId.fromAddress({ resource: 'invoices', zone: 'totals', args: ['cafe-E'] })
 
-    assert.match(first.toString(), /^[a-z0-9]{8}$/)
+    assert.match(first.toString(), /^[0-9a-f]{10}$/)
+    assert.equal(first.toString(), 'fe3b372f5c')
     assert.equal(first.toString(), second.toString())
     assert.notEqual(first.toString(), ascii.toString())
   })
 })
 
 test.group('EmbedId | child derivation', () => {
-  test('derive a deterministic 8-character base36 hash for a nested zone address', ({ assert }) => {
+  test('derive a deterministic 10-character lowercase hex SHA-256 hash for a nested zone address', ({
+    assert,
+  }) => {
     const parent = new EmbedId('summary')
     const address = { resource: 'invoices', zone: 'lines', args: ['42'] }
 
@@ -195,8 +190,8 @@ test.group('EmbedId | child derivation', () => {
     const second = parent.childFromAddress(address)
     const topLevel = EmbedId.fromAddress(address)
 
-    assert.match(first.toString(), /^[a-z0-9]{8}$/)
-    assert.equal(first.toString(), '4zfbtfs7')
+    assert.match(first.toString(), /^[0-9a-f]{10}$/)
+    assert.equal(first.toString(), 'd00eaab425')
     assert.equal(first.toString(), second.toString())
     assert.notEqual(first.toString(), topLevel.toString())
   })
@@ -221,7 +216,9 @@ test.group('EmbedId | child derivation', () => {
     assert.notEqual(underLeft.toString(), underRight.toString())
   })
 
-  test('derive a deterministic 8-character base36 hash for a nested explicit key', ({ assert }) => {
+  test('derive a deterministic 10-character lowercase hex SHA-256 hash for a nested explicit key', ({
+    assert,
+  }) => {
     const parent = new EmbedId('summary')
 
     const first = parent.childFromKey('left')
@@ -229,8 +226,8 @@ test.group('EmbedId | child derivation', () => {
     const sibling = parent.childFromKey('right')
     const otherParent = new EmbedId('detail').childFromKey('left')
 
-    assert.match(first.toString(), /^[a-z0-9]{8}$/)
-    assert.equal(first.toString(), 'gmay8dhl')
+    assert.match(first.toString(), /^[0-9a-f]{10}$/)
+    assert.equal(first.toString(), 'cb8e0c8e06')
     assert.equal(first.toString(), second.toString())
     assert.notEqual(first.toString(), 'left')
     assert.notEqual(first.toString(), sibling.toString())
@@ -264,7 +261,7 @@ test.group('EmbedId | child derivation', () => {
       )
     })
 
-  test('keep multi-level nested embed IDs flat at 8 characters', ({ assert }) => {
+  test('keep multi-level nested embed IDs flat at 10 lowercase hex characters', ({ assert }) => {
     const root = EmbedId.fromAddress({ resource: 'invoices', zone: 'overview', args: ['42'] })
     const levelTwo = root.childFromKey('panel')
     const levelThree = levelTwo.childFromAddress({
@@ -274,9 +271,9 @@ test.group('EmbedId | child derivation', () => {
     })
     const levelFour = levelThree.childFromKey('summary')
 
-    assert.match(levelTwo.toString(), /^[a-z0-9]{8}$/)
-    assert.match(levelThree.toString(), /^[a-z0-9]{8}$/)
-    assert.match(levelFour.toString(), /^[a-z0-9]{8}$/)
+    assert.match(levelTwo.toString(), /^[0-9a-f]{10}$/)
+    assert.match(levelThree.toString(), /^[0-9a-f]{10}$/)
+    assert.match(levelFour.toString(), /^[0-9a-f]{10}$/)
     assert.equal(
       new Set([root.toString(), levelTwo.toString(), levelThree.toString(), levelFour.toString()])
         .size,

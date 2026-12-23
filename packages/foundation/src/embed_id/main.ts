@@ -7,6 +7,8 @@
  * file that was distributed with this source code.
  */
 
+import { sha256 } from '@noble/hashes/sha2.js'
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
 import { InvalidArgumentsException } from '@poppinss/exception'
 import type { ZoneAddress } from '@usebacklit/protocol'
 
@@ -18,52 +20,18 @@ import debug from '../debug.ts'
 const EMBED_ID_PATTERN = /^[A-Za-z0-9_-]+$/
 
 /**
- * 32-bit FNV-1a prime used for both hashing lanes.
+ * Number of leading SHA-256 bytes kept for each hashed embed identifier
+ * (5 bytes = 40 bits = 10 lowercase hexadecimal characters).
  */
-const FNV_PRIME = 0x01000193
-
-/**
- * Offset basis for the first 32-bit FNV-1a lane.
- */
-const FNV_OFFSET_LANE_ONE = 0x811c9dc5
-
-/**
- * Offset basis for the second 32-bit FNV-1a lane.
- */
-const FNV_OFFSET_LANE_TWO = 0x84222325
-
-/**
- * Final avalanche multiplier for lane one.
- */
-const FNV_FINAL_MIX_LANE_ONE = 0x85ebca6b
-
-/**
- * Final avalanche multiplier for lane two.
- */
-const FNV_FINAL_MIX_LANE_TWO = 0xc2b2ae35
-
-/**
- * Bit mask extracting the top 9 bits from lane two to combine with lane one into 41 bits.
- */
-const NINE_BIT_MASK = 0x1ff
-
-/**
- * Multiplier shifting the high 9 bits above the 32-bit low word (`2^32`).
- */
-const UINT32_RANGE = 0x100000000
-
-/**
- * Fixed character width of hashed base36 embed identifiers.
- */
-const HASH_LENGTH = 8
+const HASH_BYTE_LENGTH = 5
 
 /**
  * Represents a validated, URL-safe embed identifier for an embedded zone.
  *
  * Top-level embeds either preserve an explicit key verbatim via `new EmbedId(key)`
  * or hash their address via `EmbedId.fromAddress(address)`. Nested embeds derive
- * flat 8-character base36 hashes from their parent `EmbedId` via
- * `childFromAddress` or `childFromKey`.
+ * flat 10-character lowercase hexadecimal SHA-256 hashes from their parent
+ * `EmbedId` via `childFromAddress` or `childFromKey`.
  *
  * @example
  * ```ts
@@ -95,8 +63,8 @@ export class EmbedId {
 
   /**
    * Compute a deterministic top-level `EmbedId` for a zone address by hashing
-   * `JSON.stringify([null, resource, zone, ...args])` into an 8-character
-   * lowercase base36 string.
+   * `JSON.stringify([null, resource, zone, ...args])` into a 10-character
+   * lowercase hexadecimal SHA-256 digest (5 bytes).
    *
    * @param address - Zone address with optional arguments
    *
@@ -113,34 +81,11 @@ export class EmbedId {
   }
 
   /**
-   * Hash an input string synchronously into an 8-character lowercase base36
-   * digest using a pure-JS dual-lane 41-bit FNV-1a algorithm.
+   * Hash an input string synchronously into a 10-character lowercase
+   * hexadecimal digest using SHA-256 truncated to 5 bytes.
    */
   static #hash(input: string): string {
-    let laneOne = FNV_OFFSET_LANE_ONE
-    let laneTwo = FNV_OFFSET_LANE_TWO
-
-    for (let index = 0; index < input.length; index += 1) {
-      const code = input.charCodeAt(index)
-      laneOne ^= code
-      laneOne = Math.imul(laneOne, FNV_PRIME)
-      laneTwo ^= code ^ (index & 0xff)
-      laneTwo = Math.imul(laneTwo, FNV_PRIME)
-    }
-
-    /**
-     * Mix both lanes so single-character differences distribute across all 41 bits.
-     */
-    laneOne ^= laneOne >>> 16
-    laneOne = Math.imul(laneOne, FNV_FINAL_MIX_LANE_ONE)
-    laneOne ^= laneOne >>> 13
-    laneTwo ^= laneTwo >>> 16
-    laneTwo = Math.imul(laneTwo, FNV_FINAL_MIX_LANE_TWO)
-    laneTwo ^= laneTwo >>> 13
-
-    const low = laneOne >>> 0
-    const high = (laneTwo >>> 0) & NINE_BIT_MASK
-    return (high * UINT32_RANGE + low).toString(36).padStart(HASH_LENGTH, '0')
+    return bytesToHex(sha256(utf8ToBytes(input)).subarray(0, HASH_BYTE_LENGTH))
   }
 
   /**
