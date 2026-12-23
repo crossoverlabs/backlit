@@ -9,7 +9,7 @@
 
 import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
 import { type Context, EmbedId, HandlerExecutor } from '@usebacklit/foundation'
-import type { EmbedNode, Slot, ZoneAddress } from '@usebacklit/protocol'
+import type { EmbedNode, ZoneAddress, ZoneNode } from '@usebacklit/protocol'
 
 import debug from '../debug.ts'
 import { TO_NODE } from '../symbols.ts'
@@ -31,12 +31,13 @@ const INTERNAL_CALL_SITE_PATTERNS = [
 ]
 
 /**
- * Builds an `EmbedNode` carrying a deterministic `embedId` by validating
- * uniqueness against `ctx.embedIds`, running `ZoneDefinition.execute` through
- * `HandlerExecutor.executeChild` (which forwards `embedId`, clones
- * `ctx.zonesReference`, attaches optional preloaded `embedData`, enforces the
- * zone’s private-by-default authentication check, and maps `ctx.params`), and
- * unwrapping its rendered `Slot` via `handlerResultSerializer`.
+ * Builds an `EmbedNode` carrying a deterministic `embedId` and wrapping the
+ * rendered `ZoneNode`. Validates uniqueness against `ctx.embedIds`, derives a
+ * child context via `ctx.child(...)` (which sets `embedId`, shares `embedIds`,
+ * and clones `ctx.zonesReference`), attaches optional preloaded `embedData`,
+ * runs `ZoneDefinition.execute` through `HandlerExecutor.execute` (enforcing
+ * the zone’s private-by-default authentication check and mapping `ctx.params`),
+ * and unwraps the `ZoneNode` via `handlerResultSerializer.unwrapZoneNode`.
  *
  * Any exception thrown by duplicate embed detection, authentication, cycle
  * detection, or the zone handler (including self-handled errors such as
@@ -161,8 +162,8 @@ export class ZoneEmbedBuilder<
 
   /**
    * Resolve this embed’s deterministic `embedId`, verify uniqueness across the
-   * request tree, execute the embedded zone through
-   * `HandlerExecutor.executeChild`, and emit an `EmbedNode`.
+   * request tree, derive a child context and execute the embedded zone through
+   * `HandlerExecutor.execute`, unwrap its `ZoneNode`, and emit an `EmbedNode`.
    *
    * @param ctx - The parent request context
    *
@@ -180,14 +181,13 @@ export class ZoneEmbedBuilder<
     }
     const embedId = this.#resolveEmbedId(ctx, address)
     this.#claimEmbedId(ctx, embedId)
-    const content = await this.#renderContent(ctx, embedId)
+    const zone = await this.#renderZone(ctx, embedId)
 
     debug('rendered embedded zone "%s.%s" as "%s"', this.#zone.resource, this.#zone.name, embedId)
     return {
       kind: 'embed',
       id: embedId,
-      address,
-      slots: { content },
+      zone,
     }
   }
 
@@ -328,21 +328,35 @@ export class ZoneEmbedBuilder<
   }
 
   /**
-   * Execute the embedded zone through `HandlerExecutor.executeChild` and
-   * unwrap its rendered `Slot`.
+   * Derive a child context, execute the embedded zone through
+   * `HandlerExecutor.execute`, and unwrap its rendered `ZoneNode`.
    */
-  async #renderContent(ctx: Context, embedId: string): Promise<Slot> {
+  async #renderZone(ctx: Context, embedId: string): Promise<ZoneNode> {
+    const args = [...this.#args]
+    const childCtx = ctx.child({
+      kind: 'zone',
+      resource: this.#zone.resource,
+      name: this.#zone.name,
+      args,
+      isPublic: this.#zone.isPublic,
+      embedId,
+    })
+
+    if (this.#embedData !== undefined) {
+      childCtx.embedData = this.#embedData
+    }
+
     const executor = new HandlerExecutor(
       {
         kind: 'zone',
         resource: this.#zone.resource,
         name: this.#zone.name,
-        args: this.#args as string[],
+        args,
       },
       {
         isPublic: this.#zone.isPublic,
         params: this.#zone.params,
-        execute: (childCtx) => this.#zone.execute(childCtx as ZoneContext),
+        execute: (zoneCtx) => this.#zone.execute(zoneCtx as ZoneContext),
       }
     )
 
@@ -353,12 +367,9 @@ export class ZoneEmbedBuilder<
       embedId,
       this.#embedData !== undefined ? 'with embedData' : 'without embedData'
     )
-    const response = await executor.executeChild(ctx, {
-      embedId,
-      ...(this.#embedData !== undefined && { embedData: this.#embedData }),
-    })
+    const response = await executor.execute(childCtx)
 
-    return handlerResultSerializer.unwrapZoneContent(response, {
+    return handlerResultSerializer.unwrapZoneNode(response, {
       resource: this.#zone.resource,
       zone: this.#zone.name,
     })

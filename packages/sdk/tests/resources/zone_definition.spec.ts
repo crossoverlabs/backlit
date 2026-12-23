@@ -25,7 +25,7 @@ import { NoteBlockBuilder } from '../helpers/note_block_builder.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ZoneDefinition', () => {
-  test('return the rendered content slot directly in a success response', async ({ assert }) => {
+  test('return the zone node without an id in a success response', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices
       .zone('payments', ['id', 'year'])
@@ -59,11 +59,17 @@ test.group('ZoneDefinition', () => {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
-      content: [{ kind: 'callout', title: 'Paid 7 2026' }],
+      content: [
+        {
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'payments', args: ['7', '2026'] },
+          slots: { content: [{ kind: 'callout', title: 'Paid 7 2026' }] },
+        },
+      ],
     })
   })
 
-  test('return multiple rendered blocks directly in the content slot', async ({ assert }) => {
+  test('omit address.args when the zone has no arguments', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.zone('totals').use(() => [blocks.callout('Paid'), blocks.callout('Due')])
     const app = defineApp({
@@ -90,13 +96,21 @@ test.group('ZoneDefinition', () => {
       type: 'success',
       status: 200,
       content: [
-        { kind: 'callout', title: 'Paid' },
-        { kind: 'callout', title: 'Due' },
+        {
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'totals' },
+          slots: {
+            content: [
+              { kind: 'callout', title: 'Paid' },
+              { kind: 'callout', title: 'Due' },
+            ],
+          },
+        },
       ],
     })
   })
 
-  test('return an empty content slot when the zone handler returns an empty list', async ({
+  test('return an empty zone node when the zone handler returns an empty list', async ({
     assert,
   }) => {
     const invoices = defineResource('invoices')
@@ -124,7 +138,13 @@ test.group('ZoneDefinition', () => {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
-      content: [],
+      content: [
+        {
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'totals' },
+          slots: { content: [] },
+        },
+      ],
     })
   })
 
@@ -203,8 +223,16 @@ test.group('ZoneDefinition', () => {
       type: 'success',
       status: 200,
       content: [
-        { kind: 'note', title: 'First' },
-        { kind: 'note', title: 'Second' },
+        {
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'totals' },
+          slots: {
+            content: [
+              { kind: 'note', title: 'First' },
+              { kind: 'note', title: 'Second' },
+            ],
+          },
+        },
       ],
     })
   })

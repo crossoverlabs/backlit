@@ -144,7 +144,13 @@ test.group('defineApp', () => {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
-      content: [{ kind: 'callout', title: 'Payments of invoice 7' }],
+      content: [
+        {
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'payments', args: ['7'] },
+          slots: { content: [{ kind: 'callout', title: 'Payments of invoice 7' }] },
+        },
+      ],
     })
   })
 

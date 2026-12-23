@@ -21,7 +21,6 @@ export type {
   CreateContextOptions,
   Defect,
   DefectReporter,
-  ExecuteChildOptions,
   HandlerAddress,
   HandlerKind,
   HandlerResult,
@@ -61,6 +60,7 @@ export type {
   ViewResponse,
   ViewSuccessResponse,
   ZoneAddress,
+  ZoneNode,
   ZoneResponse,
   ZoneSuccessResponse,
 } from '@usebacklit/protocol'

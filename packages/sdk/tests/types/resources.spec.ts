@@ -17,6 +17,7 @@ import type {
   RefreshResponse,
   Slot,
   ViewResponse,
+  ZoneNode,
   ZoneSuccessResponse,
 } from '@usebacklit/protocol'
 import * as z from 'zod'
@@ -125,7 +126,7 @@ test.group('Types | resources', () => {
       totalsCtx: ZoneContext<[], undefined>
     ) => {
       const response = await payments.execute(paymentsCtx)
-      expectTypeOf(response.content).toEqualTypeOf<Slot>()
+      expectTypeOf(response.content).toEqualTypeOf<[ZoneNode]>()
       /** @ts-expect-error -- execute requires matching params and embedData on ctx */
       await payments.execute(totalsCtx)
     }
@@ -411,11 +412,15 @@ test.group('Types | ctx helpers', () => {
 
   test('reject raw nodes, invalid content and nonnumeric status codes', () => {
     const rawBlock: Block = { kind: 'callout', title: 'Paid' }
+    const rawZone: ZoneNode = {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals' },
+      slots: { content: [] },
+    }
     const rawEmbed: EmbedNode = {
       kind: 'embed',
       id: 'totals',
-      address: { resource: 'invoices', zone: 'totals' },
-      slots: { content: [] },
+      zone: rawZone,
     }
     const rawSlot: Slot = [rawBlock]
 
@@ -426,6 +431,8 @@ test.group('Types | ctx helpers', () => {
       void ctx.success(blocks.callout('Paid'))
       // @ts-expect-error -- ctx.success takes no arguments
       void ctx.success(rawBlock)
+      // @ts-expect-error -- ctx.success takes no arguments
+      void ctx.success(rawZone)
       // @ts-expect-error -- ctx.success takes no arguments
       void ctx.success(rawEmbed)
       // @ts-expect-error -- ctx.success takes no arguments

@@ -61,8 +61,11 @@ test.group('ZoneEmbedBuilder | embedding', () => {
         {
           kind: 'embed',
           id: EmbedId.fromAddress({ resource: 'invoices', zone: 'totals' }).toString(),
-          address: { resource: 'invoices', zone: 'totals' },
-          slots: { content: [{ kind: 'callout', title: 'Total: $500' }] },
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'totals' },
+            slots: { content: [{ kind: 'callout', title: 'Total: $500' }] },
+          },
         },
       ],
     })
@@ -114,8 +117,11 @@ test.group('ZoneEmbedBuilder | embedding', () => {
             zone: 'payments',
             args: ['42', '2026'],
           }).toString(),
-          address: { resource: 'invoices', zone: 'payments', args: ['42', '2026'] },
-          slots: { content: [{ kind: 'callout', title: 'Payments 42 (2026)' }] },
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'payments', args: ['42', '2026'] },
+            slots: { content: [{ kind: 'callout', title: 'Payments 42 (2026)' }] },
+          },
         },
       ],
     })
@@ -164,17 +170,23 @@ test.group('ZoneEmbedBuilder | embedding', () => {
         {
           kind: 'embed',
           id: summaryId.toString(),
-          address: { resource: 'invoices', zone: 'summary', args: ['7'] },
-          slots: {
-            content: [
-              { kind: 'callout', title: 'Summary 7' },
-              {
-                kind: 'embed',
-                id: breakdownId.toString(),
-                address: { resource: 'invoices', zone: 'breakdown', args: ['7'] },
-                slots: { content: [{ kind: 'callout', title: 'Breakdown 7' }] },
-              },
-            ],
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'summary', args: ['7'] },
+            slots: {
+              content: [
+                { kind: 'callout', title: 'Summary 7' },
+                {
+                  kind: 'embed',
+                  id: breakdownId.toString(),
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'breakdown', args: ['7'] },
+                    slots: { content: [{ kind: 'callout', title: 'Breakdown 7' }] },
+                  },
+                },
+              ],
+            },
           },
         },
       ],
@@ -366,8 +378,11 @@ test.group('ZoneEmbedBuilder | embedding', () => {
             zone: 'totals',
             args: ['42'],
           }).toString(),
-          address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-          slots: { content: [{ kind: 'callout', title: 'INV-42: 500' }] },
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+            slots: { content: [{ kind: 'callout', title: 'INV-42: 500' }] },
+          },
         },
       ],
     })
@@ -469,8 +484,11 @@ test.group('ZoneEmbedBuilder | embedding', () => {
         {
           kind: 'embed',
           id: EmbedId.fromAddress({ resource: 'invoices', zone: 'totals' }).toString(),
-          address: { resource: 'invoices', zone: 'totals' },
-          slots: { content: [] },
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'totals' },
+            slots: { content: [] },
+          },
         },
       ],
     })
@@ -510,16 +528,22 @@ test.group('ZoneEmbedBuilder | embedding', () => {
         {
           kind: 'embed',
           id: outerId.toString(),
-          address: { resource: 'invoices', zone: 'outer' },
-          slots: {
-            content: [
-              {
-                kind: 'embed',
-                id: innerId.toString(),
-                address: { resource: 'invoices', zone: 'inner' },
-                slots: { content: [{ kind: 'callout', title: 'Inner' }] },
-              },
-            ],
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'outer' },
+            slots: {
+              content: [
+                {
+                  kind: 'embed',
+                  id: innerId.toString(),
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'inner' },
+                    slots: { content: [{ kind: 'callout', title: 'Inner' }] },
+                  },
+                },
+              ],
+            },
           },
         },
       ],
@@ -567,16 +591,22 @@ test.group('ZoneEmbedBuilder | embedding', () => {
         {
           kind: 'embed',
           id: billingTotalsId.toString(),
-          address: { resource: 'billing', zone: 'totals' },
-          slots: {
-            content: [
-              {
-                kind: 'embed',
-                id: invoiceTotalsId.toString(),
-                address: { resource: 'invoices', zone: 'totals' },
-                slots: { content: [{ kind: 'callout', title: 'Invoice totals' }] },
-              },
-            ],
+          zone: {
+            kind: 'zone',
+            address: { resource: 'billing', zone: 'totals' },
+            slots: {
+              content: [
+                {
+                  kind: 'embed',
+                  id: invoiceTotalsId.toString(),
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'totals' },
+                    slots: { content: [{ kind: 'callout', title: 'Invoice totals' }] },
+                  },
+                },
+              ],
+            },
           },
         },
       ],
@@ -616,14 +646,20 @@ test.group('ZoneEmbedBuilder | embedding', () => {
         {
           kind: 'embed',
           id: 'left',
-          address: { resource: 'invoices', zone: 'leaf', args: ['1'] },
-          slots: { content: [{ kind: 'callout', title: 'Leaf 1' }] },
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'leaf', args: ['1'] },
+            slots: { content: [{ kind: 'callout', title: 'Leaf 1' }] },
+          },
         },
         {
           kind: 'embed',
           id: 'right',
-          address: { resource: 'invoices', zone: 'leaf', args: ['1'] },
-          slots: { content: [{ kind: 'callout', title: 'Leaf 1' }] },
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'leaf', args: ['1'] },
+            slots: { content: [{ kind: 'callout', title: 'Leaf 1' }] },
+          },
         },
       ],
     })
@@ -662,43 +698,55 @@ test.group('ZoneEmbedBuilder | embedding', () => {
         {
           kind: 'embed',
           id: leftId.toString(),
-          address: { resource: 'invoices', zone: 'left' },
-          slots: {
-            content: [
-              {
-                kind: 'embed',
-                id: leftId
-                  .childFromAddress({
-                    resource: 'invoices',
-                    zone: 'leaf',
-                    args: ['L'],
-                  })
-                  .toString(),
-                address: { resource: 'invoices', zone: 'leaf', args: ['L'] },
-                slots: { content: [{ kind: 'callout', title: 'Leaf L' }] },
-              },
-            ],
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'left' },
+            slots: {
+              content: [
+                {
+                  kind: 'embed',
+                  id: leftId
+                    .childFromAddress({
+                      resource: 'invoices',
+                      zone: 'leaf',
+                      args: ['L'],
+                    })
+                    .toString(),
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'leaf', args: ['L'] },
+                    slots: { content: [{ kind: 'callout', title: 'Leaf L' }] },
+                  },
+                },
+              ],
+            },
           },
         },
         {
           kind: 'embed',
           id: rightId.toString(),
-          address: { resource: 'invoices', zone: 'right' },
-          slots: {
-            content: [
-              {
-                kind: 'embed',
-                id: rightId
-                  .childFromAddress({
-                    resource: 'invoices',
-                    zone: 'leaf',
-                    args: ['R'],
-                  })
-                  .toString(),
-                address: { resource: 'invoices', zone: 'leaf', args: ['R'] },
-                slots: { content: [{ kind: 'callout', title: 'Leaf R' }] },
-              },
-            ],
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'right' },
+            slots: {
+              content: [
+                {
+                  kind: 'embed',
+                  id: rightId
+                    .childFromAddress({
+                      resource: 'invoices',
+                      zone: 'leaf',
+                      args: ['R'],
+                    })
+                    .toString(),
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'leaf', args: ['R'] },
+                    slots: { content: [{ kind: 'callout', title: 'Leaf R' }] },
+                  },
+                },
+              ],
+            },
           },
         },
       ],
@@ -755,43 +803,55 @@ test.group('ZoneEmbedBuilder | embedding', () => {
         {
           kind: 'embed',
           id: leftId.toString(),
-          address: { resource: 'invoices', zone: 'left' },
-          slots: {
-            content: [
-              {
-                kind: 'embed',
-                id: leftId
-                  .childFromAddress({
-                    resource: 'invoices',
-                    zone: 'leaf',
-                    args: ['L'],
-                  })
-                  .toString(),
-                address: { resource: 'invoices', zone: 'leaf', args: ['L'] },
-                slots: { content: [{ kind: 'callout', title: 'Leaf L' }] },
-              },
-            ],
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'left' },
+            slots: {
+              content: [
+                {
+                  kind: 'embed',
+                  id: leftId
+                    .childFromAddress({
+                      resource: 'invoices',
+                      zone: 'leaf',
+                      args: ['L'],
+                    })
+                    .toString(),
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'leaf', args: ['L'] },
+                    slots: { content: [{ kind: 'callout', title: 'Leaf L' }] },
+                  },
+                },
+              ],
+            },
           },
         },
         {
           kind: 'embed',
           id: rightId.toString(),
-          address: { resource: 'invoices', zone: 'right' },
-          slots: {
-            content: [
-              {
-                kind: 'embed',
-                id: rightId
-                  .childFromAddress({
-                    resource: 'invoices',
-                    zone: 'leaf',
-                    args: ['R'],
-                  })
-                  .toString(),
-                address: { resource: 'invoices', zone: 'leaf', args: ['R'] },
-                slots: { content: [{ kind: 'callout', title: 'Leaf R' }] },
-              },
-            ],
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'right' },
+            slots: {
+              content: [
+                {
+                  kind: 'embed',
+                  id: rightId
+                    .childFromAddress({
+                      resource: 'invoices',
+                      zone: 'leaf',
+                      args: ['R'],
+                    })
+                    .toString(),
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'leaf', args: ['R'] },
+                    slots: { content: [{ kind: 'callout', title: 'Leaf R' }] },
+                  },
+                },
+              ],
+            },
           },
         },
       ],
@@ -814,8 +874,11 @@ test.group('ZoneEmbedBuilder | embedding', () => {
     assert.deepEqual(node, {
       kind: 'embed',
       id: EmbedId.fromAddress({ resource: 'invoices', zone: 'totals', args: ['9'] }).toString(),
-      address: { resource: 'invoices', zone: 'totals', args: ['9'] },
-      slots: { content: [{ kind: 'callout', title: '9: 250' }] },
+      zone: {
+        kind: 'zone',
+        address: { resource: 'invoices', zone: 'totals', args: ['9'] },
+        slots: { content: [{ kind: 'callout', title: '9: 250' }] },
+      },
     })
   })
 
@@ -924,8 +987,11 @@ test.group('ZoneEmbedBuilder | auth and errors', () => {
         {
           kind: 'embed',
           id: EmbedId.fromAddress({ resource: 'invoices', zone: 'rates' }).toString(),
-          address: { resource: 'invoices', zone: 'rates' },
-          slots: { content: [{ kind: 'callout', title: 'Rates' }] },
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'rates' },
+            slots: { content: [{ kind: 'callout', title: 'Rates' }] },
+          },
         },
       ],
     })
@@ -1386,7 +1452,7 @@ test.group('ZoneEmbedBuilder | embedId and key', () => {
 
     const topLeafNode = await blocks.embed(leaf, ['42'])[TO_NODE](topCtx)
     const parentNode = await blocks.embed(parent).key('panel')[TO_NODE](nestedCtx)
-    const nestedLeafNode = parentNode.slots.content[0] as EmbedNode
+    const nestedLeafNode = parentNode.zone.slots.content[0] as EmbedNode
 
     assert.equal(
       nestedLeafNode.id,
@@ -1395,7 +1461,7 @@ test.group('ZoneEmbedBuilder | embedId and key', () => {
         .toString()
     )
     assert.notEqual(nestedLeafNode.id, topLeafNode.id)
-    assert.match(nestedLeafNode.id, /^[a-z0-9]{8}$/)
+    assert.match(nestedLeafNode.id, /^[0-9a-f]{10}$/)
   })
 
   test('hash nested explicit .key() with the parent embedId instead of using the key verbatim', async ({
@@ -1407,11 +1473,11 @@ test.group('ZoneEmbedBuilder | embedId and key', () => {
     const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
 
     const parentNode = await blocks.embed(parent).key('panel')[TO_NODE](ctx)
-    const nestedLeafNode = parentNode.slots.content[0] as EmbedNode
+    const nestedLeafNode = parentNode.zone.slots.content[0] as EmbedNode
 
     assert.equal(nestedLeafNode.id, new EmbedId('panel').childFromKey('breakdown').toString())
     assert.notEqual(nestedLeafNode.id, 'breakdown')
-    assert.match(nestedLeafNode.id, /^[a-z0-9]{8}$/)
+    assert.match(nestedLeafNode.id, /^[0-9a-f]{10}$/)
   })
 
   test('forward the resolved embedId onto the child context', async ({ assert }) => {
@@ -1472,7 +1538,7 @@ test.group('ZoneEmbedBuilder | embedId and key', () => {
     const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
 
     const parentNode = await blocks.embed(parent).key('outer')[TO_NODE](ctx)
-    const [first, second] = parentNode.slots.content as [EmbedNode, EmbedNode]
+    const [first, second] = parentNode.zone.slots.content as [EmbedNode, EmbedNode]
 
     assert.equal(first.id, new EmbedId('outer').childFromKey('first').toString())
     assert.equal(second.id, new EmbedId('outer').childFromKey('second').toString())
@@ -1505,8 +1571,8 @@ test.group('ZoneEmbedBuilder | embedId and key', () => {
     )) as ViewSuccessResponse
 
     const [leftNode, rightNode] = response.content as [EmbedNode, EmbedNode]
-    const leftLeaf = leftNode.slots.content[0] as EmbedNode
-    const rightLeaf = rightNode.slots.content[0] as EmbedNode
+    const leftLeaf = leftNode.zone.slots.content[0] as EmbedNode
+    const rightLeaf = rightNode.zone.slots.content[0] as EmbedNode
     assert.notEqual(leftLeaf.id, rightLeaf.id)
   })
 
