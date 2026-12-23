@@ -20,9 +20,9 @@ import {
   type CalloutBlock,
   type CalloutOptions,
   type Context,
+  type EmbedNode,
   type Tone,
   type ZoneEmbedBuilder,
-  type ZoneNode,
 } from '../../src/main.ts'
 import type * as sdkTypes from '../../src/types/main.ts'
 import * as symbols from '../../src/symbols.ts'
@@ -34,17 +34,17 @@ test.group('Types | blocks', () => {
     expectTypeOf(symbols.TO_NODE).toEqualTypeOf<typeof TO_NODE>()
   })
 
-  test('default BlockBuilderContract node type to Block | ZoneNode and require async TO_NODE', ({
+  test('default BlockBuilderContract node type to Block | EmbedNode and require async TO_NODE', ({
     expectTypeOf,
   }) => {
     expectTypeOf<BlockBuilderContract>().toEqualTypeOf<{
-      [TO_NODE](ctx: Context): Promise<Block | ZoneNode>
+      [TO_NODE](ctx: Context): Promise<Block | EmbedNode>
     }>()
     expectTypeOf<BlockBuilderContract<CalloutBlock>>().toEqualTypeOf<{
       [TO_NODE](ctx: Context): Promise<CalloutBlock>
     }>()
-    expectTypeOf<BlockBuilderContract<ZoneNode>>().toEqualTypeOf<{
-      [TO_NODE](ctx: Context): Promise<ZoneNode>
+    expectTypeOf<BlockBuilderContract<EmbedNode>>().toEqualTypeOf<{
+      [TO_NODE](ctx: Context): Promise<EmbedNode>
     }>()
     expectTypeOf<sdkTypes.BlockBuilderContract>().toEqualTypeOf<BlockBuilderContract>()
   })
@@ -122,19 +122,28 @@ test.group('Types | blocks', () => {
 })
 
 test.group('Types | blocks.embed', () => {
-  test('return ZoneEmbedBuilder implementing BlockBuilderContract<ZoneNode> and clone', ({
+  test('return ZoneEmbedBuilder implementing BlockBuilderContract<EmbedNode>, key and clone', ({
     expectTypeOf,
   }) => {
     const invoices = defineResource('invoices')
     const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
 
     expectTypeOf(blocks.embed(totals)).toEqualTypeOf<ZoneEmbedBuilder>()
-    expectTypeOf<ZoneEmbedBuilder>().toExtend<BlockBuilderContract<ZoneNode>>()
+    expectTypeOf(blocks.embed(totals).key('left')).toEqualTypeOf<ZoneEmbedBuilder>()
+    expectTypeOf<ZoneEmbedBuilder>().toExtend<BlockBuilderContract<EmbedNode>>()
     expectTypeOf<ZoneEmbedBuilder>().toExtend<BlockBuilderContract>()
+    expectTypeOf<ZoneEmbedBuilder['key']>().toEqualTypeOf<(key: string) => ZoneEmbedBuilder>()
     expectTypeOf<ZoneEmbedBuilder['clone']>().toEqualTypeOf<() => ZoneEmbedBuilder>()
     expectTypeOf<ZoneEmbedBuilder[typeof TO_NODE]>().toEqualTypeOf<
-      (ctx: Context) => Promise<ZoneNode>
+      (ctx: Context) => Promise<EmbedNode>
     >()
+
+    void (() => {
+      /** @ts-expect-error -- key requires a string */
+      blocks.embed(totals).key()
+      /** @ts-expect-error -- key must be a string */
+      blocks.embed(totals).key(42)
+    })
   })
 
   test('refuse a third argument when the zone does not declare embedData', () => {

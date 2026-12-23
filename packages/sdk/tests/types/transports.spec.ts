@@ -176,7 +176,7 @@ test.group('Types | the server API of the transports', () => {
     expectTypeOf<HandlerExecutor['executeChild']>().toEqualTypeOf<
       (
         parent: Context,
-        options?: { input?: unknown; embedData?: unknown }
+        options?: { input?: unknown; embedData?: unknown; embedId?: string }
       ) => Promise<HandlerResult>
     >()
 

@@ -16,7 +16,6 @@ import type {
   Slot,
   ViewResponse,
   ZoneAddress,
-  ZoneNode,
   ZoneSuccessResponse,
 } from '@usebacklit/foundation/types'
 
@@ -26,15 +25,15 @@ import type { BlockBuilderContract } from '../types/blocks.ts'
 
 /**
  * Converts handler return values into protocol `BacklitResponse` objects,
- * serializes block builders via `[TO_NODE](ctx)`, and unwraps `ZoneNode`
- * values from embedded zone responses.
+ * serializes block builders via `[TO_NODE](ctx)`, and unwraps `Slot` content
+ * from embedded zone responses.
  *
  * @example
  * ```ts
  * const response = await handlerResultSerializer.toViewResponse(ctx, blocks.callout('Paid'))
  * ```
  */
-// beacon-allow server-code-placement: "The default is no abstraction. Duplicate code alone is not a reason to make one" — HandlerResultSerializer owns the single SDK boundary that enforces per-kind handler return rules, serializes block builders, wraps zone nodes, and unwraps embedded zone responses across ViewDefinition, ZoneDefinition, ActionDefinition, and ZoneEmbedBuilder.
+// beacon-allow server-code-placement: "The default is no abstraction. Duplicate code alone is not a reason to make one" — HandlerResultSerializer owns the single SDK boundary that enforces per-kind handler return rules, serializes block builders, wraps view and zone slots, and unwraps embedded zone content across ViewDefinition, ZoneDefinition, ActionDefinition, and ZoneEmbedBuilder.
 export class HandlerResultSerializer {
   /**
    * Check whether an unknown value implements `BlockBuilderContract`.
@@ -114,8 +113,8 @@ export class HandlerResultSerializer {
 
   /**
    * Convert a zone handler’s return value into a `ZoneSuccessResponse`
-   * carrying the zone’s `ZoneNode`. Throw `RuntimeException` for any returned
-   * Backlit response such as `redirect` or `refresh`.
+   * carrying its rendered `Slot` directly. Throw `RuntimeException` for any
+   * returned Backlit response such as `redirect` or `refresh`.
    *
    * @param ctx - The request context of the zone
    * @param zoneAddress - The resource and zone names from the zone definition
@@ -149,14 +148,14 @@ export class HandlerResultSerializer {
       `zone "${zoneAddress.resource}.${zoneAddress.zone}"`,
       handlerResult
     )
-    const address: ZoneAddress = {
-      resource: zoneAddress.resource,
-      zone: zoneAddress.zone,
-      ...(ctx.args.length > 0 && { args: [...ctx.args] }),
-    }
 
-    debug('zone "%s.%s" rendered a zone node', zoneAddress.resource, zoneAddress.zone)
-    return responseBuilder.zoneSuccess({ kind: 'zone', address, slots: { content } })
+    debug(
+      'zone "%s.%s" wrapped %d node(s) in a success response',
+      zoneAddress.resource,
+      zoneAddress.zone,
+      content.length
+    )
+    return responseBuilder.zoneSuccess(content)
   }
 
   /**
@@ -207,41 +206,51 @@ export class HandlerResultSerializer {
   }
 
   /**
-   * Extract the rendered `ZoneNode` from an embedded zone’s `HandlerResult`.
+   * Extract the rendered `Slot` from an embedded zone’s `HandlerResult`.
    *
    * @param response - Result returned by `HandlerExecutor.executeChild`
    * @param zoneAddress - The resource and zone names of the embedded zone
    *
    * @example
    * ```ts
-   * const node = handlerResultSerializer.unwrapZoneNode(response, {
+   * const content = handlerResultSerializer.unwrapZoneContent(response, {
    *   resource: 'invoices',
    *   zone: 'payments',
    * })
    * ```
    */
-  unwrapZoneNode(
+  unwrapZoneContent(
     response: HandlerResult,
     zoneAddress: Pick<ZoneAddress, 'resource' | 'zone'>
-  ): ZoneNode {
-    const hasSingleZoneNode =
-      !isStream(response) &&
-      response.type === 'success' &&
-      response.content !== undefined &&
-      response.content.length === 1 &&
-      response.content[0]?.kind === 'zone'
-
+  ): Slot {
     /**
-     * Reject anything other than a single-node zone success response.
+     * Reject stream responses from embedded zones.
      */
-    if (!hasSingleZoneNode) {
+    if (isStream(response)) {
       throw new RuntimeException(
-        `Embedded zone "${zoneAddress.resource}.${zoneAddress.zone}" did not return a zone node`
+        `Embedded zone "${zoneAddress.resource}.${zoneAddress.zone}" did not return zone content`
       )
     }
 
-    const [zoneNode] = response.content as [ZoneNode]
-    return zoneNode
+    /**
+     * Reject non-success responses from embedded zones.
+     */
+    if (response.type !== 'success') {
+      throw new RuntimeException(
+        `Embedded zone "${zoneAddress.resource}.${zoneAddress.zone}" did not return zone content`
+      )
+    }
+
+    /**
+     * Reject success responses that do not carry a content slot.
+     */
+    if (!Array.isArray(response.content)) {
+      throw new RuntimeException(
+        `Embedded zone "${zoneAddress.resource}.${zoneAddress.zone}" did not return zone content`
+      )
+    }
+
+    return response.content
   }
 }
 

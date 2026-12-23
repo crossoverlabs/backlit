@@ -40,6 +40,7 @@ export type {
   BacklitResponse,
   Block,
   CalloutBlock,
+  EmbedNode,
   ErrorResponse,
   Field,
   FieldBase,
@@ -60,7 +61,6 @@ export type {
   ViewResponse,
   ViewSuccessResponse,
   ZoneAddress,
-  ZoneNode,
   ZoneResponse,
   ZoneSuccessResponse,
 } from '@usebacklit/protocol'

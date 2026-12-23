@@ -30,6 +30,7 @@ import type {
   CreateContextOptions,
   Defect,
   DefectReporter,
+  EmbedNode,
   ErrorResponse,
   ExecuteChildOptions,
   Field,
@@ -51,7 +52,6 @@ import type {
   SuccessResponse,
   Tone,
   ZoneAddress,
-  ZoneNode,
   ZonesReference,
 } from '../../src/main.ts'
 import type * as sdkTypes from '../../src/types/main.ts'
@@ -151,9 +151,9 @@ test.group('Types | root entry | types of foundation and protocol', () => {
   test('re-export protocol block and response types', ({ expectTypeOf }) => {
     expectTypeOf<Block>().toEqualTypeOf<protocol.Block>()
     expectTypeOf<CalloutBlock>().toEqualTypeOf<protocol.CalloutBlock>()
+    expectTypeOf<EmbedNode>().toEqualTypeOf<protocol.EmbedNode>()
     expectTypeOf<Slot>().toEqualTypeOf<protocol.Slot>()
     expectTypeOf<ZoneAddress>().toEqualTypeOf<protocol.ZoneAddress>()
-    expectTypeOf<ZoneNode>().toEqualTypeOf<protocol.ZoneNode>()
     expectTypeOf<BacklitResponse>().toEqualTypeOf<protocol.BacklitResponse>()
     expectTypeOf<SuccessResponse>().toEqualTypeOf<protocol.SuccessResponse>()
     expectTypeOf<RedirectResponse>().toEqualTypeOf<protocol.RedirectResponse>()
@@ -164,9 +164,9 @@ test.group('Types | root entry | types of foundation and protocol', () => {
   test('export block and response types through the types subpath', ({ expectTypeOf }) => {
     expectTypeOf<sdkTypes.Block>().toEqualTypeOf<protocol.Block>()
     expectTypeOf<sdkTypes.CalloutBlock>().toEqualTypeOf<protocol.CalloutBlock>()
+    expectTypeOf<sdkTypes.EmbedNode>().toEqualTypeOf<protocol.EmbedNode>()
     expectTypeOf<sdkTypes.Slot>().toEqualTypeOf<protocol.Slot>()
     expectTypeOf<sdkTypes.ZoneAddress>().toEqualTypeOf<protocol.ZoneAddress>()
-    expectTypeOf<sdkTypes.ZoneNode>().toEqualTypeOf<protocol.ZoneNode>()
     expectTypeOf<sdkTypes.BacklitResponse>().toEqualTypeOf<protocol.BacklitResponse>()
     expectTypeOf<sdkTypes.SuccessResponse>().toEqualTypeOf<protocol.SuccessResponse>()
     expectTypeOf<sdkTypes.RedirectResponse>().toEqualTypeOf<protocol.RedirectResponse>()

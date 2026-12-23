@@ -12,11 +12,11 @@ import type {
   ActionResponse,
   ActionSuccessResponse,
   Block,
+  EmbedNode,
   RedirectResponse,
   RefreshResponse,
   Slot,
   ViewResponse,
-  ZoneNode,
   ZoneSuccessResponse,
 } from '@usebacklit/protocol'
 import * as z from 'zod'
@@ -125,7 +125,7 @@ test.group('Types | resources', () => {
       totalsCtx: ZoneContext<[], undefined>
     ) => {
       const response = await payments.execute(paymentsCtx)
-      expectTypeOf(response.content).toEqualTypeOf<[ZoneNode]>()
+      expectTypeOf(response.content).toEqualTypeOf<Slot>()
       /** @ts-expect-error -- execute requires matching params and embedData on ctx */
       await payments.execute(totalsCtx)
     }
@@ -202,17 +202,23 @@ test.group('Types | ctx.params', () => {
       expectTypeOf(ctx).not.toHaveProperty('sourceZone')
       expectTypeOf(ctx).not.toHaveProperty('refresh')
       expectTypeOf(ctx).not.toHaveProperty('success')
+      expectTypeOf(ctx).not.toHaveProperty('embedId')
+      expectTypeOf(ctx).not.toHaveProperty('embedIds')
       return blocks.callout(ctx.params.id)
     })
     invoices.zone('totals').use((ctx) => {
       expectTypeOf(ctx).not.toHaveProperty('redirect')
       expectTypeOf(ctx).not.toHaveProperty('refresh')
       expectTypeOf(ctx).not.toHaveProperty('sourceZone')
+      expectTypeOf(ctx).not.toHaveProperty('embedId')
+      expectTypeOf(ctx).not.toHaveProperty('embedIds')
       return blocks.callout('Totals')
     })
     invoices.action('approve').use((ctx) => {
       expectTypeOf(ctx.sourceZone).toEqualTypeOf<Context['sourceZone']>()
       expectTypeOf(ctx).not.toHaveProperty('embedData')
+      expectTypeOf(ctx).not.toHaveProperty('embedId')
+      expectTypeOf(ctx).not.toHaveProperty('embedIds')
       return ctx.refresh()
     })
   })
@@ -405,8 +411,9 @@ test.group('Types | ctx helpers', () => {
 
   test('reject raw nodes, invalid content and nonnumeric status codes', () => {
     const rawBlock: Block = { kind: 'callout', title: 'Paid' }
-    const rawZone: ZoneNode = {
-      kind: 'zone',
+    const rawEmbed: EmbedNode = {
+      kind: 'embed',
+      id: 'totals',
       address: { resource: 'invoices', zone: 'totals' },
       slots: { content: [] },
     }
@@ -420,7 +427,7 @@ test.group('Types | ctx helpers', () => {
       // @ts-expect-error -- ctx.success takes no arguments
       void ctx.success(rawBlock)
       // @ts-expect-error -- ctx.success takes no arguments
-      void ctx.success(rawZone)
+      void ctx.success(rawEmbed)
       // @ts-expect-error -- ctx.success takes no arguments
       void ctx.success(rawSlot)
       // @ts-expect-error -- the status is a number

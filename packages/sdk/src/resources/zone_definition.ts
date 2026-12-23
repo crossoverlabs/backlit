@@ -154,7 +154,7 @@ export class ZoneDefinition<
 
   /**
    * Run the zone handler, track the zone on `ctx.zonesReference` for circular
-   * embed detection, and wrap the rendered `ZoneNode` in a
+   * embed detection, and return its rendered `Slot` in a
    * `ZoneSuccessResponse`. Throw `RuntimeException` if no handler is
    * registered or if the handler returns a disallowed response type.
    *

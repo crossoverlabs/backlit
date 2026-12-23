@@ -59,7 +59,7 @@ export type HandlerContext<
 
 /**
  * Context passed to a view handler. Exposes `fail`, `notFound` and `redirect`,
- * omitting action-only and zone-only members.
+ * omitting action-only, zone-only and internal embed-tracking members.
  */
 export type ViewContext<Params extends readonly string[] = readonly string[]> = Omit<
   HandlerContext<Params>,
@@ -70,11 +70,14 @@ export type ViewContext<Params extends readonly string[] = readonly string[]> = 
   | 'validationError'
   | 'sourceZone'
   | 'embedData'
+  | 'embedId'
+  | 'embedIds'
 >
 
 /**
  * Context passed to a zone handler. Exposes `fail`, `notFound` and typed
- * `embedData`, omitting `redirect`, `refresh*` and `sourceZone`.
+ * `embedData`, omitting `redirect`, `refresh*`, `sourceZone` and internal
+ * embed-tracking members.
  */
 export type ZoneContext<
   Params extends readonly string[] = readonly string[],
@@ -88,16 +91,18 @@ export type ZoneContext<
   | 'refreshZone'
   | 'validationError'
   | 'sourceZone'
+  | 'embedId'
+  | 'embedIds'
 >
 
 /**
  * Context passed to an action handler. Exposes `success` (empty), `redirect`,
  * `refresh*`, `fail`, `notFound`, `validationError` and `sourceZone`, omitting
- * `embedData`.
+ * `embedData` and internal embed-tracking members.
  */
 export type ActionContext<Params extends readonly string[] = readonly string[]> = Omit<
   HandlerContext<Params>,
-  'embedData'
+  'embedData' | 'embedId' | 'embedIds'
 >
 
 /**
