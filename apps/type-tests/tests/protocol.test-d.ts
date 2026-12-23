@@ -5,6 +5,7 @@ import type {
   Block,
   BlockShape,
   CalloutBlock,
+  EmbedNode,
   ErrorResponse,
   Link,
   LinkMode,
@@ -18,7 +19,6 @@ import type {
   ViewResponse,
   ViewSuccessResponse,
   ZoneAddress,
-  ZoneNode,
   ZoneResponse,
   ZoneSuccessResponse,
 } from '@usebacklit/protocol'
@@ -69,14 +69,15 @@ test('refuses a node of a kind that no block declares', () => {
   void slot
 })
 
-test('a block slot accepts a zone node', () => {
+test('a block slot accepts an embed node', () => {
   const note: NoteBlock = {
     kind: 'note',
     title: 'Totals',
     slots: {
       content: [
         {
-          kind: 'zone',
+          kind: 'embed',
+          id: 'totals',
           address: { resource: 'invoices', zone: 'totals', args: ['42'] },
           slots: { content: [{ kind: 'note', title: 'Paid', slots: { content: [] } }] },
         },
@@ -85,28 +86,36 @@ test('a block slot accepts a zone node', () => {
   }
 
   expectTypeOf(note.slots.content).toEqualTypeOf<Slot>()
-  expectTypeOf<Slot>().toEqualTypeOf<(CalloutBlock | NoteBlock | ZoneNode)[]>()
+  expectTypeOf<Slot>().toEqualTypeOf<(CalloutBlock | NoteBlock | EmbedNode)[]>()
 })
 
-test('keeps a zone node apart from Block', () => {
-  expectTypeOf<ZoneNode>().not.toExtend<Block>()
+test('keeps an embed node apart from Block', () => {
+  expectTypeOf<EmbedNode>().not.toExtend<Block>()
 })
 
-test('ZoneNode requires a zone kind, address and content slot and rejects id', () => {
-  expectTypeOf<ZoneNode>().toEqualTypeOf<{
-    kind: 'zone'
+test('EmbedNode requires an embed kind, id, address and content slot', () => {
+  expectTypeOf<EmbedNode>().toEqualTypeOf<{
+    kind: 'embed'
+    id: string
     address: ZoneAddress
     slots: { content: Slot }
   }>()
 
-  const withId: ZoneNode = {
-    kind: 'zone',
-    // @ts-expect-error -- ZoneNode carries no wire id
-    id: 'invoices.totals:42',
+  // @ts-expect-error -- EmbedNode requires a wire id
+  const missingId: EmbedNode = {
+    kind: 'embed',
     address: { resource: 'invoices', zone: 'totals', args: ['42'] },
     slots: { content: [] },
   }
-  void withId
+  const wrongKind: EmbedNode = {
+    // @ts-expect-error -- EmbedNode uses kind "embed"
+    kind: 'zone',
+    id: 'totals',
+    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+    slots: { content: [] },
+  }
+  void missingId
+  void wrongKind
 })
 
 test('a zone address requires resource and zone names and accepts optional string arguments', () => {
@@ -118,12 +127,13 @@ test('a zone address requires resource and zone names and accepts optional strin
 })
 
 test('a zone address can omit args', () => {
-  const zone: ZoneNode = {
-    kind: 'zone',
+  const embed: EmbedNode = {
+    kind: 'embed',
+    id: 'summary',
     address: { resource: 'invoices', zone: 'summary' },
     slots: { content: [] },
   }
-  void zone
+  void embed
 })
 
 test('refuses zone args that are not strings', () => {
@@ -132,9 +142,9 @@ test('refuses zone args that are not strings', () => {
   void address
 })
 
-test('BlockShape accepts blocks and zones and requires only a kind', () => {
+test('BlockShape accepts blocks and embeds and requires only a kind', () => {
   expectTypeOf<NoteBlock>().toExtend<BlockShape>()
-  expectTypeOf<ZoneNode>().toExtend<BlockShape>()
+  expectTypeOf<EmbedNode>().toExtend<BlockShape>()
   expectTypeOf<{ kind: 'chart' }>().toExtend<BlockShape>()
   expectTypeOf<{ kind: 'card'; slots: { header?: Slot; body: Slot } }>().toExtend<BlockShape>()
   expectTypeOf<BlockShape>().toEqualTypeOf<{
@@ -188,7 +198,7 @@ test('SuccessResponse and per-kind response unions model view, zone and action c
     ViewSuccessResponse | ZoneSuccessResponse | ActionSuccessResponse
   >()
   expectTypeOf<ViewSuccessResponse['content']>().toEqualTypeOf<Slot>()
-  expectTypeOf<ZoneSuccessResponse['content']>().toEqualTypeOf<[ZoneNode]>()
+  expectTypeOf<ZoneSuccessResponse['content']>().toEqualTypeOf<Slot>()
   expectTypeOf<ActionSuccessResponse['content']>().toEqualTypeOf<undefined>()
   expectTypeOf<ViewResponse>().toEqualTypeOf<
     ViewSuccessResponse | RedirectResponse | ErrorResponse

@@ -5,6 +5,7 @@ import type {
   Blocks,
   BlockShape,
   CalloutBlock,
+  EmbedNode,
   Slot as SlotNodes,
 } from '@usebacklit/protocol'
 
@@ -147,7 +148,46 @@ test('accepts the slot of a block', () => {
   expectTypeOf(RowBlock).returns.toEqualTypeOf<React.JSX.Element>()
 })
 
-test('rejects a slot containing anything other than blocks or zones', () => {
+test('accepts EmbedNode in Slot and rejects missing id or legacy zone kind', () => {
+  const embed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals',
+    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+    slots: { content: [{ kind: 'callout', title: 'Paid' }] },
+  }
+  const element = <Slot nodes={[embed]} />
+  expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
+
+  const missingId = (
+    <Slot
+      nodes={[
+        // @ts-expect-error an embed node requires an id
+        {
+          kind: 'embed',
+          address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+          slots: { content: [] },
+        },
+      ]}
+    />
+  )
+  expectTypeOf(missingId).toEqualTypeOf<React.JSX.Element>()
+
+  const legacyZone = (
+    <Slot
+      nodes={[
+        {
+          // @ts-expect-error legacy kind "zone" is replaced by "embed"
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+          slots: { content: [] },
+        },
+      ]}
+    />
+  )
+  expectTypeOf(legacyZone).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('rejects a slot containing anything other than blocks or embeds', () => {
   // @ts-expect-error a field is not a node of a slot
   const element = <Slot nodes={[{ kind: 'boolean', name: 'isPaid', label: 'Paid' }]} />
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()

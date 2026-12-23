@@ -9,6 +9,7 @@ import {
   type BacklitResponse,
   type CreateContextOptions,
   type ExecuteChildOptions,
+  type HandlerContext,
   type HandlerResult,
   type Middleware,
   type Next,
@@ -56,9 +57,13 @@ test('refuses a user that does not have the merged fields', () => {
 })
 
 test('accepts a custom resolver and types merged Context fields in resource handlers', () => {
+  expectTypeOf<HandlerContext<readonly ['id']>>().toExtend<Context>()
+
   const invoices = defineResource('invoices')
   invoices.action('approve', ['id']).use(async (ctx) => {
-    expectTypeOf(ctx).toExtend<Context>()
+    expectTypeOf(ctx).toExtend<Omit<Context, 'embedId' | 'embedIds'>>()
+    expectTypeOf(ctx).not.toHaveProperty('embedId')
+    expectTypeOf(ctx).not.toHaveProperty('embedIds')
     expectTypeOf(ctx.tenant).toEqualTypeOf<string | undefined>()
     expectTypeOf(ctx.params).toEqualTypeOf<{ readonly id: string }>()
     expectTypeOf(ctx.args).toEqualTypeOf<[string]>()

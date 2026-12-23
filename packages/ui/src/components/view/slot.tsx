@@ -36,16 +36,15 @@ function BlockNode({ node }: { node: BlockShape }): React.ReactElement | null {
 
 /**
  * Render each node in order. Use the registered component for each block kind
- * and wrap each zone around its own slot. Block components can render nested
- * slots with `Slot`.
+ * and wrap each embedded zone around its own slot. Block components can render
+ * nested slots with `Slot`.
  */
 export function Slot({ nodes }: { nodes: SlotNodes }): React.ReactElement {
   return (
     <>
       {nodes.map((node, index) =>
-        node.kind === 'zone' ? (
-          // oxlint-disable-next-line react/no-array-index-key -- a zone node has no wire ID in the protocol, and the server sends the whole list again on each render, so its place is the only key it has
-          <Zone key={index} node={node} />
+        node.kind === 'embed' ? (
+          <Zone key={node.id} node={node} />
         ) : (
           // oxlint-disable-next-line react/no-array-index-key -- a block node has no ID in the protocol, and the server sends the whole list again on each render, so its place is the only key it has
           <BlockNode key={index} node={node} />

@@ -1,12 +1,19 @@
 import type React from 'react'
 import { expectTypeOf, test } from 'vitest'
-import type { BooleanField, TextField, ViewAddress, ZoneAddress } from '@usebacklit/protocol'
+import type {
+  BooleanField,
+  EmbedNode,
+  TextField,
+  ViewAddress,
+  ZoneAddress,
+} from '@usebacklit/protocol'
 import {
   BacklitProvider,
   builtinFields,
   DefaultShell,
   FieldInput,
   FieldValue,
+  Slot,
   useCurrentZone,
   useIsBacklitBusy,
   useNavigation,
@@ -151,4 +158,15 @@ test('exposes useCurrentZone and scoped useRefresh targets from the built ui pac
   }
 
   expectTypeOf(<ZoneActions />).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('renders EmbedNode in Slot from the built ui package', () => {
+  const embed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals',
+    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+    slots: { content: [{ kind: 'callout', title: 'Paid' }] },
+  }
+
+  expectTypeOf(<Slot nodes={[embed]} />).toEqualTypeOf<React.JSX.Element>()
 })

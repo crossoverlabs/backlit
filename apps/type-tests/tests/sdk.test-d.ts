@@ -2,6 +2,7 @@ import { expectTypeOf, test } from 'vitest'
 import type {
   ActionSuccessResponse,
   CalloutBlock,
+  EmbedNode,
   Field,
   FieldRole,
   GetFieldRoleAndVariantFor,
@@ -10,10 +11,10 @@ import type {
   NumberFormat,
   NumberRecordValue,
   RefreshResponse,
+  Slot,
   TextField,
   Tone,
   ZoneAddress,
-  ZoneNode,
   ZoneSuccessResponse,
 } from '@usebacklit/protocol'
 import {
@@ -290,7 +291,9 @@ test('embeds zones with typed embedData and refreshes current or addressed zones
 
   const embedded = blocks.embed(payments, ['42'], { total: 500 })
   expectTypeOf(embedded).toEqualTypeOf<ZoneEmbedBuilder>()
-  expectTypeOf(embedded).toExtend<BlockBuilderContract<ZoneNode>>()
+  expectTypeOf(embedded).toExtend<BlockBuilderContract<EmbedNode>>()
+  expectTypeOf(embedded.key('left')).toEqualTypeOf<ZoneEmbedBuilder>()
+  expectTypeOf(embedded.clone()).toEqualTypeOf<ZoneEmbedBuilder>()
   expectTypeOf(blocks.embed(summary)).toEqualTypeOf<ZoneEmbedBuilder>()
 
   void (() => {
@@ -298,6 +301,10 @@ test('embeds zones with typed embedData and refreshes current or addressed zones
     blocks.embed(payments, ['42'])
     // @ts-expect-error -- undeclared embedData refuses a third argument
     blocks.embed(summary, [], { extra: true })
+    // @ts-expect-error -- key requires a string argument
+    embedded.key()
+    // @ts-expect-error -- key refuses non-string values
+    embedded.key(42)
   })
 
   invoices.action('recalculate', ['id']).use((ctx) => {
@@ -327,7 +334,7 @@ test('types ZoneDefinition.execute as ZoneSuccessResponse and omits render in bu
     totalsContext: ZoneContext<[], undefined>
   ) => {
     const response = await payments.execute(paymentsContext)
-    expectTypeOf(response.content).toEqualTypeOf<[ZoneNode]>()
+    expectTypeOf(response.content).toEqualTypeOf<Slot>()
     // @ts-expect-error -- execute requires matching params and embedData on ctx
     await payments.execute(totalsContext)
   }

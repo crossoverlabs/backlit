@@ -1,6 +1,6 @@
 import { expectTypeOf, test } from 'vitest'
-import type { BooleanField } from '@usebacklit/protocol'
-import { RecordValue } from '@usebacklit/ui-core'
+import type { BooleanField, EmbedNode } from '@usebacklit/protocol'
+import { RecordValue, useZone, type ZoneResult } from '@usebacklit/ui-core'
 
 import type { RatingField } from '../src/protocol.ts'
 
@@ -18,4 +18,9 @@ test('preserves the boolean print role on RecordValue.field', () => {
   expectTypeOf(new RecordValue(printed, true).field).toEqualTypeOf<
     Extract<BooleanField, { role: 'print' }>
   >()
+})
+
+test('useZone accepts EmbedNode and returns ZoneResult from the built ui-core package', () => {
+  expectTypeOf(useZone).parameters.toEqualTypeOf<[node: EmbedNode]>()
+  expectTypeOf(useZone).returns.toEqualTypeOf<ZoneResult>()
 })
