@@ -174,6 +174,6 @@ export class ValidationException extends HttpException {
    * ```
    */
   override handle(error: this, _ctx: Context): ErrorResponse {
-    return responseBuilder.validationError(error.fields)
+    return responseBuilder.validationError(error.fields, error.message)
   }
 }

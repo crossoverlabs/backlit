@@ -234,14 +234,13 @@ export class HttpKernel {
      * than a Backlit response or stream.
      */
     if (!responseBuilder.isBacklitResponse(rawResult)) {
-      const errorResponse = await this.#toErrorResponse(
+      return this.#toServerErrorReply(
         'the response',
         new RuntimeException(
           `Handler or middleware for ${ctx.kind} "${ctx.resource}.${ctx.name}" must return a Backlit response`
         ),
         ctx
       )
-      return this.#createJsonReply(errorResponse)
     }
 
     try {
@@ -375,7 +374,7 @@ export class HttpKernel {
    * and converted into a 500 response.
    */
   async #toErrorResponse(
-    step: 'the middleware chain' | 'the response' | 'the stream',
+    step: 'the middleware chain' | 'the stream',
     error: unknown,
     ctx: Context
   ): Promise<ErrorResponse> {
@@ -383,10 +382,16 @@ export class HttpKernel {
      * Delegate self-handled exceptions to their own report and handle hooks.
      */
     if (HttpException.isSelfHandled(error)) {
-      if (typeof error.report === 'function') {
-        await error.report(error, ctx)
+      try {
+        if (typeof error.report === 'function') {
+          await error.report(error, ctx)
+        }
+        return await error.handle(error, ctx)
+        /* oxlint-disable-next-line backlit/catch-rethrows -- A failing custom error hook falls back to onError and a 500 response. */
+      } catch (handlerError) {
+        await this.#reportError(step, handlerError, ctx)
+        return responseBuilder.error('Server error', 500)
       }
-      return error.handle(error, ctx)
     }
 
     await this.#reportError(step, error, ctx)
@@ -434,8 +439,9 @@ export class HttpKernel {
   }
 
   /**
-   * Emit one SSE event per response. If the stream fails, report the error
-   * and send a final event with status 500.
+   * Emit one SSE event per response. If the stream fails, self-handled
+   * exceptions emit their own error event and unexpected errors report to
+   * `onError` and emit a final 500 event.
    */
   async *#encodeEvents(
     stream: AsyncIterable<BacklitResponse>,

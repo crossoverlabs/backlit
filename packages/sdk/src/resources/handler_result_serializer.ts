@@ -47,7 +47,11 @@ export class HandlerResultSerializer {
    * Verify that a handler returned one block builder or an array of block
    * builders and serialize them into a protocol `Slot` in a single pass.
    */
-  async #serializeBlockBuilders(ctx: Context, value: unknown): Promise<Slot> {
+  async #serializeBlockBuilders(
+    ctx: Context,
+    handlerLabel: string,
+    value: unknown
+  ): Promise<Slot> {
     if (this.#isBlockBuilder(value)) {
       return [await value[TO_NODE](ctx)]
     }
@@ -56,17 +60,13 @@ export class HandlerResultSerializer {
      * Reject raw wire nodes or arbitrary objects returned by views and zones.
      */
     if (!Array.isArray(value)) {
-      throw new RuntimeException(
-        `The ${ctx.kind} "${ctx.resource}.${ctx.name}" must return block builders`
-      )
+      throw new RuntimeException(`The ${handlerLabel} must return block builders`)
     }
 
     return Promise.all(
       value.map(async (item) => {
         if (!this.#isBlockBuilder(item)) {
-          throw new RuntimeException(
-            `The ${ctx.kind} "${ctx.resource}.${ctx.name}" must return block builders`
-          )
+          throw new RuntimeException(`The ${handlerLabel} must return block builders`)
         }
 
         return item[TO_NODE](ctx)
@@ -102,7 +102,11 @@ export class HandlerResultSerializer {
       )
     }
 
-    const content = await this.#serializeBlockBuilders(ctx, handlerResult)
+    const content = await this.#serializeBlockBuilders(
+      ctx,
+      `view "${ctx.resource}.${ctx.name}"`,
+      handlerResult
+    )
     debug(
       'view "%s.%s" wrapped %d node(s) in a success response',
       ctx.resource,
@@ -144,7 +148,11 @@ export class HandlerResultSerializer {
       )
     }
 
-    const content = await this.#serializeBlockBuilders(ctx, handlerResult)
+    const content = await this.#serializeBlockBuilders(
+      ctx,
+      `zone "${zoneAddress.resource}.${zoneAddress.zone}"`,
+      handlerResult
+    )
     const address: ZoneAddress = {
       resource: zoneAddress.resource,
       zone: zoneAddress.zone,

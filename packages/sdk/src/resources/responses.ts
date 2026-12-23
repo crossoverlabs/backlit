@@ -100,13 +100,14 @@ declare module '@usebacklit/sdk' {
      * field path.
      *
      * @param fields - Validation messages keyed by field path
+     * @param message - Optional summary message (defaults to `'Validation failed'`)
      *
      * @example
      * ```ts
      * ctx.validationError({ email: ['The email is already taken'] })
      * ```
      */
-    validationError(fields: Record<string, string[]>): never
+    validationError(fields: Record<string, string[]>, message?: string): never
 
     /**
      * Ask the client to reload the current page.
@@ -203,10 +204,14 @@ Context.macro('fail', function (message: string, status: number = 400): never {
  * Throw a self-handled 422 `ValidationException`.
  *
  * @param fields - Validation messages keyed by field path
+ * @param message - Optional summary message
  */
-Context.macro('validationError', function (fields: Record<string, string[]>): never {
-  throw new ValidationException(fields)
-})
+Context.macro(
+  'validationError',
+  function (fields: Record<string, string[]>, message?: string): never {
+    throw new ValidationException(fields, message)
+  }
+)
 
 /**
  * Ask the client to reload the current page.
@@ -235,7 +240,11 @@ Context.macro(
     args: readonly string[] = []
   ): RefreshResponse {
     return responseBuilder.refreshZones([
-      { resource: zone.resource, zone: zone.name, args: [...args] },
+      {
+        resource: zone.resource,
+        zone: zone.name,
+        ...(args.length > 0 && { args: args as string[] }),
+      },
     ])
   }
 )

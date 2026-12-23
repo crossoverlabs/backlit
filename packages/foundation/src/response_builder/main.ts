@@ -222,14 +222,21 @@ export class ResponseBuilder {
    * Build a 422 validation error response with messages grouped by field path.
    *
    * @param fields - Validation messages keyed by field path
+   * @param message - Optional summary message
    *
    * @example
    * ```ts
    * const response = responseBuilder.validationError({ note: ['Write at least 3 characters'] })
    * ```
    */
-  validationError(fields: Record<string, string[]>): ErrorResponse {
-    return { backlit: this.#version, type: 'error', status: 422, fields }
+  validationError(fields: Record<string, string[]>, message?: string): ErrorResponse {
+    return {
+      backlit: this.#version,
+      type: 'error',
+      status: 422,
+      ...(message !== undefined && { message }),
+      fields,
+    }
   }
 
   /**

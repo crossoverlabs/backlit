@@ -60,9 +60,12 @@ test.group('Errors | self-handled exceptions', () => {
     assert.equal(notFoundDefault.code, 'E_NOT_FOUND')
   })
 
-  test('convert ValidationException to a 422 ErrorResponse with fields', ({ assert }) => {
+  test('convert ValidationException to a 422 ErrorResponse with fields and message', ({
+    assert,
+  }) => {
     const ctx = new ContextFactory().create()
     const error = new ValidationException({ email: ['Invalid email'] })
+    const custom = new ValidationException({ email: ['Invalid email'] }, 'Check your input')
 
     assert.equal(error.status, 422)
     assert.equal(error.code, 'E_VALIDATION_FAILURE')
@@ -71,6 +74,14 @@ test.group('Errors | self-handled exceptions', () => {
       backlit: packageJson.version,
       type: 'error',
       status: 422,
+      message: 'Validation failed',
+      fields: { email: ['Invalid email'] },
+    })
+    assert.deepEqual(custom.handle(custom, ctx), {
+      backlit: packageJson.version,
+      type: 'error',
+      status: 422,
+      message: 'Check your input',
       fields: { email: ['Invalid email'] },
     })
   })

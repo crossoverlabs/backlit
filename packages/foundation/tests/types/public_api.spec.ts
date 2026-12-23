@@ -672,7 +672,7 @@ test.group('Types | ResponseBuilder and errors', () => {
       (message: string, status?: number) => ErrorResponse
     >()
     expectTypeOf<ResponseBuilder['validationError']>().toEqualTypeOf<
-      (fields: Record<string, string[]>) => ErrorResponse
+      (fields: Record<string, string[]>, message?: string) => ErrorResponse
     >()
   })
 

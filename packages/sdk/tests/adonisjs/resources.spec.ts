@@ -196,6 +196,7 @@ test.group('AdonisJS adapter | resources', () => {
       backlit: packageJson.version,
       type: 'error',
       status: 422,
+      message: 'Validation failed',
       fields: { note: ['Write at least 3 characters'] },
     })
     assert.deepEqual(reported, [])

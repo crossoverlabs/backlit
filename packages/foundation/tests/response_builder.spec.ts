@@ -105,6 +105,13 @@ test.group('ResponseBuilder', () => {
       status: 422,
       fields: { email: ['Invalid email'] },
     })
+    assert.deepEqual(custom.validationError({ email: ['Invalid email'] }, 'Validation failed'), {
+      backlit: '9.9.9',
+      type: 'error',
+      status: 422,
+      message: 'Validation failed',
+      fields: { email: ['Invalid email'] },
+    })
   })
 
   test('identify valid and invalid BacklitResponse objects with isBacklitResponse', ({ assert }) => {

@@ -2085,6 +2085,7 @@ test.group('HttpKernel | self-handled errors and response validation', () => {
         backlit: packageJson.version,
         type: 'error',
         status: 422,
+        message: 'Validation failed',
         fields: { note: ['Write at least 3 characters'] },
       }),
     })
@@ -2213,5 +2214,41 @@ test.group('HttpKernel | self-handled errors and response validation', () => {
       (reported[0] as RuntimeException).message,
       'Handler or middleware for view "invoices.index" must return a Backlit response'
     )
+  })
+
+  test('fall back to onError and 500 when a self-handled exception throws in handle()', async ({
+    assert,
+  }) => {
+    const reported: unknown[] = []
+    class BrokenException extends HttpException {
+      override handle(): never {
+        throw new Error('Failed to build error response')
+      }
+    }
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', name: 'index' },
+      {
+        isPublic: true,
+        execute: async () => {
+          throw new BrokenException('Original failure')
+        },
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), {
+      onError: (error) => {
+        reported.push(error)
+      },
+    }).handle(new HttpDataFactory().create(), {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+
+    assert.equal(reply.status, 500)
+    assert.lengthOf(reported, 1)
+    assert.instanceOf(reported[0], Error)
+    assert.equal((reported[0] as Error).message, 'Failed to build error response')
   })
 })

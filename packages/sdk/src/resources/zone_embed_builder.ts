@@ -109,7 +109,7 @@ export class ZoneEmbedBuilder<
         kind: 'zone',
         resource: this.#zone.resource,
         name: this.#zone.name,
-        args: [...this.#args],
+        args: this.#args as string[],
       },
       {
         isPublic: this.#zone.isPublic,

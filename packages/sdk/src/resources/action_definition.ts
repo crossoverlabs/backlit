@@ -212,16 +212,23 @@ export class ActionDefinition<
   #groupValidationIssues(
     issues: ReadonlyArray<StandardSchemaV1.Issue>
   ): Record<string, string[]> {
-    const grouped = new Map<string, string[]>()
-    issues.forEach((issue) => {
-      const segments = (issue.path ?? []).map((segment) =>
-        typeof segment === 'object' ? String(segment.key) : String(segment)
-      )
-      const fieldPath = segments.join('.')
-      const messages = grouped.get(fieldPath) ?? []
-      messages.push(issue.message)
-      grouped.set(fieldPath, messages)
-    })
-    return Object.fromEntries(grouped)
+    const grouped = Object.create(null) as Record<string, string[]>
+    for (const issue of issues) {
+      const path = issue.path
+      let fieldPath = ''
+      if (path !== undefined && path.length > 0) {
+        fieldPath = path
+          .map((segment) => (typeof segment === 'object' ? String(segment.key) : String(segment)))
+          .join('.')
+      }
+
+      const existing = grouped[fieldPath]
+      if (existing === undefined) {
+        grouped[fieldPath] = [issue.message]
+      } else {
+        existing.push(issue.message)
+      }
+    }
+    return grouped
   }
 }
