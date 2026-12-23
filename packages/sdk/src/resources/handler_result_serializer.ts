@@ -227,8 +227,13 @@ export class HandlerResultSerializer {
      * Reject stream responses from embedded zones.
      */
     if (isStream(response)) {
+      debug(
+        'embedded zone "%s.%s" returned a stream instead of zone content',
+        zoneAddress.resource,
+        zoneAddress.zone
+      )
       throw new RuntimeException(
-        `Embedded zone "${zoneAddress.resource}.${zoneAddress.zone}" did not return zone content`
+        `Embedded zone "${zoneAddress.resource}.${zoneAddress.zone}" returned a stream instead of zone content. Return block builders from the zone handler`
       )
     }
 
@@ -236,8 +241,14 @@ export class HandlerResultSerializer {
      * Reject non-success responses from embedded zones.
      */
     if (response.type !== 'success') {
+      debug(
+        'embedded zone "%s.%s" returned a "%s" response instead of zone content',
+        zoneAddress.resource,
+        zoneAddress.zone,
+        response.type
+      )
       throw new RuntimeException(
-        `Embedded zone "${zoneAddress.resource}.${zoneAddress.zone}" did not return zone content`
+        `Embedded zone "${zoneAddress.resource}.${zoneAddress.zone}" returned a "${response.type}" response instead of zone content. Return block builders from the zone handler`
       )
     }
 
@@ -245,8 +256,13 @@ export class HandlerResultSerializer {
      * Reject success responses that do not carry a content slot.
      */
     if (!Array.isArray(response.content)) {
+      debug(
+        'embedded zone "%s.%s" returned a "success" response without a content slot',
+        zoneAddress.resource,
+        zoneAddress.zone
+      )
       throw new RuntimeException(
-        `Embedded zone "${zoneAddress.resource}.${zoneAddress.zone}" did not return zone content`
+        `Embedded zone "${zoneAddress.resource}.${zoneAddress.zone}" returned a "success" response without a "content" slot. Return block builders from the zone handler`
       )
     }
 

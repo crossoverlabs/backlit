@@ -20,10 +20,9 @@ import type { ZoneDefinition } from './zone_definition.ts'
 
 /**
  * Stack frame patterns belonging to `ZoneEmbedBuilder` and `BlocksFactory.embed`
- * that are stripped so captured call sites point directly to user code.
+ * that are stripped so formatted call sites point directly to user code.
  */
 const INTERNAL_CALL_SITE_PATTERNS = [
-  /^\s*at\s+(?:ZoneEmbedBuilder\.)?#captureCallSite\b/,
   /^\s*at\s+new ZoneEmbedBuilder\b/,
   /^\s*at\s+ZoneEmbedBuilder\.clone\b/,
   /^\s*at\s+BlocksFactory\.embed\b/,
@@ -69,8 +68,13 @@ export class ZoneEmbedBuilder<
   #key: string | undefined
 
   /**
-   * Stripped stack trace captured when this embed builder was created so
-   * duplicate embed errors point back to the embed call site.
+   * Unformatted error captured at construction so stack formatting and frame
+   * filtering are deferred until a duplicate embed error is actually thrown.
+   */
+  #callSiteError: Error
+
+  /**
+   * Lazily formatted call-site stack trace stripped of internal SDK frames.
    */
   #callSite: string | undefined
 
@@ -99,7 +103,7 @@ export class ZoneEmbedBuilder<
     this.#zone = zone as unknown as ZoneDefinition
     this.#args = normalizedArgs
     this.#embedData = embedData
-    this.#callSite = this.#captureCallSite()
+    this.#callSiteError = new Error()
   }
 
   /**
@@ -188,12 +192,19 @@ export class ZoneEmbedBuilder<
   }
 
   /**
-   * Capture the stack trace at construction and strip internal
-   * `ZoneEmbedBuilder` and `BlocksFactory.embed` frames so duplicate embed
-   * errors point directly to user code.
+   * Format and cache the call-site stack from `#callSiteError`, stripping
+   * internal `ZoneEmbedBuilder` and `BlocksFactory.embed` frames so duplicate
+   * embed errors point directly to user code.
    */
-  #captureCallSite(): string | undefined {
-    const rawStack = new Error().stack
+  #formatCallSite(): string | undefined {
+    /**
+     * Reuse the formatted stack when this builder already computed it.
+     */
+    if (this.#callSite !== undefined) {
+      return this.#callSite
+    }
+
+    const rawStack = this.#callSiteError.stack
 
     /**
      * Leave the call site empty if the runtime omits stack traces.
@@ -214,66 +225,104 @@ export class ZoneEmbedBuilder<
       (line) => !INTERNAL_CALL_SITE_PATTERNS.some((pattern) => pattern.test(line))
     )
 
+    /**
+     * Leave the call site empty when every stack frame is internal.
+     */
     if (firstUserFrameIndex === -1) {
       return undefined
     }
 
-    return frameLines.slice(firstUserFrameIndex).join('\n')
+    this.#callSite = frameLines.slice(firstUserFrameIndex).join('\n')
+    return this.#callSite
   }
 
   /**
    * Compute the deterministic embed ID for this embed from the parent embed ID,
    * optional explicit key and zone address.
    */
+  // beacon-allow server/code-style.md: "Use match() from ts-pattern when the result depends on the shape of a value" — #resolveEmbedId runs on the per-request hot path for every embedded zone, where code-style.md directs using plain if statements instead of allocating a ts-pattern chain on each call.
   #resolveEmbedId(ctx: Context, address: ZoneAddress): string {
+    const isNestedWithKey = ctx.embedId !== undefined && this.#key !== undefined
+
     /**
-     * Nested embeds hash the parent embed ID with the explicit key or child address.
+     * Nested embeds with an explicit key hash the parent embed ID with the key.
+     */
+    if (isNestedWithKey) {
+      const embedId = new EmbedId(ctx.embedId as string)
+        .childFromKey(this.#key as string)
+        .toString()
+      debug(
+        'resolved nested embed ID "%s" for "%s.%s" from key "%s" under "%s"',
+        embedId,
+        address.resource,
+        address.zone,
+        this.#key,
+        ctx.embedId
+      )
+      return embedId
+    }
+
+    /**
+     * Nested embeds without a key hash the parent embed ID with the child address.
      */
     if (ctx.embedId !== undefined) {
-      const parentId = new EmbedId(ctx.embedId)
-      const childId =
-        this.#key !== undefined
-          ? parentId.childFromKey(this.#key)
-          : parentId.childFromAddress(address)
-      return childId.toString()
+      const embedId = new EmbedId(ctx.embedId).childFromAddress(address).toString()
+      debug(
+        'resolved nested embed ID "%s" for "%s.%s" from address under "%s"',
+        embedId,
+        address.resource,
+        address.zone,
+        ctx.embedId
+      )
+      return embedId
     }
 
     /**
      * Top-level embeds with an explicit key preserve the key verbatim.
      */
     if (this.#key !== undefined) {
+      debug(
+        'resolved top-level embed ID "%s" for "%s.%s" from explicit key',
+        this.#key,
+        address.resource,
+        address.zone
+      )
       return this.#key
     }
 
-    return EmbedId.fromAddress(address).toString()
+    const embedId = EmbedId.fromAddress(address).toString()
+    debug(
+      'resolved top-level embed ID "%s" for "%s.%s" from address',
+      embedId,
+      address.resource,
+      address.zone
+    )
+    return embedId
   }
 
   /**
    * Claim `embedId` in `ctx.embedIds` or throw `RuntimeException` with the
-   * captured call-site stack when another embed in the same request already
+   * formatted call-site stack when another embed in the same request already
    * claimed it.
    */
   #claimEmbedId(ctx: Context, embedId: string): void {
     /**
-     * Reject duplicate embed IDs before running the zone handler.
+     * Record unseen embed IDs immediately so concurrent siblings detect duplicates.
      */
-    if (ctx.embedIds.has(embedId)) {
-      debug(
-        'duplicate embed ID "%s" for zone "%s.%s"',
-        embedId,
-        this.#zone.resource,
-        this.#zone.name
-      )
-      const error = new RuntimeException(
-        `Duplicate embed ID "${embedId}" for zone "${this.#zone.resource}.${this.#zone.name}". Pass a unique .key() to blocks.embed()`
-      )
-      if (this.#callSite !== undefined) {
-        error.stack = `${error.name}: ${error.message}\n${this.#callSite}`
-      }
-      throw error
+    if (!ctx.embedIds.has(embedId)) {
+      ctx.embedIds.add(embedId)
+      return
     }
 
-    ctx.embedIds.add(embedId)
+    debug('duplicate embed ID "%s" for zone "%s.%s"', embedId, this.#zone.resource, this.#zone.name)
+    const error = new RuntimeException(
+      `Duplicate embed ID "${embedId}" for zone "${this.#zone.resource}.${this.#zone.name}". Pass a unique .key() to blocks.embed()`
+    )
+    const callSite = this.#formatCallSite()
+    if (callSite !== undefined) {
+      error.stack = `${error.name}: ${error.message}\n${callSite}`
+    }
+    throw error
   }
 
   /**
@@ -295,6 +344,13 @@ export class ZoneEmbedBuilder<
       }
     )
 
+    debug(
+      'executing embedded zone "%s.%s" as "%s" (%s)',
+      this.#zone.resource,
+      this.#zone.name,
+      embedId,
+      this.#embedData !== undefined ? 'with embedData' : 'without embedData'
+    )
     const response = await executor.executeChild(ctx, {
       embedId,
       ...(this.#embedData !== undefined && { embedData: this.#embedData }),

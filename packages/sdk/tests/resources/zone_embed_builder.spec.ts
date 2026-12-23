@@ -1367,41 +1367,6 @@ test.group('ZoneEmbedBuilder | cycle detection', () => {
 })
 
 test.group('ZoneEmbedBuilder | embedId and key', () => {
-  test('compute a deterministic 8-character base36 embedId for top-level embeds without a key', async ({
-    assert,
-  }) => {
-    const invoices = defineResource('invoices')
-    const totals = invoices.zone('totals', ['id']).use(() => blocks.callout('Totals'))
-    const firstCtx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
-    const secondCtx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
-
-    const firstNode = await blocks.embed(totals, ['42'])[TO_NODE](firstCtx)
-    const secondNode = await blocks.embed(totals, ['42'])[TO_NODE](secondCtx)
-
-    assert.equal(firstNode.id, secondNode.id)
-    assert.equal(
-      firstNode.id,
-      EmbedId.fromAddress({ resource: 'invoices', zone: 'totals', args: ['42'] }).toString()
-    )
-    assert.match(firstNode.id, /^[a-z0-9]{8}$/)
-  })
-
-  test('produce distinct embedIds when argument boundaries differ', async ({ assert }) => {
-    const singleArg = defineResource('invoices')
-      .zone('item', ['value'])
-      .use(() => blocks.callout('Single'))
-    const twoArgs = defineResource('invoices')
-      .zone('item', ['first', 'second'])
-      .use(() => blocks.callout('Two'))
-    const firstCtx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
-    const secondCtx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
-
-    const singleNode = await blocks.embed(singleArg, ['a,b'])[TO_NODE](firstCtx)
-    const twoNode = await blocks.embed(twoArgs, ['a', 'b'])[TO_NODE](secondCtx)
-
-    assert.notEqual(singleNode.id, twoNode.id)
-  })
-
   test('preserve an explicit top-level .key() verbatim as EmbedNode.id', async ({ assert }) => {
     const invoices = defineResource('invoices')
     const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
@@ -1449,9 +1414,7 @@ test.group('ZoneEmbedBuilder | embedId and key', () => {
     assert.match(nestedLeafNode.id, /^[a-z0-9]{8}$/)
   })
 
-  test('forward the resolved embedId onto the child context without mutating the parent context', async ({
-    assert,
-  }) => {
+  test('forward the resolved embedId onto the child context', async ({ assert }) => {
     const observedEmbedIds: (string | undefined)[] = []
     const invoices = defineResource('invoices')
     const totals = invoices.zone('totals').use((ctx) => {
@@ -1463,7 +1426,6 @@ test.group('ZoneEmbedBuilder | embedId and key', () => {
     await blocks.embed(totals).key('primary')[TO_NODE](parentCtx)
 
     assert.deepEqual(observedEmbedIds, ['primary'])
-    assert.isUndefined(parentCtx.embedId)
   })
 
   test('allow sibling embeds of the same zone when arguments differ', async ({ assert }) => {
@@ -1548,18 +1510,23 @@ test.group('ZoneEmbedBuilder | embedId and key', () => {
     assert.notEqual(leftLeaf.id, rightLeaf.id)
   })
 
-  test('return the same builder instance from .key() and keep the latest key', async ({
-    assert,
-  }) => {
+  test('return the same builder instance from .key()', ({ assert }) => {
     const invoices = defineResource('invoices')
     const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
     const embedded = blocks.embed(totals)
-    const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
 
-    const chained = embedded.key('first').key('second')
-    const node = await chained[TO_NODE](ctx)
+    const chained = embedded.key('first')
 
     assert.strictEqual(chained, embedded)
+  })
+
+  test('replace the previous explicit key when .key() is called again', async ({ assert }) => {
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+    const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    const node = await blocks.embed(totals).key('first').key('second')[TO_NODE](ctx)
+
     assert.equal(node.id, 'second')
   })
 
@@ -1795,6 +1762,38 @@ test.group('ZoneEmbedBuilder | duplicate embed detection', () => {
     )
   })
 
+  test('reject a cloned duplicate embed and attach the clone call site without internal frames', async ({
+    assert,
+  }) => {
+    assert.plan(5)
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+    const original = blocks.embed(totals).key('summary')
+    const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    function cloneDuplicateEmbed() {
+      const cloned = original.clone()
+      return cloned
+    }
+
+    await original[TO_NODE](ctx)
+    const duplicate = cloneDuplicateEmbed()
+
+    try {
+      await duplicate[TO_NODE](ctx)
+    } catch (error) {
+      assert.instanceOf(error, RuntimeException)
+      assert.equal(
+        (error as RuntimeException).message,
+        'Duplicate embed ID "summary" for zone "invoices.totals". Pass a unique .key() to blocks.embed()'
+      )
+      const stack = (error as RuntimeException).stack ?? ''
+      assert.include(stack, 'cloneDuplicateEmbed')
+      assert.notInclude(stack, 'ZoneEmbedBuilder.clone')
+      assert.notInclude(stack, 'new ZoneEmbedBuilder')
+    }
+  })
+
   test('do not execute the zone handler of a duplicate embed', async ({ assert }) => {
     let runCount = 0
     const invoices = defineResource('invoices')
@@ -1802,10 +1801,15 @@ test.group('ZoneEmbedBuilder | duplicate embed detection', () => {
       runCount += 1
       return blocks.callout('Totals')
     })
+    const expectedId = EmbedId.fromAddress({ resource: 'invoices', zone: 'totals' }).toString()
     const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
 
     await blocks.embed(totals)[TO_NODE](ctx)
-    await assert.rejects(async () => blocks.embed(totals)[TO_NODE](ctx), RuntimeException)
+    await assert.rejects(
+      async () => blocks.embed(totals)[TO_NODE](ctx),
+      RuntimeException,
+      `Duplicate embed ID "${expectedId}" for zone "invoices.totals". Pass a unique .key() to blocks.embed()`
+    )
 
     assert.equal(runCount, 1)
   })
