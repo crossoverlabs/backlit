@@ -7,11 +7,11 @@
  * file that was distributed with this source code.
  */
 
-import type { Slot, ZoneNode } from './blocks/main.ts'
+import type { Slot } from './blocks/main.ts'
 import type { ViewAddress, ZoneAddress } from './addresses.ts'
 
 /**
- * The view rendered successfully. Carries the view’s serialized block and zone
+ * The view rendered successfully. Carries the view’s serialized block and embed
  * nodes.
  *
  * ```json
@@ -24,20 +24,16 @@ export type ViewSuccessResponse = {
   type: 'success'
   /** The HTTP status code for this response. */
   status: number
-  /** Serialized block and zone nodes returned by the view. */
+  /** Serialized block and embed nodes returned by the view. */
   content: Slot
 }
 
 /**
- * The zone rendered successfully. Carries the single rendered `ZoneNode`.
+ * The zone rendered successfully. Carries the zone’s serialized block and embed
+ * nodes.
  *
  * ```json
- * {
- *   "backlit": "0.4.0",
- *   "type": "success",
- *   "status": 200,
- *   "content": [{ "kind": "zone", "address": { "resource": "invoices", "zone": "totals" }, "slots": { "content": [] } }]
- * }
+ * { "backlit": "0.4.0", "type": "success", "status": 200, "content": [{ "kind": "callout", "title": "Paid" }] }
  * ```
  */
 export type ZoneSuccessResponse = {
@@ -46,8 +42,8 @@ export type ZoneSuccessResponse = {
   type: 'success'
   /** The HTTP status code for this response. */
   status: number
-  /** Single rendered `ZoneNode` carrying the zone’s address and content slot. */
-  content: [ZoneNode]
+  /** Serialized block and embed nodes returned by the zone. */
+  content: Slot
 }
 
 /**
@@ -141,7 +137,7 @@ export type ErrorResponse = {
 export type ViewResponse = ViewSuccessResponse | RedirectResponse | ErrorResponse
 
 /**
- * Responses a zone can produce: a rendered `ZoneNode` or an error.
+ * Responses a zone can produce: rendered blocks or an error.
  */
 export type ZoneResponse = ZoneSuccessResponse | ErrorResponse
 

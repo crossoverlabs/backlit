@@ -44,23 +44,28 @@ export type BlockShape = {
 }
 
 /**
- * A region of a page that the client can refresh independently. Zones can share
- * a slot with blocks and contain other zones.
+ * An embedded zone placed inside a view or another zone. Carries a stable
+ * server-derived `id`, the zone’s address for independent refresh, and its
+ * rendered content slot. Embeds can share a slot with blocks and contain other
+ * embeds.
  *
  * ```json
  * {
- *   "kind": "zone",
+ *   "kind": "embed",
+ *   "id": "totals",
  *   "address": { "resource": "invoices", "zone": "totals", "args": ["42"] },
  *   "slots": { "content": [] }
  * }
  * ```
  */
-export type ZoneNode = {
-  kind: 'zone'
-  /** The address to request when refreshing the zone. */
+export type EmbedNode = {
+  kind: 'embed'
+  /** Stable embed identity scoped to the request tree. */
+  id: string
+  /** The address to request when refreshing the embedded zone. */
   address: ZoneAddress
   slots: { content: Slot }
 }
 
-/** An ordered list of nodes in a block, zone or response. */
-export type Slot = (Block | ZoneNode)[]
+/** An ordered list of nodes in a block, embed, or response. */
+export type Slot = (Block | EmbedNode)[]
