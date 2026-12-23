@@ -73,15 +73,15 @@ export type {
  * `ErrorResponse` (and optionally perform custom reporting) when caught by
  * `HttpKernel`.
  */
-export interface SelfHandledError {
+export interface SelfHandledException {
   /**
-   * Convert this error into a protocol `ErrorResponse`.
+   * Convert this exception into a protocol `ErrorResponse`.
    */
   handle(error: this, ctx: Context): ErrorResponse | Promise<ErrorResponse>
 
   /**
    * Optional custom reporting hook invoked before `handle`. When omitted on a
-   * self-handled error, `HttpKernel` skips `onError`.
+   * self-handled exception, `HttpKernel` skips `onError`.
    */
   report?(error: this, ctx: Context): void | Promise<void>
 }

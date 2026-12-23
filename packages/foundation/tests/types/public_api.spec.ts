@@ -30,9 +30,9 @@ import { appManifest } from '../fixtures/manifest.ts'
 import { ContextFactory, InMemoryResolver } from '../../src/factories/main.ts'
 import {
   App,
-  BacklitException,
   Context,
   HandlerExecutor,
+  HttpException,
   HttpKernel,
   isStream,
   type NotFoundException,
@@ -65,7 +65,7 @@ import type {
   NextFn,
   ResolvedHandler,
   ResolverContract,
-  SelfHandledError,
+  SelfHandledException,
   User,
 } from '../../src/types.ts'
 
@@ -677,14 +677,14 @@ test.group('Types | ResponseBuilder and errors', () => {
   })
 
   test('expose self-handled exception classes and guard', ({ expectTypeOf }) => {
-    expectTypeOf<BacklitException>().toExtend<SelfHandledError>()
-    expectTypeOf<UnauthorizedException>().toExtend<BacklitException>()
-    expectTypeOf<NotFoundException>().toExtend<BacklitException>()
-    expectTypeOf<ValidationException>().toExtend<BacklitException>()
+    expectTypeOf<HttpException>().toExtend<SelfHandledException>()
+    expectTypeOf<UnauthorizedException>().toExtend<HttpException>()
+    expectTypeOf<NotFoundException>().toExtend<HttpException>()
+    expectTypeOf<ValidationException>().toExtend<HttpException>()
     expectTypeOf<ValidationException['fields']>().toEqualTypeOf<Record<string, string[]>>()
     const value: unknown = null
-    if (BacklitException.isSelfHandled(value)) {
-      expectTypeOf(value).toEqualTypeOf<SelfHandledError>()
+    if (HttpException.isSelfHandled(value)) {
+      expectTypeOf(value).toEqualTypeOf<SelfHandledException>()
     }
   })
 })

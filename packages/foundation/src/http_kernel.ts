@@ -14,7 +14,7 @@ import type { BacklitResponse, ErrorResponse } from '@usebacklit/protocol'
 import type { App } from './app.ts'
 import { Context } from './context.ts'
 import debug from './debug.ts'
-import { BacklitException } from './errors.ts'
+import { HttpException } from './errors.ts'
 import type { HandlerExecutor } from './handler_executor/main.ts'
 import { isStream } from './is_stream.ts'
 import { responseBuilder } from './response_builder/main.ts'
@@ -160,7 +160,11 @@ export class HttpKernel {
         address.resource,
         address.name
       )
-      return this.#serverError('the resolver', error, this.#createFallbackContext(http, address))
+      return this.#toServerErrorReply(
+        'the resolver',
+        error,
+        this.#createFallbackContext(http, address)
+      )
     }
 
     /**
@@ -201,14 +205,16 @@ export class HttpKernel {
           )
           return this.#createErrorReply(400, 'Bad request')
         }
-        return this.#serverError('the body', error, ctx)
+        return this.#toServerErrorReply('the body', error, ctx)
       }
     }
 
     const rawResult: unknown = await this.#middleware
       .runner()
       .finalHandler(async () => executor.execute(ctx, input))
-      .errorHandler(async (error: unknown) => this.#handleError('the middleware chain', error, ctx))
+      .errorHandler(async (error: unknown) =>
+        this.#toErrorResponse('the middleware chain', error, ctx)
+      )
       .run(async (handler, next) => handler(ctx, next))
 
     const isStreamResult =
@@ -228,7 +234,7 @@ export class HttpKernel {
      * than a Backlit response or stream.
      */
     if (!responseBuilder.isBacklitResponse(rawResult)) {
-      const errorResponse = await this.#handleError(
+      const errorResponse = await this.#toErrorResponse(
         'the response',
         new RuntimeException(
           `Handler or middleware for ${ctx.kind} "${ctx.resource}.${ctx.name}" must return a Backlit response`
@@ -242,7 +248,7 @@ export class HttpKernel {
       return this.#createJsonReply(rawResult)
       /* oxlint-disable-next-line backlit/catch-rethrows -- Decision 0061 maps response serialization errors to a 500 response. */
     } catch (error) {
-      return this.#serverError('the response', error, ctx)
+      return this.#toServerErrorReply('the response', error, ctx)
     }
   }
 
@@ -364,19 +370,19 @@ export class HttpKernel {
 
   /**
    * Convert a thrown error into a protocol `ErrorResponse`. Self-handled
-   * errors invoke their own optional `report(error, ctx)` and `handle(error, ctx)`
-   * methods; all other errors are reported to `onError` and converted into a
-   * 500 response.
+   * exceptions invoke their own optional `report(error, ctx)` and
+   * `handle(error, ctx)` methods; all other errors are reported to `onError`
+   * and converted into a 500 response.
    */
-  async #handleError(
-    step: 'the resolver' | 'the body' | 'the middleware chain' | 'the response' | 'the stream',
+  async #toErrorResponse(
+    step: 'the middleware chain' | 'the response' | 'the stream',
     error: unknown,
     ctx: Context
   ): Promise<ErrorResponse> {
     /**
-     * Delegate self-handled errors to their own report and handle hooks.
+     * Delegate self-handled exceptions to their own report and handle hooks.
      */
-    if (BacklitException.isSelfHandled(error)) {
+    if (HttpException.isSelfHandled(error)) {
       if (typeof error.report === 'function') {
         await error.report(error, ctx)
       }
@@ -388,9 +394,9 @@ export class HttpKernel {
   }
 
   /**
-   * Report the error to `onError` and return a 500 reply.
+   * Report an unexpected error to `onError` and return a 500 HTTP reply.
    */
-  async #serverError(
+  async #toServerErrorReply(
     step: 'the resolver' | 'the body' | 'the response',
     error: unknown,
     ctx: Context
@@ -441,7 +447,7 @@ export class HttpKernel {
       }
       /* oxlint-disable-next-line backlit/catch-rethrows -- The headers have already been sent. Report the stream failure in the last event. */
     } catch (error) {
-      const errorResponse = await this.#handleError('the stream', error, ctx)
+      const errorResponse = await this.#toErrorResponse('the stream', error, ctx)
       yield `data: ${JSON.stringify(errorResponse)}\n\n`
     }
   }

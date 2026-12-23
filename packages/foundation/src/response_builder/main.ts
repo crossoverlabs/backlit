@@ -246,20 +246,20 @@ export class ResponseBuilder {
    * ```
    */
   isBacklitResponse(value: unknown): value is BacklitResponse {
-    const isPlainObject = typeof value === 'object' && value !== null && !Array.isArray(value)
-    if (!isPlainObject) {
+    const isNonArrayObject = typeof value === 'object' && value !== null && !Array.isArray(value)
+    if (!isNonArrayObject) {
       return false
     }
 
     const candidate = value as Record<string, unknown>
-    const hasValidType =
+    const isKnownResponseType =
       candidate.type === 'success' ||
       candidate.type === 'refresh' ||
       candidate.type === 'redirect' ||
       candidate.type === 'error'
     return (
       typeof candidate.backlit === 'string' &&
-      hasValidType &&
+      isKnownResponseType &&
       typeof candidate.status === 'number'
     )
   }

@@ -9,10 +9,10 @@
 
 export {
   App,
-  BacklitException,
   Context,
   errors,
   HandlerExecutor,
+  HttpException,
   isStream,
   NotFoundException,
   ResponseBuilder,

@@ -10,7 +10,7 @@
 export { App } from './app.ts'
 export { Context } from './context.ts'
 export {
-  BacklitException,
+  HttpException,
   NotFoundException,
   UnauthorizedException,
   ValidationException,

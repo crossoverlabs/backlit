@@ -38,9 +38,9 @@ export function useView(address: ViewAddress | null): ContentResult {
         address === null
           ? skipToken
           : async ({ signal }) => {
-              await queryClient.cancelQueries({ queryKey: ZoneQueryAddress.rootKey })
+              await queryClient.cancelQueries({ queryKey: ZoneQueryAddress.rootQueryKey })
               const content = await backlitClient.getView(address, signal)
-              queryClient.setQueriesData({ queryKey: ZoneQueryAddress.rootKey }, null)
+              queryClient.setQueriesData({ queryKey: ZoneQueryAddress.rootQueryKey }, null)
               return content
             },
     },

@@ -15,7 +15,7 @@ import debug from '../debug.ts'
 import { TO_NODE } from '../symbols.ts'
 import type { BlockBuilderContract } from '../types/blocks.ts'
 import type { EmbedArgs, ZoneContext } from '../types/resources.ts'
-import { responseProcessor } from './response_processor.ts'
+import { handlerResultSerializer } from './handler_result_serializer.ts'
 import type { ZoneDefinition } from './zone_definition.ts'
 
 /**
@@ -23,7 +23,7 @@ import type { ZoneDefinition } from './zone_definition.ts'
  * `HandlerExecutor.executeChild` (which clones `ctx.zonesReference` onto the
  * child context, attaches optional preloaded `embedData`, enforces the zone’s
  * private-by-default authentication check, and maps `ctx.params`), then
- * unwrapping the `ZoneNode` via `responseProcessor`.
+ * unwrapping the `ZoneNode` via `handlerResultSerializer`.
  *
  * Any exception thrown by authentication, cycle detection, or the zone handler
  * (including self-handled errors such as `UnauthorizedException` or
@@ -123,6 +123,9 @@ export class ZoneEmbedBuilder<
     })
 
     debug('rendered embedded zone "%s.%s"', this.#zone.resource, this.#zone.name)
-    return responseProcessor.unwrapZoneNode(response, `${this.#zone.resource}.${this.#zone.name}`)
+    return handlerResultSerializer.unwrapZoneNode(response, {
+      resource: this.#zone.resource,
+      zone: this.#zone.name,
+    })
   }
 }

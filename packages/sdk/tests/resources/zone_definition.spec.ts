@@ -11,10 +11,10 @@ import { test } from '@japa/runner'
 import { RuntimeException } from '@poppinss/exception'
 
 import {
-  BacklitException,
   blocks,
   defineApp,
   defineResource,
+  HttpException,
   NotFoundException,
   responseBuilder,
   type ZoneContext,
@@ -231,7 +231,7 @@ test.group('ZoneDefinition', () => {
     })
   })
 
-  test('propagate BacklitException thrown by ctx.fail in a zone handler', async ({ assert }) => {
+  test('propagate HttpException thrown by ctx.fail in a zone handler', async ({ assert }) => {
     assert.plan(3)
     const invoices = defineResource('invoices')
     invoices.zone('payments', ['id']).use((ctx) => ctx.fail('Payments are offline', 503))
@@ -256,9 +256,9 @@ test.group('ZoneDefinition', () => {
           .create()
       )
     } catch (error) {
-      assert.instanceOf(error, BacklitException)
-      assert.equal((error as BacklitException).status, 503)
-      assert.equal((error as BacklitException).message, 'Payments are offline')
+      assert.instanceOf(error, HttpException)
+      assert.equal((error as HttpException).status, 503)
+      assert.equal((error as HttpException).message, 'Payments are offline')
     }
   })
 

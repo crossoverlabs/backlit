@@ -15,7 +15,7 @@ import type { ActionResponse } from '@usebacklit/protocol'
 import './responses.ts'
 import debug from '../debug.ts'
 import type { ActionContext, ActionHandler } from '../types/resources.ts'
-import { responseProcessor } from './response_processor.ts'
+import { handlerResultSerializer } from './handler_result_serializer.ts'
 
 /**
  * Declare an action with `Resource.action` and register its handler with
@@ -182,27 +182,27 @@ export class ActionDefinition<
      */
     if (this.#schema === undefined) {
       debug('passing unvalidated input to action "%s.%s" (no schema)', this.resource, this.name)
-      const result = await handler(ctx, rawInput as Input)
-      return responseProcessor.processAction(ctx as unknown as Context, result)
+      const handlerResult = await handler(ctx, rawInput as Input)
+      return handlerResultSerializer.toActionResponse(ctx as unknown as Context, handlerResult)
     }
 
-    const validation = await this.#schema['~standard'].validate(rawInput)
+    const validationResult = await this.#schema['~standard'].validate(rawInput)
 
     /**
      * Only pass validated input to the handler.
      */
-    if (validation.issues !== undefined) {
+    if (validationResult.issues !== undefined) {
       debug(
         'action "%s.%s" failed validation (issue count: %d)',
         this.resource,
         this.name,
-        validation.issues.length
+        validationResult.issues.length
       )
-      throw new ValidationException(this.#groupValidationIssues(validation.issues))
+      throw new ValidationException(this.#groupValidationIssues(validationResult.issues))
     }
 
-    const result = await handler(ctx, validation.value)
-    return responseProcessor.processAction(ctx as unknown as Context, result)
+    const handlerResult = await handler(ctx, validationResult.value)
+    return handlerResultSerializer.toActionResponse(ctx as unknown as Context, handlerResult)
   }
 
   /**

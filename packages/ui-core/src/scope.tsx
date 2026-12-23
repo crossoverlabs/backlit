@@ -21,7 +21,7 @@ type ScopeValue = {
 }
 
 const ROOT_SCOPE: ScopeValue = {
-  zonePrefix: ZoneQueryAddress.rootKey,
+  zonePrefix: ZoneQueryAddress.rootQueryKey,
   state: 'ready',
   currentZone: null,
 }

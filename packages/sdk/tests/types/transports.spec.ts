@@ -12,11 +12,11 @@ import type { BacklitResponse as ProtocolBacklitResponse } from '@usebacklit/pro
 
 import {
   App,
-  type BacklitException,
   Context,
   errors,
   HandlerExecutor,
   type HttpData,
+  type HttpException,
   isStream,
   type NotFoundException,
   type ResponseBuilder,
@@ -39,7 +39,7 @@ import type {
   Next,
   ResolvedHandler,
   ResolverContract,
-  SelfHandledError,
+  SelfHandledException,
   User,
   ViewResponse,
   ZoneResponse,
@@ -283,11 +283,11 @@ test.group('Types | BacklitResponse', () => {
     expectTypeOf,
   }) => {
     expectTypeOf(responseBuilder).toEqualTypeOf<ResponseBuilder>()
-    expectTypeOf(errors.BacklitException).toEqualTypeOf<typeof BacklitException>()
-    expectTypeOf<BacklitException>().toExtend<SelfHandledError>()
-    expectTypeOf<UnauthorizedException>().toExtend<BacklitException>()
-    expectTypeOf<NotFoundException>().toExtend<BacklitException>()
-    expectTypeOf<ValidationException>().toExtend<BacklitException>()
+    expectTypeOf(errors.HttpException).toEqualTypeOf<typeof HttpException>()
+    expectTypeOf<HttpException>().toExtend<SelfHandledException>()
+    expectTypeOf<UnauthorizedException>().toExtend<HttpException>()
+    expectTypeOf<NotFoundException>().toExtend<HttpException>()
+    expectTypeOf<ValidationException>().toExtend<HttpException>()
     expectTypeOf<ViewResponse>().toExtend<BacklitResponse>()
     expectTypeOf<ZoneResponse>().toExtend<BacklitResponse>()
     expectTypeOf<ZoneSuccessResponse>().toExtend<ZoneResponse>()

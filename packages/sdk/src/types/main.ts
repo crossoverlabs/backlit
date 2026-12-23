@@ -31,7 +31,7 @@ export type {
   NextFn as Next,
   ResolvedHandler,
   ResolverContract,
-  SelfHandledError,
+  SelfHandledException,
   User,
 } from '@usebacklit/foundation/types'
 export type {

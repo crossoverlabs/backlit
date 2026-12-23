@@ -22,9 +22,9 @@ import {
 } from '../src/factories/main.ts'
 import {
   App,
-  BacklitException,
   Context,
   HandlerExecutor,
+  HttpException,
   HttpKernel,
   NotFoundException,
   responseBuilder,
@@ -2094,7 +2094,7 @@ test.group('HttpKernel | self-handled errors and response validation', () => {
   test('invoke custom report and handle hooks on a self-handled error', async ({ assert }) => {
     const stack: string[] = []
     const reportedToKernel: unknown[] = []
-    class BillingException extends BacklitException {
+    class BillingException extends HttpException {
       static override status = 409
       static override code = 'E_BILLING_CONFLICT'
 
@@ -2156,7 +2156,7 @@ test.group('HttpKernel | self-handled errors and response validation', () => {
         isPublic: true,
         execute: async function* () {
           yield { ...successResponse }
-          throw new BacklitException('Import limit reached', { status: 429 })
+          throw new HttpException('Import limit reached', { status: 429 })
         },
       }
     )

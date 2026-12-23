@@ -14,7 +14,7 @@ import type { ZoneSuccessResponse } from '@usebacklit/protocol'
 import './responses.ts'
 import debug from '../debug.ts'
 import type { ZoneContext, ZoneHandler } from '../types/resources.ts'
-import { responseProcessor } from './response_processor.ts'
+import { handlerResultSerializer } from './handler_result_serializer.ts'
 
 /**
  * Define a section of a page that the client can refresh independently. Create
@@ -183,11 +183,11 @@ export class ZoneDefinition<
      */
     ctx.zonesReference.track(this.resource, this.name)
 
-    const result = await handler(ctx)
-    return responseProcessor.processZone(
+    const handlerResult = await handler(ctx)
+    return handlerResultSerializer.toZoneResponse(
       ctx as unknown as Context,
       { resource: this.resource, zone: this.name },
-      result
+      handlerResult
     )
   }
 }

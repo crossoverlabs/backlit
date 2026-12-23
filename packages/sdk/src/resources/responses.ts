@@ -8,8 +8,8 @@
  */
 
 import {
-  BacklitException,
   Context,
+  HttpException,
   NotFoundException,
   responseBuilder,
   ValidationException,
@@ -82,7 +82,7 @@ declare module '@usebacklit/sdk' {
     notFound(message?: string): never
 
     /**
-     * Throw a self-handled `BacklitException` with the supplied message and
+     * Throw a self-handled `HttpException` with the supplied message and
      * HTTP status (defaults to 400).
      *
      * @param message - The message of the failure
@@ -189,14 +189,14 @@ Context.macro('notFound', function (message: string = 'Not found'): never {
 })
 
 /**
- * Throw a self-handled `BacklitException` with the supplied message and HTTP
+ * Throw a self-handled `HttpException` with the supplied message and HTTP
  * status (defaults to 400).
  *
  * @param message - The message of the failure
  * @param status - The HTTP status of the failure
  */
 Context.macro('fail', function (message: string, status: number = 400): never {
-  throw new BacklitException(message, { status })
+  throw new HttpException(message, { status })
 })
 
 /**

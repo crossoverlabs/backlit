@@ -14,7 +14,7 @@ import type { ViewResponse } from '@usebacklit/protocol'
 import './responses.ts'
 import debug from '../debug.ts'
 import type { ViewContext, ViewHandler } from '../types/resources.ts'
-import { responseProcessor } from './response_processor.ts'
+import { handlerResultSerializer } from './handler_result_serializer.ts'
 
 /**
  * Define a screen such as `index` or `show` with `Resource.view`. Register the
@@ -154,7 +154,7 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
       )
     }
 
-    const result = await handler(ctx)
-    return responseProcessor.processView(ctx as unknown as Context, result)
+    const handlerResult = await handler(ctx)
+    return handlerResultSerializer.toViewResponse(ctx as unknown as Context, handlerResult)
   }
 }

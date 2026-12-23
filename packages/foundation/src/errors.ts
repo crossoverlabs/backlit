@@ -12,20 +12,20 @@ import type { ErrorResponse } from '@usebacklit/protocol'
 
 import type { Context } from './context.ts'
 import { responseBuilder } from './response_builder/main.ts'
-import type { SelfHandledError } from './types.ts'
+import type { SelfHandledException } from './types.ts'
 
 /**
- * Base class for self-handled Backlit errors. Thrown by `ctx.fail()` or
+ * Base class for self-handled HTTP/protocol errors. Thrown by `ctx.fail()` or
  * subclassed by applications to convert domain failures directly into Backlit
  * `ErrorResponse` envelopes inside `HttpKernel`.
  *
  * @example
  * ```ts
- * throw new BacklitException('The invoice is already paid', { status: 409 })
+ * throw new HttpException('The invoice is already paid', { status: 409 })
  * ```
  */
 // beacon-allow server/errors.md: "Make each branded error with `createError<[labelled tuple]>(message, code)` from `@poppinss/exception`" — self-handled Backlit exceptions need `handle(error, ctx)` and optional `report(error, ctx)` methods on the exception hierarchy (matching AdonisJS self-handled exceptions), which `createError` cannot attach.
-export class BacklitException extends Exception implements SelfHandledError {
+export class HttpException extends Exception implements SelfHandledException {
   /**
    * Default HTTP status code when not supplied in options.
    */
@@ -34,22 +34,22 @@ export class BacklitException extends Exception implements SelfHandledError {
   /**
    * Default machine-readable error code.
    */
-  static override code = 'E_BACKLIT_ERROR'
+  static override code = 'E_HTTP_EXCEPTION'
 
   /**
-   * Check whether an unknown thrown value implements the self-handled error
-   * contract (`handle(error, ctx)`).
+   * Check whether an unknown thrown value implements the self-handled
+   * exception contract (`handle(error, ctx)`).
    *
    * @param error - Unknown value caught at a request error boundary
    *
    * @example
    * ```ts
-   * if (BacklitException.isSelfHandled(error)) {
+   * if (HttpException.isSelfHandled(error)) {
    *   const response = await error.handle(error, ctx)
    * }
    * ```
    */
-  static isSelfHandled(error: unknown): error is SelfHandledError {
+  static isSelfHandled(error: unknown): error is SelfHandledException {
     const isObject = typeof error === 'object' && error !== null
     if (!isObject) {
       return false
@@ -84,7 +84,7 @@ export class BacklitException extends Exception implements SelfHandledError {
  * throw new UnauthorizedException('Sign in to see this view')
  * ```
  */
-export class UnauthorizedException extends BacklitException {
+export class UnauthorizedException extends HttpException {
   /**
    * HTTP 401 status code for unauthenticated requests.
    */
@@ -105,7 +105,7 @@ export class UnauthorizedException extends BacklitException {
  * throw new NotFoundException('Invoice not found')
  * ```
  */
-export class NotFoundException extends BacklitException {
+export class NotFoundException extends HttpException {
   /**
    * HTTP 404 status code for missing resources.
    */
@@ -132,7 +132,7 @@ export class NotFoundException extends BacklitException {
  * throw new ValidationException({ email: ['The email is not valid'] })
  * ```
  */
-export class ValidationException extends BacklitException {
+export class ValidationException extends HttpException {
   /**
    * HTTP 422 status code for validation failures.
    */

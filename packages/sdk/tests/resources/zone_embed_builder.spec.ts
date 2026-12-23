@@ -11,10 +11,10 @@ import { test } from '@japa/runner'
 import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
 
 import {
-  BacklitException,
   blocks,
   defineApp,
   defineResource,
+  HttpException,
   NotFoundException,
   TO_NODE,
   UnauthorizedException,
@@ -865,7 +865,7 @@ test.group('ZoneEmbedBuilder | auth and errors', () => {
       {
         label: '409 fail',
         failZone: (ctx: ZoneContext<[]>): never => ctx.fail('Conflict', 409),
-        expectedClass: BacklitException,
+        expectedClass: HttpException,
         expectedStatus: 409,
         expectedMessage: 'Conflict',
       },
@@ -893,8 +893,8 @@ test.group('ZoneEmbedBuilder | auth and errors', () => {
         await resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create())
       } catch (error) {
         assert.instanceOf(error, expectedClass)
-        assert.equal((error as BacklitException).status, expectedStatus)
-        assert.equal((error as BacklitException).message, expectedMessage)
+        assert.equal((error as HttpException).status, expectedStatus)
+        assert.equal((error as HttpException).message, expectedMessage)
       }
     })
 
@@ -923,9 +923,9 @@ test.group('ZoneEmbedBuilder | auth and errors', () => {
     try {
       await resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create())
     } catch (error) {
-      assert.instanceOf(error, BacklitException)
-      assert.equal((error as BacklitException).status, 503)
-      assert.equal((error as BacklitException).message, 'Upstream unavailable')
+      assert.instanceOf(error, HttpException)
+      assert.equal((error as HttpException).status, 503)
+      assert.equal((error as HttpException).message, 'Upstream unavailable')
     }
   })
 

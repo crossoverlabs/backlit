@@ -10,9 +10,9 @@
 import { test } from '@japa/runner'
 
 import {
-  BacklitException,
   blocks,
   defineResource,
+  HttpException,
   NotFoundException,
   ValidationException,
 } from '../../src/main.ts'
@@ -102,29 +102,29 @@ test.group('Context helpers | errors', () => {
     }
   })
 
-  test('throw BacklitException with default status 400 from fail', ({ assert }) => {
+  test('throw HttpException with default status 400 from fail', ({ assert }) => {
     assert.plan(3)
     const ctx = new ContextFactory().merge({ kind: 'action' }).create()
 
     try {
       ctx.fail('The invoice is locked')
     } catch (error) {
-      assert.instanceOf(error, BacklitException)
-      assert.equal((error as BacklitException).status, 400)
-      assert.equal((error as BacklitException).message, 'The invoice is locked')
+      assert.instanceOf(error, HttpException)
+      assert.equal((error as HttpException).status, 400)
+      assert.equal((error as HttpException).message, 'The invoice is locked')
     }
   })
 
-  test('throw BacklitException with the supplied status from fail', ({ assert }) => {
+  test('throw HttpException with the supplied status from fail', ({ assert }) => {
     assert.plan(3)
     const ctx = new ContextFactory().merge({ kind: 'action' }).create()
 
     try {
       ctx.fail('The invoice is already paid', 409)
     } catch (error) {
-      assert.instanceOf(error, BacklitException)
-      assert.equal((error as BacklitException).status, 409)
-      assert.equal((error as BacklitException).message, 'The invoice is already paid')
+      assert.instanceOf(error, HttpException)
+      assert.equal((error as HttpException).status, 409)
+      assert.equal((error as HttpException).message, 'The invoice is already paid')
     }
   })
 

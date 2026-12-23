@@ -13,18 +13,18 @@ import { test } from '@japa/runner'
 import packageJson from '../package.json' with { type: 'json' }
 import { ContextFactory } from '../src/factories/main.ts'
 import {
-  BacklitException,
+  HttpException,
   NotFoundException,
   UnauthorizedException,
   ValidationException,
 } from '../src/main.ts'
 
 test.group('Errors | self-handled exceptions', () => {
-  test('convert BacklitException, UnauthorizedException and NotFoundException to ErrorResponse', ({
+  test('convert HttpException, UnauthorizedException and NotFoundException to ErrorResponse', ({
     assert,
   }) => {
     const ctx = new ContextFactory().create()
-    const fail = new BacklitException('Already paid', { status: 409 })
+    const fail = new HttpException('Already paid', { status: 409 })
     const unauthorized = new UnauthorizedException('Sign in to see this view')
     const notFoundDefault = new NotFoundException()
     const notFoundCustom = new NotFoundException('Invoice not found')
@@ -35,7 +35,7 @@ test.group('Errors | self-handled exceptions', () => {
       status: 409,
       message: 'Already paid',
     })
-    assert.equal(fail.code, 'E_BACKLIT_ERROR')
+    assert.equal(fail.code, 'E_HTTP_EXCEPTION')
 
     assert.deepEqual(unauthorized.handle(unauthorized, ctx), {
       backlit: packageJson.version,
@@ -75,17 +75,17 @@ test.group('Errors | self-handled exceptions', () => {
     })
   })
 
-  test('detect self-handled errors with BacklitException.isSelfHandled', ({ assert }) => {
-    assert.isTrue(BacklitException.isSelfHandled(new BacklitException('Bad request')))
-    assert.isTrue(BacklitException.isSelfHandled(new NotFoundException()))
-    assert.isTrue(BacklitException.isSelfHandled(new ValidationException({})))
+  test('detect self-handled exceptions with HttpException.isSelfHandled', ({ assert }) => {
+    assert.isTrue(HttpException.isSelfHandled(new HttpException('Bad request')))
+    assert.isTrue(HttpException.isSelfHandled(new NotFoundException()))
+    assert.isTrue(HttpException.isSelfHandled(new ValidationException({})))
     assert.isTrue(
-      BacklitException.isSelfHandled({
+      HttpException.isSelfHandled({
         handle: () => ({ backlit: '0.4.0', type: 'error', status: 400, message: 'Custom' }),
       })
     )
-    assert.isFalse(BacklitException.isSelfHandled(new RuntimeException('Bug')))
-    assert.isFalse(BacklitException.isSelfHandled(null))
-    assert.isFalse(BacklitException.isSelfHandled('boom'))
+    assert.isFalse(HttpException.isSelfHandled(new RuntimeException('Bug')))
+    assert.isFalse(HttpException.isSelfHandled(null))
+    assert.isFalse(HttpException.isSelfHandled('boom'))
   })
 })

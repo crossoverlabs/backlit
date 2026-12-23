@@ -31,12 +31,13 @@ export function useZone(node: ZoneNode): ZoneResult {
   const instanceId = useId()
   const parentPrefix = useZoneScope()
   const scopePrefix = ZoneQueryAddress.scopePrefix(parentPrefix, instanceId)
-  const key = new ZoneQueryAddress(node.address).toQueryKey(scopePrefix)
-  const isDescendant = (entry: Query) => ZoneQueryAddress.isDescendantQuery(entry, key)
+  const zoneQueryKey = new ZoneQueryAddress(node.address).toQueryKey(scopePrefix)
+  const isDescendant = (entry: Query) =>
+    ZoneQueryAddress.isDescendantQuery(entry, scopePrefix, zoneQueryKey)
 
   const query = useQuery(
     {
-      queryKey: key,
+      queryKey: zoneQueryKey,
       meta: { instanceId, address: node.address },
       initialData: null as Slot | null,
       staleTime: Infinity,
