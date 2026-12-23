@@ -2604,7 +2604,7 @@ test('refreshing one of 4 identical zones inside sibling cards by zoneId updates
   const zoneRequests: string[] = []
   const cardRenderCounts = new Map<string, number>()
   const zoneRenderCounts = new Map<string, number>()
-  const statsEmbed = (id: string): EmbedNode => ({
+  const createStatsEmbed = (id: string): EmbedNode => ({
     kind: 'embed',
     id,
     address: { resource: 'invoices', zone: 'stats', args: ['42'] },
@@ -2620,10 +2620,10 @@ test('refreshing one of 4 identical zones inside sibling cards by zoneId updates
         {
           ...successResponse,
           content: [
-            { kind: 'card', title: 'Card 1', slots: { content: [statsEmbed('stats-1')] } },
-            { kind: 'card', title: 'Card 2', slots: { content: [statsEmbed('stats-2')] } },
-            { kind: 'card', title: 'Card 3', slots: { content: [statsEmbed('stats-3')] } },
-            { kind: 'card', title: 'Card 4', slots: { content: [statsEmbed('stats-4')] } },
+            { kind: 'card', title: 'Card 1', slots: { content: [createStatsEmbed('stats-1')] } },
+            { kind: 'card', title: 'Card 2', slots: { content: [createStatsEmbed('stats-2')] } },
+            { kind: 'card', title: 'Card 3', slots: { content: [createStatsEmbed('stats-3')] } },
+            { kind: 'card', title: 'Card 4', slots: { content: [createStatsEmbed('stats-4')] } },
           ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
@@ -2737,7 +2737,7 @@ test('refreshing one of 4 identical zones inside sibling cards by zoneId keeps s
   onTestFinished(() => {
     pendingStats.resolve(undefined)
   })
-  const statsEmbed = (id: string): EmbedNode => ({
+  const createStatsEmbed = (id: string): EmbedNode => ({
     kind: 'embed',
     id,
     address: { resource: 'invoices', zone: 'stats', args: ['42'] },
@@ -2759,7 +2759,7 @@ test('refreshing one of 4 identical zones inside sibling cards by zoneId keeps s
               slots: {
                 content: [
                   { kind: 'editor', label: 'Card 1 draft', initialValue: 'Initial 1' },
-                  statsEmbed('stats-1'),
+                  createStatsEmbed('stats-1'),
                 ],
               },
             },
@@ -2769,7 +2769,7 @@ test('refreshing one of 4 identical zones inside sibling cards by zoneId keeps s
               slots: {
                 content: [
                   { kind: 'editor', label: 'Card 2 draft', initialValue: 'Initial 2' },
-                  statsEmbed('stats-2'),
+                  createStatsEmbed('stats-2'),
                 ],
               },
             },
@@ -2779,7 +2779,7 @@ test('refreshing one of 4 identical zones inside sibling cards by zoneId keeps s
               slots: {
                 content: [
                   { kind: 'editor', label: 'Card 3 draft', initialValue: 'Initial 3' },
-                  statsEmbed('stats-3'),
+                  createStatsEmbed('stats-3'),
                 ],
               },
             },
@@ -2789,7 +2789,7 @@ test('refreshing one of 4 identical zones inside sibling cards by zoneId keeps s
               slots: {
                 content: [
                   { kind: 'editor', label: 'Card 4 draft', initialValue: 'Initial 4' },
-                  statsEmbed('stats-4'),
+                  createStatsEmbed('stats-4'),
                 ],
               },
             },
@@ -2928,7 +2928,7 @@ test('refreshing by zones address reloads all matching instances without re-rend
   const requestedPaths: string[] = []
   const cardRenderCounts = new Map<string, number>()
   const zoneRenderCounts = new Map<string, number>()
-  const matchingStatsEmbed = (id: string): EmbedNode => ({
+  const createMatchingStatsEmbed = (id: string): EmbedNode => ({
     kind: 'embed',
     id,
     address: { resource: 'invoices', zone: 'stats', args: ['42'] },
@@ -2959,12 +2959,12 @@ test('refreshing by zones address reloads all matching instances without re-rend
             {
               kind: 'card',
               title: 'Card 1',
-              slots: { content: [matchingStatsEmbed('stats-42-a')] },
+              slots: { content: [createMatchingStatsEmbed('stats-42-a')] },
             },
             {
               kind: 'card',
               title: 'Card 2',
-              slots: { content: [matchingStatsEmbed('stats-42-b')] },
+              slots: { content: [createMatchingStatsEmbed('stats-42-b')] },
             },
             { kind: 'card', title: 'Card 3', slots: { content: [otherArgStatsEmbed] } },
             { kind: 'card', title: 'Card 4', slots: { content: [notesEmbed] } },
@@ -3083,7 +3083,7 @@ test('refreshing by zones address keeps non-matching sibling forms, unsaved inpu
   onTestFinished(() => {
     pendingStatsRefresh.resolve(undefined)
   })
-  const matchingStatsEmbed = (id: string): EmbedNode => ({
+  const createMatchingStatsEmbed = (id: string): EmbedNode => ({
     kind: 'embed',
     id,
     address: { resource: 'invoices', zone: 'stats', args: ['42'] },
@@ -3114,12 +3114,12 @@ test('refreshing by zones address keeps non-matching sibling forms, unsaved inpu
             {
               kind: 'card',
               title: 'Card 1',
-              slots: { content: [matchingStatsEmbed('stats-42-a')] },
+              slots: { content: [createMatchingStatsEmbed('stats-42-a')] },
             },
             {
               kind: 'card',
               title: 'Card 2',
-              slots: { content: [matchingStatsEmbed('stats-42-b')] },
+              slots: { content: [createMatchingStatsEmbed('stats-42-b')] },
             },
             {
               kind: 'card',

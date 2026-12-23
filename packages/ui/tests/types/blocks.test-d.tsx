@@ -148,7 +148,7 @@ test('accepts the slot of a block', () => {
   expectTypeOf(RowBlock).returns.toEqualTypeOf<React.JSX.Element>()
 })
 
-test('accepts EmbedNode in Slot and rejects missing id or legacy zone kind', () => {
+test('accepts an EmbedNode in Slot', () => {
   const embed: EmbedNode = {
     kind: 'embed',
     id: 'totals',
@@ -157,8 +157,10 @@ test('accepts EmbedNode in Slot and rejects missing id or legacy zone kind', () 
   }
   const element = <Slot nodes={[embed]} />
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
+})
 
-  const missingId = (
+test('rejects an embed node without an id in Slot', () => {
+  const slotMissingId = (
     <Slot
       nodes={[
         // @ts-expect-error an embed node requires an id
@@ -170,9 +172,11 @@ test('accepts EmbedNode in Slot and rejects missing id or legacy zone kind', () 
       ]}
     />
   )
-  expectTypeOf(missingId).toEqualTypeOf<React.JSX.Element>()
+  expectTypeOf(slotMissingId).toEqualTypeOf<React.JSX.Element>()
+})
 
-  const legacyZone = (
+test('rejects a legacy zone node in Slot', () => {
+  const slotLegacyZone = (
     <Slot
       nodes={[
         {
@@ -184,7 +188,7 @@ test('accepts EmbedNode in Slot and rejects missing id or legacy zone kind', () 
       ]}
     />
   )
-  expectTypeOf(legacyZone).toEqualTypeOf<React.JSX.Element>()
+  expectTypeOf(slotLegacyZone).toEqualTypeOf<React.JSX.Element>()
 })
 
 test('rejects a slot containing anything other than blocks or embeds', () => {

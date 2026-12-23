@@ -112,13 +112,20 @@ test('reordering two embeds in a slot keeps each mounted zone element and data-z
     slots: { content: [{ kind: 'note', title: 'Right totals' }] },
   }
   const { rerender } = await render(<Slot nodes={[leftEmbed, rightEmbed]} />, { wrapper: Provider })
-  const [leftElementBefore, rightElementBefore] = elementsByZone('invoices.totals')
+  const zonesBefore = elementsByZone('invoices.totals')
+  expect(zonesBefore).toHaveLength(2)
+  const [leftElementBefore, rightElementBefore] = zonesBefore
   const leftZoneIdBefore = leftElementBefore?.getAttribute('data-zone-id')
   const rightZoneIdBefore = rightElementBefore?.getAttribute('data-zone-id')
+  expect(leftZoneIdBefore).toBeTruthy()
+  expect(rightZoneIdBefore).toBeTruthy()
+  expect(leftZoneIdBefore).not.toBe(rightZoneIdBefore)
 
   await rerender(<Slot nodes={[rightEmbed, leftEmbed]} />)
 
-  const [firstElementAfter, secondElementAfter] = elementsByZone('invoices.totals')
+  const zonesAfter = elementsByZone('invoices.totals')
+  expect(zonesAfter).toHaveLength(2)
+  const [firstElementAfter, secondElementAfter] = zonesAfter
   expect(firstElementAfter).toBe(rightElementBefore)
   expect(secondElementAfter).toBe(leftElementBefore)
   expect(firstElementAfter?.getAttribute('data-zone-id')).toBe(rightZoneIdBefore)
@@ -135,7 +142,7 @@ test('changing an embed id in a slot mounts a new zone element with a new data-z
     address: { resource: 'invoices', zone: 'totals', args: ['42'] },
     slots: { content: [{ kind: 'note', title: 'Totals' }] },
   }
-  const replacedEmbed: EmbedNode = {
+  const replacementEmbed: EmbedNode = {
     kind: 'embed',
     id: 'totals-b',
     address: { resource: 'invoices', zone: 'totals', args: ['42'] },
@@ -144,12 +151,15 @@ test('changing an embed id in a slot mounts a new zone element with a new data-z
   const { rerender } = await render(<Slot nodes={[initialEmbed]} />, { wrapper: Provider })
   const zoneElementBefore = elementBySlot('zone')
   const zoneIdBefore = zoneElementBefore.getAttribute('data-zone-id')
+  expect(zoneIdBefore).toBeTruthy()
 
-  await rerender(<Slot nodes={[replacedEmbed]} />)
+  await rerender(<Slot nodes={[replacementEmbed]} />)
 
   const zoneElementAfter = elementBySlot('zone')
+  const zoneIdAfter = zoneElementAfter.getAttribute('data-zone-id')
   expect(zoneElementAfter).not.toBe(zoneElementBefore)
-  expect(zoneElementAfter.getAttribute('data-zone-id')).not.toBe(zoneIdBefore)
+  expect(zoneIdAfter).toBeTruthy()
+  expect(zoneIdAfter).not.toBe(zoneIdBefore)
 })
 
 test('useCurrentZone returns null outside any zone and the nearest enclosing zone inside nested zones', async () => {
