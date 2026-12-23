@@ -541,19 +541,18 @@ test.group('HandlerExecutor | executeChild', () => {
     assert.deepEqual(receivedInputs, [{ note: 'Approved' }])
   })
 
-  test('forward embedId onto childCtx and share parent embedIds', async ({ assert }) => {
+  test('forward embedId onto childCtx without changing parent embedId', async ({ assert }) => {
     const parent = new ContextFactory()
       .merge({ kind: 'zone', user: { id: 1 }, embedId: 'outer' })
       .create()
-    parent.embedIds.add('outer')
 
-    let receivedCtx: Context | undefined
+    let observedEmbedId: string | undefined
     const executor = new HandlerExecutor(
       { kind: 'zone', resource: 'invoices', name: 'payments', args: [] },
       {
         isPublic: false,
         execute: async (ctx) => {
-          receivedCtx = ctx
+          observedEmbedId = ctx.embedId
           return { ...successResponse }
         },
       }
@@ -561,10 +560,30 @@ test.group('HandlerExecutor | executeChild', () => {
 
     await executor.executeChild(parent, { embedId: 'inner' })
 
-    assert.equal(receivedCtx?.embedId, 'inner')
-    assert.strictEqual(receivedCtx?.embedIds, parent.embedIds)
-    assert.isTrue(receivedCtx?.embedIds.has('outer'))
+    assert.equal(observedEmbedId, 'inner')
     assert.equal(parent.embedId, 'outer')
+  })
+
+  test('share parent embedIds by reference on childCtx', async ({ assert }) => {
+    const parent = new ContextFactory().merge({ kind: 'zone', user: { id: 1 } }).create()
+    parent.embedIds.add('outer')
+
+    let observedEmbedIds: Set<string> | undefined
+    const executor = new HandlerExecutor(
+      { kind: 'zone', resource: 'invoices', name: 'payments', args: [] },
+      {
+        isPublic: false,
+        execute: async (ctx) => {
+          observedEmbedIds = ctx.embedIds
+          return { ...successResponse }
+        },
+      }
+    )
+
+    await executor.executeChild(parent, { embedId: 'inner' })
+
+    assert.strictEqual(observedEmbedIds, parent.embedIds)
+    assert.isTrue(observedEmbedIds?.has('outer'))
   })
 
   test('leave childCtx.embedId undefined when embedId is omitted', async ({ assert }) => {

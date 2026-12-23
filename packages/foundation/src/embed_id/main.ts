@@ -86,7 +86,7 @@ export class EmbedId {
    *
    * @example
    * ```ts
-   * const ok = EmbedId.isValid('left_sidebar-1')
+   * const isValid = EmbedId.isValid('left_sidebar-1')
    * ```
    */
   static isValid(value: string): boolean {

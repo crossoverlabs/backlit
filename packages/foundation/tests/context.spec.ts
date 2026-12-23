@@ -543,12 +543,15 @@ test.group('Context | zonesReference', () => {
 })
 
 test.group('Context | embedId and embedIds', () => {
-  test('default embedId to undefined and initialize an empty embedIds set on root contexts', ({
-    assert,
-  }) => {
+  test('default embedId to undefined on root contexts', ({ assert }) => {
     const ctx = new ContextFactory().create()
 
     assert.isUndefined(ctx.embedId)
+  })
+
+  test('initialize an empty embedIds set on root contexts', ({ assert }) => {
+    const ctx = new ContextFactory().create()
+
     assert.instanceOf(ctx.embedIds, Set)
     assert.equal(ctx.embedIds.size, 0)
   })
