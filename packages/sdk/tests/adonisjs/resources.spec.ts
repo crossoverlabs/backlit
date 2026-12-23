@@ -9,6 +9,7 @@
 
 import { test } from '@japa/runner'
 import { RuntimeException } from '@poppinss/exception'
+import * as z from 'zod'
 
 import { startAdonisJsApp } from '../helpers/adonisjs.ts'
 import { blocks, defineApp, defineResource, type Context, type Middleware } from '../../src/main.ts'
@@ -107,5 +108,97 @@ test.group('AdonisJS adapter | resources', () => {
       message: 'The billing is closed',
     })
     assert.deepEqual(invokedActions, [])
+  })
+
+  test('convert self-handled errors thrown by an embedded zone into HTTP error replies without calling onError', async ({
+    assert,
+  }) => {
+    const reported: unknown[] = []
+    const invoices = defineResource('invoices')
+    const secret = invoices.zone('secret').use(() => blocks.callout('Secret'))
+    const missing = invoices
+      .zone('missing')
+      .public()
+      .use((ctx) => ctx.notFound('Payments missing'))
+    invoices
+      .view('private_embed')
+      .public()
+      .use(() => blocks.embed(secret))
+    invoices
+      .view('missing_embed')
+      .public()
+      .use(() => [blocks.callout('Header'), blocks.embed(missing)])
+    const { url } = await startAdonisJsApp(
+      defineApp({
+        title: 'Test',
+        resources: { invoices: async () => ({ default: invoices }) },
+        home: { resource: 'invoices', view: 'private_embed' },
+        navigation: [],
+      }),
+      {
+        onError: (error) => {
+          reported.push(error)
+        },
+      }
+    )
+
+    const unauthorized = await fetch(`${url}/backlit/views/invoices/private_embed`)
+    const notFound = await fetch(`${url}/backlit/views/invoices/missing_embed`)
+
+    assert.equal(unauthorized.status, 401)
+    assert.deepEqual(await unauthorized.json(), {
+      backlit: packageJson.version,
+      type: 'error',
+      status: 401,
+      message: 'Sign in to see this zone',
+    })
+    assert.equal(notFound.status, 404)
+    assert.deepEqual(await notFound.json(), {
+      backlit: packageJson.version,
+      type: 'error',
+      status: 404,
+      message: 'Payments missing',
+    })
+    assert.deepEqual(reported, [])
+  })
+
+  test('convert action schema validation failure into HTTP 422 without calling onError', async ({
+    assert,
+  }) => {
+    const reported: unknown[] = []
+    const invoices = defineResource('invoices')
+    invoices
+      .action('approve', [], z.object({ note: z.string().min(3, 'Write at least 3 characters') }))
+      .public()
+      .use(() => undefined)
+    const { url } = await startAdonisJsApp(
+      defineApp({
+        title: 'Test',
+        resources: { invoices: async () => ({ default: invoices }) },
+        home: { resource: 'invoices', view: 'index' },
+        navigation: [],
+      }),
+      {
+        onError: (error) => {
+          reported.push(error)
+        },
+      }
+    )
+
+    const response = await fetch(`${url}/backlit/actions/invoices/approve`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ note: 'ok' }),
+    })
+
+    assert.equal(response.status, 422)
+    assert.deepEqual(await response.json(), {
+      backlit: packageJson.version,
+      type: 'error',
+      status: 422,
+      message: 'Validation failed',
+      fields: { note: ['Write at least 3 characters'] },
+    })
+    assert.deepEqual(reported, [])
   })
 })

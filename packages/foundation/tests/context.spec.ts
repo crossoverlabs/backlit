@@ -262,45 +262,7 @@ test.group('Context | child', () => {
     assert.deepEqual(child.args, ['42', 'usd'])
   })
 
-  test('build a null-prototype params map from the supplied params', ({ assert }) => {
-    const parent = new ContextFactory().create()
-    parent.params.invoiceId = '99'
-
-    const child = parent.child({
-      kind: 'zone',
-      resource: 'invoices',
-      name: 'totals',
-      args: ['42', 'usd'],
-      params: { id: '42', currency: 'usd' },
-      isPublic: false,
-    })
-
-    assert.isNull(Object.getPrototypeOf(child.params))
-    assert.isUndefined(child.params.constructor)
-    assert.isUndefined(child.params.invoiceId)
-    assert.equal(child.params.id, '42')
-    assert.equal(child.params.currency, 'usd')
-    assert.equal(parent.params.invoiceId, '99')
-  })
-
-  test('keep child params unchanged when the supplied params object mutates', ({ assert }) => {
-    const parent = new ContextFactory().create()
-    const inputParams = { id: '42', currency: 'usd' }
-
-    const child = parent.child({
-      kind: 'zone',
-      resource: 'invoices',
-      name: 'totals',
-      args: ['42', 'usd'],
-      params: inputParams,
-      isPublic: false,
-    })
-    inputParams.id = 'changed'
-
-    assert.equal(child.params.id, '42')
-  })
-
-  test('initialize an empty null-prototype params map when params is omitted', ({ assert }) => {
+  test('initialize an empty null-prototype params map on the child context', ({ assert }) => {
     const parent = new ContextFactory().create()
     parent.params.id = '42'
 
@@ -314,6 +276,7 @@ test.group('Context | child', () => {
     assert.deepEqual(Object.keys(child.params), [])
     assert.isNull(Object.getPrototypeOf(child.params))
     assert.isUndefined(child.params.constructor)
+    assert.equal(parent.params.id, '42')
   })
 
   test('copy user, http, onDefect and middleware properties by reference', ({ assert }) => {
@@ -442,7 +405,6 @@ test.group('Context | child', () => {
       resource: 'invoices',
       name: 'totals',
       args: ['2'],
-      params: { id: '2' },
       isPublic: false,
     })
     child.args.push('3')

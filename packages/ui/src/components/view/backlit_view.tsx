@@ -15,7 +15,16 @@ import { Slot } from './slot.tsx'
 import { ViewError } from './view_error.tsx'
 
 /** Floating alert shown over server content when a view refresh fails. */
-function ViewRefreshAlert({ onRetry }: { onRetry: () => void }): React.ReactElement {
+function ViewRefreshAlert({
+  message,
+  onRetry,
+}: {
+  message: string | undefined
+  onRetry: () => void
+}): React.ReactElement {
+  const description =
+    message !== undefined && message !== '' ? message : 'It shows the data from before.'
+
   return (
     <div
       data-slot="view-status"
@@ -25,7 +34,7 @@ function ViewRefreshAlert({ onRetry }: { onRetry: () => void }): React.ReactElem
         <FloatingStatus
           icon="warning"
           title="This page did not refresh."
-          description="It shows the data from before."
+          description={description}
           action={
             <button type="button" onClick={onRetry}>
               Try again
@@ -53,8 +62,8 @@ export function BacklitView(): React.ReactElement {
   const refresh = useRefresh()
 
   const hasContent = view.content.length > 0
-  const hasViewFailed = view.state === 'error' && view.error !== null
-  const firstLoadError = view.state === 'error' && !hasContent ? view.error : null
+  const viewError = view.state === 'error' ? view.error : null
+  const firstLoadError = !hasContent ? viewError : null
   const retryView = () => {
     void refresh(address ?? undefined)
   }
@@ -74,7 +83,9 @@ export function BacklitView(): React.ReactElement {
             <div data-slot="view-content" className="flex flex-1 flex-col">
               <Slot nodes={view.content} />
             </div>
-            {hasViewFailed && <ViewRefreshAlert onRetry={retryView} />}
+            {viewError !== null && (
+              <ViewRefreshAlert message={viewError.message} onRetry={retryView} />
+            )}
           </>
         )}
       </div>

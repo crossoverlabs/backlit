@@ -9,21 +9,22 @@
 
 import { RuntimeException } from '@poppinss/exception'
 import type { StandardSchemaV1 } from '@standard-schema/spec'
-import type { BacklitResponse, ErrorResponse } from '@usebacklit/protocol'
+import { type Context, ValidationException } from '@usebacklit/foundation'
+import type { ActionResponse } from '@usebacklit/protocol'
 
 import './responses.ts'
 import debug from '../debug.ts'
-import type { ActionHandler, HandlerContext } from '../types/resources.ts'
-import { responseBuilder } from './response_builder.ts'
+import type { ActionContext, ActionHandler } from '../types/resources.ts'
+import { handlerResultSerializer } from './handler_result_serializer.ts'
 
 /**
  * Declare an action with `Resource.action` and register its handler with
  * `.use()`. For example, an invoice resource can have an `approve` action.
  *
  * If you supply a Standard Schema, the SDK validates the input before
- * running the handler. Invalid input returns 422 with messages grouped by
- * field. A handler can return a Backlit response or omit the return value
- * to signal success.
+ * running the handler and throws a self-handled `ValidationException` (422)
+ * for invalid input. A handler can return an action response or omit the
+ * return value to signal empty success.
  *
  * @example
  * ```ts
@@ -150,10 +151,10 @@ export class ActionDefinition<
   }
 
   /**
-   * Validate the input if the action has a schema. Return 422 for invalid
-   * input without calling the handler. Otherwise, return the handler’s
-   * response or a success response if it returns nothing. An action without
-   * a handler throws `RuntimeException`.
+   * Validate the input if the action has a schema, throwing
+   * `ValidationException` (422) for invalid input without calling the handler.
+   * Otherwise, return the handler’s response or an empty success response if it
+   * returns nothing. An action without a handler throws `RuntimeException`.
    *
    * @param ctx - The `Context` for this action, including its arguments and named parameters
    * @param rawInput - The input of the action, such as the body of an HTTP
@@ -164,7 +165,7 @@ export class ActionDefinition<
    * const response = await approve.execute(ctx, { note: 'Paid' })
    * ```
    */
-  async execute(ctx: HandlerContext<Params>, rawInput: unknown): Promise<BacklitResponse> {
+  async execute(ctx: ActionContext<Params>, rawInput: unknown): Promise<ActionResponse> {
     const handler = this.#handler
 
     /**
@@ -181,60 +182,51 @@ export class ActionDefinition<
      */
     if (this.#schema === undefined) {
       debug('passing unvalidated input to action "%s.%s" (no schema)', this.resource, this.name)
-      return this.#defaultToSuccess(await handler(ctx, rawInput as Input), ctx)
+      const handlerResult = await handler(ctx, rawInput as Input)
+      return handlerResultSerializer.toActionResponse(ctx as unknown as Context, handlerResult)
     }
 
-    const result = await this.#schema['~standard'].validate(rawInput)
+    const validationResult = await this.#schema['~standard'].validate(rawInput)
 
     /**
      * Only pass validated input to the handler.
      */
-    if (result.issues !== undefined) {
+    if (validationResult.issues !== undefined) {
       debug(
         'action "%s.%s" failed validation (issue count: %d)',
         this.resource,
         this.name,
-        result.issues.length
+        validationResult.issues.length
       )
-      return this.#createValidationError(result.issues)
+      throw new ValidationException(this.#groupValidationIssues(validationResult.issues))
     }
 
-    return this.#defaultToSuccess(await handler(ctx, result.value), ctx)
-  }
-
-  /**
-   * Use a success response when the handler returns nothing.
-   */
-  async #defaultToSuccess(
-    response: BacklitResponse | void,
-    ctx: HandlerContext<Params>
-  ): Promise<BacklitResponse> {
-    /**
-     * The handler completed without an explicit response.
-     */
-    if (response === undefined) {
-      debug('action "%s.%s" returned nothing, defaulting to success', this.resource, this.name)
-      return ctx.success()
-    }
-
-    return response
+    const handlerResult = await handler(ctx, validationResult.value)
+    return handlerResultSerializer.toActionResponse(ctx as unknown as Context, handlerResult)
   }
 
   /**
    * Group validation messages by field path, such as `lines.0.amount`. Use
    * the empty string for errors that apply to the entire input.
    */
-  #createValidationError(issues: ReadonlyArray<StandardSchemaV1.Issue>): ErrorResponse {
-    const grouped = new Map<string, string[]>()
-    issues.forEach((issue) => {
-      const segments = (issue.path ?? []).map((segment) =>
-        typeof segment === 'object' ? String(segment.key) : String(segment)
-      )
-      const fieldPath = segments.join('.')
-      const messages = grouped.get(fieldPath) ?? []
-      messages.push(issue.message)
-      grouped.set(fieldPath, messages)
-    })
-    return responseBuilder.validationError(Object.fromEntries(grouped))
+  #groupValidationIssues(issues: ReadonlyArray<StandardSchemaV1.Issue>): Record<string, string[]> {
+    const grouped = Object.create(null) as Record<string, string[]>
+    for (const issue of issues) {
+      const path = issue.path
+      let fieldPath = ''
+      if (path !== undefined && path.length > 0) {
+        fieldPath = path
+          .map((segment) => (typeof segment === 'object' ? String(segment.key) : String(segment)))
+          .join('.')
+      }
+
+      const existing = grouped[fieldPath]
+      if (existing === undefined) {
+        grouped[fieldPath] = [issue.message]
+      } else {
+        existing.push(issue.message)
+      }
+    }
+    return grouped
   }
 }

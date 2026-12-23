@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest'
 import type {
+  ActionSuccessResponse,
   CalloutBlock,
   Field,
   FieldRole,
@@ -9,11 +10,11 @@ import type {
   NumberFormat,
   NumberRecordValue,
   RefreshResponse,
-  SuccessResponse,
   TextField,
   Tone,
   ZoneAddress,
   ZoneNode,
+  ZoneSuccessResponse,
 } from '@usebacklit/protocol'
 import {
   blocks,
@@ -26,7 +27,6 @@ import {
   FieldRemappers,
   TO_NODE,
   ZoneEmbedBuilder,
-  type BacklitResponse,
   type BlockBuilderContract,
   type Context,
   type Defect,
@@ -35,7 +35,7 @@ import {
   type FieldRemapperEntry,
   type FieldRemapperMap,
   type GetFieldRoleOptionsFor,
-  type HandlerContext,
+  type ZoneContext,
 } from '@usebacklit/sdk'
 import { NODE_FOR, TO_NODE as SUBPATH_TO_NODE } from '@usebacklit/sdk/symbols'
 
@@ -244,12 +244,13 @@ test('builds callout and custom blocks through BlocksFactory and TO_NODE', () =>
   expectTypeOf(note[TO_NODE]).returns.toEqualTypeOf<Promise<NoteBlock>>()
 })
 
-test('requires block builders in view/zone handlers and async ctx.success', () => {
+test('requires block builders in view/zone handlers and sync empty ctx.success in actions', () => {
   const invoices = defineResource('invoices')
   invoices.view('index').use(() => [blocks.callout('Invoices'), blocks.note('Summary')])
-  invoices.zone('totals').use(async (ctx) => {
-    expectTypeOf(ctx.success(blocks.callout('Totals'))).toEqualTypeOf<Promise<SuccessResponse>>()
-    return blocks.note('Totals')
+  invoices.zone('totals').use(async () => blocks.note('Totals'))
+  invoices.action('archive').use((ctx) => {
+    expectTypeOf(ctx.success()).toEqualTypeOf<ActionSuccessResponse>()
+    return ctx.success()
   })
 
   void (() => {
@@ -307,7 +308,7 @@ test('embeds zones with typed embedData and refreshes current or addressed zones
   })
 })
 
-test('types ZoneDefinition.render as ZoneNode or BacklitResponse and execute as BacklitResponse in built sdk', () => {
+test('types ZoneDefinition.execute as ZoneSuccessResponse and omits render in built sdk', () => {
   type Invoice = { total: number }
   const invoices = defineResource('invoices')
   const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
@@ -316,29 +317,19 @@ test('types ZoneDefinition.render as ZoneNode or BacklitResponse and execute as 
     .embedData<Invoice>()
     .use((ctx) => blocks.callout(ctx.params.id))
 
-  expectTypeOf(totals.render).toEqualTypeOf<
-    (ctx: HandlerContext<[], undefined>) => Promise<ZoneNode | BacklitResponse>
-  >()
-  expectTypeOf(payments.render).toEqualTypeOf<
-    (ctx: HandlerContext<readonly ['id'], Invoice>) => Promise<ZoneNode | BacklitResponse>
-  >()
+  expectTypeOf(totals).not.toHaveProperty('render')
   expectTypeOf(payments.execute).toEqualTypeOf<
-    (ctx: HandlerContext<readonly ['id'], Invoice>) => Promise<BacklitResponse>
+    (ctx: ZoneContext<readonly ['id'], Invoice>) => Promise<ZoneSuccessResponse>
   >()
 
-  const checkRenderNarrowing = async (
-    paymentsContext: HandlerContext<readonly ['id'], Invoice>,
-    totalsContext: HandlerContext<[], undefined>
+  const checkExecuteNarrowing = async (
+    paymentsContext: ZoneContext<readonly ['id'], Invoice>,
+    totalsContext: ZoneContext<[], undefined>
   ) => {
-    const rendered = await payments.render(paymentsContext)
-    // @ts-expect-error -- render may return a non-success BacklitResponse
-    const asZoneNode: ZoneNode = rendered
-    // @ts-expect-error -- render may return a rendered ZoneNode
-    const asBacklitResponse: BacklitResponse = rendered
-    // @ts-expect-error -- render requires matching params and embedData on ctx
-    await payments.render(totalsContext)
-    void asZoneNode
-    void asBacklitResponse
+    const response = await payments.execute(paymentsContext)
+    expectTypeOf(response.content).toEqualTypeOf<[ZoneNode]>()
+    // @ts-expect-error -- execute requires matching params and embedData on ctx
+    await payments.execute(totalsContext)
   }
-  void checkRenderNarrowing
+  void checkExecuteNarrowing
 })

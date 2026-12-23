@@ -12,7 +12,13 @@ import { test } from '@japa/runner'
 
 import { refreshResponse, successResponse } from './fixtures/responses.ts'
 import { ContextFactory, HttpDataFactory } from '../src/factories/main.ts'
-import { Context, HandlerExecutor, isStream, ZonesReference } from '../src/main.ts'
+import {
+  Context,
+  HandlerExecutor,
+  isStream,
+  UnauthorizedException,
+  ZonesReference,
+} from '../src/main.ts'
 import packageJson from '../package.json' with { type: 'json' }
 
 test.group('HandlerExecutor | constructor', () => {
@@ -171,13 +177,14 @@ test.group('HandlerExecutor | createContext', () => {
 })
 
 test.group('HandlerExecutor | execute', () => {
-  test('return 401 with a kind-specific message for a private {kind} with no user')
+  test('throw UnauthorizedException with a kind-specific message for a private {kind} with no user')
     .with([
       { kind: 'view' as const, message: 'Sign in to see this view' },
       { kind: 'zone' as const, message: 'Sign in to see this zone' },
       { kind: 'action' as const, message: 'Sign in to run this action' },
     ])
     .run(async ({ assert }, { kind, message }) => {
+      assert.plan(4)
       let hasHandlerRun = false
       const executor = new HandlerExecutor(
         { kind, resource: 'invoices', name: 'show', args: [] },
@@ -190,20 +197,20 @@ test.group('HandlerExecutor | execute', () => {
         }
       )
 
-      const result = await executor.execute(new ContextFactory().merge({ kind }).create())
-
-      assert.deepEqual(result, {
-        backlit: packageJson.version,
-        type: 'error',
-        status: 401,
-        message,
-      })
+      try {
+        await executor.execute(new ContextFactory().merge({ kind }).create())
+      } catch (error) {
+        assert.instanceOf(error, UnauthorizedException)
+        assert.equal((error as UnauthorizedException).status, 401)
+        assert.equal((error as UnauthorizedException).message, message)
+      }
       assert.isFalse(hasHandlerRun)
     })
 
-  test('return 401 without running a handler unless isPublic is exactly true', async ({
+  test('throw UnauthorizedException without running a handler unless isPublic is exactly true', async ({
     assert,
   }) => {
+    assert.plan(4)
     let hasHandlerRun = false
     const executor = new HandlerExecutor(
       { kind: 'view', resource: 'invoices', name: 'show', args: [] },
@@ -216,14 +223,13 @@ test.group('HandlerExecutor | execute', () => {
       }
     )
 
-    const result = await executor.execute(new ContextFactory().create())
-
-    assert.deepEqual(result, {
-      backlit: packageJson.version,
-      type: 'error',
-      status: 401,
-      message: 'Sign in to see this view',
-    })
+    try {
+      await executor.execute(new ContextFactory().create())
+    } catch (error) {
+      assert.instanceOf(error, UnauthorizedException)
+      assert.equal((error as UnauthorizedException).status, 401)
+      assert.equal((error as UnauthorizedException).message, 'Sign in to see this view')
+    }
     assert.isFalse(hasHandlerRun)
   })
 
@@ -382,38 +388,6 @@ test.group('HandlerExecutor | execute', () => {
     assert.deepEqual(result, { backlit: packageJson.version, type: 'success', status: 200 })
     assert.deepEqual(observedZones, ['invoices.totals'])
   })
-
-  test('return a custom async result from a typed handler unchanged', async ({ assert }) => {
-    const executor = new HandlerExecutor<{ rendered: true; id: string | undefined }>(
-      { kind: 'zone', resource: 'invoices', name: 'totals', args: ['42'] },
-      {
-        isPublic: true,
-        params: ['id'],
-        execute: async (ctx) => ({ rendered: true, id: ctx.params.id }),
-      }
-    )
-    const ctx = executor.createContext()
-
-    const result = await executor.execute(ctx)
-
-    assert.deepEqual(result, { rendered: true, id: '42' })
-  })
-
-  test('return a custom synchronous result from a typed handler unchanged', async ({ assert }) => {
-    const executor = new HandlerExecutor(
-      { kind: 'zone', resource: 'invoices', name: 'totals', args: ['42'] },
-      {
-        isPublic: true,
-        params: ['id'],
-        execute: (ctx) => ({ rendered: true, id: ctx.params.id }),
-      }
-    )
-    const ctx = executor.createContext()
-
-    const result = await executor.execute(ctx)
-
-    assert.deepEqual(result, { rendered: true, id: '42' })
-  })
 })
 
 test.group('HandlerExecutor | executeChild', () => {
@@ -520,9 +494,10 @@ test.group('HandlerExecutor | executeChild', () => {
     assert.isUndefined(observedEmbedData)
   })
 
-  test('return 401 when executing a private child zone without an authenticated user', async ({
+  test('throw UnauthorizedException when executing a private child zone without an authenticated user', async ({
     assert,
   }) => {
+    assert.plan(4)
     let hasHandlerRun = false
     const parent = new ContextFactory().merge({ kind: 'view', isPublic: true }).create()
     const executor = new HandlerExecutor(
@@ -536,14 +511,13 @@ test.group('HandlerExecutor | executeChild', () => {
       }
     )
 
-    const result = await executor.executeChild(parent)
-
-    assert.deepEqual(result, {
-      backlit: packageJson.version,
-      type: 'error',
-      status: 401,
-      message: 'Sign in to see this zone',
-    })
+    try {
+      await executor.executeChild(parent)
+    } catch (error) {
+      assert.instanceOf(error, UnauthorizedException)
+      assert.equal((error as UnauthorizedException).status, 401)
+      assert.equal((error as UnauthorizedException).message, 'Sign in to see this zone')
+    }
     assert.isFalse(hasHandlerRun)
   })
 
@@ -565,24 +539,5 @@ test.group('HandlerExecutor | executeChild', () => {
 
     assert.deepEqual(result, { backlit: packageJson.version, type: 'refresh', status: 200 })
     assert.deepEqual(receivedInputs, [{ note: 'Approved' }])
-  })
-
-  test('return a custom result from a typed child handler unchanged', async ({ assert }) => {
-    const parent = new ContextFactory().merge({ user: { id: 1 } }).create()
-    const executor = new HandlerExecutor<{ id: string | undefined; embedData: unknown }>(
-      { kind: 'zone', resource: 'invoices', name: 'payments', args: ['42'] },
-      {
-        isPublic: false,
-        params: ['id'],
-        execute: async (childCtx) => ({
-          id: childCtx.params.id,
-          embedData: childCtx.embedData,
-        }),
-      }
-    )
-
-    const result = await executor.executeChild(parent, { embedData: { total: 500 } })
-
-    assert.deepEqual(result, { id: '42', embedData: { total: 500 } })
   })
 })

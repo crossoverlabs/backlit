@@ -10,9 +10,8 @@
 import { InvalidArgumentsException } from '@poppinss/exception'
 import { test } from '@japa/runner'
 
-import { blocks, defineApp, defineResource } from '../../src/main.ts'
+import { blocks, defineApp, defineResource, UnauthorizedException } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('Resource | definitions', () => {
   test('create a named resource with no views, zones or actions', ({ assert }) => {
@@ -110,14 +109,11 @@ test.group('Resource | access', () => {
       name: 'index',
       args: [],
     })
-    const response = await resolved?.execute(new ContextFactory().merge({ kind: 'view' }).create())
-
-    assert.deepEqual(response, {
-      backlit: packageJson.version,
-      type: 'error',
-      status: 401,
-      message: 'Sign in to see this view',
-    })
+    await assert.rejects(
+      async () => resolved?.execute(new ContextFactory().merge({ kind: 'view' }).create()),
+      UnauthorizedException,
+      'Sign in to see this view'
+    )
   })
 
   test('allow guests to run a public view', async ({ assert }) => {

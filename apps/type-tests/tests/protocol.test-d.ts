@@ -1,5 +1,7 @@
 import { expectTypeOf, test } from 'vitest'
 import type {
+  ActionResponse,
+  ActionSuccessResponse,
   Block,
   BlockShape,
   CalloutBlock,
@@ -7,13 +9,18 @@ import type {
   Link,
   LinkMode,
   Manifest,
+  RedirectResponse,
   RefreshResponse,
   Slot,
   SuccessResponse,
   Tone,
   ViewAddress,
+  ViewResponse,
+  ViewSuccessResponse,
   ZoneAddress,
   ZoneNode,
+  ZoneResponse,
+  ZoneSuccessResponse,
 } from '@usebacklit/protocol'
 
 import type { NoteBlock } from '../src/protocol.ts'
@@ -176,8 +183,20 @@ test('refuses args that are not strings', () => {
   void address
 })
 
-test('SuccessResponse.content is an optional Slot', () => {
-  expectTypeOf<SuccessResponse['content']>().toEqualTypeOf<Slot | undefined>()
+test('SuccessResponse and per-kind response unions model view, zone and action contracts', () => {
+  expectTypeOf<SuccessResponse>().toEqualTypeOf<
+    ViewSuccessResponse | ZoneSuccessResponse | ActionSuccessResponse
+  >()
+  expectTypeOf<ViewSuccessResponse['content']>().toEqualTypeOf<Slot>()
+  expectTypeOf<ZoneSuccessResponse['content']>().toEqualTypeOf<[ZoneNode]>()
+  expectTypeOf<ActionSuccessResponse['content']>().toEqualTypeOf<undefined>()
+  expectTypeOf<ViewResponse>().toEqualTypeOf<
+    ViewSuccessResponse | RedirectResponse | ErrorResponse
+  >()
+  expectTypeOf<ZoneResponse>().toEqualTypeOf<ZoneSuccessResponse | ErrorResponse>()
+  expectTypeOf<ActionResponse>().toEqualTypeOf<
+    ActionSuccessResponse | RefreshResponse | RedirectResponse | ErrorResponse
+  >()
 })
 
 test('RefreshResponse supports optional scope "zone" and ZoneAddress[] zones', () => {

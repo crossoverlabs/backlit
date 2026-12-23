@@ -233,12 +233,13 @@ export class Context extends Macroable {
   /**
    * Derive a child context for a nested handler execution such as an embedded
    * zone. Copies own enumerable properties (`user`, `http`, `onDefect` and
-   * middleware properties) by reference, builds a null-prototype `params` map,
-   * clears `sourceZone` and `embedData` to `undefined`, and clones
-   * `zonesReference` so concurrent sibling branches stay isolated.
+   * middleware properties) by reference, initializes a fresh empty
+   * null-prototype `params` map, clears `sourceZone` and `embedData` to
+   * `undefined`, and clones `zonesReference` so concurrent sibling branches
+   * stay isolated.
    *
-   * @param values - Handler address, optional arguments and parameter map, and
-   *   visibility for the child context
+   * @param values - Handler address, optional arguments and visibility for the
+   *   child context
    *
    * @example
    * ```ts
@@ -247,16 +248,13 @@ export class Context extends Macroable {
    *   resource: 'invoices',
    *   name: 'totals',
    *   args: ['42'],
-   *   params: { id: '42' },
    *   isPublic: false,
    * })
    * ```
    */
   // beacon-allow server/code-style.md: "Keep a public method short. When it has three or more steps that each deserve a name, call each step as a #private method" — Decision 0081 forbids #private members on Context so emitted .d.ts stays structural for HandlerContext<Params> in @usebacklit/sdk.
   child(
-    values: Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'> & {
-      params?: Record<string, string>
-    }
+    values: Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'>
   ): Context {
     debug(
       'creating child %s context "%s.%s" from %s "%s.%s"',
@@ -305,15 +303,6 @@ export class Context extends Macroable {
         configurable: true,
       })
     })
-
-    /**
-     * Populate the null-prototype `params` map when provided.
-     */
-    if (values.params !== undefined) {
-      Object.entries(values.params).forEach(([key, value]) => {
-        child.params[key] = value
-      })
-    }
 
     return child
   }

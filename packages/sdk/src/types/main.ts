@@ -31,9 +31,12 @@ export type {
   NextFn as Next,
   ResolvedHandler,
   ResolverContract,
+  SelfHandledException,
   User,
 } from '@usebacklit/foundation/types'
 export type {
+  ActionResponse,
+  ActionSuccessResponse,
   BacklitResponse,
   Block,
   CalloutBlock,
@@ -54,6 +57,10 @@ export type {
   Slot,
   SuccessResponse,
   Tone,
+  ViewResponse,
+  ViewSuccessResponse,
   ZoneAddress,
   ZoneNode,
+  ZoneResponse,
+  ZoneSuccessResponse,
 } from '@usebacklit/protocol'

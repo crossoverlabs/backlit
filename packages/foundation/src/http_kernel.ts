@@ -7,17 +7,19 @@
  * file that was distributed with this source code.
  */
 
+import { RuntimeException } from '@poppinss/exception'
 import MiddlewareStack from '@poppinss/middleware'
-import type { BacklitResponse } from '@usebacklit/protocol'
+import type { BacklitResponse, ErrorResponse } from '@usebacklit/protocol'
 
 import type { App } from './app.ts'
 import { Context } from './context.ts'
-import { createErrorResponse } from './create_error_response.ts'
 import debug from './debug.ts'
-import type { HandlerExecutor } from './handler_executor/main.ts'
+import { HttpException, NotFoundException } from './errors.ts'
 import { isStream } from './is_stream.ts'
+import { responseBuilder } from './response_builder/main.ts'
 import { httpHandle } from './tracing_channels.ts'
 import type {
+  CreateContextOptions,
   HandlerAddress,
   HandlerResult,
   HttpData,
@@ -110,7 +112,7 @@ export class HttpKernel {
     const manifest = this.#app.getManifest()
     if (manifest === null) {
       debug('no manifest configured (404)')
-      return this.#createErrorReply(404, 'No manifest')
+      return this.#toJsonReply(responseBuilder.notFound('No manifest'))
     }
 
     this.#manifestBody ??= JSON.stringify(manifest)
@@ -145,95 +147,101 @@ export class HttpKernel {
 
   /**
    * Resolve the handler, read action input, run middleware and format the reply.
+   * All failures throw and funnel through `#toErrorResponse`.
    */
   async #handleRequest(http: HttpData, address: HandlerAddress): Promise<HttpReply> {
-    let executor: HandlerExecutor | null
+    let ctx: Context | undefined
+
     try {
-      executor = await this.#app.resolve(address)
-      /* oxlint-disable-next-line backlit/catch-rethrows -- Decision 0061 maps resolver errors to a 500 response. */
-    } catch (error) {
-      debug(
-        'resolver failed for %s "%s.%s", using a private context',
-        address.kind,
-        address.resource,
-        address.name
-      )
-      return this.#serverError('the resolver', error, this.#createFallbackContext(http, address))
-    }
+      const executor = await this.#app.resolve(address)
 
-    /**
-     * Return 404 when no handler matches the address.
-     */
-    if (executor === null) {
-      debug('unknown %s "%s.%s" (404)', address.kind, address.resource, address.name)
-      return this.#createErrorReply(
-        404,
-        `Unknown ${address.kind} "${address.resource}.${address.name}"`
-      )
-    }
-
-    const onDefect = this.#app.getDefectReporter()
-    const sourceZone = this.#parseSourceZone(http, address)
-    const ctx = executor.createContext({
-      http,
-      ...(onDefect !== undefined && { onDefect }),
-      ...(sourceZone !== undefined && { sourceZone }),
-    })
-    let input: unknown
-    if (address.kind === 'action') {
-      try {
-        input = await http.body()
-        /* oxlint-disable-next-line backlit/catch-rethrows -- Decision 0061 maps body parser errors to 400 or 500 responses. */
-      } catch (error) {
-        if (error instanceof SyntaxError || error instanceof TypeError) {
-          /**
-           * Log only the error class. A JSON parser’s message can expose part
-           * of the request body.
-           */
-          debug(
-            'invalid request body for %s "%s.%s" (400): %s',
-            address.kind,
-            address.resource,
-            address.name,
-            error.constructor.name
-          )
-          return this.#createErrorReply(400, 'Bad request')
-        }
-        return this.#serverError('the body', error, ctx)
+      /**
+       * Return 404 when no handler matches the address.
+       */
+      if (executor === null) {
+        debug('unknown %s "%s.%s" (404)', address.kind, address.resource, address.name)
+        throw new NotFoundException(`Unknown ${address.kind} "${address.resource}.${address.name}"`)
       }
+
+      const requestCtx = executor.createContext(this.#createContextOptions(http, address))
+      ctx = requestCtx
+      const input =
+        address.kind === 'action' ? await this.#readActionBody(http, address) : undefined
+
+      const rawResult: unknown = await this.#middleware
+        .runner()
+        .finalHandler(async () => executor.execute(requestCtx, input))
+        .errorHandler(async (error: unknown) => this.#toErrorResponse(error, requestCtx))
+        .run(async (handler, next) => handler(requestCtx, next))
+
+      return this.#toHttpReply(rawResult, requestCtx)
+      /* oxlint-disable-next-line backlit/catch-rethrows -- Decision 0061 converts request failures into Backlit error replies at the HTTP boundary. */
+    } catch (error) {
+      const errorCtx = ctx ?? this.#createFallbackContext(http, address)
+      const errorResponse = await this.#toErrorResponse(error, errorCtx)
+      return this.#toJsonReply(errorResponse)
     }
+  }
 
-    const rawResult: unknown = await this.#middleware
-      .runner()
-      .finalHandler(async () => executor.execute(ctx, input))
-      .errorHandler(async (error: unknown) => {
-        await this.#reportError('the middleware chain', error, ctx)
-        return createErrorResponse(500, 'Server error')
-      })
-      .run(async (handler, next) => handler(ctx, next))
-    const result = rawResult as HandlerResult
+  /**
+   * Parse the action request body, converting malformed JSON or form payloads
+   * into a self-handled 400 `HttpException`.
+   */
+  async #readActionBody(http: HttpData, address: HandlerAddress): Promise<unknown> {
+    try {
+      return await http.body()
+    } catch (error) {
+      if (error instanceof SyntaxError || error instanceof TypeError) {
+        /**
+         * Log only the error class. A JSON parser’s message can expose part
+         * of the request body.
+         */
+        debug(
+          'invalid request body for %s "%s.%s" (400): %s',
+          address.kind,
+          address.resource,
+          address.name,
+          error.constructor.name
+        )
+        throw new HttpException('Bad request', { status: 400 })
+      }
+      throw error
+    }
+  }
 
-    if (isStream(result)) {
+  /**
+   * Validate a handler or middleware result and convert it into an SSE or JSON
+   * `HttpReply`.
+   */
+  #toHttpReply(rawResult: unknown, ctx: Context): HttpReply {
+    const isStreamResult =
+      typeof rawResult === 'object' && rawResult !== null && isStream(rawResult as HandlerResult)
+
+    if (isStreamResult) {
       debug('streaming %s "%s.%s" (200)', ctx.kind, ctx.resource, ctx.name)
       return {
         status: 200,
         contentType: 'text/event-stream',
-        body: this.#encodeEvents(result, ctx),
+        body: this.#encodeEvents(rawResult as AsyncIterable<BacklitResponse>, ctx),
       }
     }
 
-    try {
-      return this.#createJsonReply(result)
-      /* oxlint-disable-next-line backlit/catch-rethrows -- Decision 0061 maps response serialization errors to a 500 response. */
-    } catch (error) {
-      return this.#serverError('the response', error, ctx)
+    /**
+     * Reject anything other than a Backlit response or stream.
+     */
+    if (!responseBuilder.isBacklitResponse(rawResult)) {
+      throw new RuntimeException(
+        `Handler or middleware for ${ctx.kind} "${ctx.resource}.${ctx.name}" must return a Backlit response`
+      )
     }
+
+    return this.#toJsonReply(rawResult)
   }
 
   /**
    * Serialize the response as JSON and keep its status code.
    */
-  #createJsonReply(response: BacklitResponse): HttpReply {
+  #toJsonReply(response: BacklitResponse): HttpReply {
     return {
       status: response.status,
       contentType: 'application/vnd.backlit+json',
@@ -242,28 +250,33 @@ export class HttpKernel {
   }
 
   /**
-   * Serialize an error response as an HTTP JSON reply.
+   * Collect shared request context options for a resolved or fallback context.
    */
-  #createErrorReply(status: number, message: string): HttpReply {
-    return this.#createJsonReply(createErrorResponse(status, message))
+  #createContextOptions(
+    http: HttpData,
+    address: HandlerAddress
+  ): Pick<CreateContextOptions, 'http' | 'onDefect' | 'sourceZone'> {
+    const onDefect = this.#app.getDefectReporter()
+    const sourceZone = this.#parseSourceZone(http, address)
+    return {
+      http,
+      ...(onDefect !== undefined && { onDefect }),
+      ...(sourceZone !== undefined && { sourceZone }),
+    }
   }
 
   /**
-   * Build a private fallback context for `onError` when the resolver throws
-   * before a `HandlerExecutor` exists.
+   * Build a private fallback context when a failure occurs before a
+   * `HandlerExecutor` creates the request context.
    */
   #createFallbackContext(http: HttpData, address: HandlerAddress): Context {
-    const onDefect = this.#app.getDefectReporter()
-    const sourceZone = this.#parseSourceZone(http, address)
     return new Context({
       kind: address.kind,
       resource: address.resource,
       name: address.name,
       args: address.args,
       isPublic: false,
-      http,
-      ...(onDefect !== undefined && { onDefect }),
-      ...(sourceZone !== undefined && { sourceZone }),
+      ...this.#createContextOptions(http, address),
     })
   }
 
@@ -347,25 +360,30 @@ export class HttpKernel {
   }
 
   /**
-   * Report the error to `onError` and return a 500 reply.
+   * Convert a thrown error into a protocol `ErrorResponse`. Self-handled
+   * exceptions invoke their own optional `report(error, ctx)` and
+   * `handle(error, ctx)` methods; all other errors (including failures thrown
+   * by custom `report`/`handle` hooks) are reported to `onError` and converted
+   * into a 500 response.
    */
-  async #serverError(
-    step: 'the resolver' | 'the body' | 'the response',
-    error: unknown,
-    ctx: Context
-  ): Promise<HttpReply> {
-    await this.#reportError(step, error, ctx)
-    return this.#createErrorReply(500, 'Server error')
-  }
+  async #toErrorResponse(error: unknown, ctx: Context): Promise<ErrorResponse> {
+    let unexpectedError: unknown = error
 
-  /**
-   * Log the error and pass it to `onError`.
-   */
-  async #reportError(
-    step: 'the resolver' | 'the body' | 'the middleware chain' | 'the response' | 'the stream',
-    error: unknown,
-    ctx: Context
-  ): Promise<void> {
+    /**
+     * Delegate self-handled exceptions to their own report and handle hooks.
+     */
+    if (HttpException.isSelfHandled(error)) {
+      try {
+        if (typeof error.report === 'function') {
+          await error.report(error, ctx)
+        }
+        return await error.handle(error, ctx)
+        /* oxlint-disable-next-line backlit/catch-rethrows -- A failing custom error hook falls back to onError and a 500 response. */
+      } catch (handlerError) {
+        unexpectedError = handlerError
+      }
+    }
+
     /**
      * Log only the error class and message because other properties can
      * contain request data. For thrown values that are not errors, log only
@@ -373,22 +391,25 @@ export class HttpKernel {
      */
     if (debug.enabled) {
       debug(
-        'error in %s for %s "%s.%s" (500): %s "%s"',
-        step,
+        'error for %s "%s.%s" (500): %s "%s"',
         ctx.kind,
         ctx.resource,
         ctx.name,
-        error instanceof Error ? error.constructor.name : `non-error ${typeof error}`,
-        error instanceof Error ? error.message : ''
+        unexpectedError instanceof Error
+          ? unexpectedError.constructor.name
+          : `non-error ${typeof unexpectedError}`,
+        unexpectedError instanceof Error ? unexpectedError.message : ''
       )
     }
 
-    await this.#onError(error, ctx)
+    await this.#onError(unexpectedError, ctx)
+    return responseBuilder.error('Server error', 500)
   }
 
   /**
-   * Emit one SSE event per response. If the stream fails, report the error
-   * and send a final event with status 500.
+   * Emit one SSE event per response. If the stream fails, self-handled
+   * exceptions emit their own error event and unexpected errors report to
+   * `onError` and emit a final 500 event.
    */
   async *#encodeEvents(
     stream: AsyncIterable<BacklitResponse>,
@@ -400,8 +421,8 @@ export class HttpKernel {
       }
       /* oxlint-disable-next-line backlit/catch-rethrows -- The headers have already been sent. Report the stream failure in the last event. */
     } catch (error) {
-      await this.#reportError('the stream', error, ctx)
-      yield `data: ${JSON.stringify(createErrorResponse(500, 'Server error'))}\n\n`
+      const errorResponse = await this.#toErrorResponse(error, ctx)
+      yield `data: ${JSON.stringify(errorResponse)}\n\n`
     }
   }
 }
