@@ -45,33 +45,33 @@ export class HandlerResultSerializer {
 
   /**
    * Verify that a handler returned one block builder or an array of block
-   * builders and return them as a flat array.
+   * builders and serialize them into a protocol `Slot` in a single pass.
    */
-  #normalizeBlockBuilders(ctx: Context, value: unknown): BlockBuilderContract[] {
+  async #serializeBlockBuilders(ctx: Context, value: unknown): Promise<Slot> {
     if (this.#isBlockBuilder(value)) {
-      return [value]
+      return [await value[TO_NODE](ctx)]
     }
-
-    const isBlockBuilderArray =
-      Array.isArray(value) && value.every((item) => this.#isBlockBuilder(item))
 
     /**
      * Reject raw wire nodes or arbitrary objects returned by views and zones.
      */
-    if (!isBlockBuilderArray) {
+    if (!Array.isArray(value)) {
       throw new RuntimeException(
         `The ${ctx.kind} "${ctx.resource}.${ctx.name}" must return block builders`
       )
     }
 
-    return value
-  }
+    return Promise.all(
+      value.map(async (item) => {
+        if (!this.#isBlockBuilder(item)) {
+          throw new RuntimeException(
+            `The ${ctx.kind} "${ctx.resource}.${ctx.name}" must return block builders`
+          )
+        }
 
-  /**
-   * Serialize block builders into a protocol `Slot`.
-   */
-  async #serializeBlocks(ctx: Context, builders: readonly BlockBuilderContract[]): Promise<Slot> {
-    return Promise.all(builders.map((builder) => builder[TO_NODE](ctx)))
+        return item[TO_NODE](ctx)
+      })
+    )
   }
 
   /**
@@ -102,8 +102,7 @@ export class HandlerResultSerializer {
       )
     }
 
-    const builders = this.#normalizeBlockBuilders(ctx, handlerResult)
-    const content = await this.#serializeBlocks(ctx, builders)
+    const content = await this.#serializeBlockBuilders(ctx, handlerResult)
     debug(
       'view "%s.%s" wrapped %d node(s) in a success response',
       ctx.resource,
@@ -145,8 +144,7 @@ export class HandlerResultSerializer {
       )
     }
 
-    const builders = this.#normalizeBlockBuilders(ctx, handlerResult)
-    const content = await this.#serializeBlocks(ctx, builders)
+    const content = await this.#serializeBlockBuilders(ctx, handlerResult)
     const address: ZoneAddress = {
       resource: zoneAddress.resource,
       zone: zoneAddress.zone,
