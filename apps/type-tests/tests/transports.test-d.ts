@@ -8,7 +8,6 @@ import {
   ZonesReference,
   type BacklitResponse,
   type CreateContextOptions,
-  type ExecuteChildOptions,
   type HandlerContext,
   type HandlerResult,
   type Middleware,
@@ -117,10 +116,15 @@ test('exports HandlerExecutor, unified CreateContextOptions, and ZonesReference 
     .toEqualTypeOf<
       Pick<CreateContextOptions, 'http' | 'user' | 'onDefect' | 'sourceZone'> | undefined
     >()
-  expectTypeOf<HandlerExecutor['executeChild']>()
-    .parameter(1)
-    .toEqualTypeOf<ExecuteChildOptions | undefined>()
+  expectTypeOf<HandlerExecutor>().not.toHaveProperty('executeChild')
   expectTypeOf<HandlerExecutor['execute']>().returns.toEqualTypeOf<Promise<HandlerResult>>()
+  expectTypeOf<Context['embedId']>().toEqualTypeOf<string | undefined>()
+  expectTypeOf<Context['embedIds']>().toEqualTypeOf<Set<string>>()
+  expectTypeOf<Context['child']>().parameter(0).toEqualTypeOf<
+    Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'> & {
+      embedId: string
+    }
+  >()
   expectTypeOf<Context['zonesReference']>().toEqualTypeOf<ZonesReference>()
   expectTypeOf<ConstructorParameters<typeof ZonesReference>>().toEqualTypeOf<[]>()
   expectTypeOf<ZonesReference['has']>().toEqualTypeOf<(resource: string, zone: string) => boolean>()
@@ -134,6 +138,8 @@ test('exports HandlerExecutor, unified CreateContextOptions, and ZonesReference 
   const checkReadonlyZonesReference = (ctx: Context) => {
     // @ts-expect-error -- zonesReference is read-only on Context
     ctx.zonesReference = new ZonesReference()
+    // @ts-expect-error -- Context.child requires embedId
+    ctx.child({ kind: 'zone', resource: 'invoices', name: 'totals', isPublic: true })
   }
   void checkReadonlyZonesReference
 
@@ -156,9 +162,7 @@ test('types ResolvedHandler and HandlerExecutor over HandlerResult in built sdk'
   expectTypeOf<HandlerExecutor['execute']>().toEqualTypeOf<
     (ctx: Context, input?: unknown) => Promise<HandlerResult>
   >()
-  expectTypeOf<HandlerExecutor['executeChild']>().toEqualTypeOf<
-    (parent: Context, options?: ExecuteChildOptions) => Promise<HandlerResult>
-  >()
+  expectTypeOf<HandlerExecutor>().not.toHaveProperty('executeChild')
 
   const checkInvalidHandlers = () => {
     const invalidHandler: ResolvedHandler = {

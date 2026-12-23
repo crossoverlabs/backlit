@@ -164,8 +164,11 @@ test('renders EmbedNode in Slot from the built ui package', () => {
   const embed: EmbedNode = {
     kind: 'embed',
     id: 'totals',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'callout', title: 'Paid' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'callout', title: 'Paid' }] },
+    },
   }
 
   expectTypeOf(<Slot nodes={[embed]} />).toEqualTypeOf<React.JSX.Element>()

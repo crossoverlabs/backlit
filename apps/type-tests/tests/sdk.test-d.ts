@@ -11,10 +11,10 @@ import type {
   NumberFormat,
   NumberRecordValue,
   RefreshResponse,
-  Slot,
   TextField,
   Tone,
   ZoneAddress,
+  ZoneNode,
   ZoneSuccessResponse,
 } from '@usebacklit/protocol'
 import {
@@ -292,6 +292,7 @@ test('embeds zones with typed embedData and refreshes current or addressed zones
   const embedded = blocks.embed(payments, ['42'], { total: 500 })
   expectTypeOf(embedded).toEqualTypeOf<ZoneEmbedBuilder>()
   expectTypeOf(embedded).toExtend<BlockBuilderContract<EmbedNode>>()
+  expectTypeOf(embedded[TO_NODE]).returns.toEqualTypeOf<Promise<EmbedNode>>()
   expectTypeOf(embedded.key('left')).toEqualTypeOf<ZoneEmbedBuilder>()
   expectTypeOf(embedded.clone()).toEqualTypeOf<ZoneEmbedBuilder>()
   expectTypeOf(blocks.embed(summary)).toEqualTypeOf<ZoneEmbedBuilder>()
@@ -334,7 +335,7 @@ test('types ZoneDefinition.execute as ZoneSuccessResponse and omits render in bu
     totalsContext: ZoneContext<[], undefined>
   ) => {
     const response = await payments.execute(paymentsContext)
-    expectTypeOf(response.content).toEqualTypeOf<Slot>()
+    expectTypeOf(response.content).toEqualTypeOf<[ZoneNode]>()
     // @ts-expect-error -- execute requires matching params and embedData on ctx
     await payments.execute(totalsContext)
   }

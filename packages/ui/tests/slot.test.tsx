@@ -50,8 +50,11 @@ test('a zone sets data-zone to "invoices.totals" and data-zone-id to its client 
   const totalsEmbed: EmbedNode = {
     kind: 'embed',
     id: 'totals',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
   }
   await render(<Slot nodes={[totalsEmbed]} />, { wrapper: Provider })
 
@@ -75,14 +78,20 @@ test('two embeds of the same zone with distinct ids in a slot get distinct data-
   const firstTotalsEmbed: EmbedNode = {
     kind: 'embed',
     id: 'totals-left',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
   }
   const secondTotalsEmbed: EmbedNode = {
     kind: 'embed',
     id: 'totals-right',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
   }
   await render(<Slot nodes={[firstTotalsEmbed, secondTotalsEmbed]} />, { wrapper: Provider })
 
@@ -102,14 +111,20 @@ test('reordering two embeds in a slot keeps each mounted zone element and data-z
   const leftEmbed: EmbedNode = {
     kind: 'embed',
     id: 'totals-left',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Left totals' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Left totals' }] },
+    },
   }
   const rightEmbed: EmbedNode = {
     kind: 'embed',
     id: 'totals-right',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Right totals' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Right totals' }] },
+    },
   }
   const { rerender } = await render(<Slot nodes={[leftEmbed, rightEmbed]} />, { wrapper: Provider })
   const zonesBefore = elementsByZone('invoices.totals')
@@ -139,14 +154,20 @@ test('changing an embed id in a slot mounts a new zone element with a new data-z
   const initialEmbed: EmbedNode = {
     kind: 'embed',
     id: 'totals-a',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
   }
   const replacementEmbed: EmbedNode = {
     kind: 'embed',
     id: 'totals-b',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
   }
   const { rerender } = await render(<Slot nodes={[initialEmbed]} />, { wrapper: Provider })
   const zoneElementBefore = elementBySlot('zone')
@@ -174,17 +195,23 @@ test('useCurrentZone returns null outside any zone and the nearest enclosing zon
   const outerEmbed: EmbedNode = {
     kind: 'embed',
     id: 'payments',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: {
-      content: [
-        { kind: 'note', title: 'Outer' },
-        {
-          kind: 'embed',
-          id: 'activity',
-          address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-          slots: { content: [{ kind: 'note', title: 'Inner' }] },
-        },
-      ],
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+      slots: {
+        content: [
+          { kind: 'note', title: 'Outer' },
+          {
+            kind: 'embed',
+            id: 'activity',
+            zone: {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: 'Inner' }] },
+            },
+          },
+        ],
+      },
     },
   }
   await render(<Slot nodes={[{ kind: 'note', title: 'Outside' }, outerEmbed]} />, {
@@ -215,8 +242,11 @@ test('a zone renders the blocks in its slot', async () => {
   const totalsEmbed: EmbedNode = {
     kind: 'embed',
     id: 'totals',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
   }
   await render(<Slot nodes={[totalsEmbed]} />, { wrapper: Provider })
 

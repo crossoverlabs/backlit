@@ -19,6 +19,7 @@ import type {
   ViewResponse,
   ViewSuccessResponse,
   ZoneAddress,
+  ZoneNode,
   ZoneResponse,
   ZoneSuccessResponse,
 } from '@usebacklit/protocol'
@@ -69,7 +70,7 @@ test('refuses a node of a kind that no block declares', () => {
   void slot
 })
 
-test('a block slot accepts an embed node', () => {
+test('a block slot accepts an embed node wrapping a zone node and refuses a bare zone node', () => {
   const note: NoteBlock = {
     kind: 'note',
     title: 'Totals',
@@ -78,43 +79,78 @@ test('a block slot accepts an embed node', () => {
         {
           kind: 'embed',
           id: 'totals',
-          address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-          slots: { content: [{ kind: 'note', title: 'Paid', slots: { content: [] } }] },
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+            slots: { content: [{ kind: 'note', title: 'Paid', slots: { content: [] } }] },
+          },
         },
       ],
     },
   }
 
+  const slotWithBareZone: Slot = [
+    {
+      // @ts-expect-error -- a slot accepts EmbedNode, not a bare ZoneNode
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [] },
+    },
+  ]
+
   expectTypeOf(note.slots.content).toEqualTypeOf<Slot>()
   expectTypeOf<Slot>().toEqualTypeOf<(CalloutBlock | NoteBlock | EmbedNode)[]>()
+  void slotWithBareZone
 })
 
-test('keeps an embed node apart from Block', () => {
+test('keeps ZoneNode and EmbedNode apart from Block and from each other', () => {
+  expectTypeOf<ZoneNode>().not.toExtend<Block>()
   expectTypeOf<EmbedNode>().not.toExtend<Block>()
+  expectTypeOf<EmbedNode>().not.toExtend<ZoneNode>()
+  expectTypeOf<ZoneNode>().not.toExtend<EmbedNode>()
 })
 
-test('EmbedNode requires an embed kind, id, address and content slot', () => {
+test('ZoneNode requires a zone kind, address and content slot', () => {
+  expectTypeOf<ZoneNode>().toEqualTypeOf<{
+    kind: 'zone'
+    address: ZoneAddress
+    slots: { content: Slot }
+  }>()
+})
+
+test('EmbedNode requires an embed kind, id and wrapped ZoneNode', () => {
   expectTypeOf<EmbedNode>().toEqualTypeOf<{
     kind: 'embed'
     id: string
-    address: ZoneAddress
-    slots: { content: Slot }
+    zone: ZoneNode
   }>()
 
   // @ts-expect-error -- EmbedNode requires a wire id
   const missingId: EmbedNode = {
     kind: 'embed',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [] },
+    },
+  }
+  // @ts-expect-error -- EmbedNode requires a wrapped ZoneNode
+  const missingZone: EmbedNode = {
+    kind: 'embed',
+    id: 'totals',
   }
   const wrongKind: EmbedNode = {
     // @ts-expect-error -- EmbedNode uses kind "embed"
     kind: 'zone',
     id: 'totals',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [] },
+    },
   }
   void missingId
+  void missingZone
   void wrongKind
 })
 
@@ -127,11 +163,15 @@ test('a zone address requires resource and zone names and accepts optional strin
 })
 
 test('a zone address can omit args', () => {
+  const zone: ZoneNode = {
+    kind: 'zone',
+    address: { resource: 'invoices', zone: 'summary' },
+    slots: { content: [] },
+  }
   const embed: EmbedNode = {
     kind: 'embed',
     id: 'summary',
-    address: { resource: 'invoices', zone: 'summary' },
-    slots: { content: [] },
+    zone,
   }
   void embed
 })
@@ -142,8 +182,9 @@ test('refuses zone args that are not strings', () => {
   void address
 })
 
-test('BlockShape accepts blocks and embeds and requires only a kind', () => {
+test('BlockShape accepts blocks, zones and embeds and requires only a kind', () => {
   expectTypeOf<NoteBlock>().toExtend<BlockShape>()
+  expectTypeOf<ZoneNode>().toExtend<BlockShape>()
   expectTypeOf<EmbedNode>().toExtend<BlockShape>()
   expectTypeOf<{ kind: 'chart' }>().toExtend<BlockShape>()
   expectTypeOf<{ kind: 'card'; slots: { header?: Slot; body: Slot } }>().toExtend<BlockShape>()
@@ -198,7 +239,7 @@ test('SuccessResponse and per-kind response unions model view, zone and action c
     ViewSuccessResponse | ZoneSuccessResponse | ActionSuccessResponse
   >()
   expectTypeOf<ViewSuccessResponse['content']>().toEqualTypeOf<Slot>()
-  expectTypeOf<ZoneSuccessResponse['content']>().toEqualTypeOf<Slot>()
+  expectTypeOf<ZoneSuccessResponse['content']>().toEqualTypeOf<[ZoneNode]>()
   expectTypeOf<ActionSuccessResponse['content']>().toEqualTypeOf<undefined>()
   expectTypeOf<ViewResponse>().toEqualTypeOf<
     ViewSuccessResponse | RedirectResponse | ErrorResponse

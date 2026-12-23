@@ -152,8 +152,11 @@ test('accepts an EmbedNode in Slot', () => {
   const embed: EmbedNode = {
     kind: 'embed',
     id: 'totals',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'callout', title: 'Paid' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'callout', title: 'Paid' }] },
+    },
   }
   const element = <Slot nodes={[embed]} />
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
@@ -166,8 +169,11 @@ test('rejects an embed node without an id in Slot', () => {
         // @ts-expect-error an embed node requires an id
         {
           kind: 'embed',
-          address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-          slots: { content: [] },
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+            slots: { content: [] },
+          },
         },
       ]}
     />
@@ -175,12 +181,27 @@ test('rejects an embed node without an id in Slot', () => {
   expectTypeOf(slotMissingId).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('rejects a legacy zone node in Slot', () => {
-  const slotLegacyZone = (
+test('rejects an embed node without a zone in Slot', () => {
+  const slotMissingZone = (
+    <Slot
+      nodes={[
+        // @ts-expect-error an embed node requires a wrapped ZoneNode
+        {
+          kind: 'embed',
+          id: 'totals',
+        },
+      ]}
+    />
+  )
+  expectTypeOf(slotMissingZone).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('rejects a bare ZoneNode in Slot', () => {
+  const slotBareZone = (
     <Slot
       nodes={[
         {
-          // @ts-expect-error legacy kind "zone" is replaced by "embed"
+          // @ts-expect-error a slot accepts EmbedNode, not a bare ZoneNode
           kind: 'zone',
           address: { resource: 'invoices', zone: 'totals', args: ['42'] },
           slots: { content: [] },
@@ -188,7 +209,7 @@ test('rejects a legacy zone node in Slot', () => {
       ]}
     />
   )
-  expectTypeOf(slotLegacyZone).toEqualTypeOf<React.JSX.Element>()
+  expectTypeOf(slotBareZone).toEqualTypeOf<React.JSX.Element>()
 })
 
 test('rejects a slot containing anything other than blocks or embeds', () => {

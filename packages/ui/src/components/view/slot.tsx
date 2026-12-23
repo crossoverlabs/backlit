@@ -44,7 +44,7 @@ export function Slot({ nodes }: { nodes: SlotNodes }): React.ReactElement {
     <>
       {nodes.map((node, index) =>
         node.kind === 'embed' ? (
-          <Zone key={node.id} node={node} />
+          <Zone key={node.id} node={node.zone} />
         ) : (
           // oxlint-disable-next-line react/no-array-index-key -- a block node has no ID in the protocol, and the server sends the whole list again on each render, so its place is the only key it has
           <BlockNode key={index} node={node} />

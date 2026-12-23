@@ -45,17 +45,23 @@ test('BacklitView renders the blocks and nested zones of the current location', 
             {
               kind: 'embed',
               id: 'payments',
-              address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-              slots: {
-                content: [
-                  { kind: 'note', title: 'Paid $0' },
-                  {
-                    kind: 'embed',
-                    id: 'activity',
-                    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-                    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
-                  },
-                ],
+              zone: {
+                kind: 'zone',
+                address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+                slots: {
+                  content: [
+                    { kind: 'note', title: 'Paid $0' },
+                    {
+                      kind: 'embed',
+                      id: 'activity',
+                      zone: {
+                        kind: 'zone',
+                        address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+                        slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+                      },
+                    },
+                  ],
+                },
               },
             },
           ],
@@ -317,8 +323,11 @@ test('a refreshing zone sets its own data-state="refreshing" and aria-busy="true
   const paymentsEmbed: EmbedNode = {
     kind: 'embed',
     id: 'payments',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Paid $0' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Paid $0' }] },
+    },
   }
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
@@ -334,7 +343,7 @@ test('a refreshing zone sets its own data-state="refreshing" and aria-busy="true
     http.get('/backlit/zones/invoices/payments/42', async () => {
       await pendingPayments.promise
       return HttpResponse.json(
-        { ...successResponse, content: paymentsEmbed.slots.content },
+        { ...successResponse, content: [paymentsEmbed.zone] },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
     })
@@ -382,8 +391,11 @@ test('a refreshing zone keeps its old content visible while reloading', async ({
   const paymentsEmbed: EmbedNode = {
     kind: 'embed',
     id: 'payments',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Paid $0' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Paid $0' }] },
+    },
   }
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
@@ -399,7 +411,7 @@ test('a refreshing zone keeps its old content visible while reloading', async ({
     http.get('/backlit/zones/invoices/payments/42', async () => {
       await pendingPayments.promise
       return HttpResponse.json(
-        { ...successResponse, content: paymentsEmbed.slots.content },
+        { ...successResponse, content: [paymentsEmbed.zone] },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
     })
@@ -447,16 +459,22 @@ test('a nested zone keeps its own data-state="ready" and omits aria-busy while i
   const paymentsEmbed: EmbedNode = {
     kind: 'embed',
     id: 'payments',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: {
-      content: [
-        {
-          kind: 'embed',
-          id: 'activity',
-          address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-          slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
-        },
-      ],
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+      slots: {
+        content: [
+          {
+            kind: 'embed',
+            id: 'activity',
+            zone: {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+            },
+          },
+        ],
+      },
     },
   }
   worker.resetHandlers(
@@ -473,7 +491,7 @@ test('a nested zone keeps its own data-state="ready" and omits aria-busy while i
     http.get('/backlit/zones/invoices/payments/42', async () => {
       await pendingPayments.promise
       return HttpResponse.json(
-        { ...successResponse, content: paymentsEmbed.slots.content },
+        { ...successResponse, content: [paymentsEmbed.zone] },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
     })
@@ -1102,8 +1120,11 @@ test('a failed nested zone keeps its old content and data-state="error" and show
   const activityEmbed: EmbedNode = {
     kind: 'embed',
     id: 'activity',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    },
   }
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
@@ -1118,8 +1139,11 @@ test('a failed nested zone keeps its old content and data-state="error" and show
             {
               kind: 'embed',
               id: 'payments',
-              address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-              slots: { content: [activityEmbed] },
+              zone: {
+                kind: 'zone',
+                address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+                slots: { content: [activityEmbed] },
+              },
             },
           ],
         },
@@ -1181,8 +1205,11 @@ test('a failed zone refresh shows the server error message in the alert descript
   const activityEmbed: EmbedNode = {
     kind: 'embed',
     id: 'activity',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    },
   }
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
@@ -1247,8 +1274,11 @@ test('clicking "Try again" on a single failed zone alert reloads only that zone'
   const activityEmbed: EmbedNode = {
     kind: 'embed',
     id: 'activity',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    },
   }
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
@@ -1300,7 +1330,12 @@ test('clicking "Try again" on a single failed zone alert reloads only that zone'
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', title: 'Activity recovered' }],
+          content: [
+            {
+              ...activityEmbed.zone,
+              slots: { content: [{ kind: 'note', title: 'Activity recovered' }] },
+            },
+          ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -1321,14 +1356,20 @@ test('two failed zones each show their own alert and retrying one reloads only t
   const activityEmbed: EmbedNode = {
     kind: 'embed',
     id: 'activity',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    },
   }
   const notesEmbed: EmbedNode = {
     kind: 'embed',
     id: 'notes',
-    address: { resource: 'invoices', zone: 'notes', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Notes v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'notes', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Notes v1' }] },
+    },
   }
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
@@ -1399,7 +1440,13 @@ test('two failed zones each show their own alert and retrying one reloads only t
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', title: 'Activity v2' }],
+          content: [
+            {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: 'Activity v2' }] },
+            },
+          ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -1419,14 +1466,20 @@ test('blocks and zones keep their DOM nodes and unsaved text when the alert appe
   const activityEmbed: EmbedNode = {
     kind: 'embed',
     id: 'activity',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    },
   }
   const notesEmbed: EmbedNode = {
     kind: 'embed',
     id: 'notes',
-    address: { resource: 'invoices', zone: 'notes', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Notes v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'notes', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Notes v1' }] },
+    },
   }
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
@@ -1536,14 +1589,20 @@ test('blocks and zones keep their DOM nodes, unsaved text, and focus when the al
   const activityEmbed: EmbedNode = {
     kind: 'embed',
     id: 'activity',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    },
   }
   const notesEmbed: EmbedNode = {
     kind: 'embed',
     id: 'notes',
-    address: { resource: 'invoices', zone: 'notes', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Notes v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'notes', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Notes v1' }] },
+    },
   }
   const manifestHandler = http.get('/backlit/manifest', () => {
     manifestRequested.resolve(undefined)
@@ -1643,7 +1702,13 @@ test('blocks and zones keep their DOM nodes, unsaved text, and focus when the al
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', title: 'Activity v2' }],
+          content: [
+            {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: 'Activity v2' }] },
+            },
+          ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -1818,24 +1883,33 @@ test('useRequestState gives "refreshing" to a nested zone when its parent zone i
   const paymentsEmbed: EmbedNode = {
     kind: 'embed',
     id: 'payments',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: {
-      content: [
-        { kind: 'note', title: 'payments' },
-        {
-          kind: 'embed',
-          id: 'activity',
-          address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-          slots: { content: [{ kind: 'note', title: 'activity' }] },
-        },
-      ],
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+      slots: {
+        content: [
+          { kind: 'note', title: 'payments' },
+          {
+            kind: 'embed',
+            id: 'activity',
+            zone: {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: 'activity' }] },
+            },
+          },
+        ],
+      },
     },
   }
   const notesEmbed: EmbedNode = {
     kind: 'embed',
     id: 'notes',
-    address: { resource: 'invoices', zone: 'notes', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'notes' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'notes', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'notes' }] },
+    },
   }
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
@@ -1851,7 +1925,7 @@ test('useRequestState gives "refreshing" to a nested zone when its parent zone i
     http.get('/backlit/zones/invoices/payments/42', async () => {
       await pendingPayments.promise
       return HttpResponse.json(
-        { ...successResponse, content: paymentsEmbed.slots.content },
+        { ...successResponse, content: [paymentsEmbed.zone] },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
     })
@@ -1907,17 +1981,23 @@ test('useRequestState gives "refreshing" to zones when the parent view is refres
   const paymentsEmbed: EmbedNode = {
     kind: 'embed',
     id: 'payments',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: {
-      content: [
-        { kind: 'note', title: 'payments' },
-        {
-          kind: 'embed',
-          id: 'activity',
-          address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-          slots: { content: [{ kind: 'note', title: 'activity' }] },
-        },
-      ],
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+      slots: {
+        content: [
+          { kind: 'note', title: 'payments' },
+          {
+            kind: 'embed',
+            id: 'activity',
+            zone: {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: 'activity' }] },
+            },
+          },
+        ],
+      },
     },
   }
   const manifestHandler = http.get('/backlit/manifest', () => {
@@ -1987,14 +2067,20 @@ test('useRequestState gives "refreshing" only to the nested zone when only the n
   const activityEmbed: EmbedNode = {
     kind: 'embed',
     id: 'activity',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'activity' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'activity' }] },
+    },
   }
   const paymentsEmbed: EmbedNode = {
     kind: 'embed',
     id: 'payments',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'payments' }, activityEmbed] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'payments' }, activityEmbed] },
+    },
   }
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
@@ -2010,7 +2096,7 @@ test('useRequestState gives "refreshing" only to the nested zone when only the n
     http.get('/backlit/zones/invoices/activity/42', async () => {
       await pendingActivity.promise
       return HttpResponse.json(
-        { ...successResponse, content: activityEmbed.slots.content },
+        { ...successResponse, content: [activityEmbed.zone] },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
     })
@@ -2060,14 +2146,20 @@ test('useRequestState gives "error" only to the failed zone while its parent sta
   const activityEmbed: EmbedNode = {
     kind: 'embed',
     id: 'activity',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'activity' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'activity' }] },
+    },
   }
   const paymentsEmbed: EmbedNode = {
     kind: 'embed',
     id: 'payments',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'payments' }, activityEmbed] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'payments' }, activityEmbed] },
+    },
   }
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
@@ -2132,17 +2224,23 @@ test('useRequestState does not propagate "error" from a failed parent zone to a 
   const paymentsEmbed: EmbedNode = {
     kind: 'embed',
     id: 'payments',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: {
-      content: [
-        { kind: 'note', title: 'payments' },
-        {
-          kind: 'embed',
-          id: 'activity',
-          address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-          slots: { content: [{ kind: 'note', title: 'activity' }] },
-        },
-      ],
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+      slots: {
+        content: [
+          { kind: 'note', title: 'payments' },
+          {
+            kind: 'embed',
+            id: 'activity',
+            zone: {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: 'activity' }] },
+            },
+          },
+        ],
+      },
     },
   }
   worker.resetHandlers(
@@ -2208,17 +2306,23 @@ test('useRequestState does not propagate "error" from a failed view refresh to h
   const paymentsEmbed: EmbedNode = {
     kind: 'embed',
     id: 'payments',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: {
-      content: [
-        { kind: 'note', title: 'payments' },
-        {
-          kind: 'embed',
-          id: 'activity',
-          address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-          slots: { content: [{ kind: 'note', title: 'activity' }] },
-        },
-      ],
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+      slots: {
+        content: [
+          { kind: 'note', title: 'payments' },
+          {
+            kind: 'embed',
+            id: 'activity',
+            zone: {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: 'activity' }] },
+            },
+          },
+        ],
+      },
     },
   }
   const manifestHandler = http.get('/backlit/manifest', () => {
@@ -2312,8 +2416,11 @@ test('ready BacklitView has no axe-core violations', async ({ worker }) => {
             {
               kind: 'embed',
               id: 'activity',
-              address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-              slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+              zone: {
+                kind: 'zone',
+                address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+                slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+              },
             },
           ],
         },
@@ -2404,8 +2511,11 @@ test('floating refresh alert over server content has no axe-core violations', as
             {
               kind: 'embed',
               id: 'activity',
-              address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-              slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+              zone: {
+                kind: 'zone',
+                address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+                slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+              },
             },
           ],
         },
@@ -2467,17 +2577,23 @@ test('useCurrentZone returns null outside any zone in BacklitView and exposes ea
             {
               kind: 'embed',
               id: 'payments',
-              address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-              slots: {
-                content: [
-                  { kind: 'note', title: 'Payments' },
-                  {
-                    kind: 'embed',
-                    id: 'activity',
-                    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-                    slots: { content: [{ kind: 'note', title: 'Activity' }] },
-                  },
-                ],
+              zone: {
+                kind: 'zone',
+                address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+                slots: {
+                  content: [
+                    { kind: 'note', title: 'Payments' },
+                    {
+                      kind: 'embed',
+                      id: 'activity',
+                      zone: {
+                        kind: 'zone',
+                        address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+                        slots: { content: [{ kind: 'note', title: 'Activity' }] },
+                      },
+                    },
+                  ],
+                },
               },
             },
           ],
@@ -2518,14 +2634,20 @@ test('clicking "Try again" on one failed instance of two identical zones retries
   const firstActivityEmbed: EmbedNode = {
     kind: 'embed',
     id: 'activity-1',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    },
   }
   const secondActivityEmbed: EmbedNode = {
     kind: 'embed',
     id: 'activity-2',
-    address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Activity v1' }] },
+    },
   }
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
@@ -2580,7 +2702,13 @@ test('clicking "Try again" on one failed instance of two identical zones retries
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', title: 'Activity v2' }],
+          content: [
+            {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: 'Activity v2' }] },
+            },
+          ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -2607,8 +2735,11 @@ test('refreshing one of 4 identical zones inside sibling cards by zoneId updates
   const createStatsEmbed = (id: string): EmbedNode => ({
     kind: 'embed',
     id,
-    address: { resource: 'invoices', zone: 'stats', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Stats v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'stats', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Stats v1' }] },
+    },
   })
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
@@ -2634,7 +2765,13 @@ test('refreshing one of 4 identical zones inside sibling cards by zoneId updates
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', title: 'Stats v2' }],
+          content: [
+            {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'stats', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: 'Stats v2' }] },
+            },
+          ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -2740,8 +2877,11 @@ test('refreshing one of 4 identical zones inside sibling cards by zoneId keeps s
   const createStatsEmbed = (id: string): EmbedNode => ({
     kind: 'embed',
     id,
-    address: { resource: 'invoices', zone: 'stats', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Stats v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'stats', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Stats v1' }] },
+    },
   })
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
@@ -2803,7 +2943,13 @@ test('refreshing one of 4 identical zones inside sibling cards by zoneId keeps s
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', title: 'Stats v2' }],
+          content: [
+            {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'stats', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: 'Stats v2' }] },
+            },
+          ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -2931,20 +3077,29 @@ test('refreshing by zones address reloads all matching instances without re-rend
   const createMatchingStatsEmbed = (id: string): EmbedNode => ({
     kind: 'embed',
     id,
-    address: { resource: 'invoices', zone: 'stats', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Stats 42 v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'stats', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Stats 42 v1' }] },
+    },
   })
   const otherArgStatsEmbed: EmbedNode = {
     kind: 'embed',
     id: 'stats-99',
-    address: { resource: 'invoices', zone: 'stats', args: ['99'] },
-    slots: { content: [{ kind: 'note', title: 'Stats 99 v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'stats', args: ['99'] },
+      slots: { content: [{ kind: 'note', title: 'Stats 99 v1' }] },
+    },
   }
   const notesEmbed: EmbedNode = {
     kind: 'embed',
     id: 'notes-42',
-    address: { resource: 'invoices', zone: 'notes', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Notes 42 v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'notes', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Notes 42 v1' }] },
+    },
   }
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
@@ -2978,7 +3133,13 @@ test('refreshing by zones address reloads all matching instances without re-rend
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', title: 'Stats 42 v2' }],
+          content: [
+            {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'stats', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: 'Stats 42 v2' }] },
+            },
+          ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -3086,20 +3247,29 @@ test('refreshing by zones address keeps non-matching sibling forms, unsaved inpu
   const createMatchingStatsEmbed = (id: string): EmbedNode => ({
     kind: 'embed',
     id,
-    address: { resource: 'invoices', zone: 'stats', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Stats 42 v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'stats', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Stats 42 v1' }] },
+    },
   })
   const otherArgStatsEmbed: EmbedNode = {
     kind: 'embed',
     id: 'stats-99',
-    address: { resource: 'invoices', zone: 'stats', args: ['99'] },
-    slots: { content: [{ kind: 'note', title: 'Stats 99 v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'stats', args: ['99'] },
+      slots: { content: [{ kind: 'note', title: 'Stats 99 v1' }] },
+    },
   }
   const notesEmbed: EmbedNode = {
     kind: 'embed',
     id: 'notes-42',
-    address: { resource: 'invoices', zone: 'notes', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Notes 42 v1' }] },
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'notes', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Notes 42 v1' }] },
+    },
   }
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
@@ -3151,7 +3321,13 @@ test('refreshing by zones address keeps non-matching sibling forms, unsaved inpu
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', title: 'Stats 42 v2' }],
+          content: [
+            {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'stats', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: 'Stats 42 v2' }] },
+            },
+          ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )

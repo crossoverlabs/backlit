@@ -8,7 +8,7 @@
  */
 
 import { FloatingStatus } from '@usebacklit/design-system'
-import type { EmbedNode } from '@usebacklit/protocol'
+import type { ZoneNode } from '@usebacklit/protocol'
 import { useRefresh, useRequestState, useZone, ZoneScope } from '@usebacklit/ui-core'
 import type React from 'react'
 
@@ -46,7 +46,7 @@ function ZoneRefreshAlert({
  * the client can refresh it independently. With `display: contents`, its
  * children participate directly in the parent’s flex or grid layout.
  */
-export function Zone({ node }: { node: EmbedNode }): React.ReactElement {
+export function Zone({ node }: { node: ZoneNode }): React.ReactElement {
   const zone = useZone(node)
   const refresh = useRefresh()
   const parentState = useRequestState()
