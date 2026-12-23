@@ -1,4 +1,4 @@
-import type { Slot, ZoneNode } from '@usebacklit/protocol'
+import type { EmbedNode, Slot } from '@usebacklit/protocol'
 import { http, HttpResponse } from 'msw'
 import { expect, onTestFinished } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -18,8 +18,9 @@ import { test } from '../helpers/test.ts'
 test('a zone shows the content that its parent sends inline, with no request of its own', async ({
   worker,
 }) => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -58,21 +59,23 @@ test('a zone shows the content that its parent sends inline, with no request of 
 })
 
 test('useZone returns a stable client instance id across re-renders', async () => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
 
-  const { result, rerender } = await renderHook((node: ZoneNode = paymentsZone) => useZone(node), {
+  const { result, rerender } = await renderHook((node: EmbedNode = paymentsZone) => useZone(node), {
     initialProps: paymentsZone,
     wrapper: Provider,
   })
   const initialId = result.current.id
 
   await rerender({
-    kind: 'zone',
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $10' }] as unknown as Slot },
   })
@@ -81,9 +84,10 @@ test('useZone returns a stable client instance id across re-renders', async () =
   expect(result.current.id).toBe(initialId)
 })
 
-test('two mounted zones for the same ZoneNode receive distinct client instance ids', async () => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+test('two mounted zones for the same EmbedNode receive distinct client instance ids', async () => {
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -103,8 +107,9 @@ test('two mounted zones for the same ZoneNode receive distinct client instance i
 test('a refresh of a zone requests "/backlit/zones/invoices/payments/42" with no x-backlit-zone-id header', async ({
   worker,
 }) => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -115,7 +120,7 @@ test('a refresh of a zone requests "/backlit/zones/invoices/payments/42" with no
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+          content: [{ kind: 'note', text: 'Paid $100' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -141,8 +146,9 @@ test('a refresh of a zone requests "/backlit/zones/invoices/payments/42" with no
 test('a refreshed zone gives the state "refreshing" with its old content while the view stays "ready"', async ({
   worker,
 }) => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -162,7 +168,7 @@ test('a refreshed zone gives the state "refreshing" with its old content while t
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+          content: [{ kind: 'note', text: 'Paid $100' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -192,8 +198,9 @@ test('a refreshed zone gives the state "refreshing" with its old content while t
 test('a failed refresh of a zone gives the state "error", and the old content stays', async ({
   worker,
 }) => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -227,13 +234,15 @@ test('a failed refresh of a zone gives the state "error", and the old content st
 test('switching a mounted zone to a different address without a view refresh shows the new inline content', async ({
   worker,
 }) => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
-  const billingZone: ZoneNode = {
-    kind: 'zone',
+  const billingZone: EmbedNode = {
+    kind: 'embed',
+    id: 'billing',
     address: { resource: 'invoices', zone: 'billing', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Billing summary' }] as unknown as Slot },
   }
@@ -242,7 +251,7 @@ test('switching a mounted zone to a different address without a view refresh sho
       HttpResponse.json(
         {
           ...successResponse,
-          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+          content: [{ kind: 'note', text: 'Paid $100' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -250,7 +259,7 @@ test('switching a mounted zone to a different address without a view refresh sho
   )
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result, rerender } = await renderHook(
-    (node: ZoneNode = paymentsZone) => ({
+    (node: EmbedNode = paymentsZone) => ({
       zone: useZone(node),
       refresh: useRefresh(),
     }),
@@ -269,13 +278,15 @@ test('switching a mounted zone to a different address without a view refresh sho
 test('switching a mounted zone from args ["a/b"] to ["a", "b"] without a view refresh shows the new inline content', async ({
   worker,
 }) => {
-  const singleArgWithSlashZone: ZoneNode = {
-    kind: 'zone',
+  const singleArgWithSlashZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments-slash',
     address: { resource: 'invoices', zone: 'payments', args: ['a/b'] },
     slots: { content: [{ kind: 'note', text: 'Single arg v1' }] as unknown as Slot },
   }
-  const twoArgsZone: ZoneNode = {
-    kind: 'zone',
+  const twoArgsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments-two-args',
     address: { resource: 'invoices', zone: 'payments', args: ['a', 'b'] },
     slots: { content: [{ kind: 'note', text: 'Two args inline' }] as unknown as Slot },
   }
@@ -284,12 +295,7 @@ test('switching a mounted zone from args ["a/b"] to ["a", "b"] without a view re
       HttpResponse.json(
         {
           ...successResponse,
-          content: [
-            {
-              ...singleArgWithSlashZone,
-              slots: { content: [{ kind: 'note', text: 'Single arg v2' }] },
-            },
-          ],
+          content: [{ kind: 'note', text: 'Single arg v2' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -297,7 +303,7 @@ test('switching a mounted zone from args ["a/b"] to ["a", "b"] without a view re
   )
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result, rerender } = await renderHook(
-    (node: ZoneNode = singleArgWithSlashZone) => ({
+    (node: EmbedNode = singleArgWithSlashZone) => ({
       zone: useZone(node),
       refresh: useRefresh(),
     }),
@@ -316,13 +322,15 @@ test('switching a mounted zone from args ["a/b"] to ["a", "b"] without a view re
 test('switching a mounted zone between omitted args and args [] preserves its refreshed content', async ({
   worker,
 }) => {
-  const omittedArgsZone: ZoneNode = {
-    kind: 'zone',
+  const omittedArgsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'summary',
     address: { resource: 'invoices', zone: 'summary' },
     slots: { content: [{ kind: 'note', text: 'Summary v1' }] as unknown as Slot },
   }
-  const emptyArgsZone: ZoneNode = {
-    kind: 'zone',
+  const emptyArgsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'summary',
     address: { resource: 'invoices', zone: 'summary', args: [] },
     slots: { content: [{ kind: 'note', text: 'Summary stale inline' }] as unknown as Slot },
   }
@@ -331,9 +339,7 @@ test('switching a mounted zone between omitted args and args [] preserves its re
       HttpResponse.json(
         {
           ...successResponse,
-          content: [
-            { ...omittedArgsZone, slots: { content: [{ kind: 'note', text: 'Summary v2' }] } },
-          ],
+          content: [{ kind: 'note', text: 'Summary v2' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -341,7 +347,7 @@ test('switching a mounted zone between omitted args and args [] preserves its re
   )
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/index' })
   const { result, rerender } = await renderHook(
-    (node: ZoneNode = omittedArgsZone) => ({
+    (node: EmbedNode = omittedArgsZone) => ({
       zone: useZone(node),
       refresh: useRefresh(),
     }),
@@ -360,14 +366,16 @@ test('switching a mounted zone between omitted args and args [] preserves its re
 test('a nested zone inside ZoneScope takes its new content from its parent refresh with no extra request', async ({
   worker,
 }) => {
-  type TestNode = ZoneNode | { kind: 'note'; text: string }
-  const activityZone: ZoneNode = {
-    kind: 'zone',
+  type TestNode = EmbedNode | { kind: 'note'; text: string }
+  const activityZone: EmbedNode = {
+    kind: 'embed',
+    id: 'activity',
     address: { resource: 'invoices', zone: 'activity', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
   }
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }, activityZone] as unknown as Slot },
   }
@@ -378,17 +386,10 @@ test('a nested zone inside ZoneScope takes its new content from its parent refre
         {
           ...successResponse,
           content: [
+            { kind: 'note', text: 'Paid $100' },
             {
-              ...paymentsZone,
-              slots: {
-                content: [
-                  { kind: 'note', text: 'Paid $100' },
-                  {
-                    ...activityZone,
-                    slots: { content: [{ kind: 'note', text: 'Activity from payments' }] },
-                  },
-                ],
-              },
+              ...activityZone,
+              slots: { content: [{ kind: 'note', text: 'Activity from payments' }] },
             },
           ],
         },
@@ -400,9 +401,7 @@ test('a nested zone inside ZoneScope takes its new content from its parent refre
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [
-            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
-          ],
+          content: [{ kind: 'note', text: 'Activity v2' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -410,14 +409,13 @@ test('a nested zone inside ZoneScope takes its new content from its parent refre
   )
 
   // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function ZoneTree({ node }: { node: ZoneNode }) {
+  function ZoneTree({ node }: { node: EmbedNode }) {
     const zone = useZone(node)
     return (
       <ZoneScope id={zone.id} address={node.address} state={zone.state}>
-        {(zone.content as unknown as TestNode[]).map((child, index) =>
-          child.kind === 'zone' ? (
-            // oxlint-disable-next-line react/no-array-index-key -- a zone node has no wire ID in the protocol, so slot index is its key
-            <ZoneTree key={index} node={child} />
+        {(zone.content as unknown as TestNode[]).map((child) =>
+          child.kind === 'embed' ? (
+            <ZoneTree key={child.id} node={child} />
           ) : (
             <p key={child.text}>{child.text}</p>
           )
@@ -458,19 +456,22 @@ test('a nested zone inside ZoneScope takes its new content from its parent refre
 test('refreshing a parent zone aborts its nested zone request without aborting a sibling zone', async ({
   worker,
 }) => {
-  type TestNode = ZoneNode | { kind: 'note'; text: string }
-  const activityZone: ZoneNode = {
-    kind: 'zone',
+  type TestNode = EmbedNode | { kind: 'note'; text: string }
+  const activityZone: EmbedNode = {
+    kind: 'embed',
+    id: 'activity',
     address: { resource: 'invoices', zone: 'activity', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
   }
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [activityZone] },
   }
-  const summaryZone: ZoneNode = {
-    kind: 'zone',
+  const summaryZone: EmbedNode = {
+    kind: 'embed',
+    id: 'summary',
     address: { resource: 'invoices', zone: 'summary', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Summary v1' }] as unknown as Slot },
   }
@@ -489,7 +490,7 @@ test('refreshing a parent zone aborts its nested zone request without aborting a
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+          content: [{ kind: 'note', text: 'Paid $100' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -500,9 +501,7 @@ test('refreshing a parent zone aborts its nested zone request without aborting a
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [
-            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
-          ],
+          content: [{ kind: 'note', text: 'Activity v2' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -513,7 +512,7 @@ test('refreshing a parent zone aborts its nested zone request without aborting a
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ ...summaryZone, slots: { content: [{ kind: 'note', text: 'Summary v2' }] } }],
+          content: [{ kind: 'note', text: 'Summary v2' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -526,14 +525,13 @@ test('refreshing a parent zone aborts its nested zone request without aborting a
   })
 
   // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function ZoneTree({ node }: { node: ZoneNode }) {
+  function ZoneTree({ node }: { node: EmbedNode }) {
     const zone = useZone(node)
     return (
       <ZoneScope id={zone.id} address={node.address} state={zone.state}>
-        {(zone.content as unknown as TestNode[]).map((child, index) =>
-          child.kind === 'zone' ? (
-            // oxlint-disable-next-line react/no-array-index-key -- a zone node has no wire ID in the protocol, so slot index is its key
-            <ZoneTree key={index} node={child} />
+        {(zone.content as unknown as TestNode[]).map((child) =>
+          child.kind === 'embed' ? (
+            <ZoneTree key={child.id} node={child} />
           ) : (
             <p key={child.text}>{child.text}</p>
           )
@@ -589,14 +587,16 @@ test('refreshing a parent zone aborts its nested zone request without aborting a
 test('refreshing one parent zone by zoneId resets only its own nested zone and leaves an identical sibling zone and its child untouched', async ({
   worker,
 }) => {
-  type TestNode = ZoneNode | { kind: 'note'; text: string }
-  const activityZone: ZoneNode = {
-    kind: 'zone',
+  type TestNode = EmbedNode | { kind: 'note'; text: string }
+  const activityZone: EmbedNode = {
+    kind: 'embed',
+    id: 'activity',
     address: { resource: 'invoices', zone: 'activity', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Activity v1' }] as unknown as Slot },
   }
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }, activityZone] as unknown as Slot },
   }
@@ -608,17 +608,10 @@ test('refreshing one parent zone by zoneId resets only its own nested zone and l
         {
           ...successResponse,
           content: [
+            { kind: 'note', text: 'Paid $100' },
             {
-              ...paymentsZone,
-              slots: {
-                content: [
-                  { kind: 'note', text: 'Paid $100' },
-                  {
-                    ...activityZone,
-                    slots: { content: [{ kind: 'note', text: 'Activity from parent' }] },
-                  },
-                ],
-              },
+              ...activityZone,
+              slots: { content: [{ kind: 'note', text: 'Activity from parent' }] },
             },
           ],
         },
@@ -629,9 +622,7 @@ test('refreshing one parent zone by zoneId resets only its own nested zone and l
       HttpResponse.json(
         {
           ...successResponse,
-          content: [
-            { ...activityZone, slots: { content: [{ kind: 'note', text: 'Activity v2' }] } },
-          ],
+          content: [{ kind: 'note', text: 'Activity v2' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -639,7 +630,7 @@ test('refreshing one parent zone by zoneId resets only its own nested zone and l
   )
 
   // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function ChildZone({ node }: { node: ZoneNode }) {
+  function ChildZone({ node }: { node: EmbedNode }) {
     const zone = useZone(node)
     return (
       <ZoneScope id={zone.id} address={node.address} state={zone.state}>
@@ -651,16 +642,15 @@ test('refreshing one parent zone by zoneId resets only its own nested zone and l
   }
 
   // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function ParentCard({ label, node }: { label: string; node: ZoneNode }) {
+  function ParentCard({ label, node }: { label: string; node: EmbedNode }) {
     const zone = useZone(node)
     const refresh = useRefresh()
     return (
       <ZoneScope id={zone.id} address={node.address} state={zone.state}>
         <section aria-label={label}>
-          {(zone.content as unknown as TestNode[]).map((child, index) =>
-            child.kind === 'zone' ? (
-              // oxlint-disable-next-line react/no-array-index-key -- a zone node has no wire ID in the protocol, so slot index is its key
-              <ChildZone key={index} node={child} />
+          {(zone.content as unknown as TestNode[]).map((child) =>
+            child.kind === 'embed' ? (
+              <ChildZone key={child.id} node={child} />
             ) : (
               <p key={child.text}>{child.text}</p>
             )
@@ -705,8 +695,9 @@ test('refreshing one parent zone by zoneId resets only its own nested zone and l
 })
 
 test('a second refresh of the same zone aborts the first request', async ({ worker }) => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -720,7 +711,7 @@ test('a second refresh of the same zone aborts the first request', async ({ work
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+          content: [{ kind: 'note', text: 'Paid $100' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -755,8 +746,9 @@ test('a second refresh of the same zone aborts the first request', async ({ work
 })
 
 test('a second refresh of the same zone shows the second response', async ({ worker }) => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -770,7 +762,7 @@ test('a second refresh of the same zone shows the second response', async ({ wor
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+          content: [{ kind: 'note', text: 'Paid $100' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -797,7 +789,7 @@ test('a second refresh of the same zone shows the second response', async ({ wor
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $200' }] } }],
+          content: [{ kind: 'note', text: 'Paid $200' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -814,8 +806,9 @@ test('a second refresh of the same zone shows the second response', async ({ wor
 })
 
 test('a refresh of the view aborts the running request of a zone', async ({ worker }) => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -840,7 +833,7 @@ test('a refresh of the view aborts the running request of a zone', async ({ work
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+          content: [{ kind: 'note', text: 'Paid $100' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -879,7 +872,7 @@ test('a refresh of the view aborts the running request of a zone', async ({ work
 test('a refresh of the view resets a zone at the same slot index to the new inline content when its address stays the same', async ({
   worker,
 }) => {
-  type TestNode = ZoneNode | { kind: 'note'; text: string }
+  type TestNode = EmbedNode | { kind: 'note'; text: string }
   let viewVersion = 1
   const paymentsAddress = { resource: 'invoices', zone: 'payments', args: ['42'] }
   worker.use(
@@ -887,8 +880,9 @@ test('a refresh of the view resets a zone at the same slot index to the new inli
       HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
     ),
     http.get('/backlit/views/invoices/show/42', () => {
-      const zone: ZoneNode = {
-        kind: 'zone',
+      const zone: EmbedNode = {
+        kind: 'embed',
+        id: 'payments',
         address: paymentsAddress,
         slots: {
           content: [
@@ -905,13 +899,7 @@ test('a refresh of the view resets a zone at the same slot index to the new inli
       HttpResponse.json(
         {
           ...successResponse,
-          content: [
-            {
-              kind: 'zone',
-              address: paymentsAddress,
-              slots: { content: [{ kind: 'note', text: 'Paid $100' }] },
-            },
-          ],
+          content: [{ kind: 'note', text: 'Paid $100' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -919,7 +907,7 @@ test('a refresh of the view resets a zone at the same slot index to the new inli
   )
 
   // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function SlotZone({ node }: { node: ZoneNode }) {
+  function SlotZone({ node }: { node: EmbedNode }) {
     const zone = useZone(node)
     return (
       <ZoneScope id={zone.id} address={node.address} state={zone.state}>
@@ -936,11 +924,8 @@ test('a refresh of the view resets a zone at the same slot index to the new inli
     const refresh = useRefresh()
     return (
       <>
-        {(view.content as unknown as TestNode[]).map((child, index) =>
-          child.kind === 'zone' ? (
-            // oxlint-disable-next-line react/no-array-index-key -- a zone node has no wire ID in the protocol, so slot index is its key
-            <SlotZone key={index} node={child} />
-          ) : null
+        {(view.content as unknown as TestNode[]).map((child) =>
+          child.kind === 'embed' ? <SlotZone key={child.id} node={child} /> : null
         )}
         <button type="button" onClick={() => void refresh({ zones: [paymentsAddress] })}>
           Refresh zone
@@ -968,7 +953,7 @@ test('a refresh of the view resets a zone at the same slot index to the new inli
 test('a refresh of the view switches a zone at the same slot index to the new inline content when its address changes', async ({
   worker,
 }) => {
-  type TestNode = ZoneNode | { kind: 'note'; text: string }
+  type TestNode = EmbedNode | { kind: 'note'; text: string }
   let viewVersion = 1
   const paymentsAddress = { resource: 'invoices', zone: 'payments', args: ['42'] }
   worker.use(
@@ -976,15 +961,17 @@ test('a refresh of the view switches a zone at the same slot index to the new in
       HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
     ),
     http.get('/backlit/views/invoices/show/42', () => {
-      const zone: ZoneNode =
+      const zone: EmbedNode =
         viewVersion === 1
           ? {
-              kind: 'zone',
+              kind: 'embed',
+              id: 'panel',
               address: paymentsAddress,
               slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
             }
           : {
-              kind: 'zone',
+              kind: 'embed',
+              id: 'panel',
               address: { resource: 'invoices', zone: 'billing', args: ['42'] },
               slots: { content: [{ kind: 'note', text: 'Billing summary' }] as unknown as Slot },
             }
@@ -997,13 +984,7 @@ test('a refresh of the view switches a zone at the same slot index to the new in
       HttpResponse.json(
         {
           ...successResponse,
-          content: [
-            {
-              kind: 'zone',
-              address: paymentsAddress,
-              slots: { content: [{ kind: 'note', text: 'Paid $100' }] },
-            },
-          ],
+          content: [{ kind: 'note', text: 'Paid $100' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -1011,7 +992,7 @@ test('a refresh of the view switches a zone at the same slot index to the new in
   )
 
   // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function SlotZone({ node }: { node: ZoneNode }) {
+  function SlotZone({ node }: { node: EmbedNode }) {
     const zone = useZone(node)
     return (
       <ZoneScope id={zone.id} address={node.address} state={zone.state}>
@@ -1028,11 +1009,8 @@ test('a refresh of the view switches a zone at the same slot index to the new in
     const refresh = useRefresh()
     return (
       <>
-        {(view.content as unknown as TestNode[]).map((child, index) =>
-          child.kind === 'zone' ? (
-            // oxlint-disable-next-line react/no-array-index-key -- a zone node has no wire ID in the protocol, so slot index is its key
-            <SlotZone key={index} node={child} />
-          ) : null
+        {(view.content as unknown as TestNode[]).map((child) =>
+          child.kind === 'embed' ? <SlotZone key={child.id} node={child} /> : null
         )}
         <button type="button" onClick={() => void refresh({ zones: [paymentsAddress] })}>
           Refresh zone
@@ -1060,8 +1038,9 @@ test('a refresh of the view switches a zone at the same slot index to the new in
 test('a refresh of a zone percent-encodes each arg in the path of its request', async ({
   worker,
 }) => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments-slash',
     address: { resource: 'invoices', zone: 'payments', args: ['a/b'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -1072,7 +1051,7 @@ test('a refresh of a zone percent-encodes each arg in the path of its request', 
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+          content: [{ kind: 'note', text: 'Paid $100' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -1101,8 +1080,9 @@ test.for([
 ])(
   'a refresh of a zone that gives $description leaves the zone "ready" with no content',
   async ({ body }, { worker }) => {
-    const paymentsZone: ZoneNode = {
-      kind: 'zone',
+    const paymentsZone: EmbedNode = {
+      kind: 'embed',
+      id: 'payments',
       address: { resource: 'invoices', zone: 'payments', args: ['42'] },
       slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
     }
@@ -1126,34 +1106,3 @@ test.for([
     expect(result.current.payments.state).toBe('ready')
   }
 )
-
-test('a refresh of a zone that gives a success response with no zone node leaves the zone "ready" with no content', async ({
-  worker,
-}) => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
-  }
-  worker.use(
-    http.get('/backlit/zones/invoices/payments/42', () =>
-      HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', text: 'Paid $100' }] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    )
-  )
-  const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
-  const { result } = await renderHook(
-    () => ({
-      payments: useZone(paymentsZone),
-      refresh: useRefresh(),
-    }),
-    { wrapper: Provider }
-  )
-
-  await result.current.refresh({ zoneId: result.current.payments.id })
-
-  await expect.poll(() => result.current.payments.content).toEqual([])
-  expect(result.current.payments.state).toBe('ready')
-})

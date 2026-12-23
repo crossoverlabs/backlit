@@ -8,7 +8,7 @@
  */
 
 import { type Query, useQuery } from '@tanstack/react-query'
-import type { Slot, ZoneNode } from '@usebacklit/protocol'
+import type { EmbedNode, Slot } from '@usebacklit/protocol'
 import { useId } from 'react'
 
 import { useZoneScope } from '../scope.tsx'
@@ -26,7 +26,7 @@ import { ZoneQueryAddress } from './zone_query_address.ts'
  * Refreshing a parent zone cancels and resets only its descendant zones
  * scoped beneath it via `<ZoneScope>`.
  */
-export function useZone(node: ZoneNode): ZoneResult {
+export function useZone(node: EmbedNode): ZoneResult {
   const { backlitClient, queryClient } = useData()
   const instanceId = useId()
   const parentPrefix = useZoneScope()

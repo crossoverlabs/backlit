@@ -1,4 +1,4 @@
-import type { Manifest, Slot, ViewAddress, ZoneAddress, ZoneNode } from '@usebacklit/protocol'
+import type { EmbedNode, Manifest, Slot, ViewAddress, ZoneAddress } from '@usebacklit/protocol'
 import type React from 'react'
 import { expectTypeOf, test } from 'vitest'
 
@@ -104,13 +104,32 @@ test('useView refuses the address of a zone', () => {
   useView({ resource: 'invoices', zone: 'payments' })
 })
 
-test('useZone takes a zone node', () => {
-  expectTypeOf(useZone).parameters.toEqualTypeOf<[node: ZoneNode]>()
+test('useZone takes an embed node', () => {
+  expectTypeOf(useZone).parameters.toEqualTypeOf<[node: EmbedNode]>()
 })
 
-test('useZone refuses a zone address in place of its node', () => {
-  // @ts-expect-error a zone takes its node, with its address and its inline content
+test('useZone refuses a zone address in place of an embed node', () => {
+  // @ts-expect-error useZone takes an embed node, with its id, address, and inline content
   useZone({ resource: 'invoices', zone: 'payments' })
+})
+
+test('useZone refuses an embed node without an id', () => {
+  // @ts-expect-error EmbedNode requires a stable string id
+  useZone({
+    kind: 'embed',
+    address: { resource: 'invoices', zone: 'payments' },
+    slots: { content: [] },
+  })
+})
+
+test('useZone refuses a node with kind "zone"', () => {
+  useZone({
+    // @ts-expect-error EmbedNode uses kind "embed", not "zone"
+    kind: 'zone',
+    id: 'payments',
+    address: { resource: 'invoices', zone: 'payments' },
+    slots: { content: [] },
+  })
 })
 
 test('ViewScope takes state and children', () => {

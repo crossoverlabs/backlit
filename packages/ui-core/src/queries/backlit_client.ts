@@ -61,14 +61,13 @@ export class BacklitClient {
 
   /**
    * Fetch a zone from `<endpoint>/zones/<resource>/<zone>/<args...>`.
-   * Returns the content of the returned zone node, or an empty slot.
+   * Returns an empty slot for non-content responses such as refreshes.
    */
   async getZone(address: ZoneAddress, signal: AbortSignal): Promise<Slot> {
     const response = await this.#readResponse(
       await this.#fetch(this.#urls.zoneEndpoint(address), { signal })
     )
-    const [zoneNode] = response.type === 'success' ? (response.content ?? []) : []
-    return zoneNode?.kind === 'zone' ? zoneNode.slots.content : []
+    return response.type === 'success' ? (response.content ?? []) : []
   }
 
   /** Decode a Backlit response and throw `E_CALL_FAILED` on `error` responses. */

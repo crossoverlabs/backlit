@@ -1,4 +1,4 @@
-import type { Slot, ZoneNode } from '@usebacklit/protocol'
+import type { EmbedNode, Slot } from '@usebacklit/protocol'
 import { http, HttpResponse } from 'msw'
 import { expect, onTestFinished } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
@@ -181,8 +181,9 @@ test('useIsBacklitBusy gives false after a view request fails', async ({ worker 
 })
 
 test('useIsBacklitBusy gives true while a zone refreshes', async ({ worker }) => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -193,7 +194,7 @@ test('useIsBacklitBusy gives true while a zone refreshes', async ({ worker }) =>
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+          content: [{ kind: 'note', text: 'Paid $100' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -219,8 +220,9 @@ test('useIsBacklitBusy gives true while a zone refreshes', async ({ worker }) =>
 })
 
 test('useIsBacklitBusy gives false after a zone refresh finishes', async ({ worker }) => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
+  const paymentsZone: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -231,7 +233,7 @@ test('useIsBacklitBusy gives false after a zone refresh finishes', async ({ work
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+          content: [{ kind: 'note', text: 'Paid $100' }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
