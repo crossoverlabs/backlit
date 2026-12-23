@@ -1,4 +1,4 @@
-import type { EmbedNode, Slot } from '@usebacklit/protocol'
+import type { Slot, ZoneNode } from '@usebacklit/protocol'
 import { http, HttpResponse } from 'msw'
 import { expect, onTestFinished } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
@@ -85,9 +85,8 @@ test('refresh with no target reloads every view on the page and leaves the manif
 test('refresh with zoneId reloads only the matching mounted zone instance among identical sibling zones', async ({
   worker,
 }) => {
-  const paymentsZone: EmbedNode = {
-    kind: 'embed',
-    id: 'payments',
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -98,7 +97,7 @@ test('refresh with zoneId reloads only the matching mounted zone instance among 
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', text: 'Paid $100' }],
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -124,9 +123,8 @@ test('refresh with zoneId reloads only the matching mounted zone instance among 
 })
 
 test('refresh with an unknown zoneId sends no requests and resolves', async ({ worker }) => {
-  const paymentsZone: EmbedNode = {
-    kind: 'embed',
-    id: 'payments',
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -155,9 +153,8 @@ test('refresh with an unknown zoneId sends no requests and resolves', async ({ w
 test('the promise of refresh with zoneId resolves only after the zone response has come', async ({
   worker,
 }) => {
-  const paymentsZone: EmbedNode = {
-    kind: 'embed',
-    id: 'payments',
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -170,7 +167,7 @@ test('the promise of refresh with zoneId resolves only after the zone response h
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', text: 'Paid $100' }],
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -206,27 +203,23 @@ test('the promise of refresh with zoneId resolves only after the zone response h
 test('refresh with zones reloads every mounted zone matching those addresses and leaves non-matching zones and the view alone', async ({
   worker,
 }) => {
-  const paymentsZone: EmbedNode = {
-    kind: 'embed',
-    id: 'payments',
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
-  const totalsZone: EmbedNode = {
-    kind: 'embed',
-    id: 'totals',
+  const totalsZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'invoices', zone: 'totals', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Total $50' }] as unknown as Slot },
   }
-  const otherArgZone: EmbedNode = {
-    kind: 'embed',
-    id: 'payments-99',
+  const otherArgZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'invoices', zone: 'payments', args: ['99'] },
     slots: { content: [{ kind: 'note', text: 'Invoice 99 paid $0' }] as unknown as Slot },
   }
-  const otherResourceZone: EmbedNode = {
-    kind: 'embed',
-    id: 'orders-payments',
+  const otherResourceZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'orders', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Order 42 paid $0' }] as unknown as Slot },
   }
@@ -242,7 +235,11 @@ test('refresh with zones reloads every mounted zone matching those addresses and
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', text: 'Invoice 42' }, paymentsZone, totalsZone],
+          content: [
+            { kind: 'note', text: 'Invoice 42' },
+            { kind: 'embed', id: 'payments', zone: paymentsZone },
+            { kind: 'embed', id: 'totals', zone: totalsZone },
+          ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -251,7 +248,7 @@ test('refresh with zones reloads every mounted zone matching those addresses and
       HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', text: 'Paid $100' }],
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -260,7 +257,7 @@ test('refresh with zones reloads every mounted zone matching those addresses and
       HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', text: 'Total $150' }],
+          content: [{ ...totalsZone, slots: { content: [{ kind: 'note', text: 'Total $150' }] } }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -322,15 +319,13 @@ test('refresh with zones reloads every mounted zone matching those addresses and
 })
 
 test('refresh with zones matches omitted args with args [] and vice versa', async ({ worker }) => {
-  const omittedArgsZone: EmbedNode = {
-    kind: 'embed',
-    id: 'summary',
+  const omittedArgsZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'invoices', zone: 'summary' },
     slots: { content: [{ kind: 'note', text: 'Summary v1' }] as unknown as Slot },
   }
-  const emptyArgsZone: EmbedNode = {
-    kind: 'embed',
-    id: 'stats',
+  const emptyArgsZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'invoices', zone: 'stats', args: [] },
     slots: { content: [{ kind: 'note', text: 'Stats v1' }] as unknown as Slot },
   }
@@ -339,7 +334,9 @@ test('refresh with zones matches omitted args with args [] and vice versa', asyn
       HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', text: 'Summary v2' }],
+          content: [
+            { ...omittedArgsZone, slots: { content: [{ kind: 'note', text: 'Summary v2' }] } },
+          ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -348,7 +345,7 @@ test('refresh with zones matches omitted args with args [] and vice versa', asyn
       HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', text: 'Stats v2' }],
+          content: [{ ...emptyArgsZone, slots: { content: [{ kind: 'note', text: 'Stats v2' }] } }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -382,15 +379,13 @@ test('refresh with zones matches omitted args with args [] and vice versa', asyn
 test('refresh with zones matches args exactly and skips zones with longer args', async ({
   worker,
 }) => {
-  const paymentsZone: EmbedNode = {
-    kind: 'embed',
-    id: 'payments',
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
-  const paymentDetailZone: EmbedNode = {
-    kind: 'embed',
-    id: 'payment-detail',
+  const paymentDetailZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'invoices', zone: 'payments', args: ['42', 'wire'] },
     slots: { content: [{ kind: 'note', text: 'Wire v1' }] as unknown as Slot },
   }
@@ -400,7 +395,7 @@ test('refresh with zones matches args exactly and skips zones with longer args',
       HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', text: 'Paid $100' }],
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -434,9 +429,8 @@ test('refresh with zones matches args exactly and skips zones with longer args',
 test('refresh with duplicate zone addresses sends one request per matching mounted zone', async ({
   worker,
 }) => {
-  const paymentsZone: EmbedNode = {
-    kind: 'embed',
-    id: 'payments',
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -447,7 +441,7 @@ test('refresh with duplicate zone addresses sends one request per matching mount
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', text: 'Paid $100' }],
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -476,9 +470,8 @@ test('refresh with duplicate zone addresses sends one request per matching mount
 })
 
 test('refresh with an empty zones list sends no requests and resolves', async ({ worker }) => {
-  const paymentsZone: EmbedNode = {
-    kind: 'embed',
-    id: 'payments',
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -491,7 +484,13 @@ test('refresh with an empty zones list sends no requests and resolves', async ({
     http.get('/backlit/views/invoices/show/42', () => {
       invoiceRequestCount += 1
       return HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }, paymentsZone] },
+        {
+          ...successResponse,
+          content: [
+            { kind: 'note', text: 'Invoice 42' },
+            { kind: 'embed', id: 'payments', zone: paymentsZone },
+          ],
+        },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
     }),
@@ -883,15 +882,13 @@ test('the promise of refresh resolves only after the reloaded view content has c
 test('the promise of refresh with zones resolves only after every requested zone has come', async ({
   worker,
 }) => {
-  const paymentsZone: EmbedNode = {
-    kind: 'embed',
-    id: 'payments',
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
-  const totalsZone: EmbedNode = {
-    kind: 'embed',
-    id: 'totals',
+  const totalsZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'invoices', zone: 'totals', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Total $50' }] as unknown as Slot },
   }
@@ -906,7 +903,7 @@ test('the promise of refresh with zones resolves only after every requested zone
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', text: 'Paid $100' }],
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -917,7 +914,7 @@ test('the promise of refresh with zones resolves only after every requested zone
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', text: 'Total $150' }],
+          content: [{ ...totalsZone, slots: { content: [{ kind: 'note', text: 'Total $150' }] } }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -1091,9 +1088,8 @@ test('a second refresh of a view shows the second response', async ({ worker }) 
 test('a refresh of a view by address aborts the running request of a zone inside it', async ({
   worker,
 }) => {
-  const paymentsZone: EmbedNode = {
-    kind: 'embed',
-    id: 'payments',
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
@@ -1106,7 +1102,13 @@ test('a refresh of a view by address aborts the running request of a zone inside
     ),
     http.get('/backlit/views/invoices/show/42', () =>
       HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }, paymentsZone] },
+        {
+          ...successResponse,
+          content: [
+            { kind: 'note', text: 'Invoice 42' },
+            { kind: 'embed', id: 'payments', zone: paymentsZone },
+          ],
+        },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
     ),
@@ -1116,7 +1118,7 @@ test('a refresh of a view by address aborts the running request of a zone inside
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', text: 'Paid $100' }],
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )

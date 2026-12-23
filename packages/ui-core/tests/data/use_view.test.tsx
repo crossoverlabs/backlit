@@ -368,8 +368,11 @@ test('useView clears previous view content when the address changes to null', as
             {
               kind: 'embed',
               id: 'totals',
-              address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-              slots: { content: [] },
+              zone: {
+                kind: 'zone',
+                address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+                slots: { content: [] },
+              },
             },
           ],
         },
