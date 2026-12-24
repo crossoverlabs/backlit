@@ -628,6 +628,50 @@ test.group('Types | state', () => {
     void checkStatefulTargets
   })
 
+  test('type stateful ViewDefinition.execute and ZoneDefinition.execute with narrowed state contexts', ({
+    expectTypeOf,
+  }) => {
+    const pageState: StateDefinitionContract<number> = {
+      parse: (raw) => (typeof raw === 'string' ? Number(raw) : 1),
+    }
+    type PageStateDefinitions = { readonly page: StateDefinitionContract<number> }
+    type Invoice = { total: number }
+    const invoices = defineResource('invoices')
+    const show = invoices
+      .view('show', ['id'])
+      .state({ page: pageState })
+      .use((ctx) => blocks.callout(`${ctx.params.id}:${ctx.state.page}`))
+    const payments = invoices
+      .zone('payments', ['id'])
+      .embedData<Invoice>()
+      .state({ page: pageState })
+      .use((ctx) => blocks.callout(`${ctx.params.id}:${ctx.state.page}`))
+
+    expectTypeOf(show.execute).toEqualTypeOf<
+      (ctx: ViewContext<readonly ['id'], PageStateDefinitions>) => Promise<ViewResponse>
+    >()
+    expectTypeOf(payments.execute).toEqualTypeOf<
+      (
+        ctx: ZoneContext<readonly ['id'], Invoice, PageStateDefinitions>
+      ) => Promise<ZoneSuccessResponse>
+    >()
+
+    const checkStatefulExecution = async (
+      statefulViewCtx: ViewContext<readonly ['id'], PageStateDefinitions>,
+      statelessViewCtx: ViewContext<readonly ['id']>,
+      statefulZoneCtx: ZoneContext<readonly ['id'], Invoice, PageStateDefinitions>,
+      statelessZoneCtx: ZoneContext<readonly ['id'], Invoice>
+    ) => {
+      await show.execute(statefulViewCtx)
+      await payments.execute(statefulZoneCtx)
+      /** @ts-expect-error -- stateful view execute rejects stateless ViewContext */
+      await show.execute(statelessViewCtx)
+      /** @ts-expect-error -- stateful zone execute rejects stateless ZoneContext */
+      await payments.execute(statelessZoneCtx)
+    }
+    void checkStatefulExecution
+  })
+
   test('reject invalid state definitions and calling .state() on actions', () => {
     const invoices = defineResource('invoices')
     const approve = invoices.action('approve', ['id'])
