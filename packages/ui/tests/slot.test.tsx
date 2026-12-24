@@ -519,23 +519,23 @@ test('reordering two non-embed blocks with string ids in a slot keeps each mount
   const firstNote: Blocks['note'] = { kind: 'note', id: 'note-first', title: 'Alpha' }
   const secondNote: Blocks['note'] = { kind: 'note', id: 'note-second', title: 'Beta' }
   const { rerender } = await render(<Slot nodes={[firstNote, secondNote]} />, { wrapper: Provider })
-  const alphaBefore = page.getByRole('heading', { name: 'Alpha' }).element()
-  const betaBefore = page.getByRole('heading', { name: 'Beta' }).element()
+  const alphaHeadingBefore = page.getByRole('heading', { name: 'Alpha' }).element()
+  const betaHeadingBefore = page.getByRole('heading', { name: 'Beta' }).element()
 
   await rerender(<Slot nodes={[secondNote, firstNote]} />)
 
   const headingsAfter = page.getByRole('heading')
   await expect.element(headingsAfter.nth(0)).toHaveTextContent('Beta')
   await expect.element(headingsAfter.nth(1)).toHaveTextContent('Alpha')
-  expect(headingsAfter.nth(0).element()).toBe(betaBefore)
-  expect(headingsAfter.nth(1).element()).toBe(alphaBefore)
+  expect(headingsAfter.nth(0).element()).toBe(betaHeadingBefore)
+  expect(headingsAfter.nth(1).element()).toBe(alphaHeadingBefore)
 })
 
 test('reordering an embed with id "0" past a keyless block at index 0 keeps the embed zone mounted and both blocks visible', async () => {
   const { Provider } = createBacklitTestProvider({
     blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
-  const numericKeyEmbed: EmbedNode = {
+  const zeroIdEmbed: EmbedNode = {
     kind: 'embed',
     id: '0',
     zone: {
@@ -545,14 +545,14 @@ test('reordering an embed with id "0" past a keyless block at index 0 keeps the 
     },
   }
   const keylessNote: Blocks['note'] = { kind: 'note', title: 'Summary' }
-  const { rerender } = await render(<Slot nodes={[keylessNote, numericKeyEmbed]} />, {
+  const { rerender } = await render(<Slot nodes={[keylessNote, zeroIdEmbed]} />, {
     wrapper: Provider,
   })
   const zoneElementBefore = elementBySlot('zone')
   const zoneIdBefore = zoneElementBefore.getAttribute('data-zone-id')
   expect(zoneIdBefore).toBeTruthy()
 
-  await rerender(<Slot nodes={[numericKeyEmbed, keylessNote]} />)
+  await rerender(<Slot nodes={[zeroIdEmbed, keylessNote]} />)
 
   await expect.element(page.getByRole('heading', { name: 'Summary' })).toBeVisible()
   const zoneElementAfter = elementBySlot('zone')
@@ -569,16 +569,16 @@ test('a block with an empty string id falls back to index keying and remounts wh
   const { rerender } = await render(<Slot nodes={[emptyIdNote, keyedNote]} />, {
     wrapper: Provider,
   })
-  const alphaBefore = page.getByRole('heading', { name: 'Alpha' }).element()
-  const betaBefore = page.getByRole('heading', { name: 'Beta' }).element()
+  const alphaHeadingBefore = page.getByRole('heading', { name: 'Alpha' }).element()
+  const betaHeadingBefore = page.getByRole('heading', { name: 'Beta' }).element()
 
   await rerender(<Slot nodes={[keyedNote, emptyIdNote]} />)
 
   const headingsAfter = page.getByRole('heading')
   await expect.element(headingsAfter.nth(0)).toHaveTextContent('Beta')
   await expect.element(headingsAfter.nth(1)).toHaveTextContent('Alpha')
-  expect(headingsAfter.nth(0).element()).toBe(betaBefore)
-  expect(headingsAfter.nth(1).element()).not.toBe(alphaBefore)
+  expect(headingsAfter.nth(0).element()).toBe(betaHeadingBefore)
+  expect(headingsAfter.nth(1).element()).not.toBe(alphaHeadingBefore)
 })
 
 test('a block with a non-string id falls back to index keying and remounts when its index changes', async () => {
@@ -590,14 +590,14 @@ test('a block with a non-string id falls back to index keying and remounts when 
   const { rerender } = await render(<Slot nodes={[numericIdNote, keyedNote]} />, {
     wrapper: Provider,
   })
-  const alphaBefore = page.getByRole('heading', { name: 'Alpha' }).element()
-  const betaBefore = page.getByRole('heading', { name: 'Beta' }).element()
+  const alphaHeadingBefore = page.getByRole('heading', { name: 'Alpha' }).element()
+  const betaHeadingBefore = page.getByRole('heading', { name: 'Beta' }).element()
 
   await rerender(<Slot nodes={[keyedNote, numericIdNote]} />)
 
   const headingsAfter = page.getByRole('heading')
   await expect.element(headingsAfter.nth(0)).toHaveTextContent('Beta')
   await expect.element(headingsAfter.nth(1)).toHaveTextContent('Alpha')
-  expect(headingsAfter.nth(0).element()).toBe(betaBefore)
-  expect(headingsAfter.nth(1).element()).not.toBe(alphaBefore)
+  expect(headingsAfter.nth(0).element()).toBe(betaHeadingBefore)
+  expect(headingsAfter.nth(1).element()).not.toBe(alphaHeadingBefore)
 })
