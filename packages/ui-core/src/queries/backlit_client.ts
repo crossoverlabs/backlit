@@ -8,7 +8,6 @@
  */
 
 import type {
-  ActionSuccessResponse,
   BacklitResponse,
   ErrorResponse,
   Manifest,
@@ -55,10 +54,13 @@ export class BacklitClient {
    * Returns an empty slot for non-content responses such as redirects.
    */
   async getView(address: ViewAddress, signal: AbortSignal): Promise<Slot> {
-    const response = await this.#readResponse<ViewResponse | ActionSuccessResponse>(
+    const response = await this.#readResponse<ViewResponse>(
       await this.#fetch(this.#urls.viewEndpoint(address), { signal })
     )
-    return response.type === 'success' ? (response.content ?? []) : []
+    if (response.type !== 'success') {
+      return []
+    }
+    return Array.isArray(response.content) ? response.content : []
   }
 
   /**
