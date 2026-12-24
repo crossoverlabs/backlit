@@ -212,7 +212,7 @@ test('rejects a bare ZoneNode in Slot', () => {
   expectTypeOf(slotBareZone).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('rejects a slot containing anything other than blocks or embeds', () => {
+test('rejects a slot containing anything other than blocks', () => {
   // @ts-expect-error a field is not a node of a slot
   const element = <Slot nodes={[{ kind: 'boolean', name: 'isPaid', label: 'Paid' }]} />
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
@@ -228,10 +228,55 @@ test('types BlockRegistry["callout"] and builtinBlocks.callout for protocol Call
   expectTypeOf<NonNullable<BlockRegistry['callout']>>().toEqualTypeOf<
     React.ComponentType<BlockProps<CalloutBlock>>
   >()
-  expectTypeOf<keyof typeof builtinBlocks>().toEqualTypeOf<'callout'>()
+  expectTypeOf<keyof typeof builtinBlocks>().toEqualTypeOf<'callout' | 'embed'>()
   expectTypeOf(builtinBlocks).toExtend<BlockRegistry>()
   expectTypeOf(builtinBlocks.callout).parameter(0).toEqualTypeOf<BlockProps<CalloutBlock>>()
   expectTypeOf(builtinBlocks.callout).returns.toEqualTypeOf<React.ReactElement>()
+})
+
+test('types BlockRegistry["embed"] and builtinBlocks.embed for protocol EmbedNode nodes', () => {
+  expectTypeOf<NonNullable<BlockRegistry['embed']>>().toEqualTypeOf<
+    React.ComponentType<BlockProps<EmbedNode>>
+  >()
+  expectTypeOf(builtinBlocks.embed).parameter(0).toEqualTypeOf<BlockProps<EmbedNode>>()
+  expectTypeOf(builtinBlocks.embed).returns.toEqualTypeOf<React.ReactElement>()
+})
+
+test('accepts a custom embed override that delegates to builtinBlocks.embed', () => {
+  function CustomEmbedBlock(props: BlockProps<EmbedNode>) {
+    return (
+      <section data-embed-id={props.node.id}>
+        <builtinBlocks.embed {...props} />
+      </section>
+    )
+  }
+
+  const providerElement = (
+    <BacklitProvider router={router} endpoint="/backlit" blocks={{ embed: CustomEmbedBlock }}>
+      {null}
+    </BacklitProvider>
+  )
+  expectTypeOf(providerElement).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('rejects a component for a different block kind under the embed key', () => {
+  function RowBlock(_props: BlockProps<Blocks['row']>) {
+    return null
+  }
+
+  const providerElement = (
+    <BacklitProvider
+      router={router}
+      endpoint="/backlit"
+      blocks={{
+        // @ts-expect-error a row component cannot draw an embed block
+        embed: RowBlock,
+      }}
+    >
+      {null}
+    </BacklitProvider>
+  )
+  expectTypeOf(providerElement).toEqualTypeOf<React.JSX.Element>()
 })
 
 test('accepts a custom callout override that delegates to builtinBlocks.callout', () => {

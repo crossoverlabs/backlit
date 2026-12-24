@@ -292,10 +292,16 @@ test('embeds zones with typed embedData and refreshes current or addressed zones
   const embedded = blocks.embed(payments, ['42'], { total: 500 })
   expectTypeOf(embedded).toEqualTypeOf<ZoneEmbedBuilder>()
   expectTypeOf(embedded).toExtend<BlockBuilderContract<EmbedNode>>()
+  expectTypeOf(embedded).toExtend<BlockBuilderContract>()
   expectTypeOf(embedded[TO_NODE]).returns.toEqualTypeOf<Promise<EmbedNode>>()
   expectTypeOf(embedded.key('left')).toEqualTypeOf<ZoneEmbedBuilder>()
   expectTypeOf(embedded.clone()).toEqualTypeOf<ZoneEmbedBuilder>()
   expectTypeOf(blocks.embed(summary)).toEqualTypeOf<ZoneEmbedBuilder>()
+
+  // @ts-expect-error -- ZoneNode is not a Block, so BlockBuilderContract rejects it
+  type InvalidZoneBuilder = BlockBuilderContract<ZoneNode>
+  type CheckInvalidZoneBuilder = InvalidZoneBuilder
+  void (null as unknown as CheckInvalidZoneBuilder)
 
   void (() => {
     // @ts-expect-error -- embedData is required when undefined is not assignable to Data
@@ -308,7 +314,21 @@ test('embeds zones with typed embedData and refreshes current or addressed zones
     embedded.key(42)
   })
 
+  invoices.view('show', ['id']).use((ctx) => {
+    expectTypeOf(ctx).not.toHaveProperty('embedId')
+    expectTypeOf(ctx).not.toHaveProperty('embedIds')
+    return blocks.callout(ctx.params.id)
+  })
+
+  invoices.zone('details', ['id']).use((ctx) => {
+    expectTypeOf(ctx.embedId).toEqualTypeOf<string | undefined>()
+    expectTypeOf(ctx).not.toHaveProperty('embedIds')
+    return blocks.callout(ctx.params.id)
+  })
+
   invoices.action('recalculate', ['id']).use((ctx) => {
+    expectTypeOf(ctx.embedId).toEqualTypeOf<string | undefined>()
+    expectTypeOf(ctx).not.toHaveProperty('embedIds')
     expectTypeOf(ctx.sourceZone).toEqualTypeOf<ZoneAddress | undefined>()
     expectTypeOf(ctx.refreshCurrentZone()).toEqualTypeOf<RefreshResponse>()
     expectTypeOf(ctx.refreshZone(payments, [ctx.params.id])).toEqualTypeOf<RefreshResponse>()

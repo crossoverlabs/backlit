@@ -9,6 +9,7 @@ import type {
 } from '@usebacklit/protocol'
 import {
   BacklitProvider,
+  builtinBlocks,
   builtinFields,
   DefaultShell,
   FieldInput,
@@ -18,6 +19,8 @@ import {
   useIsBacklitBusy,
   useNavigation,
   useRefresh,
+  type BlockProps,
+  type BlockRegistry,
   type CurrentZone,
   type FieldInputProps,
   type FieldRegistry,
@@ -160,7 +163,7 @@ test('exposes useCurrentZone and scoped useRefresh targets from the built ui pac
   expectTypeOf(<ZoneActions />).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('renders EmbedNode in Slot from the built ui package', () => {
+test('renders EmbedNode in Slot and exposes builtinBlocks.embed from the built ui package', () => {
   const embed: EmbedNode = {
     kind: 'embed',
     id: 'totals',
@@ -172,4 +175,46 @@ test('renders EmbedNode in Slot from the built ui package', () => {
   }
 
   expectTypeOf(<Slot nodes={[embed]} />).toEqualTypeOf<React.JSX.Element>()
+  expectTypeOf<keyof typeof builtinBlocks>().toEqualTypeOf<'callout' | 'embed'>()
+  expectTypeOf<NonNullable<BlockRegistry['embed']>>().toEqualTypeOf<
+    React.ComponentType<BlockProps<EmbedNode>>
+  >()
+  expectTypeOf(builtinBlocks.embed).parameter(0).toEqualTypeOf<BlockProps<EmbedNode>>()
+  expectTypeOf(builtinBlocks.embed).returns.toEqualTypeOf<React.ReactElement>()
+
+  function CustomEmbed(props: BlockProps<EmbedNode>) {
+    return (
+      <section data-embed-id={props.node.id}>
+        <builtinBlocks.embed {...props} />
+      </section>
+    )
+  }
+
+  const providerElement = (
+    <BacklitProvider
+      router={createMemoryRouter('/')}
+      endpoint="/backlit"
+      blocks={{ embed: CustomEmbed }}
+    >
+      {null}
+    </BacklitProvider>
+  )
+  expectTypeOf(providerElement).toEqualTypeOf<React.JSX.Element>()
+
+  function CalloutOnly(_props: BlockProps<{ kind: 'callout'; title: string }>) {
+    return null
+  }
+  const invalidProvider = (
+    <BacklitProvider
+      router={createMemoryRouter('/')}
+      endpoint="/backlit"
+      blocks={{
+        // @ts-expect-error -- a callout component cannot draw an embed block
+        embed: CalloutOnly,
+      }}
+    >
+      {null}
+    </BacklitProvider>
+  )
+  expectTypeOf(invalidProvider).toEqualTypeOf<React.JSX.Element>()
 })

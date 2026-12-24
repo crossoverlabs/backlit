@@ -13,7 +13,6 @@ import { useReportDefect } from '@usebacklit/ui-core'
 
 import { useBacklit } from '../../provider.tsx'
 import type { BlockProps } from '../../types.ts'
-import { Zone } from './zone.tsx'
 
 /**
  * Render the component registered for this block kind. If none is registered,
@@ -35,21 +34,20 @@ function BlockNode({ node }: { node: BlockShape }): React.ReactElement | null {
 }
 
 /**
- * Render each node in order. Use the registered component for each block kind
- * and wrap each embedded zone around its own slot. Block components can render
- * nested slots with `Slot`.
+ * Render each node in order using the component registered for its block kind.
+ * Key nodes that carry a non-empty string `id` on that ID so mounted state
+ * follows the node across reorders, and fall back to the list position
+ * otherwise. Block components can render nested slots with `Slot`.
  */
 export function Slot({ nodes }: { nodes: SlotNodes }): React.ReactElement {
   return (
     <>
-      {nodes.map((node, index) =>
-        node.kind === 'embed' ? (
-          <Zone key={node.id} node={node.zone} />
-        ) : (
-          // oxlint-disable-next-line react/no-array-index-key -- a block node has no ID in the protocol, and the server sends the whole list again on each render, so its place is the only key it has
-          <BlockNode key={index} node={node} />
-        )
-      )}
+      {nodes.map((node, index) => {
+        const nodeId = Object.hasOwn(node, 'id') ? (node as { id?: unknown }).id : undefined
+        const hasStringId = typeof nodeId === 'string' && nodeId !== ''
+        const nodeKey = hasStringId ? `id:${nodeId}` : `index:${index}`
+        return <BlockNode key={nodeKey} node={node} />
+      })}
     </>
   )
 }

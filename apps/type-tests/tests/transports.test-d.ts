@@ -60,8 +60,8 @@ test('accepts a custom resolver and types merged Context fields in resource hand
 
   const invoices = defineResource('invoices')
   invoices.action('approve', ['id']).use(async (ctx) => {
-    expectTypeOf(ctx).toExtend<Omit<Context, 'embedId' | 'embedIds'>>()
-    expectTypeOf(ctx).not.toHaveProperty('embedId')
+    expectTypeOf(ctx).toExtend<Omit<Context, 'embedIds'>>()
+    expectTypeOf(ctx.embedId).toEqualTypeOf<string | undefined>()
     expectTypeOf(ctx).not.toHaveProperty('embedIds')
     expectTypeOf(ctx.tenant).toEqualTypeOf<string | undefined>()
     expectTypeOf(ctx.params).toEqualTypeOf<{ readonly id: string }>()

@@ -3,6 +3,7 @@ import type {
   ActionResponse,
   ActionSuccessResponse,
   Block,
+  Blocks,
   BlockShape,
   CalloutBlock,
   EmbedNode,
@@ -26,9 +27,10 @@ import type {
 
 import type { NoteBlock } from '../src/protocol.ts'
 
-test('resolves Block to CalloutBlock | NoteBlock when note is merged into Blocks', () => {
-  expectTypeOf<Block>().toEqualTypeOf<CalloutBlock | NoteBlock>()
-  expectTypeOf<Block['kind']>().toEqualTypeOf<'callout' | 'note'>()
+test('resolves Block to CalloutBlock | EmbedNode | NoteBlock when note is merged into Blocks', () => {
+  expectTypeOf<Blocks['embed']>().toEqualTypeOf<EmbedNode>()
+  expectTypeOf<Block>().toEqualTypeOf<CalloutBlock | EmbedNode | NoteBlock>()
+  expectTypeOf<Block['kind']>().toEqualTypeOf<'callout' | 'embed' | 'note'>()
 })
 
 test('CalloutBlock requires kind and title and accepts optional description and merged tone', () => {
@@ -99,13 +101,14 @@ test('a block slot accepts an embed node wrapping a zone node and refuses a bare
   ]
 
   expectTypeOf(note.slots.content).toEqualTypeOf<Slot>()
-  expectTypeOf<Slot>().toEqualTypeOf<(CalloutBlock | NoteBlock | EmbedNode)[]>()
+  expectTypeOf<Slot>().toEqualTypeOf<Block[]>()
+  expectTypeOf<Slot>().toEqualTypeOf<(CalloutBlock | EmbedNode | NoteBlock)[]>()
   void slotWithBareZone
 })
 
-test('keeps ZoneNode and EmbedNode apart from Block and from each other', () => {
+test('includes EmbedNode in Block while keeping ZoneNode apart from Block and EmbedNode', () => {
+  expectTypeOf<EmbedNode>().toExtend<Block>()
   expectTypeOf<ZoneNode>().not.toExtend<Block>()
-  expectTypeOf<EmbedNode>().not.toExtend<Block>()
   expectTypeOf<EmbedNode>().not.toExtend<ZoneNode>()
   expectTypeOf<ZoneNode>().not.toExtend<EmbedNode>()
 })
