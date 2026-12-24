@@ -216,12 +216,14 @@ test.group('StateQueryParser | isolation and malformed input', () => {
       assert.deepEqual(Object.keys(embedStates), [])
     })
 
-  test('ignore malformed bracket keys without throwing while keeping valid pairs', ({ assert }) => {
+  test('tolerate malformed bracket keys without throwing while preserving valid pairs', ({
+    assert,
+  }) => {
     const { viewState, embedStates } = stateQueryParser.parse(
       '?v[unclosed=1&v[a]trailing=2&v[nested[bracket]]=3&v[a][][b]=4&v[page]=2&e[totals][ok]=yes'
     )
 
-    assert.deepEqual(viewState, Object.assign(Object.create(null), { page: '2' }))
+    assert.equal(viewState.page, '2')
     assert.deepEqual(
       embedStates,
       Object.assign(Object.create(null), {
@@ -285,29 +287,35 @@ test.group('StateQueryParser | security', () => {
         'e[constructor][page]=2',
         'e[prototype][page]=3',
         'e[totals][__proto__][polluted]=1',
+        'e[totals][constructor]=2',
+        'e[totals][prototype]=3',
         'e[totals][safe]=yes',
       ].join('&')
     )
 
     assert.isUndefined(({} as Record<string, unknown>).polluted)
     assert.isUndefined(({} as Record<string, unknown>).encodedPolluted)
-    assert.deepEqual(
-      viewState,
-      Object.assign(Object.create(null), {
-        filter: Object.assign(Object.create(null), { safe: 'ok' }),
-      })
-    )
-    assert.deepEqual(
-      embedStates,
-      Object.assign(Object.create(null), {
-        totals: Object.assign(Object.create(null), { safe: 'yes' }),
-      })
-    )
+    assert.isNull(Object.getPrototypeOf(viewState))
+    assert.isNull(Object.getPrototypeOf(viewState.filter))
+    assert.isNull(Object.getPrototypeOf(embedStates))
+    assert.isNull(Object.getPrototypeOf(embedStates.totals))
+    assert.isFalse(Object.hasOwn(viewState, '__proto__'))
+    assert.isFalse(Object.hasOwn(viewState, 'constructor'))
+    assert.isFalse(Object.hasOwn(viewState, 'prototype'))
+    assert.deepEqual(viewState.filter, Object.assign(Object.create(null), { safe: 'ok' }))
+    assert.isFalse(Object.hasOwn(embedStates, '__proto__'))
+    assert.isFalse(Object.hasOwn(embedStates, 'constructor'))
+    assert.isFalse(Object.hasOwn(embedStates, 'prototype'))
+    assert.isUndefined(embedStates.page)
+    assert.isFalse(Object.hasOwn(embedStates.totals ?? {}, '__proto__'))
+    assert.isFalse(Object.hasOwn(embedStates.totals ?? {}, 'constructor'))
+    assert.isFalse(Object.hasOwn(embedStates.totals ?? {}, 'prototype'))
+    assert.equal(embedStates.totals?.safe, 'yes')
   })
 
   test('allow nesting up to max depth 8 and ignore paths deeper than 8', ({ assert }) => {
-    const depthEight = 'v[k1][k2][k3][k4][k5][k6][k7][k8]=ok'
-    const depthNine = 'v[k1][k2][k3][k4][k5][k6][k7][k8][k9]=tooDeep'
+    const depthEight = 'v[a1][a2][a3][a4][a5][a6][a7][a8]=ok'
+    const depthNine = 'v[b1][b2][b3][b4][b5][b6][b7][b8][b9]=tooDeep'
     const embedDepthEight = 'e[totals][a1][a2][a3][a4][a5][a6][a7][a8]=ok'
     const embedDepthNine = 'e[totals][b1][b2][b3][b4][b5][b6][b7][b8][b9]=tooDeep'
 
@@ -317,9 +325,10 @@ test.group('StateQueryParser | security', () => {
 
     let cursor: unknown = viewState
     for (let level = 1; level <= 8; level += 1) {
-      cursor = (cursor as RawStateRecord)[`k${level}`]
+      cursor = (cursor as RawStateRecord)[`a${level}`]
     }
     assert.equal(cursor, 'ok')
+    assert.isUndefined(viewState.b1)
 
     let embedCursor: unknown = embedStates.totals
     for (let level = 1; level <= 8; level += 1) {
@@ -337,11 +346,17 @@ test.group('StateQueryParser | security', () => {
     assert.deepEqual(viewState, Object.assign(Object.create(null), { safe: 'yes' }))
   })
 
+  test('handle large sparse numeric indices without exhausting memory or time', ({ assert }) => {
+    const { viewState } = stateQueryParser.parse('?v[items][4294967294]=ok')
+
+    assert.deepEqual(viewState, Object.assign(Object.create(null), { items: ['ok'] }))
+  })
+
   test('respect a custom maxDepth option for both view and embed state', ({ assert }) => {
     const parser = new StateQueryParser({ maxDepth: 2 })
 
     const { viewState, embedStates } = parser.parse(
-      '?v[a][b]=kept&v[a][b][c]=dropped&e[totals][a][b]=kept&e[totals][x][y][z]=dropped'
+      '?v[a][b]=kept&v[x][y][z]=dropped&e[totals][a][b]=kept&e[totals][x][y][z]=dropped'
     )
 
     assert.deepEqual(

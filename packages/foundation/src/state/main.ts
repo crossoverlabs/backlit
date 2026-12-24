@@ -27,14 +27,27 @@ const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 /**
  * Shared `picoquery` options matching Backlit’s bracket-nested, repeated-key
- * query format.
+ * query format. `allowSparseArrays` keeps all-digit hashed embed IDs such as
+ * `e[1234567890][page]=3` intact when `picoquery` stores them on an array under
+ * `e`.
  */
 const PICOQUERY_OPTIONS = {
   nesting: true,
   nestingSyntax: 'index',
   arrayRepeat: true,
   arrayRepeatSyntax: 'repeat',
+  allowSparseArrays: true,
 } as const
+
+/**
+ * Matches any percent-encoded bracket (`%5B` or `%5D`, case-insensitive).
+ */
+const ENCODED_BRACKET = /%5[bd]/i
+
+/**
+ * Matches each parameter key segment (up to `=`, excluding parameter values).
+ */
+const QUERY_KEY_SEGMENT = /(?:^|&)[^&=]*/g
 
 /**
  * Matches percent-encoded opening brackets (`%5B` / `%5b`) in parameter keys.
@@ -45,22 +58,6 @@ const ENCODED_OPEN_BRACKET = /%5b/gi
  * Matches percent-encoded closing brackets (`%5D` / `%5d`) in parameter keys.
  */
 const ENCODED_CLOSE_BRACKET = /%5d/gi
-
-/**
- * Matches `+` characters in query keys decoded as spaces.
- */
-const PLUS_CHARACTER = /\+/g
-
-/**
- * Partitioned query pairs ready to hand to `picoquery` per namespace.
- */
-type PartitionedPairs = {
-  /** Query pairs belonging to `v[...]`, with the `v` prefix unwrapped. */
-  viewPairs: string[]
-
-  /** Query pairs belonging to each `e[embedId][...]`, keyed by embed ID. */
-  embedPairs: Map<string, string[]>
-}
 
 /**
  * Parses HTTP query strings into sanitized, null-prototype `v[...]` view state
@@ -134,13 +131,14 @@ export class StateQueryParser {
       }
     }
 
-    const { viewPairs, embedPairs } = this.#partitionPairs(queryWithoutQuestionMark)
-    const viewState = this.#parseNamespace(viewPairs)
-    const embedStates = this.#parseEmbedNamespaces(embedPairs)
+    const normalizedQuery = this.#normalizeBracketKeys(queryWithoutQuestionMark)
+    const parsed = parseQuery(normalizedQuery, PICOQUERY_OPTIONS)
+    const viewState = this.#extractViewState(parsed.v)
+    const embedStates = this.#extractEmbedStates(parsed.e)
 
     if (debug.enabled) {
       debug(
-        'parsed URL state (%d view keys, %d embed slices)',
+        'parsed URL state (%d view keys, %d embed states)',
         Object.keys(viewState).length,
         Object.keys(embedStates).length
       )
@@ -150,336 +148,106 @@ export class StateQueryParser {
   }
 
   /**
-   * Split `&`-delimited query pairs, normalize `%5B`/`%5D` in keys only, drop
-   * foreign, malformed, forbidden-key, or over-deep pairs, and route the
-   * remaining pairs into view and per-embed buckets.
+   * Decode percent-encoded brackets (`%5B` / `%5D`) in parameter keys only so
+   * `picoquery` parses literal and percent-encoded bracket paths identically
+   * without double-decoding parameter values.
    */
-  #partitionPairs(query: string): PartitionedPairs {
-    const viewPairs: string[] = []
-    const embedPairs = new Map<string, string[]>()
+  #normalizeBracketKeys(query: string): string {
+    /**
+     * Skip key normalization when no percent-encoded brackets appear in the query.
+     */
+    if (!ENCODED_BRACKET.test(query)) {
+      return query
+    }
 
-    query.split('&').forEach((pair) => {
-      /**
-       * Skip empty segments produced by leading, trailing, or repeated `&`.
-       */
-      if (pair === '') {
-        return
-      }
-
-      const separatorIndex = pair.indexOf('=')
-      const rawKey = separatorIndex === -1 ? pair : pair.slice(0, separatorIndex)
-      const rawValue = separatorIndex === -1 ? undefined : pair.slice(separatorIndex + 1)
-
-      const normalizedKey = rawKey
-        .replace(ENCODED_OPEN_BRACKET, '[')
-        .replace(ENCODED_CLOSE_BRACKET, ']')
-
-      /**
-       * Handle view namespace pairs (`v[...]`).
-       */
-      if (normalizedKey.startsWith('v[')) {
-        this.#appendViewPair(viewPairs, normalizedKey, rawValue)
-        return
-      }
-
-      /**
-       * Log and skip scalar root keys under Backlit’s reserved `v` and `e` namespaces.
-       */
-      const isScalarRootStateKey = normalizedKey === 'v' || normalizedKey === 'e'
-      if (isScalarRootStateKey) {
-        debug('ignoring scalar root "%s" state key', normalizedKey)
-        return
-      }
-
-      /**
-       * Skip foreign host parameters outside `e[...]`.
-       */
-      if (!normalizedKey.startsWith('e[')) {
-        return
-      }
-
-      const extracted = this.#extractEmbedInnerKey(normalizedKey)
-
-      /**
-       * Skip invalid, scalar, forbidden, or over-deep embed state pairs.
-       */
-      if (extracted === null) {
-        return
-      }
-
-      const entry =
-        rawValue === undefined ? extracted.innerKey : `${extracted.innerKey}=${rawValue}`
-      const existing = embedPairs.get(extracted.embedId)
-
-      /**
-       * Append to the embed’s existing pair list when already seen.
-       */
-      if (existing !== undefined) {
-        existing.push(entry)
-        return
-      }
-
-      embedPairs.set(extracted.embedId, [entry])
-    })
-
-    return { viewPairs, embedPairs }
+    return query.replace(QUERY_KEY_SEGMENT, (key) =>
+      key.replace(ENCODED_OPEN_BRACKET, '[').replace(ENCODED_CLOSE_BRACKET, ']')
+    )
   }
 
   /**
-   * Validate and append one unwrapped `v[...]` query pair to `viewPairs`.
+   * Validate and sanitize the `v` root namespace into a null-prototype
+   * `RawStateRecord`, ignoring absent, scalar, or array root values.
    */
-  #appendViewPair(viewPairs: string[], normalizedKey: string, rawValue: string | undefined): void {
-    const innerKey = this.#extractViewInnerKey(normalizedKey)
-
+  #extractViewState(rawView: unknown): RawStateRecord {
     /**
-     * Skip invalid, forbidden, or over-deep view state pairs.
+     * Return an empty record when the query contains no `v` namespace.
      */
-    if (innerKey === null) {
-      return
-    }
-
-    viewPairs.push(rawValue === undefined ? innerKey : `${innerKey}=${rawValue}`)
-  }
-
-  /**
-   * Unwrap a normalized `v[...]` key into a `picoquery` inner key after
-   * enforcing bracket validity, depth limits, and forbidden key filtering.
-   */
-  #extractViewInnerKey(normalizedKey: string): string | null {
-    const segments = this.#readBracketSegments(normalizedKey, 1)
-
-    /**
-     * Skip malformed or empty `v[...]` bracket keys.
-     */
-    const isEmptyOrMalformed = segments === null || segments.length === 0
-    if (isEmptyOrMalformed) {
-      debug('ignoring malformed view state key')
-      return null
-    }
-
-    /**
-     * Enforce the maximum nesting depth within the view state record.
-     */
-    if (segments.length > this.#maxDepth) {
-      debug('ignoring view state key exceeding maxDepth %d', this.#maxDepth)
-      return null
-    }
-
-    /**
-     * Drop any path containing `__proto__`, `constructor`, or `prototype`.
-     */
-    if (this.#hasForbiddenSegment(segments)) {
-      debug('ignoring view state key with forbidden prototype segment')
-      return null
-    }
-
-    return this.#joinInnerKey(segments)
-  }
-
-  /**
-   * Unwrap a normalized `e[embedId][...]` key into its decoded `embedId` and
-   * `picoquery` inner key after enforcing bracket validity, depth limits, and
-   * forbidden key filtering.
-   */
-  #extractEmbedInnerKey(normalizedKey: string): { embedId: string; innerKey: string } | null {
-    const segments = this.#readBracketSegments(normalizedKey, 1)
-
-    /**
-     * Require an embed ID plus at least one state segment (ignoring malformed or scalar `e[id]=x`).
-     */
-    const isMalformedOrTooShort = segments === null || segments.length < 2
-    if (isMalformedOrTooShort) {
-      debug('ignoring malformed or scalar embed state key')
-      return null
-    }
-
-    const [rawEmbedId, ...stateSegments] = segments
-
-    /**
-     * Narrow out a missing embed ID segment.
-     */
-    if (rawEmbedId === undefined) {
-      debug('ignoring embed state key with missing embed ID')
-      return null
-    }
-
-    /**
-     * Enforce the maximum nesting depth within the embed’s state record.
-     */
-    if (stateSegments.length > this.#maxDepth) {
-      debug('ignoring embed state key exceeding maxDepth %d', this.#maxDepth)
-      return null
-    }
-
-    const embedId = this.#decodeKeySegment(rawEmbedId)
-    const isInvalidEmbedId = embedId === '' || FORBIDDEN_KEYS.has(embedId)
-
-    /**
-     * Drop empty or prototype-polluting embed IDs.
-     */
-    if (isInvalidEmbedId) {
-      debug('ignoring embed state key with empty or forbidden embed ID')
-      return null
-    }
-
-    /**
-     * Drop any state path containing `__proto__`, `constructor`, or `prototype`.
-     */
-    if (this.#hasForbiddenSegment(stateSegments)) {
-      debug('ignoring embed state key with forbidden prototype segment')
-      return null
-    }
-
-    return { embedId, innerKey: this.#joinInnerKey(stateSegments) }
-  }
-
-  /**
-   * Read contiguous `[segment]` tokens starting at `startIndex`. Allows one
-   * trailing empty `[]` marker after at least one non-empty segment so repeated
-   * bracket-array syntax parses alongside repeated keys.
-   */
-  #readBracketSegments(key: string, startIndex: number): string[] | null {
-    const segments: string[] = []
-    let position = startIndex
-
-    while (position < key.length) {
-      /**
-       * Reject trailing characters outside bracket tokens.
-       */
-      if (key[position] !== '[') {
-        return null
-      }
-
-      const closeIndex = key.indexOf(']', position + 1)
-
-      /**
-       * Reject unclosed brackets.
-       */
-      if (closeIndex === -1) {
-        return null
-      }
-
-      const segment = key.slice(position + 1, closeIndex)
-
-      /**
-       * Reject malformed nested opening brackets.
-       */
-      if (segment.includes('[')) {
-        return null
-      }
-
-      const isTrailingEmptyBracket =
-        segment === '' && closeIndex === key.length - 1 && segments.length > 0
-
-      /**
-       * Allow a single trailing `[]` marker without adding an empty key segment.
-       */
-      if (isTrailingEmptyBracket) {
-        position = closeIndex + 1
-        continue
-      }
-
-      /**
-       * Reject empty leading or intermediate bracket segments.
-       */
-      if (segment === '') {
-        return null
-      }
-
-      segments.push(segment)
-      position = closeIndex + 1
-    }
-
-    return segments
-  }
-
-  /**
-   * Return whether any decoded segment matches a prototype-pollution key.
-   */
-  #hasForbiddenSegment(segments: readonly string[]): boolean {
-    return segments.some((segment) => FORBIDDEN_KEYS.has(this.#decodeKeySegment(segment)))
-  }
-
-  /**
-   * Decode a single key segment the same way `picoquery` does (`+` to space and
-   * percent-decoding), falling back to the raw text on malformed sequences.
-   */
-  #decodeKeySegment(segment: string): string {
-    const withSpaces = segment.includes('+') ? segment.replace(PLUS_CHARACTER, ' ') : segment
-
-    /**
-     * Skip `decodeURIComponent` when no percent-encoded sequence is present.
-     */
-    if (!withSpaces.includes('%')) {
-      return withSpaces
-    }
-
-    try {
-      return decodeURIComponent(withSpaces)
-    } catch (error) {
-      /**
-       * Fall back to the raw segment on malformed percent-encoding.
-       */
-      if (error instanceof URIError) {
-        debug('falling back to raw state key segment after malformed percent-encoding')
-        return withSpaces
-      }
-      throw error
-    }
-  }
-
-  /**
-   * Re-encode unwrapped segments as a `picoquery` bracket key (`first[second][third]`).
-   */
-  #joinInnerKey(segments: readonly string[]): string {
-    const [first, ...rest] = segments
-    const root = first ?? ''
-
-    /**
-     * Avoid allocating bracket suffixes for flat top-level keys.
-     */
-    if (rest.length === 0) {
-      return root
-    }
-
-    return `${root}${rest.map((segment) => `[${segment}]`).join('')}`
-  }
-
-  /**
-   * Parse one namespace’s pairs with `picoquery` and sanitize the result into a
-   * null-prototype `RawStateRecord`.
-   */
-  #parseNamespace(pairs: readonly string[]): RawStateRecord {
-    /**
-     * Skip `picoquery` when no pairs matched this namespace.
-     */
-    if (pairs.length === 0) {
+    if (rawView === undefined) {
       return Object.create(null) as RawStateRecord
     }
 
-    const raw = parseQuery(pairs.join('&'), PICOQUERY_OPTIONS)
-    return this.#sanitizeRecord(raw, 0)
+    const isPlainRecord = typeof rawView === 'object' && rawView !== null && !Array.isArray(rawView)
+
+    /**
+     * Ignore scalar or array root values under `v`.
+     */
+    if (!isPlainRecord) {
+      debug('ignoring non-object root "v" state value')
+      return Object.create(null) as RawStateRecord
+    }
+
+    return this.#sanitizeRecord(rawView as Record<PropertyKey, unknown>, 0)
   }
 
   /**
-   * Parse each embed bucket into a null-prototype map of embed ID to sanitized
-   * `RawStateRecord`.
+   * Validate and sanitize the `e` root namespace into a null-prototype map of
+   * embed ID to `RawStateRecord`, ignoring absent, scalar, or non-object embed
+   * entries.
    */
-  #parseEmbedNamespaces(embedPairs: Map<string, string[]>): Record<string, RawStateRecord> {
+  #extractEmbedStates(rawEmbeds: unknown): Record<string, RawStateRecord> {
     const embedStates = Object.create(null) as Record<string, RawStateRecord>
 
-    embedPairs.forEach((pairs, embedId) => {
-      const parsed = this.#parseNamespace(pairs)
+    /**
+     * Return an empty map when the query contains no `e` namespace.
+     */
+    if (rawEmbeds === undefined) {
+      return embedStates
+    }
+
+    const isEmbedContainer = typeof rawEmbeds === 'object' && rawEmbeds !== null
+
+    /**
+     * Ignore scalar root values under `e`.
+     */
+    if (!isEmbedContainer) {
+      debug('ignoring non-object root "e" state value')
+      return embedStates
+    }
+
+    Object.entries(rawEmbeds).forEach(([embedId, rawEmbedState]) => {
+      const isInvalidEmbedId = embedId === '' || FORBIDDEN_KEYS.has(embedId)
+
+      /**
+       * Drop empty or prototype-polluting embed IDs.
+       */
+      if (isInvalidEmbedId) {
+        debug('ignoring embed state key with empty or forbidden embed ID')
+        return
+      }
+
+      const isPlainRecord =
+        typeof rawEmbedState === 'object' && rawEmbedState !== null && !Array.isArray(rawEmbedState)
+
+      /**
+       * Ignore scalar or array values directly under `e[embedId]`.
+       */
+      if (!isPlainRecord) {
+        debug('ignoring non-object embed state value')
+        return
+      }
+
+      const embedState = this.#sanitizeRecord(rawEmbedState as Record<PropertyKey, unknown>, 0)
 
       /**
        * Omit embeds whose entries were all discarded during sanitization.
        */
-      if (Object.keys(parsed).length === 0) {
-        debug('omitting embed state slice with no valid entries after sanitization')
+      if (Object.keys(embedState).length === 0) {
+        debug('omitting embed state with no valid entries after sanitization')
         return
       }
 
-      embedStates[embedId] = parsed
+      embedStates[embedId] = embedState
     })
 
     return embedStates
@@ -554,11 +322,13 @@ export class StateQueryParser {
   /**
    * Sanitize an array returned by `picoquery` to `string | string[]`, dropping
    * non-string entries and unwrapping `Object.prototype` function collisions on
-   * nested plain objects.
+   * nested plain objects. Uses `Object.values` so sparse arrays stay O(present
+   * entries).
    */
   #sanitizeArray(values: readonly unknown[]): RawStateValue | undefined {
+    const entries = Object.values(values)
     const hasPrototypeCollision = typeof values[0] === 'function'
-    const strings = values.filter((item): item is string => typeof item === 'string')
+    const strings = entries.filter((item): item is string => typeof item === 'string')
 
     /**
      * Drop arrays that contain no representable string entries.
@@ -578,7 +348,7 @@ export class StateQueryParser {
       return strings[0]
     }
 
-    const expectedStringCount = hasPrototypeCollision ? values.length - 1 : values.length
+    const expectedStringCount = hasPrototypeCollision ? entries.length - 1 : entries.length
     const hasDroppedNonStringEntries = strings.length < expectedStringCount
     if (hasDroppedNonStringEntries) {
       debug('dropping non-string array entry during state sanitization')

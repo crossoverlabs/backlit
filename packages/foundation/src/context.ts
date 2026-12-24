@@ -338,9 +338,9 @@ export class Context extends Macroable {
       this.name
     )
 
-    const hasEmbedSlice = Boolean(values.embedId) && Object.hasOwn(this.embedStates, values.embedId)
+    const hasEmbedState = values.embedId !== '' && Object.hasOwn(this.embedStates, values.embedId)
     const childState =
-      (hasEmbedSlice ? this.embedStates[values.embedId] : undefined) ??
+      (hasEmbedState ? this.embedStates[values.embedId] : undefined) ??
       (Object.create(null) as RawStateRecord)
 
     const child = new Context({

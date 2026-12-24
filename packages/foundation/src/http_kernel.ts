@@ -286,15 +286,6 @@ export class HttpKernel {
      * Actions do not read URL state or embed ID headers.
      */
     if (address.kind === 'action') {
-      const shouldLogIgnoredEmbedId = debug.enabled && http.headers.has('x-backlit-embed-id')
-      if (shouldLogIgnoredEmbedId) {
-        debug(
-          'ignoring x-backlit-embed-id header for %s "%s.%s"',
-          address.kind,
-          address.resource,
-          address.name
-        )
-      }
       return {}
     }
 
@@ -304,15 +295,6 @@ export class HttpKernel {
      * View requests receive `v[...]` as `ctx.state` and `e[...]` as `ctx.embedStates`.
      */
     if (address.kind === 'view') {
-      const shouldLogIgnoredEmbedId = debug.enabled && http.headers.has('x-backlit-embed-id')
-      if (shouldLogIgnoredEmbedId) {
-        debug(
-          'ignoring x-backlit-embed-id header for %s "%s.%s"',
-          address.kind,
-          address.resource,
-          address.name
-        )
-      }
       return { state: viewState, embedStates }
     }
 
