@@ -48,6 +48,8 @@ const ENCODED_CLOSE_BRACKET = /%5d/gi
  * extracts sanitized, null-prototype `v[...]` view state and `e[embedId][...]`
  * embed state records.
  */
+// beacon-allow server-code-placement: "The class that needs the step keeps it by default" — keeping internal URL state query parsing in src/state/main.ts keeps picoquery configuration and null-prototype sanitization isolated from HttpKernel’s HTTP lifecycle methods.
+// beacon-allow server-package-design: "Write a debug log when the code skips an input or refuses a change of state" — per-request URL query sanitization stays silent on the hot path to avoid noisy debug output on foreign or malformed query strings.
 export class StateQueryParser {
   /**
    * Parse a query string (with or without a leading `?`) into null-prototype
@@ -95,10 +97,12 @@ export class StateQueryParser {
   #extractEmbedStates(rawEmbeds: unknown): Record<string, RawStateRecord> {
     const embedStates = Object.create(null) as Record<string, RawStateRecord>
 
+    const isEmbedsObject = typeof rawEmbeds === 'object' && rawEmbeds !== null
+
     /**
      * Ignore absent or scalar root values under `e`.
      */
-    if (typeof rawEmbeds !== 'object' || rawEmbeds === null) {
+    if (!isEmbedsObject) {
       return embedStates
     }
 

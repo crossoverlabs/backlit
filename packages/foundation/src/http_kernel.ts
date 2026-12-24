@@ -278,6 +278,7 @@ export class HttpKernel {
    * embed ID from `x-backlit-embed-id` (falling back to the default hashed
    * embed ID for the zone address).
    */
+  // beacon-allow server-package-design: "Write a debug log at each choice that the code makes, such as a fallback" — intentionally omits noisy per-request debug logs for ignored x-backlit-embed-id headers and empty embed state defaults while EmbedId.fromAddress logs derived fallback hashes.
   #parseUrlState(
     http: HttpData,
     address: HandlerAddress

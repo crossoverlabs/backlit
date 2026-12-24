@@ -2751,7 +2751,7 @@ test.group('HttpKernel | URL state and embed ID', () => {
     const http = new HttpDataFactory()
       .merge({
         url: new URL(
-          'http://localhost/backlit/views/invoices/index?v[__proto__][polluted]=1&v[constructor][prototype][polluted]=2&v[prototype]=3&v[filter][__proto__]=4&v[filter][constructor]=5&v[filter][prototype]=6&v[filter][safe]=ok&e[__proto__][page]=1&e[totals][constructor]=2&e[totals][safe]=yes'
+          'http://localhost/backlit/views/invoices/index?v[__proto__][polluted]=1&v[constructor][prototype][polluted]=2&v[prototype]=3&v[filter][__proto__]=4&v[filter][constructor]=5&v[filter][prototype]=6&v[filter][safe]=ok&v[onlyForbidden][constructor]=1&e[__proto__][page]=1&e[][page]=1&e[onlyForbidden][constructor]=1&e[totals][constructor]=2&e[totals][safe]=yes'
         ),
       })
       .create()
@@ -2777,9 +2777,85 @@ test.group('HttpKernel | URL state and embed ID', () => {
     assert.isFalse(Object.hasOwn(ctx?.state ?? {}, '__proto__'))
     assert.isFalse(Object.hasOwn(ctx?.state ?? {}, 'constructor'))
     assert.isFalse(Object.hasOwn(ctx?.state ?? {}, 'prototype'))
+    assert.isUndefined(ctx?.state.onlyForbidden)
     assert.deepEqual(ctx?.state.filter, Object.assign(Object.create(null), { safe: 'ok' }))
     assert.isUndefined(ctx?.embedStates.page)
+    assert.isUndefined(ctx?.embedStates[''])
+    assert.isUndefined(ctx?.embedStates.onlyForbidden)
     assert.deepEqual(ctx?.embedStates.totals, Object.assign(Object.create(null), { safe: 'yes' }))
+  })
+
+  test('default ctx.state and ctx.embedStates to empty null-prototype objects when the query string is empty', async ({
+    assert,
+  }) => {
+    const contexts: Context[] = []
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', name: 'index' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          contexts.push(ctx)
+          return { ...successResponse }
+        },
+      }
+    )
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(
+      new HttpDataFactory()
+        .merge({ url: new URL('http://localhost/backlit/views/invoices/index') })
+        .create(),
+      { kind: 'view', resource: 'invoices', name: 'index', args: [] }
+    )
+
+    assert.lengthOf(contexts, 1)
+    assert.deepEqual(Object.keys(contexts[0]?.state ?? {}), [])
+    assert.deepEqual(Object.keys(contexts[0]?.embedStates ?? {}), [])
+    assert.isNull(Object.getPrototypeOf(contexts[0]?.state))
+    assert.isNull(Object.getPrototypeOf(contexts[0]?.embedStates))
+  })
+
+  test('preserve Object.prototype property names and omit non-string array entries in URL state', async ({
+    assert,
+  }) => {
+    const contexts: Context[] = []
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', name: 'index' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          contexts.push(ctx)
+          return { ...successResponse }
+        },
+      }
+    )
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(
+      new HttpDataFactory()
+        .merge({
+          url: new URL(
+            'http://localhost/backlit/views/invoices/index?v[toString]=hello&v[valueOf]=one&v[valueOf]=two&v[items][0][name]=ignored'
+          ),
+        })
+        .create(),
+      { kind: 'view', resource: 'invoices', name: 'index', args: [] }
+    )
+
+    assert.lengthOf(contexts, 1)
+    assert.deepEqual(
+      contexts[0]?.state,
+      Object.assign(Object.create(null), {
+        toString: 'hello',
+        valueOf: ['one', 'two'],
+      })
+    )
   })
 
   test('ignore scalar and non-object root values under v and e ({label})')
@@ -2813,7 +2889,10 @@ test.group('HttpKernel | URL state and embed ID', () => {
         { kind: 'view', resource: 'invoices', name: 'index', args: [] }
       )
 
+      assert.lengthOf(contexts, 1)
       assert.deepEqual(Object.keys(contexts[0]?.state ?? {}), [])
       assert.deepEqual(Object.keys(contexts[0]?.embedStates ?? {}), [])
+      assert.isNull(Object.getPrototypeOf(contexts[0]?.state))
+      assert.isNull(Object.getPrototypeOf(contexts[0]?.embedStates))
     })
 })
