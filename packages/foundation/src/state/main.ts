@@ -7,18 +7,8 @@
  * file that was distributed with this source code.
  */
 
-import { InvalidArgumentsException } from '@poppinss/exception'
 import type { RawStateRecord, RawStateValue } from '@usebacklit/protocol'
 import { parse as parseQuery } from 'picoquery'
-
-import debug from '../debug.ts'
-import type { ParsedUrlState, StateQueryParserOptions } from '../types.ts'
-
-/**
- * Default maximum nesting depth permitted within `v[...]` and each
- * `e[embedId][...]` state record.
- */
-const DEFAULT_MAX_DEPTH = 8
 
 /**
  * Property names stripped at every level to prevent prototype pollution.
@@ -27,9 +17,8 @@ const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 /**
  * Shared `picoquery` options matching Backlit’s bracket-nested, repeated-key
- * query format. `allowSparseArrays` keeps all-digit hashed embed IDs such as
- * `e[1234567890][page]=3` intact when `picoquery` stores them on an array under
- * `e`.
+ * query format. `allowSparseArrays` preserves all-digit embed IDs such as
+ * `e[1234567890][page]=3` that `picoquery` stores on an array under `e`.
  */
 const PICOQUERY_OPTIONS = {
   nesting: true,
@@ -38,11 +27,6 @@ const PICOQUERY_OPTIONS = {
   arrayRepeatSyntax: 'repeat',
   allowSparseArrays: true,
 } as const
-
-/**
- * Matches any percent-encoded bracket (`%5B` or `%5D`, case-insensitive).
- */
-const ENCODED_BRACKET = /%5[bd]/i
 
 /**
  * Matches each parameter key segment (up to `=`, excluding parameter values).
@@ -60,53 +44,11 @@ const ENCODED_OPEN_BRACKET = /%5b/gi
 const ENCODED_CLOSE_BRACKET = /%5d/gi
 
 /**
- * Parses HTTP query strings into sanitized, null-prototype `v[...]` view state
- * and `e[embedId][...]` embed state records using `picoquery`.
- *
- * Foreign host query parameters, scalar root values under `v` or `e`,
- * prototype-pollution keys (`__proto__`, `constructor`, `prototype`), and
- * bracket paths deeper than `maxDepth` (default `8`) are ignored.
- *
- * @example
- * ```ts
- * const { viewState, embedStates } = stateQueryParser.parse(
- *   '?v[page]=2&v[status]=paid&v[status]=open&e[totals][currency]=USD'
- * )
- * ```
+ * Internal parser that delegates HTTP query string parsing to `picoquery` and
+ * extracts sanitized, null-prototype `v[...]` view state and `e[embedId][...]`
+ * embed state records.
  */
-// beacon-allow server-package-design: "Ship test factories when a consumer imports a class of the package to build on it, and uses that class in its own tests" — StateQueryParser is a stateless query parser with a default maxDepth and shared singleton (`stateQueryParser`), matching ResponseBuilder and EmbedId.
 export class StateQueryParser {
-  /**
-   * Maximum nesting depth allowed within `v[...]` and each `e[embedId][...]`
-   * state record.
-   */
-  #maxDepth: number
-
-  /**
-   * @param options - Optional parser limits such as `maxDepth`
-   *
-   * @example
-   * ```ts
-   * const parser = new StateQueryParser({ maxDepth: 8 })
-   * ```
-   */
-  constructor(options: StateQueryParserOptions = {}) {
-    const maxDepth = options.maxDepth ?? DEFAULT_MAX_DEPTH
-    const isValidMaxDepth = Number.isInteger(maxDepth) && maxDepth >= 1
-
-    /**
-     * Require a positive integer depth limit so callers catch invalid config early.
-     */
-    if (!isValidMaxDepth) {
-      throw new InvalidArgumentsException(
-        'Invalid state query parser config. Option "maxDepth" must be a positive integer'
-      )
-    }
-
-    this.#maxDepth = maxDepth
-    debug('created state query parser with maxDepth %d', this.#maxDepth)
-  }
-
   /**
    * Parse a query string (with or without a leading `?`) into null-prototype
    * `viewState` (`v[...]`) and `embedStates` (`e[embedId][...]`) records.
@@ -115,139 +57,66 @@ export class StateQueryParser {
    *
    * @example
    * ```ts
-   * const parsed = stateQueryParser.parse('?v[page]=2&e[totals][sort]=asc')
+   * const { viewState, embedStates } = stateQueryParser.parse('?v[page]=2&e[totals][sort]=asc')
    * ```
    */
-  parse(query: string): ParsedUrlState {
-    const queryWithoutQuestionMark = query.startsWith('?') ? query.slice(1) : query
+  parse(query: string): {
+    viewState: RawStateRecord
+    embedStates: Record<string, RawStateRecord>
+  } {
+    const raw = query.startsWith('?') ? query.slice(1) : query
 
     /**
      * Return empty null-prototype records for an empty query string.
      */
-    if (queryWithoutQuestionMark === '') {
+    if (raw === '') {
       return {
         viewState: Object.create(null) as RawStateRecord,
         embedStates: Object.create(null) as Record<string, RawStateRecord>,
       }
     }
 
-    const normalizedQuery = this.#normalizeBracketKeys(queryWithoutQuestionMark)
-    const parsed = parseQuery(normalizedQuery, PICOQUERY_OPTIONS)
-    const viewState = this.#extractViewState(parsed.v)
+    const normalized = raw.replace(QUERY_KEY_SEGMENT, (key) =>
+      key.replace(ENCODED_OPEN_BRACKET, '[').replace(ENCODED_CLOSE_BRACKET, ']')
+    )
+    const parsed = parseQuery(normalized, PICOQUERY_OPTIONS)
+    const viewState = this.#isPlainRecord(parsed.v)
+      ? this.#sanitizeRecord(parsed.v)
+      : (Object.create(null) as RawStateRecord)
     const embedStates = this.#extractEmbedStates(parsed.e)
-
-    if (debug.enabled) {
-      debug(
-        'parsed URL state (%d view keys, %d embed states)',
-        Object.keys(viewState).length,
-        Object.keys(embedStates).length
-      )
-    }
 
     return { viewState, embedStates }
   }
 
   /**
-   * Decode percent-encoded brackets (`%5B` / `%5D`) in parameter keys only so
-   * `picoquery` parses literal and percent-encoded bracket paths identically
-   * without double-decoding parameter values.
-   */
-  #normalizeBracketKeys(query: string): string {
-    /**
-     * Skip key normalization when no percent-encoded brackets appear in the query.
-     */
-    if (!ENCODED_BRACKET.test(query)) {
-      return query
-    }
-
-    return query.replace(QUERY_KEY_SEGMENT, (key) =>
-      key.replace(ENCODED_OPEN_BRACKET, '[').replace(ENCODED_CLOSE_BRACKET, ']')
-    )
-  }
-
-  /**
-   * Validate and sanitize the `v` root namespace into a null-prototype
-   * `RawStateRecord`, ignoring absent, scalar, or array root values.
-   */
-  #extractViewState(rawView: unknown): RawStateRecord {
-    /**
-     * Return an empty record when the query contains no `v` namespace.
-     */
-    if (rawView === undefined) {
-      return Object.create(null) as RawStateRecord
-    }
-
-    const isPlainRecord = typeof rawView === 'object' && rawView !== null && !Array.isArray(rawView)
-
-    /**
-     * Ignore scalar or array root values under `v`.
-     */
-    if (!isPlainRecord) {
-      debug('ignoring non-object root "v" state value')
-      return Object.create(null) as RawStateRecord
-    }
-
-    return this.#sanitizeRecord(rawView as Record<PropertyKey, unknown>, 0)
-  }
-
-  /**
-   * Validate and sanitize the `e` root namespace into a null-prototype map of
-   * embed ID to `RawStateRecord`, ignoring absent, scalar, or non-object embed
-   * entries.
+   * Extract valid per-embed state records from the parsed `e` namespace into a
+   * null-prototype object keyed by embed ID.
    */
   #extractEmbedStates(rawEmbeds: unknown): Record<string, RawStateRecord> {
     const embedStates = Object.create(null) as Record<string, RawStateRecord>
 
     /**
-     * Return an empty map when the query contains no `e` namespace.
+     * Ignore absent or scalar root values under `e`.
      */
-    if (rawEmbeds === undefined) {
-      return embedStates
-    }
-
-    const isEmbedContainer = typeof rawEmbeds === 'object' && rawEmbeds !== null
-
-    /**
-     * Ignore scalar root values under `e`.
-     */
-    if (!isEmbedContainer) {
-      debug('ignoring non-object root "e" state value')
+    if (typeof rawEmbeds !== 'object' || rawEmbeds === null) {
       return embedStates
     }
 
     Object.entries(rawEmbeds).forEach(([embedId, rawEmbedState]) => {
-      const isInvalidEmbedId = embedId === '' || FORBIDDEN_KEYS.has(embedId)
+      const isInvalidEntry =
+        embedId === '' || FORBIDDEN_KEYS.has(embedId) || !this.#isPlainRecord(rawEmbedState)
 
       /**
-       * Drop empty or prototype-polluting embed IDs.
+       * Skip empty/forbidden embed IDs and non-object values under `e[embedId]`.
        */
-      if (isInvalidEmbedId) {
-        debug('ignoring embed state key with empty or forbidden embed ID')
+      if (isInvalidEntry) {
         return
       }
 
-      const isPlainRecord =
-        typeof rawEmbedState === 'object' && rawEmbedState !== null && !Array.isArray(rawEmbedState)
-
-      /**
-       * Ignore scalar or array values directly under `e[embedId]`.
-       */
-      if (!isPlainRecord) {
-        debug('ignoring non-object embed state value')
-        return
+      const embedState = this.#sanitizeRecord(rawEmbedState)
+      if (Object.keys(embedState).length > 0) {
+        embedStates[embedId] = embedState
       }
-
-      const embedState = this.#sanitizeRecord(rawEmbedState as Record<PropertyKey, unknown>, 0)
-
-      /**
-       * Omit embeds whose entries were all discarded during sanitization.
-       */
-      if (Object.keys(embedState).length === 0) {
-        debug('omitting embed state with no valid entries after sanitization')
-        return
-      }
-
-      embedStates[embedId] = embedState
     })
 
     return embedStates
@@ -255,29 +124,20 @@ export class StateQueryParser {
 
   /**
    * Recursively copy a parsed object into a null-prototype `RawStateRecord`,
-   * stripping forbidden keys and enforcing `#maxDepth`.
+   * stripping `__proto__`, `constructor`, and `prototype`.
    */
-  #sanitizeRecord(source: Record<PropertyKey, unknown>, depth: number): RawStateRecord {
+  #sanitizeRecord(source: Record<PropertyKey, unknown>): RawStateRecord {
     const clean = Object.create(null) as RawStateRecord
-
-    /**
-     * Stop descending once the maximum nesting depth is reached.
-     */
-    if (depth >= this.#maxDepth) {
-      debug('truncating parsed state record at maxDepth %d', this.#maxDepth)
-      return clean
-    }
 
     Object.entries(source).forEach(([key, value]) => {
       /**
-       * Strip prototype-pollution keys as defense in depth.
+       * Strip prototype-pollution keys at every level.
        */
       if (FORBIDDEN_KEYS.has(key)) {
-        debug('dropping forbidden key during state sanitization')
         return
       }
 
-      const sanitized = this.#sanitizeValue(value, depth + 1)
+      const sanitized = this.#sanitizeValue(value)
       if (sanitized !== undefined) {
         clean[key] = sanitized
       }
@@ -287,79 +147,51 @@ export class StateQueryParser {
   }
 
   /**
-   * Sanitize one leaf or nested value into a valid `RawStateValue`, returning
-   * `undefined` when the value cannot be represented or exceeds `#maxDepth`.
+   * Sanitize one parsed value into a valid `RawStateValue`.
    */
-  #sanitizeValue(value: unknown, depth: number): RawStateValue | undefined {
+  #sanitizeValue(value: unknown): RawStateValue | undefined {
     /**
-     * Preserve string leaves directly.
+     * Preserve string values directly.
      */
     if (typeof value === 'string') {
       return value
     }
 
     /**
-     * Sanitize repeated-key arrays to `string | string[]`.
+     * Keep only string entries from repeated-key arrays, unwrapping
+     * `Object.prototype` method collisions produced on nested plain objects.
      */
     if (Array.isArray(value)) {
-      return this.#sanitizeArray(value)
+      const strings = Object.values(value).filter(
+        (item): item is string => typeof item === 'string'
+      )
+      return strings.length > 0
+        ? typeof value[0] === 'function' && strings.length === 1
+          ? strings[0]
+          : strings
+        : undefined
     }
 
-    const canDescend = typeof value === 'object' && value !== null && depth < this.#maxDepth
-
     /**
-     * Recurse into nested objects while below the maximum nesting depth.
+     * Recurse into nested objects.
      */
-    if (canDescend) {
-      const nested = this.#sanitizeRecord(value as Record<PropertyKey, unknown>, depth)
+    if (this.#isPlainRecord(value)) {
+      const nested = this.#sanitizeRecord(value)
       return Object.keys(nested).length > 0 ? nested : undefined
     }
 
-    debug('dropping unsupported or over-deep value during state sanitization')
     return undefined
   }
 
   /**
-   * Sanitize an array returned by `picoquery` to `string | string[]`, dropping
-   * non-string entries and unwrapping `Object.prototype` function collisions on
-   * nested plain objects. Uses `Object.values` so sparse arrays stay O(present
-   * entries).
+   * Return whether a value is a non-null, non-array object.
    */
-  #sanitizeArray(values: readonly unknown[]): RawStateValue | undefined {
-    const entries = Object.values(values)
-    const hasPrototypeCollision = typeof values[0] === 'function'
-    const strings = entries.filter((item): item is string => typeof item === 'string')
-
-    /**
-     * Drop arrays that contain no representable string entries.
-     */
-    if (strings.length === 0) {
-      debug('dropping non-string array entry during state sanitization')
-      return undefined
-    }
-
-    /**
-     * Unwrap a single string that `picoquery` paired with an inherited
-     * `Object.prototype` method on a nested plain object.
-     */
-    const isSingleUnwrappedValue = hasPrototypeCollision && strings.length === 1
-    if (isSingleUnwrappedValue) {
-      debug('unwrapping Object.prototype method collision during state sanitization')
-      return strings[0]
-    }
-
-    const expectedStringCount = hasPrototypeCollision ? entries.length - 1 : entries.length
-    const hasDroppedNonStringEntries = strings.length < expectedStringCount
-    if (hasDroppedNonStringEntries) {
-      debug('dropping non-string array entry during state sanitization')
-    }
-
-    return strings
+  #isPlainRecord(value: unknown): value is Record<PropertyKey, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
   }
 }
 
 /**
- * Shared Foundation state query parser configured with the default nesting
- * depth limit (`8`).
+ * Shared internal state query parser used by `HttpKernel`.
  */
 export const stateQueryParser = new StateQueryParser()

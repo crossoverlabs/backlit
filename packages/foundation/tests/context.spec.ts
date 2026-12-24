@@ -740,31 +740,4 @@ test.group('Context | state and embedStates', () => {
     assert.deepEqual(Object.keys(prototypeKeyChild.state), [])
     assert.isNull(Object.getPrototypeOf(prototypeKeyChild.state))
   })
-
-  test('default child state to an empty null-prototype object when embedId is empty even if embedStates has an empty key', ({
-    assert,
-  }) => {
-    const embedStates = Object.assign(Object.create(null), {
-      '': Object.assign(Object.create(null), { currency: 'USD' }),
-    }) as Record<string, Record<string, string>>
-    const parent = new Context({
-      kind: 'view',
-      resource: 'invoices',
-      name: 'show',
-      isPublic: true,
-      embedStates,
-    })
-
-    const emptyEmbedIdChild = parent.child({
-      kind: 'zone',
-      resource: 'invoices',
-      name: 'summary',
-      isPublic: true,
-      embedId: '',
-    })
-
-    assert.strictEqual(emptyEmbedIdChild.embedStates, embedStates)
-    assert.deepEqual(Object.keys(emptyEmbedIdChild.state), [])
-    assert.isNull(Object.getPrototypeOf(emptyEmbedIdChild.state))
-  })
 })

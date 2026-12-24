@@ -298,52 +298,20 @@ export class HttpKernel {
       return { state: viewState, embedStates }
     }
 
-    const embedId = this.#resolveZoneEmbedId(http, address)
-    const zoneState =
+    const header = http.headers.get('x-backlit-embed-id')
+    const embedId =
+      header !== null && EmbedId.isValid(header)
+        ? header
+        : EmbedId.fromAddress({
+            resource: address.resource,
+            zone: address.name,
+            args: address.args,
+          }).toString()
+    const state =
       (Object.hasOwn(embedStates, embedId) ? embedStates[embedId] : undefined) ??
       (Object.create(null) as RawStateRecord)
 
-    return { embedId, state: zoneState, embedStates }
-  }
-
-  /**
-   * Resolve the embed ID for a zone request from `x-backlit-embed-id`, falling
-   * back to the deterministic top-level `EmbedId` hash of the zone address when
-   * the header is absent or malformed.
-   */
-  #resolveZoneEmbedId(http: HttpData, address: HandlerAddress): string {
-    const header = http.headers.get('x-backlit-embed-id')
-    const hasValidEmbedId = header !== null && EmbedId.isValid(header)
-
-    /**
-     * Accept valid `x-backlit-embed-id` header values verbatim.
-     */
-    if (hasValidEmbedId) {
-      debug(
-        'using x-backlit-embed-id "%s" for zone "%s.%s"',
-        header,
-        address.resource,
-        address.name
-      )
-      return header
-    }
-
-    /**
-     * Log malformed headers without quoting untrusted request values.
-     */
-    if (header !== null) {
-      debug(
-        'ignoring malformed x-backlit-embed-id header for zone "%s.%s"',
-        address.resource,
-        address.name
-      )
-    }
-
-    return EmbedId.fromAddress({
-      resource: address.resource,
-      zone: address.name,
-      args: address.args,
-    }).toString()
+    return { embedId, state, embedStates }
   }
 
   /**

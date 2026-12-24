@@ -42,8 +42,6 @@ import {
   type NotFoundException,
   type ResponseBuilder,
   responseBuilder,
-  StateQueryParser,
-  stateQueryParser,
   tracingChannels,
   type UnauthorizedException,
   type ValidationException,
@@ -68,11 +66,9 @@ import type {
   HttpReply,
   Middleware,
   NextFn,
-  ParsedUrlState,
   ResolvedHandler,
   ResolverContract,
   SelfHandledException,
-  StateQueryParserOptions,
   User,
 } from '../../src/types.ts'
 
@@ -759,33 +755,6 @@ test.group('Types | EmbedId', () => {
       parent.childFromKey(42)
       // @ts-expect-error -- `equals` accepts an `EmbedId` or `string`
       parent.equals(42)
-    })
-  })
-})
-
-test.group('Types | StateQueryParser', () => {
-  test('expose constructor, parse method, shared singleton and option/result types', ({
-    expectTypeOf,
-  }) => {
-    expectTypeOf<StateQueryParserOptions>().toEqualTypeOf<{ maxDepth?: number }>()
-    expectTypeOf<ParsedUrlState>().toEqualTypeOf<{
-      viewState: RawStateRecord
-      embedStates: Record<string, RawStateRecord>
-    }>()
-    expectTypeOf<ConstructorParameters<typeof StateQueryParser>>().toEqualTypeOf<
-      [(StateQueryParserOptions | undefined)?]
-    >()
-    expectTypeOf(stateQueryParser).toEqualTypeOf<StateQueryParser>()
-    expectTypeOf<StateQueryParser['parse']>().toEqualTypeOf<(query: string) => ParsedUrlState>()
-  })
-
-  test('reject invalid argument types passed to StateQueryParser', () => {
-    /** Type-check invalid calls without running them. */
-    void (() => {
-      // @ts-expect-error -- `maxDepth` must be a number
-      new StateQueryParser({ maxDepth: '8' })
-      // @ts-expect-error -- `parse` requires a string query
-      stateQueryParser.parse(42)
     })
   })
 })

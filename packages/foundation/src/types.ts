@@ -336,29 +336,6 @@ export type CreateContextOptions = {
 }
 
 /**
- * Parsed URL state extracted from a query string into view state (`v[...]`)
- * and per-embed state slices (`e[embedId][...]`).
- */
-export type ParsedUrlState = {
-  /** Raw view state extracted from `v[...]`. */
-  viewState: RawStateRecord
-
-  /** Raw per-embed state slices extracted from `e[embedId][...]`. */
-  embedStates: Record<string, RawStateRecord>
-}
-
-/**
- * Options for `StateQueryParser`.
- */
-export type StateQueryParserOptions = {
-  /**
-   * Maximum nesting depth allowed within `v[...]` and each `e[embedId][...]`
-   * state record. Defaults to `8`.
-   */
-  maxDepth?: number
-}
-
-/**
  * Look up a handler by address. Asynchronous lookups let the resolver load
  * resources on demand.
  */
