@@ -244,16 +244,20 @@ export class ZoneEmbedBuilder<
    */
   #claimEmbedId(ctx: Context, embedId: string): void {
     /**
-     * Record unseen embed IDs immediately so concurrent siblings detect duplicates.
+     * Reject duplicate embed IDs with the construction-time call-site error.
      */
-    if (!ctx.embedIds.has(embedId)) {
-      ctx.embedIds.add(embedId)
-      return
+    if (ctx.embedIds.has(embedId)) {
+      debug(
+        'duplicate embed ID "%s" for zone "%s.%s"',
+        embedId,
+        this.#zone.resource,
+        this.#zone.name
+      )
+      this.#callSiteError.message = `Duplicate embed ID "${embedId}" for zone "${this.#zone.resource}.${this.#zone.name}". Pass a unique .key() to blocks.embed()`
+      throw this.#callSiteError
     }
 
-    debug('duplicate embed ID "%s" for zone "%s.%s"', embedId, this.#zone.resource, this.#zone.name)
-    this.#callSiteError.message = `Duplicate embed ID "${embedId}" for zone "${this.#zone.resource}.${this.#zone.name}". Pass a unique .key() to blocks.embed()`
-    throw this.#callSiteError
+    ctx.embedIds.add(embedId)
   }
 
   /**
