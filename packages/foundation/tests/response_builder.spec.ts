@@ -19,7 +19,7 @@ test.group('ResponseBuilder', () => {
     const zoneNode = {
       kind: 'zone' as const,
       address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-      slots: { content: [] },
+      slots: { content: [{ kind: 'callout' as const, title: 'Paid' }] },
     }
 
     assert.deepEqual(responseBuilder.viewSuccess([{ kind: 'callout', title: 'Paid' }]), {

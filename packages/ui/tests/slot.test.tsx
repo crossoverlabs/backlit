@@ -1,12 +1,18 @@
-import type { Blocks, ZoneNode } from '@usebacklit/protocol'
+import type { Blocks, EmbedNode } from '@usebacklit/protocol'
 import { expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
-import { Slot, useCurrentZone, type BlockProps, type CurrentZone } from '../src/main.ts'
+import {
+  builtinBlocks,
+  Slot,
+  useCurrentZone,
+  type BlockProps,
+  type CurrentZone,
+} from '../src/main.ts'
 import { createBacklitTestProvider } from './helpers/backlit_provider.tsx'
 import type {} from './helpers/blocks.ts'
-import { elementBySlot, elementsByZone } from './helpers/slots.ts'
+import { elementBySlot, elementsBySlot, elementsByZone } from './helpers/slots.ts'
 
 test('a note block uses the registered note component', async () => {
   const { Provider } = createBacklitTestProvider({
@@ -47,12 +53,16 @@ test('a zone sets data-zone to "invoices.totals" and data-zone-id to its client 
   const { Provider } = createBacklitTestProvider({
     blocks: { note: ZoneReader },
   })
-  const totalsZone: ZoneNode = {
-    kind: 'zone',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Totals' }] },
+  const totalsEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
   }
-  await render(<Slot nodes={[totalsZone]} />, { wrapper: Provider })
+  await render(<Slot nodes={[totalsEmbed]} />, { wrapper: Provider })
 
   const zoneElement = elementBySlot('zone')
   const zoneId = zoneElement.getAttribute('data-zone-id')
@@ -67,16 +77,29 @@ test('a zone sets data-zone to "invoices.totals" and data-zone-id to its client 
   })
 })
 
-test('two identical zones in a slot get distinct data-zone-id values', async () => {
+test('two embeds of the same zone with distinct ids in a slot get distinct data-zone-id values', async () => {
   const { Provider } = createBacklitTestProvider({
     blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
-  const totalsZone: ZoneNode = {
-    kind: 'zone',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Totals' }] },
+  const firstTotalsEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals-left',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
   }
-  await render(<Slot nodes={[totalsZone, totalsZone]} />, { wrapper: Provider })
+  const secondTotalsEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals-right',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
+  }
+  await render(<Slot nodes={[firstTotalsEmbed, secondTotalsEmbed]} />, { wrapper: Provider })
 
   const mountedZones = elementsByZone('invoices.totals')
   expect(mountedZones).toHaveLength(2)
@@ -85,6 +108,85 @@ test('two identical zones in a slot get distinct data-zone-id values', async () 
   expect(firstId).toBeTruthy()
   expect(secondId).toBeTruthy()
   expect(firstId).not.toBe(secondId)
+})
+
+test('reordering two embeds in a slot keeps each mounted zone element and data-zone-id with its embed id', async () => {
+  const { Provider } = createBacklitTestProvider({
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
+  const leftEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals-left',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Left totals' }] },
+    },
+  }
+  const rightEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals-right',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Right totals' }] },
+    },
+  }
+  const { rerender } = await render(<Slot nodes={[leftEmbed, rightEmbed]} />, { wrapper: Provider })
+  const zonesBefore = elementsByZone('invoices.totals')
+  expect(zonesBefore).toHaveLength(2)
+  const [leftElementBefore, rightElementBefore] = zonesBefore
+  const leftZoneIdBefore = leftElementBefore?.getAttribute('data-zone-id')
+  const rightZoneIdBefore = rightElementBefore?.getAttribute('data-zone-id')
+  expect(leftZoneIdBefore).toBeTruthy()
+  expect(rightZoneIdBefore).toBeTruthy()
+  expect(leftZoneIdBefore).not.toBe(rightZoneIdBefore)
+
+  await rerender(<Slot nodes={[rightEmbed, leftEmbed]} />)
+
+  const zonesAfter = elementsByZone('invoices.totals')
+  expect(zonesAfter).toHaveLength(2)
+  const [firstElementAfter, secondElementAfter] = zonesAfter
+  expect(firstElementAfter).toBe(rightElementBefore)
+  expect(secondElementAfter).toBe(leftElementBefore)
+  expect(firstElementAfter?.getAttribute('data-zone-id')).toBe(rightZoneIdBefore)
+  expect(secondElementAfter?.getAttribute('data-zone-id')).toBe(leftZoneIdBefore)
+})
+
+test('changing an embed id in a slot mounts a new zone element with a new data-zone-id', async () => {
+  const { Provider } = createBacklitTestProvider({
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
+  const initialEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals-a',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
+  }
+  const replacementEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals-b',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
+  }
+  const { rerender } = await render(<Slot nodes={[initialEmbed]} />, { wrapper: Provider })
+  const zoneElementBefore = elementBySlot('zone')
+  const zoneIdBefore = zoneElementBefore.getAttribute('data-zone-id')
+  expect(zoneIdBefore).toBeTruthy()
+
+  await rerender(<Slot nodes={[replacementEmbed]} />)
+
+  const zoneElementAfter = elementBySlot('zone')
+  const zoneIdAfter = zoneElementAfter.getAttribute('data-zone-id')
+  expect(zoneElementAfter).not.toBe(zoneElementBefore)
+  expect(zoneIdAfter).toBeTruthy()
+  expect(zoneIdAfter).not.toBe(zoneIdBefore)
 })
 
 test('useCurrentZone returns null outside any zone and the nearest enclosing zone inside nested zones', async () => {
@@ -96,21 +198,29 @@ test('useCurrentZone returns null outside any zone and the nearest enclosing zon
   const { Provider } = createBacklitTestProvider({
     blocks: { note: ZoneReader },
   })
-  const outerZone: ZoneNode = {
-    kind: 'zone',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: {
-      content: [
-        { kind: 'note', title: 'Outer' },
-        {
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'activity', args: ['42'] },
-          slots: { content: [{ kind: 'note', title: 'Inner' }] },
-        },
-      ],
+  const outerEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+      slots: {
+        content: [
+          { kind: 'note', title: 'Outer' },
+          {
+            kind: 'embed',
+            id: 'activity',
+            zone: {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'activity', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: 'Inner' }] },
+            },
+          },
+        ],
+      },
     },
   }
-  await render(<Slot nodes={[{ kind: 'note', title: 'Outside' }, outerZone]} />, {
+  await render(<Slot nodes={[{ kind: 'note', title: 'Outside' }, outerEmbed]} />, {
     wrapper: Provider,
   })
   await expect.element(page.getByRole('heading', { name: 'Inner' })).toBeVisible()
@@ -135,12 +245,16 @@ test('a zone renders the blocks in its slot', async () => {
   const { Provider } = createBacklitTestProvider({
     blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
-  const totalsZone: ZoneNode = {
-    kind: 'zone',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Totals' }] },
+  const totalsEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
   }
-  await render(<Slot nodes={[totalsZone]} />, { wrapper: Provider })
+  await render(<Slot nodes={[totalsEmbed]} />, { wrapper: Provider })
 
   await expect
     .element(page.elementLocator(elementBySlot('zone')).getByRole('heading', { name: 'Totals' }))
@@ -246,4 +360,244 @@ test('a registered block reports no defect', async () => {
   await expect.element(page.getByRole('heading', { name: 'Totals' })).toBeVisible()
 
   expect(defects).toEqual([])
+})
+
+test('an embed block reports no defect when rendered with the default block registry', async () => {
+  const { Provider, defects } = createBacklitTestProvider({
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
+  const totalsEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
+  }
+  await render(<Slot nodes={[totalsEmbed]} />, { wrapper: Provider })
+  await expect.element(page.getByRole('heading', { name: 'Totals' })).toBeVisible()
+
+  expect(defects).toEqual([])
+})
+
+test('BacklitProvider lets an app override the built-in embed block through blocks', async () => {
+  const { Provider } = createBacklitTestProvider({
+    blocks: {
+      embed: ({ node }) => (
+        <section aria-label={`Custom embed ${node.id}`}>
+          Custom embed: {node.zone.address.resource}.{node.zone.address.zone}
+        </section>
+      ),
+    },
+  })
+  const totalsEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals-left',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'callout', title: 'Paid' }] },
+    },
+  }
+
+  await render(<Slot nodes={[totalsEmbed]} />, { wrapper: Provider })
+
+  await expect
+    .element(page.getByText('Custom embed: invoices.totals', { exact: true }))
+    .toBeVisible()
+  // beacon-allow ui-design-tests: a zone has no ARIA role by default, so `data-slot` verifies the built-in Zone did not render
+  expect(elementsBySlot('zone')).toEqual([])
+})
+
+test('an app overriding embed can delegate to builtinBlocks.embed', async () => {
+  const BuiltinEmbed = builtinBlocks.embed
+  function WrappedEmbed(props: BlockProps<EmbedNode>) {
+    return (
+      <section aria-label={`Embed ${props.node.id}`}>
+        <BuiltinEmbed {...props} />
+      </section>
+    )
+  }
+  const { Provider } = createBacklitTestProvider({
+    blocks: {
+      note: ({ node }) => <h2>{node.title}</h2>,
+      embed: WrappedEmbed,
+    },
+  })
+  const totalsEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals-left',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
+  }
+
+  await render(<Slot nodes={[totalsEmbed]} />, { wrapper: Provider })
+
+  await expect
+    .element(
+      page
+        .getByRole('region', { name: 'Embed totals-left' })
+        .getByRole('heading', { name: 'Totals' })
+    )
+    .toBeVisible()
+  await expect
+    .element(page.elementLocator(elementBySlot('zone')))
+    .toHaveAttribute('data-zone', 'invoices.totals')
+})
+
+test('changing node.id on builtinBlocks.embed mounts a new zone element with a new data-zone-id', async () => {
+  const BuiltinEmbed = builtinBlocks.embed
+  const { Provider } = createBacklitTestProvider({
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
+  const initialEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals-a',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
+  }
+  const replacementEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals-b',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
+  }
+  const { rerender } = await render(<BuiltinEmbed node={initialEmbed} />, { wrapper: Provider })
+  const zoneElementBefore = elementBySlot('zone')
+  const zoneIdBefore = zoneElementBefore.getAttribute('data-zone-id')
+  expect(zoneIdBefore).toBeTruthy()
+
+  await rerender(<BuiltinEmbed node={replacementEmbed} />)
+
+  const zoneElementAfter = elementBySlot('zone')
+  const zoneIdAfter = zoneElementAfter.getAttribute('data-zone-id')
+  expect(zoneElementAfter).not.toBe(zoneElementBefore)
+  expect(zoneIdAfter).toBeTruthy()
+  expect(zoneIdAfter).not.toBe(zoneIdBefore)
+})
+
+test('inserting a block before an embed in a slot keeps the mounted zone element and data-zone-id', async () => {
+  const { Provider } = createBacklitTestProvider({
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
+  const totalsEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals-left',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
+  }
+  const { rerender } = await render(<Slot nodes={[totalsEmbed]} />, { wrapper: Provider })
+  const zoneElementBefore = elementBySlot('zone')
+  const zoneIdBefore = zoneElementBefore.getAttribute('data-zone-id')
+  expect(zoneIdBefore).toBeTruthy()
+
+  await rerender(<Slot nodes={[{ kind: 'note', title: 'Banner' }, totalsEmbed]} />)
+
+  await expect.element(page.getByRole('heading', { name: 'Banner' })).toBeVisible()
+  const zoneElementAfter = elementBySlot('zone')
+  expect(zoneElementAfter).toBe(zoneElementBefore)
+  expect(zoneElementAfter.getAttribute('data-zone-id')).toBe(zoneIdBefore)
+})
+
+test('reordering two non-embed blocks with string ids in a slot keeps each mounted element with its id', async () => {
+  const { Provider } = createBacklitTestProvider({
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
+  const firstNote: Blocks['note'] = { kind: 'note', id: 'note-first', title: 'Alpha' }
+  const secondNote: Blocks['note'] = { kind: 'note', id: 'note-second', title: 'Beta' }
+  const { rerender } = await render(<Slot nodes={[firstNote, secondNote]} />, { wrapper: Provider })
+  const alphaHeadingBefore = page.getByRole('heading', { name: 'Alpha' }).element()
+  const betaHeadingBefore = page.getByRole('heading', { name: 'Beta' }).element()
+
+  await rerender(<Slot nodes={[secondNote, firstNote]} />)
+
+  const headingsAfter = page.getByRole('heading')
+  await expect.element(headingsAfter.nth(0)).toHaveTextContent('Beta')
+  await expect.element(headingsAfter.nth(1)).toHaveTextContent('Alpha')
+  expect(headingsAfter.nth(0).element()).toBe(betaHeadingBefore)
+  expect(headingsAfter.nth(1).element()).toBe(alphaHeadingBefore)
+})
+
+test('reordering an embed with id "0" past a keyless block at index 0 keeps the embed zone mounted and both blocks visible', async () => {
+  const { Provider } = createBacklitTestProvider({
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
+  const zeroIdEmbed: EmbedNode = {
+    kind: 'embed',
+    id: '0',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Totals' }] },
+    },
+  }
+  const keylessNote: Blocks['note'] = { kind: 'note', title: 'Summary' }
+  const { rerender } = await render(<Slot nodes={[keylessNote, zeroIdEmbed]} />, {
+    wrapper: Provider,
+  })
+  const zoneElementBefore = elementBySlot('zone')
+  const zoneIdBefore = zoneElementBefore.getAttribute('data-zone-id')
+  expect(zoneIdBefore).toBeTruthy()
+
+  await rerender(<Slot nodes={[zeroIdEmbed, keylessNote]} />)
+
+  await expect.element(page.getByRole('heading', { name: 'Summary' })).toBeVisible()
+  const zoneElementAfter = elementBySlot('zone')
+  expect(zoneElementAfter).toBe(zoneElementBefore)
+  expect(zoneElementAfter.getAttribute('data-zone-id')).toBe(zoneIdBefore)
+})
+
+test('a block with an empty string id falls back to index keying and remounts when its index changes', async () => {
+  const { Provider } = createBacklitTestProvider({
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
+  const emptyIdNote: Blocks['note'] = { kind: 'note', id: '', title: 'Alpha' }
+  const keyedNote: Blocks['note'] = { kind: 'note', id: 'note-second', title: 'Beta' }
+  const { rerender } = await render(<Slot nodes={[emptyIdNote, keyedNote]} />, {
+    wrapper: Provider,
+  })
+  const alphaHeadingBefore = page.getByRole('heading', { name: 'Alpha' }).element()
+  const betaHeadingBefore = page.getByRole('heading', { name: 'Beta' }).element()
+
+  await rerender(<Slot nodes={[keyedNote, emptyIdNote]} />)
+
+  const headingsAfter = page.getByRole('heading')
+  await expect.element(headingsAfter.nth(0)).toHaveTextContent('Beta')
+  await expect.element(headingsAfter.nth(1)).toHaveTextContent('Alpha')
+  expect(headingsAfter.nth(0).element()).toBe(betaHeadingBefore)
+  expect(headingsAfter.nth(1).element()).not.toBe(alphaHeadingBefore)
+})
+
+test('a block with a non-string id falls back to index keying and remounts when its index changes', async () => {
+  const { Provider } = createBacklitTestProvider({
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
+  const numericIdNote = { kind: 'note', id: 1, title: 'Alpha' } as unknown as Blocks['note']
+  const keyedNote: Blocks['note'] = { kind: 'note', id: 'note-second', title: 'Beta' }
+  const { rerender } = await render(<Slot nodes={[numericIdNote, keyedNote]} />, {
+    wrapper: Provider,
+  })
+  const alphaHeadingBefore = page.getByRole('heading', { name: 'Alpha' }).element()
+  const betaHeadingBefore = page.getByRole('heading', { name: 'Beta' }).element()
+
+  await rerender(<Slot nodes={[keyedNote, numericIdNote]} />)
+
+  const headingsAfter = page.getByRole('heading')
+  await expect.element(headingsAfter.nth(0)).toHaveTextContent('Beta')
+  await expect.element(headingsAfter.nth(1)).toHaveTextContent('Alpha')
+  expect(headingsAfter.nth(0).element()).toBe(betaHeadingBefore)
+  expect(headingsAfter.nth(1).element()).not.toBe(alphaHeadingBefore)
 })

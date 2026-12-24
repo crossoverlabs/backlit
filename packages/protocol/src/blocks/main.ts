@@ -27,6 +27,7 @@ export type * from './callout.ts'
  */
 export interface Blocks {
   callout: CalloutBlock
+  embed: EmbedNode
 }
 
 /**
@@ -44,8 +45,9 @@ export type BlockShape = {
 }
 
 /**
- * A region of a page that the client can refresh independently. Zones can share
- * a slot with blocks and contain other zones.
+ * A region of a page that the client can refresh independently. A zone carries
+ * its own address and content slot. Views and zones embed a zone inside a slot
+ * by wrapping it in an `EmbedNode`.
  *
  * ```json
  * {
@@ -62,5 +64,30 @@ export type ZoneNode = {
   slots: { content: Slot }
 }
 
-/** An ordered list of nodes in a block, zone or response. */
-export type Slot = (Block | ZoneNode)[]
+/**
+ * An embedded zone placed inside a view or another zone. Carries a stable
+ * server-derived `id` and wraps the rendered `ZoneNode`. Embeds can share a
+ * slot with blocks and contain other embeds inside their zone’s content slot.
+ *
+ * ```json
+ * {
+ *   "kind": "embed",
+ *   "id": "totals",
+ *   "zone": {
+ *     "kind": "zone",
+ *     "address": { "resource": "invoices", "zone": "totals", "args": ["42"] },
+ *     "slots": { "content": [] }
+ *   }
+ * }
+ * ```
+ */
+export type EmbedNode = {
+  kind: 'embed'
+  /** Stable embed identity scoped to the request tree. */
+  id: string
+  /** The rendered zone carried by this embed. */
+  zone: ZoneNode
+}
+
+/** An ordered list of nodes in a block, zone, or response. */
+export type Slot = Block[]

@@ -1944,7 +1944,15 @@ test.group('HttpKernel | handler execution', () => {
         isPublic: true,
         execute: async (ctx) => {
           ctx.zonesReference.track('invoices', 'loop')
-          return selfEmbed.executeChild(ctx)
+          const childCtx = ctx.child({
+            kind: 'zone',
+            resource: 'invoices',
+            name: 'loop',
+            args: [],
+            isPublic: true,
+            embedId: 'loop',
+          })
+          return selfEmbed.execute(childCtx)
         },
       }
     )
@@ -1991,7 +1999,15 @@ test.group('HttpKernel | handler execution', () => {
         isPublic: true,
         execute: async (ctx) => {
           ctx.zonesReference.track('invoices', 'loop')
-          return selfEmbed.executeChild(ctx)
+          const childCtx = ctx.child({
+            kind: 'zone',
+            resource: 'invoices',
+            name: 'loop',
+            args: [],
+            isPublic: true,
+            embedId: 'loop',
+          })
+          return selfEmbed.execute(childCtx)
         },
       }
     )

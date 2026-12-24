@@ -12,6 +12,7 @@ import type {
   ActionResponse,
   ActionSuccessResponse,
   Block,
+  EmbedNode,
   RedirectResponse,
   RefreshResponse,
   Slot,
@@ -202,17 +203,23 @@ test.group('Types | ctx.params', () => {
       expectTypeOf(ctx).not.toHaveProperty('sourceZone')
       expectTypeOf(ctx).not.toHaveProperty('refresh')
       expectTypeOf(ctx).not.toHaveProperty('success')
+      expectTypeOf(ctx).not.toHaveProperty('embedId')
+      expectTypeOf(ctx).not.toHaveProperty('embedIds')
       return blocks.callout(ctx.params.id)
     })
     invoices.zone('totals').use((ctx) => {
+      expectTypeOf(ctx.embedId).toEqualTypeOf<string | undefined>()
       expectTypeOf(ctx).not.toHaveProperty('redirect')
       expectTypeOf(ctx).not.toHaveProperty('refresh')
       expectTypeOf(ctx).not.toHaveProperty('sourceZone')
+      expectTypeOf(ctx).not.toHaveProperty('embedIds')
       return blocks.callout('Totals')
     })
     invoices.action('approve').use((ctx) => {
       expectTypeOf(ctx.sourceZone).toEqualTypeOf<Context['sourceZone']>()
+      expectTypeOf(ctx.embedId).toEqualTypeOf<string | undefined>()
       expectTypeOf(ctx).not.toHaveProperty('embedData')
+      expectTypeOf(ctx).not.toHaveProperty('embedIds')
       return ctx.refresh()
     })
   })
@@ -410,6 +417,11 @@ test.group('Types | ctx helpers', () => {
       address: { resource: 'invoices', zone: 'totals' },
       slots: { content: [] },
     }
+    const rawEmbed: EmbedNode = {
+      kind: 'embed',
+      id: 'totals',
+      zone: rawZone,
+    }
     const rawSlot: Slot = [rawBlock]
 
     const checkResponseArguments = (ctx: Context) => {
@@ -421,6 +433,8 @@ test.group('Types | ctx helpers', () => {
       void ctx.success(rawBlock)
       // @ts-expect-error -- ctx.success takes no arguments
       void ctx.success(rawZone)
+      /** @ts-expect-error -- ctx.success takes no arguments */
+      void ctx.success(rawEmbed)
       // @ts-expect-error -- ctx.success takes no arguments
       void ctx.success(rawSlot)
       // @ts-expect-error -- the status is a number

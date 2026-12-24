@@ -9,6 +9,7 @@
 
 import { test } from '@japa/runner'
 import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
+import { EmbedId } from '@usebacklit/foundation'
 
 import {
   blocks,
@@ -21,10 +22,13 @@ import {
   ZoneEmbedBuilder,
   type BlockBuilderContract,
   type Defect,
+  type EmbedNode,
+  type ViewSuccessResponse,
   type ZoneContext,
   type ZoneDefinition,
 } from '../../src/main.ts'
 import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
+import { NoteBlockBuilder } from '../helpers/note_block_builder.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
 test.group('ZoneEmbedBuilder | embedding', () => {
@@ -56,9 +60,13 @@ test.group('ZoneEmbedBuilder | embedding', () => {
       content: [
         { kind: 'callout', title: 'Invoices' },
         {
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'totals' },
-          slots: { content: [{ kind: 'callout', title: 'Total: $500' }] },
+          kind: 'embed',
+          id: EmbedId.fromAddress({ resource: 'invoices', zone: 'totals' }).toString(),
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'totals' },
+            slots: { content: [{ kind: 'callout', title: 'Total: $500' }] },
+          },
         },
       ],
     })
@@ -104,9 +112,17 @@ test.group('ZoneEmbedBuilder | embedding', () => {
       status: 200,
       content: [
         {
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'payments', args: ['42', '2026'] },
-          slots: { content: [{ kind: 'callout', title: 'Payments 42 (2026)' }] },
+          kind: 'embed',
+          id: EmbedId.fromAddress({
+            resource: 'invoices',
+            zone: 'payments',
+            args: ['42', '2026'],
+          }).toString(),
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'payments', args: ['42', '2026'] },
+            slots: { content: [{ kind: 'callout', title: 'Payments 42 (2026)' }] },
+          },
         },
       ],
     })
@@ -141,23 +157,37 @@ test.group('ZoneEmbedBuilder | embedding', () => {
       new ContextFactory().merge({ kind: 'view', args: ['7'], user: {} }).create()
     )
 
+    const summaryId = EmbedId.fromAddress({ resource: 'invoices', zone: 'summary', args: ['7'] })
+    const breakdownId = summaryId.childFromAddress({
+      resource: 'invoices',
+      zone: 'breakdown',
+      args: ['7'],
+    })
     assert.deepEqual(response, {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [
         {
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'summary', args: ['7'] },
-          slots: {
-            content: [
-              { kind: 'callout', title: 'Summary 7' },
-              {
-                kind: 'zone',
-                address: { resource: 'invoices', zone: 'breakdown', args: ['7'] },
-                slots: { content: [{ kind: 'callout', title: 'Breakdown 7' }] },
-              },
-            ],
+          kind: 'embed',
+          id: summaryId.toString(),
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'summary', args: ['7'] },
+            slots: {
+              content: [
+                { kind: 'callout', title: 'Summary 7' },
+                {
+                  kind: 'embed',
+                  id: breakdownId.toString(),
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'breakdown', args: ['7'] },
+                    slots: { content: [{ kind: 'callout', title: 'Breakdown 7' }] },
+                  },
+                },
+              ],
+            },
           },
         },
       ],
@@ -343,9 +373,17 @@ test.group('ZoneEmbedBuilder | embedding', () => {
       status: 200,
       content: [
         {
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-          slots: { content: [{ kind: 'callout', title: 'INV-42: 500' }] },
+          kind: 'embed',
+          id: EmbedId.fromAddress({
+            resource: 'invoices',
+            zone: 'totals',
+            args: ['42'],
+          }).toString(),
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+            slots: { content: [{ kind: 'callout', title: 'INV-42: 500' }] },
+          },
         },
       ],
     })
@@ -416,7 +454,7 @@ test.group('ZoneEmbedBuilder | embedding', () => {
     assert.deepEqual(observedEmbedData, [undefined])
   })
 
-  test('render an empty zone node when an embedded zone returns an empty block list', async ({
+  test('render an empty embed node when an embedded zone returns an empty block list', async ({
     assert,
   }) => {
     const invoices = defineResource('invoices')
@@ -445,15 +483,19 @@ test.group('ZoneEmbedBuilder | embedding', () => {
       status: 200,
       content: [
         {
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'totals' },
-          slots: { content: [] },
+          kind: 'embed',
+          id: EmbedId.fromAddress({ resource: 'invoices', zone: 'totals' }).toString(),
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'totals' },
+            slots: { content: [] },
+          },
         },
       ],
     })
   })
 
-  test('preserve the outer zone wrapper when an embedded zone returns another embedded zone', async ({
+  test('preserve the outer embed node when an embedded zone returns another embedded zone', async ({
     assert,
   }) => {
     const invoices = defineResource('invoices')
@@ -477,29 +519,39 @@ test.group('ZoneEmbedBuilder | embedding', () => {
       new ContextFactory().merge({ kind: 'view', user: {} }).create()
     )
 
+    const outerId = EmbedId.fromAddress({ resource: 'invoices', zone: 'outer' })
+    const innerId = outerId.childFromAddress({ resource: 'invoices', zone: 'inner' })
     assert.deepEqual(response, {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [
         {
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'outer' },
-          slots: {
-            content: [
-              {
-                kind: 'zone',
-                address: { resource: 'invoices', zone: 'inner' },
-                slots: { content: [{ kind: 'callout', title: 'Inner' }] },
-              },
-            ],
+          kind: 'embed',
+          id: outerId.toString(),
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'outer' },
+            slots: {
+              content: [
+                {
+                  kind: 'embed',
+                  id: innerId.toString(),
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'inner' },
+                    slots: { content: [{ kind: 'callout', title: 'Inner' }] },
+                  },
+                },
+              ],
+            },
           },
         },
       ],
     })
   })
 
-  test('preserve the outer zone wrapper when an embedded zone returns only another embedded zone from another resource with the same name', async ({
+  test('preserve the outer embed node when an embedded zone returns only another embedded zone from another resource with the same name', async ({
     assert,
   }) => {
     const invoices = defineResource('invoices')
@@ -527,32 +579,49 @@ test.group('ZoneEmbedBuilder | embedding', () => {
       new ContextFactory().merge({ kind: 'view', user: {} }).create()
     )
 
+    const billingTotalsId = EmbedId.fromAddress({ resource: 'billing', zone: 'totals' })
+    const invoiceTotalsId = billingTotalsId.childFromAddress({
+      resource: 'invoices',
+      zone: 'totals',
+    })
     assert.deepEqual(response, {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [
         {
-          kind: 'zone',
-          address: { resource: 'billing', zone: 'totals' },
-          slots: {
-            content: [
-              {
-                kind: 'zone',
-                address: { resource: 'invoices', zone: 'totals' },
-                slots: { content: [{ kind: 'callout', title: 'Invoice totals' }] },
-              },
-            ],
+          kind: 'embed',
+          id: billingTotalsId.toString(),
+          zone: {
+            kind: 'zone',
+            address: { resource: 'billing', zone: 'totals' },
+            slots: {
+              content: [
+                {
+                  kind: 'embed',
+                  id: invoiceTotalsId.toString(),
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'totals' },
+                    slots: { content: [{ kind: 'callout', title: 'Invoice totals' }] },
+                  },
+                },
+              ],
+            },
           },
         },
       ],
     })
   })
 
-  test('allow multiple sibling embeds of the same zone', async ({ assert }) => {
+  test('allow multiple sibling embeds of the same zone when given distinct keys', async ({
+    assert,
+  }) => {
     const invoices = defineResource('invoices')
     const leaf = invoices.zone('leaf', ['id']).use((ctx) => blocks.callout(`Leaf ${ctx.params.id}`))
-    invoices.view('dashboard').use(() => [blocks.embed(leaf, ['1']), blocks.embed(leaf, ['1'])])
+    invoices
+      .view('dashboard')
+      .use(() => [blocks.embed(leaf, ['1']).key('left'), blocks.embed(leaf, ['1']).key('right')])
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -576,14 +645,22 @@ test.group('ZoneEmbedBuilder | embedding', () => {
       status: 200,
       content: [
         {
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'leaf', args: ['1'] },
-          slots: { content: [{ kind: 'callout', title: 'Leaf 1' }] },
+          kind: 'embed',
+          id: 'left',
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'leaf', args: ['1'] },
+            slots: { content: [{ kind: 'callout', title: 'Leaf 1' }] },
+          },
         },
         {
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'leaf', args: ['1'] },
-          slots: { content: [{ kind: 'callout', title: 'Leaf 1' }] },
+          kind: 'embed',
+          id: 'right',
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'leaf', args: ['1'] },
+            slots: { content: [{ kind: 'callout', title: 'Leaf 1' }] },
+          },
         },
       ],
     })
@@ -612,35 +689,65 @@ test.group('ZoneEmbedBuilder | embedding', () => {
       new ContextFactory().merge({ kind: 'view', user: {} }).create()
     )
 
+    const leftId = EmbedId.fromAddress({ resource: 'invoices', zone: 'left' })
+    const rightId = EmbedId.fromAddress({ resource: 'invoices', zone: 'right' })
     assert.deepEqual(response, {
       backlit: packageJson.version,
       type: 'success',
       status: 200,
       content: [
         {
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'left' },
-          slots: {
-            content: [
-              {
-                kind: 'zone',
-                address: { resource: 'invoices', zone: 'leaf', args: ['L'] },
-                slots: { content: [{ kind: 'callout', title: 'Leaf L' }] },
-              },
-            ],
+          kind: 'embed',
+          id: leftId.toString(),
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'left' },
+            slots: {
+              content: [
+                {
+                  kind: 'embed',
+                  id: leftId
+                    .childFromAddress({
+                      resource: 'invoices',
+                      zone: 'leaf',
+                      args: ['L'],
+                    })
+                    .toString(),
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'leaf', args: ['L'] },
+                    slots: { content: [{ kind: 'callout', title: 'Leaf L' }] },
+                  },
+                },
+              ],
+            },
           },
         },
         {
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'right' },
-          slots: {
-            content: [
-              {
-                kind: 'zone',
-                address: { resource: 'invoices', zone: 'leaf', args: ['R'] },
-                slots: { content: [{ kind: 'callout', title: 'Leaf R' }] },
-              },
-            ],
+          kind: 'embed',
+          id: rightId.toString(),
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'right' },
+            slots: {
+              content: [
+                {
+                  kind: 'embed',
+                  id: rightId
+                    .childFromAddress({
+                      resource: 'invoices',
+                      zone: 'leaf',
+                      args: ['R'],
+                    })
+                    .toString(),
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'leaf', args: ['R'] },
+                    slots: { content: [{ kind: 'callout', title: 'Leaf R' }] },
+                  },
+                },
+              ],
+            },
           },
         },
       ],
@@ -682,6 +789,8 @@ test.group('ZoneEmbedBuilder | embedding', () => {
     })
     const response = await resolved?.execute(viewCtx)
 
+    const leftId = EmbedId.fromAddress({ resource: 'invoices', zone: 'left' })
+    const rightId = EmbedId.fromAddress({ resource: 'invoices', zone: 'right' })
     assert.deepEqual(viewCtx.zonesReference.toArray(), [])
     assert.deepEqual(observedChains, {
       L: ['invoices.left', 'invoices.leaf'],
@@ -693,29 +802,57 @@ test.group('ZoneEmbedBuilder | embedding', () => {
       status: 200,
       content: [
         {
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'left' },
-          slots: {
-            content: [
-              {
-                kind: 'zone',
-                address: { resource: 'invoices', zone: 'leaf', args: ['L'] },
-                slots: { content: [{ kind: 'callout', title: 'Leaf L' }] },
-              },
-            ],
+          kind: 'embed',
+          id: leftId.toString(),
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'left' },
+            slots: {
+              content: [
+                {
+                  kind: 'embed',
+                  id: leftId
+                    .childFromAddress({
+                      resource: 'invoices',
+                      zone: 'leaf',
+                      args: ['L'],
+                    })
+                    .toString(),
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'leaf', args: ['L'] },
+                    slots: { content: [{ kind: 'callout', title: 'Leaf L' }] },
+                  },
+                },
+              ],
+            },
           },
         },
         {
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'right' },
-          slots: {
-            content: [
-              {
-                kind: 'zone',
-                address: { resource: 'invoices', zone: 'leaf', args: ['R'] },
-                slots: { content: [{ kind: 'callout', title: 'Leaf R' }] },
-              },
-            ],
+          kind: 'embed',
+          id: rightId.toString(),
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'right' },
+            slots: {
+              content: [
+                {
+                  kind: 'embed',
+                  id: rightId
+                    .childFromAddress({
+                      resource: 'invoices',
+                      zone: 'leaf',
+                      args: ['R'],
+                    })
+                    .toString(),
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'leaf', args: ['R'] },
+                    slots: { content: [{ kind: 'callout', title: 'Leaf R' }] },
+                  },
+                },
+              ],
+            },
           },
         },
       ],
@@ -736,9 +873,13 @@ test.group('ZoneEmbedBuilder | embedding', () => {
 
     assert.notStrictEqual(copy, original)
     assert.deepEqual(node, {
-      kind: 'zone',
-      address: { resource: 'invoices', zone: 'totals', args: ['9'] },
-      slots: { content: [{ kind: 'callout', title: '9: 250' }] },
+      kind: 'embed',
+      id: EmbedId.fromAddress({ resource: 'invoices', zone: 'totals', args: ['9'] }).toString(),
+      zone: {
+        kind: 'zone',
+        address: { resource: 'invoices', zone: 'totals', args: ['9'] },
+        slots: { content: [{ kind: 'callout', title: '9: 250' }] },
+      },
     })
   })
 
@@ -845,9 +986,13 @@ test.group('ZoneEmbedBuilder | auth and errors', () => {
       status: 200,
       content: [
         {
-          kind: 'zone',
-          address: { resource: 'invoices', zone: 'rates' },
-          slots: { content: [{ kind: 'callout', title: 'Rates' }] },
+          kind: 'embed',
+          id: EmbedId.fromAddress({ resource: 'invoices', zone: 'rates' }).toString(),
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'rates' },
+            slots: { content: [{ kind: 'callout', title: 'Rates' }] },
+          },
         },
       ],
     })
@@ -1285,5 +1430,464 @@ test.group('ZoneEmbedBuilder | cycle detection', () => {
       UnauthorizedException,
       'Sign in to see this zone'
     )
+  })
+})
+
+test.group('ZoneEmbedBuilder | embedId and key', () => {
+  test('preserve an explicit top-level .key() verbatim as EmbedNode.id', async ({ assert }) => {
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+    const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    const node = await blocks.embed(totals).key('left_summary-1')[TO_NODE](ctx)
+
+    assert.equal(node.id, 'left_summary-1')
+  })
+
+  test('hash nested embeds without .key() against their parent embedId', async ({ assert }) => {
+    const invoices = defineResource('invoices')
+    const leaf = invoices.zone('leaf', ['id']).use(() => blocks.callout('Leaf'))
+    const parent = invoices.zone('parent').use(() => blocks.embed(leaf, ['42']))
+    const topCtx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+    const nestedCtx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    const topLeafNode = await blocks.embed(leaf, ['42'])[TO_NODE](topCtx)
+    const parentNode = await blocks.embed(parent).key('panel')[TO_NODE](nestedCtx)
+    const nestedLeafNode = parentNode.zone.slots.content[0] as EmbedNode
+
+    assert.equal(
+      nestedLeafNode.id,
+      new EmbedId('panel')
+        .childFromAddress({ resource: 'invoices', zone: 'leaf', args: ['42'] })
+        .toString()
+    )
+    assert.notEqual(nestedLeafNode.id, topLeafNode.id)
+    assert.match(nestedLeafNode.id, /^[0-9a-f]{10}$/)
+  })
+
+  test('hash nested explicit .key() with the parent embedId instead of using the key verbatim', async ({
+    assert,
+  }) => {
+    const invoices = defineResource('invoices')
+    const leaf = invoices.zone('leaf').use(() => blocks.callout('Leaf'))
+    const parent = invoices.zone('parent').use(() => blocks.embed(leaf).key('breakdown'))
+    const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    const parentNode = await blocks.embed(parent).key('panel')[TO_NODE](ctx)
+    const nestedLeafNode = parentNode.zone.slots.content[0] as EmbedNode
+
+    assert.equal(nestedLeafNode.id, new EmbedId('panel').childFromKey('breakdown').toString())
+    assert.notEqual(nestedLeafNode.id, 'breakdown')
+    assert.match(nestedLeafNode.id, /^[0-9a-f]{10}$/)
+  })
+
+  test('expose the resolved embedId on ctx inside an embedded zone handler', async ({ assert }) => {
+    const observedEmbedIds: (string | undefined)[] = []
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use((ctx) => {
+      observedEmbedIds.push(ctx.embedId)
+      return blocks.callout('Totals')
+    })
+    const parentCtx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    await blocks.embed(totals).key('primary')[TO_NODE](parentCtx)
+
+    assert.deepEqual(observedEmbedIds, ['primary'])
+  })
+
+  test('forward the resolved embedId onto the child context passed to block builders', async ({
+    assert,
+  }) => {
+    const observedEmbedIds: (string | undefined)[] = []
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(
+      () =>
+        new NoteBlockBuilder('Totals', (ctx) => {
+          observedEmbedIds.push(ctx.embedId)
+        })
+    )
+    const parentCtx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    await blocks.embed(totals).key('primary')[TO_NODE](parentCtx)
+
+    assert.deepEqual(observedEmbedIds, ['primary'])
+  })
+
+  test('allow sibling embeds of the same zone when arguments differ', async ({ assert }) => {
+    const invoices = defineResource('invoices')
+    const leaf = invoices.zone('leaf', ['id']).use((ctx) => blocks.callout(`Leaf ${ctx.params.id}`))
+    invoices.view('dashboard').use(() => [blocks.embed(leaf, ['1']), blocks.embed(leaf, ['2'])])
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'dashboard' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'dashboard',
+      args: [],
+    })
+    const response = (await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create()
+    )) as ViewSuccessResponse
+
+    const [first, second] = response.content as [EmbedNode, EmbedNode]
+    assert.equal(
+      first.id,
+      EmbedId.fromAddress({ resource: 'invoices', zone: 'leaf', args: ['1'] }).toString()
+    )
+    assert.equal(
+      second.id,
+      EmbedId.fromAddress({ resource: 'invoices', zone: 'leaf', args: ['2'] }).toString()
+    )
+    assert.notEqual(first.id, second.id)
+  })
+
+  test('allow nested sibling embeds of the same zone when given distinct keys', async ({
+    assert,
+  }) => {
+    const invoices = defineResource('invoices')
+    const leaf = invoices.zone('leaf').use(() => blocks.callout('Leaf'))
+    const parent = invoices
+      .zone('parent')
+      .use(() => [blocks.embed(leaf).key('first'), blocks.embed(leaf).key('second')])
+    const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    const parentNode = await blocks.embed(parent).key('outer')[TO_NODE](ctx)
+    const [first, second] = parentNode.zone.slots.content as [EmbedNode, EmbedNode]
+
+    assert.equal(first.id, new EmbedId('outer').childFromKey('first').toString())
+    assert.equal(second.id, new EmbedId('outer').childFromKey('second').toString())
+    assert.notEqual(first.id, second.id)
+  })
+
+  test('allow diamond embeds of the same zone and arguments under different parent zones', async ({
+    assert,
+  }) => {
+    const invoices = defineResource('invoices')
+    const leaf = invoices.zone('leaf', ['id']).use((ctx) => blocks.callout(`Leaf ${ctx.params.id}`))
+    const left = invoices.zone('left').use(() => blocks.embed(leaf, ['1']))
+    const right = invoices.zone('right').use(() => blocks.embed(leaf, ['1']))
+    invoices.view('dashboard').use(() => [blocks.embed(left), blocks.embed(right)])
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'dashboard' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'dashboard',
+      args: [],
+    })
+    const response = (await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create()
+    )) as ViewSuccessResponse
+
+    const [leftNode, rightNode] = response.content as [EmbedNode, EmbedNode]
+    const leftLeaf = leftNode.zone.slots.content[0] as EmbedNode
+    const rightLeaf = rightNode.zone.slots.content[0] as EmbedNode
+    assert.notEqual(leftLeaf.id, rightLeaf.id)
+  })
+
+  test('return the same builder instance from .key()', ({ assert }) => {
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+    const embedded = blocks.embed(totals)
+
+    const chained = embedded.key('first')
+
+    assert.strictEqual(chained, embedded)
+  })
+
+  test('replace the previous explicit key when .key() is called again', async ({ assert }) => {
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+    const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    const node = await blocks.embed(totals).key('first').key('second')[TO_NODE](ctx)
+
+    assert.equal(node.id, 'second')
+  })
+
+  test('preserve .key() when cloning an embed builder', async ({ assert }) => {
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+    const original = blocks.embed(totals).key('sidebar')
+    const copy = original.clone()
+    const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    const node = await copy[TO_NODE](ctx)
+
+    assert.equal(node.id, 'sidebar')
+  })
+
+  test('keep explicit keys independent between an embed builder and its clone', async ({
+    assert,
+  }) => {
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+    const original = blocks.embed(totals).key('left')
+    const copy = original.clone().key('right')
+    const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    const [originalNode, copyNode] = await Promise.all([original[TO_NODE](ctx), copy[TO_NODE](ctx)])
+
+    assert.equal(originalNode.id, 'left')
+    assert.equal(copyNode.id, 'right')
+  })
+
+  test('reject invalid .key() value "{label}" with InvalidArgumentsException')
+    .with([
+      { label: 'empty string', value: '' },
+      { label: 'whitespace', value: 'left panel' },
+      { label: 'dot', value: 'left.panel' },
+      { label: 'slash', value: 'left/panel' },
+      { label: 'colon', value: 'left:panel' },
+      { label: 'non-string', value: 42 as unknown as string },
+    ])
+    .run(({ assert }, { value }) => {
+      const invoices = defineResource('invoices')
+      const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+
+      assert.throws(
+        () => blocks.embed(totals).key(value),
+        InvalidArgumentsException,
+        `Invalid embed key "${value}" for zone "invoices.totals". Use only letters, numbers, hyphens and underscores`
+      )
+    })
+})
+
+test.group('ZoneEmbedBuilder | duplicate embed detection', () => {
+  test('reject duplicate parallel sibling embeds without .key() and attach the embed call site', async ({
+    assert,
+  }) => {
+    assert.plan(3)
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+    const expectedId = EmbedId.fromAddress({ resource: 'invoices', zone: 'totals' }).toString()
+
+    function renderDuplicateTotalsView() {
+      return [blocks.embed(totals), blocks.embed(totals)]
+    }
+
+    invoices.view('dashboard').use(() => renderDuplicateTotalsView())
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'dashboard' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'dashboard',
+      args: [],
+    })
+
+    try {
+      await resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create())
+    } catch (error) {
+      assert.instanceOf(error, RuntimeException)
+      assert.equal(
+        (error as RuntimeException).message,
+        `Duplicate embed ID "${expectedId}" for zone "invoices.totals". Pass a unique .key() to blocks.embed()`
+      )
+      assert.include((error as RuntimeException).stack ?? '', 'renderDuplicateTotalsView')
+    }
+  })
+
+  test('reject duplicate parallel sibling embeds sharing the same explicit .key()', async ({
+    assert,
+  }) => {
+    assert.plan(3)
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+    const summary = invoices.zone('summary').use(() => blocks.callout('Summary'))
+
+    function renderDuplicateKeysView() {
+      return [blocks.embed(totals).key('shared'), blocks.embed(summary).key('shared')]
+    }
+
+    invoices.view('dashboard').use(() => renderDuplicateKeysView())
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'dashboard' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'dashboard',
+      args: [],
+    })
+
+    try {
+      await resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create())
+    } catch (error) {
+      assert.instanceOf(error, RuntimeException)
+      assert.equal(
+        (error as RuntimeException).message,
+        'Duplicate embed ID "shared" for zone "invoices.summary". Pass a unique .key() to blocks.embed()'
+      )
+      assert.include((error as RuntimeException).stack ?? '', 'renderDuplicateKeysView')
+    }
+  })
+
+  test('reject duplicate sequential embeds sharing one request context', async ({ assert }) => {
+    assert.plan(3)
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+    const expectedId = EmbedId.fromAddress({ resource: 'invoices', zone: 'totals' }).toString()
+    const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    function createSequentialDuplicateEmbed() {
+      const embedded = blocks.embed(totals)
+      return embedded
+    }
+
+    await blocks.embed(totals)[TO_NODE](ctx)
+    const duplicate = createSequentialDuplicateEmbed()
+
+    try {
+      await duplicate[TO_NODE](ctx)
+    } catch (error) {
+      assert.instanceOf(error, RuntimeException)
+      assert.equal(
+        (error as RuntimeException).message,
+        `Duplicate embed ID "${expectedId}" for zone "invoices.totals". Pass a unique .key() to blocks.embed()`
+      )
+      assert.include((error as RuntimeException).stack ?? '', 'createSequentialDuplicateEmbed')
+    }
+  })
+
+  test('reject duplicate nested embeds inside a parent zone', async ({ assert }) => {
+    assert.plan(3)
+    const invoices = defineResource('invoices')
+    const leaf = invoices.zone('leaf').use(() => blocks.callout('Leaf'))
+    const expectedNestedId = new EmbedId('outer')
+      .childFromAddress({ resource: 'invoices', zone: 'leaf' })
+      .toString()
+
+    function renderDuplicateNestedZone() {
+      return [blocks.embed(leaf), blocks.embed(leaf)]
+    }
+
+    const outer = invoices.zone('outer').use(() => renderDuplicateNestedZone())
+    invoices.view('dashboard').use(() => blocks.embed(outer).key('outer'))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'dashboard' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'dashboard',
+      args: [],
+    })
+
+    try {
+      await resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create())
+    } catch (error) {
+      assert.instanceOf(error, RuntimeException)
+      assert.equal(
+        (error as RuntimeException).message,
+        `Duplicate embed ID "${expectedNestedId}" for zone "invoices.leaf". Pass a unique .key() to blocks.embed()`
+      )
+      assert.include((error as RuntimeException).stack ?? '', 'renderDuplicateNestedZone')
+    }
+  })
+
+  test('reject a nested embed whose hash collides with a sibling top-level explicit .key()', async ({
+    assert,
+  }) => {
+    const invoices = defineResource('invoices')
+    const leaf = invoices.zone('leaf').use(() => blocks.callout('Leaf'))
+    const collidingId = new EmbedId('outer')
+      .childFromAddress({ resource: 'invoices', zone: 'leaf' })
+      .toString()
+    const outer = invoices.zone('outer').use(() => blocks.embed(leaf))
+    const decoy = invoices.zone('decoy').use(() => blocks.callout('Decoy'))
+    invoices
+      .view('dashboard')
+      .use(() => [blocks.embed(decoy).key(collidingId), blocks.embed(outer).key('outer')])
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'dashboard' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'dashboard',
+      args: [],
+    })
+
+    await assert.rejects(
+      async () =>
+        resolved?.execute(new ContextFactory().merge({ kind: 'view', user: {} }).create()),
+      RuntimeException,
+      `Duplicate embed ID "${collidingId}" for zone "invoices.leaf". Pass a unique .key() to blocks.embed()`
+    )
+  })
+
+  test('reject a cloned duplicate embed and attach the clone call site', async ({ assert }) => {
+    assert.plan(3)
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
+    const original = blocks.embed(totals).key('summary')
+    const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    function cloneDuplicateEmbed() {
+      const cloned = original.clone()
+      return cloned
+    }
+
+    await original[TO_NODE](ctx)
+    const duplicate = cloneDuplicateEmbed()
+
+    try {
+      await duplicate[TO_NODE](ctx)
+    } catch (error) {
+      assert.instanceOf(error, RuntimeException)
+      assert.equal(
+        (error as RuntimeException).message,
+        'Duplicate embed ID "summary" for zone "invoices.totals". Pass a unique .key() to blocks.embed()'
+      )
+      assert.include((error as RuntimeException).stack ?? '', 'cloneDuplicateEmbed')
+    }
+  })
+
+  test('do not execute the zone handler of a duplicate embed', async ({ assert }) => {
+    let runCount = 0
+    const invoices = defineResource('invoices')
+    const totals = invoices.zone('totals').use(() => {
+      runCount += 1
+      return blocks.callout('Totals')
+    })
+    const expectedId = EmbedId.fromAddress({ resource: 'invoices', zone: 'totals' }).toString()
+    const ctx = new ContextFactory().merge({ kind: 'view', user: {} }).create()
+
+    await blocks.embed(totals)[TO_NODE](ctx)
+    await assert.rejects(
+      async () => blocks.embed(totals)[TO_NODE](ctx),
+      RuntimeException,
+      `Duplicate embed ID "${expectedId}" for zone "invoices.totals". Pass a unique .key() to blocks.embed()`
+    )
+
+    assert.equal(runCount, 1)
   })
 })

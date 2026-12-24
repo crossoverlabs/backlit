@@ -11,7 +11,7 @@ import type { Slot, ZoneNode } from './blocks/main.ts'
 import type { ViewAddress, ZoneAddress } from './addresses.ts'
 
 /**
- * The view rendered successfully. Carries the view’s serialized block and zone
+ * The view rendered successfully. Carries the view’s serialized block and embed
  * nodes.
  *
  * ```json
@@ -24,7 +24,7 @@ export type ViewSuccessResponse = {
   type: 'success'
   /** The HTTP status code for this response. */
   status: number
-  /** Serialized block and zone nodes returned by the view. */
+  /** Serialized block and embed nodes returned by the view. */
   content: Slot
 }
 

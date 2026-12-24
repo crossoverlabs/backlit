@@ -2,6 +2,7 @@ import { expectTypeOf, test } from 'vitest'
 import type {
   ActionSuccessResponse,
   CalloutBlock,
+  EmbedNode,
   Field,
   FieldRole,
   GetFieldRoleAndVariantFor,
@@ -290,17 +291,44 @@ test('embeds zones with typed embedData and refreshes current or addressed zones
 
   const embedded = blocks.embed(payments, ['42'], { total: 500 })
   expectTypeOf(embedded).toEqualTypeOf<ZoneEmbedBuilder>()
-  expectTypeOf(embedded).toExtend<BlockBuilderContract<ZoneNode>>()
+  expectTypeOf(embedded).toExtend<BlockBuilderContract<EmbedNode>>()
+  expectTypeOf(embedded).toExtend<BlockBuilderContract>()
+  expectTypeOf(embedded[TO_NODE]).returns.toEqualTypeOf<Promise<EmbedNode>>()
+  expectTypeOf(embedded.key('left')).toEqualTypeOf<ZoneEmbedBuilder>()
+  expectTypeOf(embedded.clone()).toEqualTypeOf<ZoneEmbedBuilder>()
   expectTypeOf(blocks.embed(summary)).toEqualTypeOf<ZoneEmbedBuilder>()
+
+  // @ts-expect-error -- ZoneNode is not a Block, so BlockBuilderContract rejects it
+  type InvalidZoneBuilder = BlockBuilderContract<ZoneNode>
+  type CheckInvalidZoneBuilder = InvalidZoneBuilder
+  void (null as unknown as CheckInvalidZoneBuilder)
 
   void (() => {
     // @ts-expect-error -- embedData is required when undefined is not assignable to Data
     blocks.embed(payments, ['42'])
     // @ts-expect-error -- undeclared embedData refuses a third argument
     blocks.embed(summary, [], { extra: true })
+    // @ts-expect-error -- key requires a string argument
+    embedded.key()
+    // @ts-expect-error -- key refuses non-string values
+    embedded.key(42)
+  })
+
+  invoices.view('show', ['id']).use((ctx) => {
+    expectTypeOf(ctx).not.toHaveProperty('embedId')
+    expectTypeOf(ctx).not.toHaveProperty('embedIds')
+    return blocks.callout(ctx.params.id)
+  })
+
+  invoices.zone('details', ['id']).use((ctx) => {
+    expectTypeOf(ctx.embedId).toEqualTypeOf<string | undefined>()
+    expectTypeOf(ctx).not.toHaveProperty('embedIds')
+    return blocks.callout(ctx.params.id)
   })
 
   invoices.action('recalculate', ['id']).use((ctx) => {
+    expectTypeOf(ctx.embedId).toEqualTypeOf<string | undefined>()
+    expectTypeOf(ctx).not.toHaveProperty('embedIds')
     expectTypeOf(ctx.sourceZone).toEqualTypeOf<ZoneAddress | undefined>()
     expectTypeOf(ctx.refreshCurrentZone()).toEqualTypeOf<RefreshResponse>()
     expectTypeOf(ctx.refreshZone(payments, [ctx.params.id])).toEqualTypeOf<RefreshResponse>()

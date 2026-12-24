@@ -12,6 +12,7 @@ import type {
   ActionResponse,
   ActionSuccessResponse,
   BacklitResponse,
+  EmbedNode,
   ErrorResponse,
   Manifest,
   RedirectResponse,
@@ -31,6 +32,7 @@ import { ContextFactory, InMemoryResolver } from '../../src/factories/main.ts'
 import {
   App,
   Context,
+  EmbedId,
   HandlerExecutor,
   HttpException,
   HttpKernel,
@@ -53,7 +55,6 @@ import type {
   Defect,
   DefectReporter,
   DeleteCookieOptions,
-  ExecuteChildOptions,
   HandlerAddress,
   HandlerKind,
   HandlerResult,
@@ -84,15 +85,19 @@ test.group('Types | context', () => {
     expectTypeOf<Context>().toHaveProperty('onDefect').toEqualTypeOf<DefectReporter | undefined>()
     expectTypeOf<Context>().toHaveProperty('sourceZone').toEqualTypeOf<ZoneAddress | undefined>()
     expectTypeOf<Context>().toHaveProperty('embedData').toEqualTypeOf<unknown>()
+    expectTypeOf<Context>().toHaveProperty('embedId').toEqualTypeOf<string | undefined>()
+    expectTypeOf<Context['embedIds']>().toEqualTypeOf<Set<string>>()
     expectTypeOf<Context['zonesReference']>().toEqualTypeOf<ZonesReference>()
   })
 
-  test('keep Context.zonesReference read-only', () => {
+  test('keep Context.zonesReference and Context.embedIds read-only', () => {
     const ctx = new ContextFactory().create()
     /** Type-check invalid assignment without running it. */
     void (() => {
       // @ts-expect-error -- `zonesReference` is a read-only property
       ctx.zonesReference = new ZonesReference()
+      // @ts-expect-error -- `embedIds` is a read-only property
+      ctx.embedIds = new Set<string>()
     })
   })
 
@@ -107,6 +112,7 @@ test.group('Types | context', () => {
       user?: User
       onDefect?: DefectReporter
       sourceZone?: ZoneAddress
+      embedId?: string
     }>()
     expectTypeOf<ConstructorParameters<typeof Context>>().toEqualTypeOf<[CreateContextOptions]>()
     expectTypeOf(
@@ -119,12 +125,37 @@ test.group('Types | context', () => {
     ).toEqualTypeOf<Context>()
   })
 
-  test('define Context.child from CreateContextOptions', ({ expectTypeOf }) => {
+  test('define Context.child from CreateContextOptions with required embedId', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<Context['child']>().toEqualTypeOf<
       (
-        values: Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'>
+        values: Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'> &
+          Required<Pick<CreateContextOptions, 'embedId'>>
       ) => Context
     >()
+  })
+
+  test('require embedId in Context.child', () => {
+    const ctx = new ContextFactory().create()
+    /** Type-check invalid child calls without running them. */
+    void (() => {
+      // @ts-expect-error -- `child` requires `embedId`
+      ctx.child({
+        kind: 'zone',
+        resource: 'invoices',
+        name: 'totals',
+        isPublic: false,
+      })
+      ctx.child({
+        kind: 'zone',
+        resource: 'invoices',
+        name: 'totals',
+        isPublic: false,
+        // @ts-expect-error -- `embedId` must be a string
+        embedId: undefined,
+      })
+    })
   })
 
   test('reject embedData, sourceZone and transport options in Context.child', () => {
@@ -136,6 +167,7 @@ test.group('Types | context', () => {
         resource: 'invoices',
         name: 'totals',
         isPublic: false,
+        embedId: 'totals',
         // @ts-expect-error -- `child` does not accept `embedData`
         embedData: { total: 10 },
       })
@@ -144,6 +176,7 @@ test.group('Types | context', () => {
         resource: 'invoices',
         name: 'totals',
         isPublic: false,
+        embedId: 'totals',
         // @ts-expect-error -- `child` does not accept `sourceZone`
         sourceZone: { resource: 'invoices', zone: 'totals' },
       })
@@ -152,6 +185,7 @@ test.group('Types | context', () => {
         resource: 'invoices',
         name: 'totals',
         isPublic: false,
+        embedId: 'totals',
         // @ts-expect-error -- `child` does not accept `user`
         user: { id: 1 },
       })
@@ -168,8 +202,12 @@ test.group('Types | context', () => {
     expectTypeOf<NarrowedContext>().toExtend<Context>()
   })
 
-  test('re-export ZoneAddress from the types subpath', ({ expectTypeOf }) => {
+  test('re-export ZoneAddress, ZoneNode and EmbedNode from the types subpath', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<FoundationTypes.ZoneAddress>().toEqualTypeOf<ZoneAddress>()
+    expectTypeOf<FoundationTypes.ZoneNode>().toEqualTypeOf<ZoneNode>()
+    expectTypeOf<FoundationTypes.EmbedNode>().toEqualTypeOf<EmbedNode>()
   })
 
   test('define Defect, DefectReporter and Context.reportDefect', ({ expectTypeOf }) => {
@@ -418,24 +456,13 @@ test.group('Types | HandlerExecutor', () => {
     expectTypeOf<HandlerExecutor['execute']>().toEqualTypeOf<
       (ctx: Context, input?: unknown) => Promise<HandlerResult>
     >()
-    expectTypeOf<HandlerExecutor['executeChild']>().toEqualTypeOf<
-      (parent: Context, options?: ExecuteChildOptions) => Promise<HandlerResult>
-    >()
   })
 
-  test('define ExecuteChildOptions', ({ expectTypeOf }) => {
-    expectTypeOf<ExecuteChildOptions>().toEqualTypeOf<{
-      input?: unknown
-      embedData?: unknown
-    }>()
-  })
-
-  test('reject invalid options passed to HandlerExecutor.createContext and executeChild', () => {
+  test('reject invalid options passed to HandlerExecutor.createContext', () => {
     const executor = new HandlerExecutor(
       { kind: 'zone', resource: 'invoices', name: 'totals', args: [] },
       { isPublic: true, execute: async () => ({ backlit: '0.0.0', type: 'success', status: 200 }) }
     )
-    const ctx = executor.createContext()
     /** Type-check invalid option keys without running them. */
     void (() => {
       executor.createContext({
@@ -445,10 +472,6 @@ test.group('Types | HandlerExecutor', () => {
       executor.createContext({
         // @ts-expect-error -- `createContext` derives address fields from the executor
         resource: 'invoices',
-      })
-      void executor.executeChild(ctx, {
-        // @ts-expect-error -- `executeChild` does not accept `sourceZone`
-        sourceZone: { resource: 'invoices', zone: 'totals' },
       })
     })
   })
@@ -688,5 +711,37 @@ test.group('Types | ResponseBuilder and errors', () => {
     if (HttpException.isSelfHandled(value)) {
       expectTypeOf(value).toEqualTypeOf<SelfHandledException>()
     }
+  })
+})
+
+test.group('Types | EmbedId', () => {
+  test('expose validation, derivation, comparison and serialization methods on EmbedId', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf<ConstructorParameters<typeof EmbedId>>().toEqualTypeOf<[string]>()
+    expectTypeOf(EmbedId.isValid).toEqualTypeOf<(value: string) => boolean>()
+    expectTypeOf(EmbedId.fromAddress).toEqualTypeOf<(address: ZoneAddress) => EmbedId>()
+    expectTypeOf<EmbedId['childFromAddress']>().toEqualTypeOf<(address: ZoneAddress) => EmbedId>()
+    expectTypeOf<EmbedId['childFromKey']>().toEqualTypeOf<(key: string) => EmbedId>()
+    expectTypeOf<EmbedId['equals']>().toEqualTypeOf<(other: EmbedId | string) => boolean>()
+    expectTypeOf<EmbedId['toString']>().toEqualTypeOf<() => string>()
+    expectTypeOf<EmbedId['toJSON']>().toEqualTypeOf<() => string>()
+  })
+
+  test('reject invalid argument types passed to EmbedId', () => {
+    const parent = new EmbedId('summary')
+    /** Type-check invalid calls without running them. */
+    void (() => {
+      // @ts-expect-error -- `EmbedId` requires a string value
+      new EmbedId(42)
+      // @ts-expect-error -- `fromAddress` requires a `ZoneAddress` with `zone`
+      EmbedId.fromAddress({ resource: 'invoices' })
+      // @ts-expect-error -- `childFromAddress` requires a `ZoneAddress` with `zone`
+      parent.childFromAddress({ resource: 'invoices' })
+      // @ts-expect-error -- `childFromKey` requires a string key
+      parent.childFromKey(42)
+      // @ts-expect-error -- `equals` accepts an `EmbedId` or `string`
+      parent.equals(42)
+    })
   })
 })

@@ -165,7 +165,43 @@ test.group('Types | the server API of the transports', () => {
     void checkReadonly
   })
 
-  test('type ResolvedHandler and HandlerExecutor over HandlerResult', ({ expectTypeOf }) => {
+  test('require embedId on Context.child options', ({ expectTypeOf }) => {
+    expectTypeOf<Context['child']>().parameters.toEqualTypeOf<
+      [
+        Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'> &
+          Required<Pick<CreateContextOptions, 'embedId'>>,
+      ]
+    >()
+    const checkChildOptions = (ctx: Context) => {
+      ctx.child({
+        kind: 'zone',
+        resource: 'invoices',
+        name: 'totals',
+        isPublic: false,
+        embedId: 'totals',
+      })
+      /** @ts-expect-error -- Context.child requires `embedId` */
+      ctx.child({
+        kind: 'zone',
+        resource: 'invoices',
+        name: 'totals',
+        isPublic: false,
+      })
+      ctx.child({
+        kind: 'zone',
+        resource: 'invoices',
+        name: 'totals',
+        isPublic: false,
+        /** @ts-expect-error -- Context.child requires a string `embedId` */
+        embedId: undefined,
+      })
+    }
+    void checkChildOptions
+  })
+
+  test('type ResolvedHandler and HandlerExecutor over HandlerResult without executeChild', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<ResolvedHandler['execute']>().toEqualTypeOf<
       (ctx: Context, input?: unknown) => Promise<HandlerResult> | HandlerResult
     >()
@@ -173,12 +209,7 @@ test.group('Types | the server API of the transports', () => {
     expectTypeOf<HandlerExecutor['execute']>().toEqualTypeOf<
       (ctx: Context, input?: unknown) => Promise<HandlerResult>
     >()
-    expectTypeOf<HandlerExecutor['executeChild']>().toEqualTypeOf<
-      (
-        parent: Context,
-        options?: { input?: unknown; embedData?: unknown }
-      ) => Promise<HandlerResult>
-    >()
+    expectTypeOf<HandlerExecutor>().not.toHaveProperty('executeChild')
 
     const checkInvalidHandler = () => {
       new HandlerExecutor(

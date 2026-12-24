@@ -13,6 +13,7 @@ import type {
   Manifest,
   Slot,
   ViewAddress,
+  ViewResponse,
   ZoneAddress,
 } from '@usebacklit/protocol'
 
@@ -53,10 +54,13 @@ export class BacklitClient {
    * Returns an empty slot for non-content responses such as redirects.
    */
   async getView(address: ViewAddress, signal: AbortSignal): Promise<Slot> {
-    const response = await this.#readResponse(
+    const response = await this.#readResponse<ViewResponse>(
       await this.#fetch(this.#urls.viewEndpoint(address), { signal })
     )
-    return response.type === 'success' ? (response.content ?? []) : []
+    if (response.type !== 'success') {
+      return []
+    }
+    return Array.isArray(response.content) ? response.content : []
   }
 
   /**
@@ -67,17 +71,20 @@ export class BacklitClient {
     const response = await this.#readResponse(
       await this.#fetch(this.#urls.zoneEndpoint(address), { signal })
     )
-    const [zoneNode] = response.type === 'success' ? (response.content ?? []) : []
+    const content = response.type === 'success' ? (response.content ?? []) : []
+    const zoneNode = content.at(0)
     return zoneNode?.kind === 'zone' ? zoneNode.slots.content : []
   }
 
   /** Decode a Backlit response and throw `E_CALL_FAILED` on `error` responses. */
-  async #readResponse(response: Response): Promise<Exclude<BacklitResponse, ErrorResponse>> {
-    const payload = (await this.#readBody(response)) as BacklitResponse
+  async #readResponse<ResponseBody extends BacklitResponse = BacklitResponse>(
+    response: Response
+  ): Promise<Exclude<ResponseBody, ErrorResponse>> {
+    const payload = (await this.#readBody(response)) as ResponseBody
     if (payload.type === 'error') {
       throw new E_CALL_FAILED(payload.status, payload.message)
     }
-    return payload
+    return payload as Exclude<ResponseBody, ErrorResponse>
   }
 
   /** Verify the Backlit media type and parse a JSON object body. */

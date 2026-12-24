@@ -235,7 +235,11 @@ test('refresh with zones reloads every mounted zone matching those addresses and
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ kind: 'note', text: 'Invoice 42' }, paymentsZone, totalsZone],
+          content: [
+            { kind: 'note', text: 'Invoice 42' },
+            { kind: 'embed', id: 'payments', zone: paymentsZone },
+            { kind: 'embed', id: 'totals', zone: totalsZone },
+          ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -480,7 +484,13 @@ test('refresh with an empty zones list sends no requests and resolves', async ({
     http.get('/backlit/views/invoices/show/42', () => {
       invoiceRequestCount += 1
       return HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }, paymentsZone] },
+        {
+          ...successResponse,
+          content: [
+            { kind: 'note', text: 'Invoice 42' },
+            { kind: 'embed', id: 'payments', zone: paymentsZone },
+          ],
+        },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
     }),
@@ -1092,7 +1102,13 @@ test('a refresh of a view by address aborts the running request of a zone inside
     ),
     http.get('/backlit/views/invoices/show/42', () =>
       HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }, paymentsZone] },
+        {
+          ...successResponse,
+          content: [
+            { kind: 'note', text: 'Invoice 42' },
+            { kind: 'embed', id: 'payments', zone: paymentsZone },
+          ],
+        },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
     ),

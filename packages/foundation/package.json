@@ -43,6 +43,7 @@
   },
   "dependencies": {
     "@usebacklit/protocol": "workspace:*",
+    "@noble/hashes": "catalog:",
     "@poppinss/exception": "catalog:",
     "@poppinss/macroable": "catalog:",
     "@poppinss/middleware": "catalog:",

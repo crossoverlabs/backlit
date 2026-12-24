@@ -20,6 +20,7 @@ import {
   type CalloutBlock,
   type CalloutOptions,
   type Context,
+  type EmbedNode,
   type Tone,
   type ZoneEmbedBuilder,
   type ZoneNode,
@@ -34,17 +35,17 @@ test.group('Types | blocks', () => {
     expectTypeOf(symbols.TO_NODE).toEqualTypeOf<typeof TO_NODE>()
   })
 
-  test('default BlockBuilderContract node type to Block | ZoneNode and require async TO_NODE', ({
+  test('default BlockBuilderContract node type to Block and require async TO_NODE', ({
     expectTypeOf,
   }) => {
     expectTypeOf<BlockBuilderContract>().toEqualTypeOf<{
-      [TO_NODE](ctx: Context): Promise<Block | ZoneNode>
+      [TO_NODE](ctx: Context): Promise<Block>
     }>()
     expectTypeOf<BlockBuilderContract<CalloutBlock>>().toEqualTypeOf<{
       [TO_NODE](ctx: Context): Promise<CalloutBlock>
     }>()
-    expectTypeOf<BlockBuilderContract<ZoneNode>>().toEqualTypeOf<{
-      [TO_NODE](ctx: Context): Promise<ZoneNode>
+    expectTypeOf<BlockBuilderContract<EmbedNode>>().toEqualTypeOf<{
+      [TO_NODE](ctx: Context): Promise<EmbedNode>
     }>()
     expectTypeOf<sdkTypes.BlockBuilderContract>().toEqualTypeOf<BlockBuilderContract>()
   })
@@ -57,6 +58,17 @@ test.group('Types | blocks', () => {
 
     expectTypeOf<SyncBuilder>().not.toExtend<BlockBuilderContract>()
     expectTypeOf<InvalidNodeBuilder>().not.toExtend<BlockBuilderContract>()
+  })
+
+  test('reject ZoneNode as a BlockBuilderContract node', ({ expectTypeOf }) => {
+    type RawZoneBuilder = { [TO_NODE](ctx: Context): Promise<ZoneNode> }
+
+    expectTypeOf<RawZoneBuilder>().not.toExtend<BlockBuilderContract>()
+    void (() => {
+      /** @ts-expect-error -- ZoneNode is not assignable to Block */
+      const builder = {} as BlockBuilderContract<ZoneNode>
+      void builder
+    })
   })
 
   test('type blocks as BlocksFactory and callout as returning CalloutBuilder', ({
@@ -122,19 +134,28 @@ test.group('Types | blocks', () => {
 })
 
 test.group('Types | blocks.embed', () => {
-  test('return ZoneEmbedBuilder implementing BlockBuilderContract<ZoneNode> and clone', ({
+  test('return ZoneEmbedBuilder implementing BlockBuilderContract<EmbedNode>, key and clone', ({
     expectTypeOf,
   }) => {
     const invoices = defineResource('invoices')
     const totals = invoices.zone('totals').use(() => blocks.callout('Totals'))
 
     expectTypeOf(blocks.embed(totals)).toEqualTypeOf<ZoneEmbedBuilder>()
-    expectTypeOf<ZoneEmbedBuilder>().toExtend<BlockBuilderContract<ZoneNode>>()
+    expectTypeOf(blocks.embed(totals).key('left')).toEqualTypeOf<ZoneEmbedBuilder>()
+    expectTypeOf<ZoneEmbedBuilder>().toExtend<BlockBuilderContract<EmbedNode>>()
     expectTypeOf<ZoneEmbedBuilder>().toExtend<BlockBuilderContract>()
+    expectTypeOf<ZoneEmbedBuilder['key']>().toEqualTypeOf<(key: string) => ZoneEmbedBuilder>()
     expectTypeOf<ZoneEmbedBuilder['clone']>().toEqualTypeOf<() => ZoneEmbedBuilder>()
     expectTypeOf<ZoneEmbedBuilder[typeof TO_NODE]>().toEqualTypeOf<
-      (ctx: Context) => Promise<ZoneNode>
+      (ctx: Context) => Promise<EmbedNode>
     >()
+
+    void (() => {
+      /** @ts-expect-error -- key requires a string */
+      blocks.embed(totals).key()
+      /** @ts-expect-error -- key must be a string */
+      blocks.embed(totals).key(42)
+    })
   })
 
   test('refuse a third argument when the zone does not declare embedData', () => {

@@ -1,4 +1,11 @@
-import type { Manifest, Slot, ViewAddress, ZoneAddress, ZoneNode } from '@usebacklit/protocol'
+import type {
+  EmbedNode,
+  Manifest,
+  Slot,
+  ViewAddress,
+  ZoneAddress,
+  ZoneNode,
+} from '@usebacklit/protocol'
 import type React from 'react'
 import { expectTypeOf, test } from 'vitest'
 
@@ -108,9 +115,23 @@ test('useZone takes a zone node', () => {
   expectTypeOf(useZone).parameters.toEqualTypeOf<[node: ZoneNode]>()
 })
 
-test('useZone refuses a zone address in place of its node', () => {
-  // @ts-expect-error a zone takes its node, with its address and its inline content
+test('useZone refuses a zone address in place of a zone node', () => {
+  // @ts-expect-error useZone takes a zone node, with its address and its inline content
   useZone({ resource: 'invoices', zone: 'payments' })
+})
+
+test('useZone refuses an embed node in place of a zone node', () => {
+  const embed: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'payments' },
+      slots: { content: [] },
+    },
+  }
+  // @ts-expect-error useZone takes the wrapped ZoneNode, not an EmbedNode
+  useZone(embed)
 })
 
 test('ViewScope takes state and children', () => {
