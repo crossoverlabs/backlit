@@ -44,8 +44,8 @@ export function Slot({ nodes }: { nodes: SlotNodes }): React.ReactElement {
     <>
       {nodes.map((node, index) => {
         const nodeId = Object.hasOwn(node, 'id') ? (node as { id?: unknown }).id : undefined
-        const hasStringId = typeof nodeId === 'string' && nodeId !== ''
-        const nodeKey = hasStringId ? `id:${nodeId}` : `index:${index}`
+        const hasNonEmptyStringId = typeof nodeId === 'string' && nodeId !== ''
+        const nodeKey = hasNonEmptyStringId ? `id:${nodeId}` : `index:${index}`
         return <BlockNode key={nodeKey} node={node} />
       })}
     </>
