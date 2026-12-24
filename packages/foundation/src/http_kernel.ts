@@ -14,9 +14,11 @@ import type { BacklitResponse, ErrorResponse } from '@usebacklit/protocol'
 import type { App } from './app.ts'
 import { Context } from './context.ts'
 import debug from './debug.ts'
+import { EmbedId } from './embed_id/main.ts'
 import { HttpException, NotFoundException } from './errors.ts'
 import { isStream } from './is_stream.ts'
 import { responseBuilder } from './response_builder/main.ts'
+import { stateQueryParser } from './state/main.ts'
 import { httpHandle } from './tracing_channels.ts'
 import type {
   CreateContextOptions,
@@ -28,6 +30,7 @@ import type {
   HttpKernelOptions,
   HttpReply,
   Middleware,
+  RawStateRecord,
   ZoneAddress,
 } from './types.ts'
 
@@ -255,14 +258,110 @@ export class HttpKernel {
   #createContextOptions(
     http: HttpData,
     address: HandlerAddress
-  ): Pick<CreateContextOptions, 'http' | 'onDefect' | 'sourceZone'> {
+  ): Pick<
+    CreateContextOptions,
+    'http' | 'onDefect' | 'sourceZone' | 'embedId' | 'state' | 'embedStates'
+  > {
     const onDefect = this.#app.getDefectReporter()
     const sourceZone = this.#parseSourceZone(http, address)
+    const stateOptions = this.#parseUrlState(http, address)
     return {
       http,
       ...(onDefect !== undefined && { onDefect }),
       ...(sourceZone !== undefined && { sourceZone }),
+      ...stateOptions,
     }
+  }
+
+  /**
+   * Parse URL state once for view and zone requests, and resolve the zone
+   * embed ID from `x-backlit-embed-id` (falling back to the default hashed
+   * embed ID for the zone address).
+   */
+  #parseUrlState(
+    http: HttpData,
+    address: HandlerAddress
+  ): Pick<CreateContextOptions, 'embedId' | 'state' | 'embedStates'> {
+    /**
+     * Actions do not read URL state or embed ID headers.
+     */
+    if (address.kind === 'action') {
+      const shouldLogIgnoredEmbedId = debug.enabled && http.headers.has('x-backlit-embed-id')
+      if (shouldLogIgnoredEmbedId) {
+        debug(
+          'ignoring x-backlit-embed-id header for %s "%s.%s"',
+          address.kind,
+          address.resource,
+          address.name
+        )
+      }
+      return {}
+    }
+
+    const { viewState, embedStates } = stateQueryParser.parse(http.url.search)
+
+    /**
+     * View requests receive `v[...]` as `ctx.state` and `e[...]` as `ctx.embedStates`.
+     */
+    if (address.kind === 'view') {
+      const shouldLogIgnoredEmbedId = debug.enabled && http.headers.has('x-backlit-embed-id')
+      if (shouldLogIgnoredEmbedId) {
+        debug(
+          'ignoring x-backlit-embed-id header for %s "%s.%s"',
+          address.kind,
+          address.resource,
+          address.name
+        )
+      }
+      return { state: viewState, embedStates }
+    }
+
+    const embedId = this.#resolveZoneEmbedId(http, address)
+    const zoneState =
+      (Object.hasOwn(embedStates, embedId) ? embedStates[embedId] : undefined) ??
+      (Object.create(null) as RawStateRecord)
+
+    return { embedId, state: zoneState, embedStates }
+  }
+
+  /**
+   * Resolve the embed ID for a zone request from `x-backlit-embed-id`, falling
+   * back to the deterministic top-level `EmbedId` hash of the zone address when
+   * the header is absent or malformed.
+   */
+  #resolveZoneEmbedId(http: HttpData, address: HandlerAddress): string {
+    const header = http.headers.get('x-backlit-embed-id')
+    const hasValidEmbedId = header !== null && EmbedId.isValid(header)
+
+    /**
+     * Accept valid `x-backlit-embed-id` header values verbatim.
+     */
+    if (hasValidEmbedId) {
+      debug(
+        'using x-backlit-embed-id "%s" for zone "%s.%s"',
+        header,
+        address.resource,
+        address.name
+      )
+      return header
+    }
+
+    /**
+     * Log malformed headers without quoting untrusted request values.
+     */
+    if (header !== null) {
+      debug(
+        'ignoring malformed x-backlit-embed-id header for zone "%s.%s"',
+        address.resource,
+        address.name
+      )
+    }
+
+    return EmbedId.fromAddress({
+      resource: address.resource,
+      zone: address.name,
+      args: address.args,
+    }).toString()
   }
 
   /**

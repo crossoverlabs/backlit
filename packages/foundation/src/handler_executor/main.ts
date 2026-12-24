@@ -131,7 +131,7 @@ export class HandlerExecutor implements ResolvedHandler {
 
   /**
    * Build a root `Context` for this handler with optional transport data, user,
-   * defect reporter and enclosing zone address.
+   * defect reporter, enclosing zone address, embed ID and URL state.
    *
    * @param options - Optional request data for the root context
    *
@@ -141,7 +141,10 @@ export class HandlerExecutor implements ResolvedHandler {
    * ```
    */
   createContext(
-    options: Pick<CreateContextOptions, 'http' | 'user' | 'onDefect' | 'sourceZone'> = {}
+    options: Pick<
+      CreateContextOptions,
+      'http' | 'user' | 'onDefect' | 'sourceZone' | 'embedId' | 'state' | 'embedStates'
+    > = {}
   ): Context {
     return new Context({
       kind: this.#address.kind,
@@ -153,6 +156,9 @@ export class HandlerExecutor implements ResolvedHandler {
       ...(options.user !== undefined && { user: options.user }),
       ...(options.onDefect !== undefined && { onDefect: options.onDefect }),
       ...(options.sourceZone !== undefined && { sourceZone: options.sourceZone }),
+      ...(options.embedId !== undefined && { embedId: options.embedId }),
+      ...(options.state !== undefined && { state: options.state }),
+      ...(options.embedStates !== undefined && { embedStates: options.embedStates }),
     })
   }
 

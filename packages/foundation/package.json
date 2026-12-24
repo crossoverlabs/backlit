@@ -47,7 +47,8 @@
     "@poppinss/exception": "catalog:",
     "@poppinss/macroable": "catalog:",
     "@poppinss/middleware": "catalog:",
-    "obug": "catalog:"
+    "obug": "catalog:",
+    "picoquery": "catalog:"
   },
   "devDependencies": {
     "@usebacklit/oxlint-config": "workspace:*",

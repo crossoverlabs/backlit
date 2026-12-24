@@ -23,6 +23,7 @@ import {
 import {
   App,
   Context,
+  EmbedId,
   HandlerExecutor,
   HttpException,
   HttpKernel,
@@ -2263,5 +2264,365 @@ test.group('HttpKernel | self-handled errors and response validation', () => {
     assert.lengthOf(reported, 1)
     assert.instanceOf(reported[0], Error)
     assert.equal((reported[0] as Error).message, 'Failed to build error response')
+  })
+})
+
+test.group('HttpKernel | URL state and embed ID', () => {
+  test('populate ctx.state from v[...] and ctx.embedStates from e[...] on view requests', async ({
+    assert,
+  }) => {
+    const contexts: Context[] = []
+    const resolver = new InMemoryResolver().addView(
+      { resource: 'invoices', name: 'index' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          contexts.push(ctx)
+          return { ...successResponse }
+        },
+      }
+    )
+    const http = new HttpDataFactory()
+      .merge({
+        url: new URL(
+          'http://localhost/backlit/views/invoices/index?utm=ad&v[page]=2&v[status]=paid&v[status]=open&e[totals][currency]=USD'
+        ),
+        headers: new Headers({ 'x-backlit-embed-id': 'ignored' }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+
+    assert.lengthOf(contexts, 1)
+    assert.isUndefined(contexts[0]?.embedId)
+    assert.deepEqual(
+      contexts[0]?.state,
+      Object.assign(Object.create(null), { page: '2', status: ['paid', 'open'] })
+    )
+    assert.deepEqual(
+      contexts[0]?.embedStates,
+      Object.assign(Object.create(null), {
+        totals: Object.assign(Object.create(null), { currency: 'USD' }),
+      })
+    )
+  })
+
+  test('route x-backlit-embed-id onto ctx.embedId and slice ctx.state from e[embedId] on zone requests', async ({
+    assert,
+  }) => {
+    const contexts: Context[] = []
+    const resolver = new InMemoryResolver().addZone(
+      { resource: 'invoices', name: 'totals' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          contexts.push(ctx)
+          return { ...successResponse }
+        },
+      }
+    )
+    const http = new HttpDataFactory()
+      .merge({
+        url: new URL(
+          'http://localhost/backlit/zones/invoices/totals/42?v[page]=9&e[right_panel][currency]=EUR&e[left_panel][currency]=USD'
+        ),
+        headers: new Headers({ 'x-backlit-embed-id': 'right_panel' }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      args: ['42'],
+    })
+
+    assert.lengthOf(contexts, 1)
+    assert.equal(contexts[0]?.embedId, 'right_panel')
+    assert.deepEqual(contexts[0]?.state, Object.assign(Object.create(null), { currency: 'EUR' }))
+    assert.deepEqual(
+      contexts[0]?.embedStates,
+      Object.assign(Object.create(null), {
+        right_panel: Object.assign(Object.create(null), { currency: 'EUR' }),
+        left_panel: Object.assign(Object.create(null), { currency: 'USD' }),
+      })
+    )
+  })
+
+  test('default ctx.state to an empty null-prototype object when e has no entry for x-backlit-embed-id', async ({
+    assert,
+  }) => {
+    const contexts: Context[] = []
+    const resolver = new InMemoryResolver().addZone(
+      { resource: 'invoices', name: 'totals' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          contexts.push(ctx)
+          return { ...successResponse }
+        },
+      }
+    )
+    const http = new HttpDataFactory()
+      .merge({
+        url: new URL('http://localhost/backlit/zones/invoices/totals?e[other][currency]=USD'),
+        headers: new Headers({ 'x-backlit-embed-id': 'missing_panel' }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      args: [],
+    })
+
+    assert.lengthOf(contexts, 1)
+    assert.equal(contexts[0]?.embedId, 'missing_panel')
+    assert.deepEqual(Object.keys(contexts[0]?.state ?? {}), [])
+    assert.isNull(Object.getPrototypeOf(contexts[0]?.state))
+    assert.deepEqual(
+      contexts[0]?.embedStates,
+      Object.assign(Object.create(null), {
+        other: Object.assign(Object.create(null), { currency: 'USD' }),
+      })
+    )
+  })
+
+  test('fall back to the default hashed embedId when x-backlit-embed-id is absent on a zone request', async ({
+    assert,
+  }) => {
+    const expectedEmbedId = EmbedId.fromAddress({
+      resource: 'invoices',
+      zone: 'totals',
+      args: ['42'],
+    }).toString()
+    const contexts: Context[] = []
+    const resolver = new InMemoryResolver().addZone(
+      { resource: 'invoices', name: 'totals' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          contexts.push(ctx)
+          return { ...successResponse }
+        },
+      }
+    )
+    const http = new HttpDataFactory()
+      .merge({
+        url: new URL(
+          `http://localhost/backlit/zones/invoices/totals/42?e[${expectedEmbedId}][currency]=GBP`
+        ),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      args: ['42'],
+    })
+
+    assert.lengthOf(contexts, 1)
+    assert.equal(contexts[0]?.embedId, expectedEmbedId)
+    assert.deepEqual(contexts[0]?.state, Object.assign(Object.create(null), { currency: 'GBP' }))
+  })
+
+  test('ignore malformed x-backlit-embed-id ({label}) and fall back to the default hashed embedId')
+    .with([
+      { label: 'empty string', value: '' },
+      { label: 'whitespace', value: 'left panel' },
+      { label: 'slash', value: 'invoices/totals' },
+      { label: 'dot', value: 'invoices.totals' },
+      { label: 'brackets', value: 'panel[0]' },
+      { label: 'colon', value: 'panel:1' },
+      { label: 'non-ASCII character', value: 'café' },
+    ])
+    .run(async ({ assert }, { value }) => {
+      const expectedEmbedId = EmbedId.fromAddress({
+        resource: 'invoices',
+        zone: 'totals',
+        args: ['42'],
+      }).toString()
+      const contexts: Context[] = []
+      const resolver = new InMemoryResolver().addZone(
+        { resource: 'invoices', name: 'totals' },
+        {
+          isPublic: true,
+          execute: async (ctx) => {
+            contexts.push(ctx)
+            return { ...successResponse }
+          },
+        }
+      )
+      const http = new HttpDataFactory()
+        .merge({
+          url: new URL(
+            `http://localhost/backlit/zones/invoices/totals/42?e[${expectedEmbedId}][currency]=JPY`
+          ),
+          headers: new Headers({ 'x-backlit-embed-id': value }),
+        })
+        .create()
+
+      const reply = await new HttpKernel(new App(resolver), {
+        onError: (reportedError) => {
+          throw reportedError
+        },
+      }).handle(http, {
+        kind: 'zone',
+        resource: 'invoices',
+        name: 'totals',
+        args: ['42'],
+      })
+
+      assert.equal(reply.status, 200)
+      assert.lengthOf(contexts, 1)
+      assert.equal(contexts[0]?.embedId, expectedEmbedId)
+      assert.deepEqual(contexts[0]?.state, Object.assign(Object.create(null), { currency: 'JPY' }))
+    })
+
+  test('leave ctx.state and ctx.embedStates empty and omit ctx.embedId on action requests', async ({
+    assert,
+  }) => {
+    const contexts: Context[] = []
+    const resolver = new InMemoryResolver().addAction(
+      { resource: 'invoices', name: 'approve' },
+      {
+        isPublic: true,
+        execute: async (ctx) => {
+          contexts.push(ctx)
+          return { ...refreshResponse }
+        },
+      }
+    )
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        url: new URL(
+          'http://localhost/backlit/actions/invoices/approve?v[page]=2&e[totals][currency]=USD'
+        ),
+        headers: new Headers({ 'x-backlit-embed-id': 'totals' }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'approve',
+      args: [],
+    })
+
+    assert.lengthOf(contexts, 1)
+    assert.isUndefined(contexts[0]?.embedId)
+    assert.deepEqual(Object.keys(contexts[0]?.state ?? {}), [])
+    assert.deepEqual(Object.keys(contexts[0]?.embedStates ?? {}), [])
+  })
+
+  test('expose parsed ctx.state, ctx.embedStates and ctx.embedId to middleware', async ({
+    assert,
+  }) => {
+    const seen: {
+      embedId: string | undefined
+      state: Context['state']
+      embedStates: Context['embedStates']
+    }[] = []
+    const middleware: Middleware = async (ctx, next) => {
+      seen.push({ embedId: ctx.embedId, state: ctx.state, embedStates: ctx.embedStates })
+      return next()
+    }
+    const resolver = new InMemoryResolver().addZone(
+      { resource: 'invoices', name: 'totals' },
+      { isPublic: true, execute: async () => ({ ...successResponse }) }
+    )
+    const http = new HttpDataFactory()
+      .merge({
+        url: new URL('http://localhost/backlit/zones/invoices/totals?e[summary][page]=4'),
+        headers: new Headers({ 'x-backlit-embed-id': 'summary' }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      middleware: [middleware],
+      onError: (reportedError) => {
+        throw reportedError
+      },
+    }).handle(http, {
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      args: [],
+    })
+
+    assert.deepEqual(seen, [
+      {
+        embedId: 'summary',
+        state: Object.assign(Object.create(null), { page: '4' }),
+        embedStates: Object.assign(Object.create(null), {
+          summary: Object.assign(Object.create(null), { page: '4' }),
+        }),
+      },
+    ])
+  })
+
+  test('populate URL state and embedId on the fallback context passed to onError when resolving fails', async ({
+    assert,
+  }) => {
+    const failure = new TypeError('Failed to import resource')
+    const reported: Context[] = []
+    const resolver = {
+      resolve: async () => {
+        throw failure
+      },
+    }
+    const http = new HttpDataFactory()
+      .merge({
+        url: new URL('http://localhost/backlit/zones/invoices/totals?e[panel][page]=5'),
+        headers: new Headers({ 'x-backlit-embed-id': 'panel' }),
+      })
+      .create()
+
+    await new HttpKernel(new App(resolver), {
+      onError: (reportedError, ctx) => {
+        /** Rethrow any unexpected error so only the simulated resolver failure is recorded. */
+        if (reportedError !== failure) {
+          throw reportedError
+        }
+        reported.push(ctx)
+      },
+    }).handle(http, {
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      args: [],
+    })
+
+    assert.lengthOf(reported, 1)
+    assert.equal(reported[0]?.embedId, 'panel')
+    assert.deepEqual(reported[0]?.state, Object.assign(Object.create(null), { page: '5' }))
   })
 })

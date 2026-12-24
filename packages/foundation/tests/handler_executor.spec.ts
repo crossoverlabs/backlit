@@ -150,6 +150,25 @@ test.group('HandlerExecutor | createContext', () => {
     assert.deepEqual(ctx.zonesReference.toArray(), [])
   })
 
+  test('forward embedId, state and embedStates to the created Context', ({ assert }) => {
+    const state = Object.assign(Object.create(null), { currency: 'USD' })
+    const embedStates = Object.assign(Object.create(null), { totals: state })
+    const executor = new HandlerExecutor(
+      { kind: 'zone', resource: 'invoices', name: 'totals', args: ['42'] },
+      {
+        isPublic: true,
+        params: ['id'],
+        execute: async () => ({ ...successResponse }),
+      }
+    )
+
+    const ctx = executor.createContext({ embedId: 'totals', state, embedStates })
+
+    assert.equal(ctx.embedId, 'totals')
+    assert.strictEqual(ctx.state, state)
+    assert.strictEqual(ctx.embedStates, embedStates)
+  })
+
   test('isolate returned ctx.args from internal handler args', async ({ assert }) => {
     let capturedParams: Record<string, string | undefined> | undefined
     const executor = new HandlerExecutor(

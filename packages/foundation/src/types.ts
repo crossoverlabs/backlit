@@ -7,7 +7,13 @@
  * file that was distributed with this source code.
  */
 
-import type { BacklitResponse, ErrorResponse, Manifest, ZoneAddress } from '@usebacklit/protocol'
+import type {
+  BacklitResponse,
+  ErrorResponse,
+  Manifest,
+  RawStateRecord,
+  ZoneAddress,
+} from '@usebacklit/protocol'
 
 import type { App } from './app.ts'
 import type { Context } from './context.ts'
@@ -52,6 +58,8 @@ export type {
   EmbedNode,
   ErrorResponse,
   Manifest,
+  RawStateRecord,
+  RawStateValue,
   RedirectResponse,
   RefreshResponse,
   Slot,
@@ -319,6 +327,35 @@ export type CreateContextOptions = {
 
   /** Stable embed identifier for this execution when running as an embedded zone. */
   embedId?: string
+
+  /** Raw URL or transport state for this handler. Defaults to an empty null-prototype object. */
+  state?: RawStateRecord
+
+  /** Raw per-embed state slices keyed by embed ID. Defaults to an empty null-prototype object. */
+  embedStates?: Readonly<Record<string, RawStateRecord>>
+}
+
+/**
+ * Parsed URL state extracted from a query string into view state (`v[...]`)
+ * and per-embed state slices (`e[embedId][...]`).
+ */
+export type ParsedUrlState = {
+  /** Raw view state extracted from `v[...]`. */
+  viewState: RawStateRecord
+
+  /** Raw per-embed state slices extracted from `e[embedId][...]`. */
+  embedStates: Record<string, RawStateRecord>
+}
+
+/**
+ * Options for `StateQueryParser`.
+ */
+export type StateQueryParserOptions = {
+  /**
+   * Maximum nesting depth allowed within `v[...]` and each `e[embedId][...]`
+   * state record. Defaults to `8`.
+   */
+  maxDepth?: number
 }
 
 /**

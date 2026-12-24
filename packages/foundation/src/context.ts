@@ -15,6 +15,7 @@ import type {
   DefectReporter,
   HandlerKind,
   HttpData,
+  RawStateRecord,
   User,
   ZoneAddress,
 } from './types.ts'
@@ -35,6 +36,8 @@ const CHILD_EXCLUDED_KEYS = new Set([
   'embedData',
   'embedId',
   'embedIds',
+  'state',
+  'embedStates',
   'zonesReference',
 ])
 
@@ -195,6 +198,34 @@ export class Context extends Macroable {
   embedId?: string
 
   /**
+   * Raw URL or transport state for the current handler. On view requests this
+   * holds the `v[...]` namespace; on zone requests and embedded child contexts
+   * this holds the `e[embedId][...]` slice. Defaults to an empty
+   * null-prototype object.
+   *
+   * @example
+   * ```ts
+   * const rawPage = ctx.state.page
+   * ```
+   */
+  state: RawStateRecord = Object.create(null) as RawStateRecord
+
+  /**
+   * Raw per-embed state slices keyed by embed ID (`e[embedId][...]`), shared by
+   * reference across child contexts so nested embedded zones receive their own
+   * state slices. Defaults to an empty null-prototype object.
+   *
+   * @example
+   * ```ts
+   * const totalsState = ctx.embedStates.totals
+   * ```
+   */
+  embedStates: Readonly<Record<string, RawStateRecord>> = Object.create(null) as Record<
+    string,
+    RawStateRecord
+  >
+
+  /**
    * Request-wide set of embed IDs already claimed in this request tree. Shared
    * by reference across all child contexts so concurrent sibling and nested
    * embeds detect duplicate `embedId`s.
@@ -258,6 +289,12 @@ export class Context extends Macroable {
     if (values.embedId !== undefined) {
       this.embedId = values.embedId
     }
+    if (values.state !== undefined) {
+      this.state = values.state
+    }
+    if (values.embedStates !== undefined) {
+      this.embedStates = values.embedStates
+    }
   }
 
   /**
@@ -265,9 +302,10 @@ export class Context extends Macroable {
    * zone. Copies own enumerable properties (`user`, `http`, `onDefect` and
    * middleware properties) by reference, initializes a fresh empty
    * null-prototype `params` map, clears `sourceZone` and `embedData` to
-   * `undefined`, sets `embedId` from `values`, shares `embedIds` by reference
-   * across the request tree, and clones `zonesReference` so concurrent sibling
-   * branches stay isolated.
+   * `undefined`, sets `embedId` from `values`, slices `state` from
+   * `embedStates[embedId]` (defaulting to an empty null-prototype object),
+   * shares `embedStates` and `embedIds` by reference across the request tree,
+   * and clones `zonesReference` so concurrent sibling branches stay isolated.
    *
    * @param values - Handler address, optional arguments, visibility and embed
    *   ID for the child context
@@ -300,6 +338,11 @@ export class Context extends Macroable {
       this.name
     )
 
+    const hasEmbedSlice = Boolean(values.embedId) && Object.hasOwn(this.embedStates, values.embedId)
+    const childState =
+      (hasEmbedSlice ? this.embedStates[values.embedId] : undefined) ??
+      (Object.create(null) as RawStateRecord)
+
     const child = new Context({
       kind: values.kind,
       resource: values.resource,
@@ -307,6 +350,8 @@ export class Context extends Macroable {
       ...(values.args !== undefined && { args: [...values.args] }),
       isPublic: values.isPublic,
       embedId: values.embedId,
+      state: childState,
+      embedStates: this.embedStates,
     })
 
     /**
