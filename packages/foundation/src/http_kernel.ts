@@ -10,6 +10,7 @@
 import { RuntimeException } from '@poppinss/exception'
 import MiddlewareStack from '@poppinss/middleware'
 import type { BacklitResponse, ErrorResponse } from '@usebacklit/protocol'
+import { parse as parseQuery } from 'picoquery'
 
 import type { App } from './app.ts'
 import { Context } from './context.ts'
@@ -18,7 +19,6 @@ import { EmbedId } from './embed_id/main.ts'
 import { HttpException, NotFoundException } from './errors.ts'
 import { isStream } from './is_stream.ts'
 import { responseBuilder } from './response_builder/main.ts'
-import { stateQueryParser } from './state/main.ts'
 import { httpHandle } from './tracing_channels.ts'
 import type {
   CreateContextOptions,
@@ -33,6 +33,19 @@ import type {
   RawStateRecord,
   ZoneAddress,
 } from './types.ts'
+
+/**
+ * Shared `picoquery` options matching Backlit’s bracket-nested, repeated-key
+ * query format. `allowSparseArrays` preserves all-digit embed IDs such as
+ * `e[1234567890][page]=3`.
+ */
+const PICOQUERY_OPTIONS = {
+  nesting: true,
+  nestingSyntax: 'index',
+  arrayRepeat: true,
+  arrayRepeatSyntax: 'repeat',
+  allowSparseArrays: true,
+} as const
 
 /**
  * HTTP adapters convert framework requests to `HttpData`, call `handle` and
@@ -290,7 +303,18 @@ export class HttpKernel {
       return {}
     }
 
-    const { viewState, embedStates } = stateQueryParser.parse(http.url.search)
+    const raw = http.url.search.startsWith('?') ? http.url.search.slice(1) : http.url.search
+    const parsed = raw === '' ? undefined : parseQuery(raw, PICOQUERY_OPTIONS)
+    const rawView = parsed?.v
+    const isViewRecord = typeof rawView === 'object' && rawView !== null && !Array.isArray(rawView)
+    const viewState = isViewRecord
+      ? (rawView as RawStateRecord)
+      : (Object.create(null) as RawStateRecord)
+    const rawEmbeds = parsed?.e
+    const isEmbedsObject = typeof rawEmbeds === 'object' && rawEmbeds !== null
+    const embedStates = isEmbedsObject
+      ? (rawEmbeds as Record<string, RawStateRecord>)
+      : (Object.create(null) as Record<string, RawStateRecord>)
 
     /**
      * View requests receive `v[...]` as `ctx.state` and `e[...]` as `ctx.embedStates`.
@@ -308,9 +332,10 @@ export class HttpKernel {
             zone: address.name,
             args: address.args,
           }).toString()
-    const state =
-      (Object.hasOwn(embedStates, embedId) ? embedStates[embedId] : undefined) ??
-      (Object.create(null) as RawStateRecord)
+    const rawSlice = Object.hasOwn(embedStates, embedId) ? embedStates[embedId] : undefined
+    const isSliceRecord =
+      typeof rawSlice === 'object' && rawSlice !== null && !Array.isArray(rawSlice)
+    const state = isSliceRecord ? rawSlice : (Object.create(null) as RawStateRecord)
 
     return { embedId, state, embedStates }
   }
