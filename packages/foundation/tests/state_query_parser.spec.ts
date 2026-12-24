@@ -235,6 +235,35 @@ test.group('StateQueryParser | isolation and malformed input', () => {
 
     assert.equal(viewState['%ZZ'], '%E0%A4%A')
   })
+
+  test('drop non-string arrays and omit nested objects left empty after sanitization', ({
+    assert,
+  }) => {
+    const { viewState } = stateQueryParser.parse(
+      '?v[items][0][name]=foo&v[filter][items][0][name]=bar&v[mixed][nested]=1&v[mixed]=2&v[page]=2'
+    )
+
+    assert.deepEqual(
+      viewState,
+      Object.assign(Object.create(null), {
+        mixed: ['2'],
+        page: '2',
+      })
+    )
+  })
+
+  test('omit embed slices whose entries are all discarded during sanitization', ({ assert }) => {
+    const { embedStates } = stateQueryParser.parse(
+      '?e[totals][items][0][name]=foo&e[lines][page]=1'
+    )
+
+    assert.deepEqual(
+      embedStates,
+      Object.assign(Object.create(null), {
+        lines: Object.assign(Object.create(null), { page: '1' }),
+      })
+    )
+  })
 })
 
 test.group('StateQueryParser | security', () => {
@@ -308,15 +337,25 @@ test.group('StateQueryParser | security', () => {
     assert.deepEqual(viewState, Object.assign(Object.create(null), { safe: 'yes' }))
   })
 
-  test('respect a custom maxDepth option', ({ assert }) => {
+  test('respect a custom maxDepth option for both view and embed state', ({ assert }) => {
     const parser = new StateQueryParser({ maxDepth: 2 })
 
-    const { viewState } = parser.parse('?v[a][b]=kept&v[a][b][c]=dropped')
+    const { viewState, embedStates } = parser.parse(
+      '?v[a][b]=kept&v[a][b][c]=dropped&e[totals][a][b]=kept&e[totals][x][y][z]=dropped'
+    )
 
     assert.deepEqual(
       viewState,
       Object.assign(Object.create(null), {
         a: Object.assign(Object.create(null), { b: 'kept' }),
+      })
+    )
+    assert.deepEqual(
+      embedStates,
+      Object.assign(Object.create(null), {
+        totals: Object.assign(Object.create(null), {
+          a: Object.assign(Object.create(null), { b: 'kept' }),
+        }),
       })
     )
   })

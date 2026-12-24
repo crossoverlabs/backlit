@@ -138,6 +138,14 @@ export class StateQueryParser {
     const viewState = this.#parseNamespace(viewPairs)
     const embedStates = this.#parseEmbedNamespaces(embedPairs)
 
+    if (debug.enabled) {
+      debug(
+        'parsed URL state (%d view keys, %d embed slices)',
+        Object.keys(viewState).length,
+        Object.keys(embedStates).length
+      )
+    }
+
     return { viewState, embedStates }
   }
 
@@ -170,15 +178,21 @@ export class StateQueryParser {
        * Handle view namespace pairs (`v[...]`).
        */
       if (normalizedKey.startsWith('v[')) {
-        const innerKey = this.#extractViewInnerKey(normalizedKey)
-        if (innerKey !== null) {
-          viewPairs.push(rawValue === undefined ? innerKey : `${innerKey}=${rawValue}`)
-        }
+        this.#appendViewPair(viewPairs, normalizedKey, rawValue)
         return
       }
 
       /**
-       * Skip foreign host parameters and scalar root keys outside `e[...]`.
+       * Log and skip scalar root keys under Backlit’s reserved `v` and `e` namespaces.
+       */
+      const isScalarRootStateKey = normalizedKey === 'v' || normalizedKey === 'e'
+      if (isScalarRootStateKey) {
+        debug('ignoring scalar root "%s" state key', normalizedKey)
+        return
+      }
+
+      /**
+       * Skip foreign host parameters outside `e[...]`.
        */
       if (!normalizedKey.startsWith('e[')) {
         return
@@ -209,6 +223,22 @@ export class StateQueryParser {
     })
 
     return { viewPairs, embedPairs }
+  }
+
+  /**
+   * Validate and append one unwrapped `v[...]` query pair to `viewPairs`.
+   */
+  #appendViewPair(viewPairs: string[], normalizedKey: string, rawValue: string | undefined): void {
+    const innerKey = this.#extractViewInnerKey(normalizedKey)
+
+    /**
+     * Skip invalid, forbidden, or over-deep view state pairs.
+     */
+    if (innerKey === null) {
+      return
+    }
+
+    viewPairs.push(rawValue === undefined ? innerKey : `${innerKey}=${rawValue}`)
   }
 
   /**
@@ -255,21 +285,28 @@ export class StateQueryParser {
     const segments = this.#readBracketSegments(normalizedKey, 1)
 
     /**
-     * Require an embed ID plus at least one state segment (ignoring scalar `e[id]=x`).
+     * Require an embed ID plus at least one state segment (ignoring malformed or scalar `e[id]=x`).
      */
-    const isTooShort = segments === null || segments.length < 2
-    if (isTooShort) {
+    const isMalformedOrTooShort = segments === null || segments.length < 2
+    if (isMalformedOrTooShort) {
       debug('ignoring malformed or scalar embed state key')
       return null
     }
 
     const [rawEmbedId, ...stateSegments] = segments
-    const isOverMaxDepth = rawEmbedId === undefined || stateSegments.length > this.#maxDepth
+
+    /**
+     * Narrow out a missing embed ID segment.
+     */
+    if (rawEmbedId === undefined) {
+      debug('ignoring embed state key with missing embed ID')
+      return null
+    }
 
     /**
      * Enforce the maximum nesting depth within the embed’s state record.
      */
-    if (isOverMaxDepth) {
+    if (stateSegments.length > this.#maxDepth) {
       debug('ignoring embed state key exceeding maxDepth %d', this.#maxDepth)
       return null
     }
@@ -494,32 +531,10 @@ export class StateQueryParser {
     }
 
     /**
-     * Sanitize repeated-key arrays to `string[]`, unwrapping `Object.prototype`
-     * function collisions produced by `picoquery` on nested plain objects.
+     * Sanitize repeated-key arrays to `string | string[]`.
      */
     if (Array.isArray(value)) {
-      const hasPrototypeCollision = typeof value[0] === 'function'
-      const strings = value.filter((item): item is string => typeof item === 'string')
-
-      /**
-       * Drop arrays that contain no representable string entries.
-       */
-      if (strings.length === 0) {
-        debug('dropping non-string array entry during state sanitization')
-        return undefined
-      }
-
-      /**
-       * Unwrap a single string that `picoquery` paired with an inherited
-       * `Object.prototype` method on a nested plain object.
-       */
-      const isSingleUnwrappedValue = hasPrototypeCollision && strings.length === 1
-      if (isSingleUnwrappedValue) {
-        debug('unwrapping Object.prototype method collision during state sanitization')
-        return strings[0]
-      }
-
-      return strings
+      return this.#sanitizeArray(value)
     }
 
     const canDescend = typeof value === 'object' && value !== null && depth < this.#maxDepth
@@ -534,6 +549,42 @@ export class StateQueryParser {
 
     debug('dropping unsupported or over-deep value during state sanitization')
     return undefined
+  }
+
+  /**
+   * Sanitize an array returned by `picoquery` to `string | string[]`, dropping
+   * non-string entries and unwrapping `Object.prototype` function collisions on
+   * nested plain objects.
+   */
+  #sanitizeArray(values: readonly unknown[]): RawStateValue | undefined {
+    const hasPrototypeCollision = typeof values[0] === 'function'
+    const strings = values.filter((item): item is string => typeof item === 'string')
+
+    /**
+     * Drop arrays that contain no representable string entries.
+     */
+    if (strings.length === 0) {
+      debug('dropping non-string array entry during state sanitization')
+      return undefined
+    }
+
+    /**
+     * Unwrap a single string that `picoquery` paired with an inherited
+     * `Object.prototype` method on a nested plain object.
+     */
+    const isSingleUnwrappedValue = hasPrototypeCollision && strings.length === 1
+    if (isSingleUnwrappedValue) {
+      debug('unwrapping Object.prototype method collision during state sanitization')
+      return strings[0]
+    }
+
+    const expectedStringCount = hasPrototypeCollision ? values.length - 1 : values.length
+    const hasDroppedNonStringEntries = strings.length < expectedStringCount
+    if (hasDroppedNonStringEntries) {
+      debug('dropping non-string array entry during state sanitization')
+    }
+
+    return strings
   }
 }
 
