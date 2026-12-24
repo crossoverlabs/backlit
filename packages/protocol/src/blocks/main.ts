@@ -27,6 +27,7 @@ export type * from './callout.ts'
  */
 export interface Blocks {
   callout: CalloutBlock
+  embed: EmbedNode
 }
 
 /**
@@ -89,4 +90,4 @@ export type EmbedNode = {
 }
 
 /** An ordered list of nodes in a block, zone, or response. */
-export type Slot = (Block | EmbedNode)[]
+export type Slot = Block[]
