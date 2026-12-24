@@ -8,15 +8,13 @@
  */
 
 import { RuntimeException } from '@poppinss/exception'
-import { type Context, isStream, responseBuilder } from '@usebacklit/foundation'
+import { type Context, responseBuilder } from '@usebacklit/foundation'
 import type {
   ActionResponse,
   ActionSuccessResponse,
-  HandlerResult,
   Slot,
   ViewResponse,
   ZoneAddress,
-  ZoneNode,
   ZoneSuccessResponse,
 } from '@usebacklit/foundation/types'
 
@@ -25,16 +23,15 @@ import { TO_NODE } from '../symbols.ts'
 import type { BlockBuilderContract } from '../types/blocks.ts'
 
 /**
- * Converts handler return values into protocol `BacklitResponse` objects,
- * serializes block builders via `[TO_NODE](ctx)`, and unwraps `ZoneNode`
- * values from embedded zone responses.
+ * Converts handler return values into protocol `BacklitResponse` objects and
+ * serializes block builders via `[TO_NODE](ctx)`.
  *
  * @example
  * ```ts
  * const response = await handlerResultSerializer.toViewResponse(ctx, blocks.callout('Paid'))
  * ```
  */
-// beacon-allow server-code-placement: "The default is no abstraction. Duplicate code alone is not a reason to make one" — HandlerResultSerializer owns the single SDK boundary that enforces per-kind handler return rules, serializes block builders, wraps zone nodes, and unwraps embedded zone responses across ViewDefinition, ZoneDefinition, ActionDefinition, and ZoneEmbedBuilder.
+// beacon-allow server-code-placement: "The default is no abstraction. Duplicate code alone is not a reason to make one" — HandlerResultSerializer owns the single SDK boundary that enforces per-kind handler return rules, serializes block builders, and wraps zone nodes across ViewDefinition, ZoneDefinition, and ActionDefinition.
 export class HandlerResultSerializer {
   /**
    * Check whether an unknown value implements `BlockBuilderContract`.
@@ -204,76 +201,6 @@ export class HandlerResultSerializer {
     throw new RuntimeException(
       `The action "${ctx.resource}.${ctx.name}" must return a response or nothing`
     )
-  }
-
-  /**
-   * Extract the rendered `ZoneNode` from an embedded zone’s `HandlerResult`.
-   *
-   * @param response - Result returned by `HandlerExecutor.execute`
-   * @param zoneAddress - The resource and zone names of the embedded zone
-   *
-   * @example
-   * ```ts
-   * const node = handlerResultSerializer.unwrapZoneNode(response, {
-   *   resource: 'invoices',
-   *   zone: 'payments',
-   * })
-   * ```
-   */
-  unwrapZoneNode(
-    response: HandlerResult,
-    zoneAddress: Pick<ZoneAddress, 'resource' | 'zone'>
-  ): ZoneNode {
-    /**
-     * Reject stream responses from embedded zones.
-     */
-    if (isStream(response)) {
-      debug(
-        'embedded zone "%s.%s" returned a stream instead of a zone node',
-        zoneAddress.resource,
-        zoneAddress.zone
-      )
-      throw new RuntimeException(
-        `Embedded zone "${zoneAddress.resource}.${zoneAddress.zone}" returned a stream instead of a zone node. Return block builders from the zone handler`
-      )
-    }
-
-    /**
-     * Reject non-success responses from embedded zones.
-     */
-    if (response.type !== 'success') {
-      debug(
-        'embedded zone "%s.%s" returned a "%s" response instead of a zone node',
-        zoneAddress.resource,
-        zoneAddress.zone,
-        response.type
-      )
-      throw new RuntimeException(
-        `Embedded zone "${zoneAddress.resource}.${zoneAddress.zone}" returned a "${response.type}" response instead of a zone node. Return block builders from the zone handler`
-      )
-    }
-
-    const hasSingleZoneNode =
-      Array.isArray(response.content) &&
-      response.content.length === 1 &&
-      response.content[0]?.kind === 'zone'
-
-    /**
-     * Reject success responses that do not carry a single `ZoneNode`.
-     */
-    if (!hasSingleZoneNode) {
-      debug(
-        'embedded zone "%s.%s" returned a "success" response without a single zone node',
-        zoneAddress.resource,
-        zoneAddress.zone
-      )
-      throw new RuntimeException(
-        `Embedded zone "${zoneAddress.resource}.${zoneAddress.zone}" returned a "success" response without a single "zone" node. Return block builders from the zone handler`
-      )
-    }
-
-    const [zoneNode] = response.content as [ZoneNode]
-    return zoneNode
   }
 }
 

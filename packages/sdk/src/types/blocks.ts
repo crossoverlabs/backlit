@@ -8,7 +8,7 @@
  */
 
 import type { Context } from '@usebacklit/foundation'
-import type { Block, EmbedNode } from '@usebacklit/protocol'
+import type { Block } from '@usebacklit/protocol'
 
 import type { TO_NODE } from '../symbols.ts'
 
@@ -26,7 +26,7 @@ import type { TO_NODE } from '../symbols.ts'
  * }
  * ```
  */
-export interface BlockBuilderContract<Node extends Block | EmbedNode = Block | EmbedNode> {
+export interface BlockBuilderContract<Node extends Block = Block> {
   /**
    * Build the protocol node for this block using the current request context.
    *

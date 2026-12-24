@@ -9,26 +9,13 @@
 
 import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
 import { type Context, EmbedId, HandlerExecutor } from '@usebacklit/foundation'
-import type { EmbedNode, ZoneAddress, ZoneNode } from '@usebacklit/protocol'
+import type { EmbedNode, ZoneAddress, ZoneNode, ZoneSuccessResponse } from '@usebacklit/protocol'
 
 import debug from '../debug.ts'
 import { TO_NODE } from '../symbols.ts'
 import type { BlockBuilderContract } from '../types/blocks.ts'
 import type { EmbedArgs, ZoneContext } from '../types/resources.ts'
-import { handlerResultSerializer } from './handler_result_serializer.ts'
 import type { ZoneDefinition } from './zone_definition.ts'
-
-/**
- * Stack frame patterns belonging to `ZoneEmbedBuilder` and `BlocksFactory.embed`
- * that are stripped so formatted call sites point directly to user code.
- */
-const INTERNAL_CALL_SITE_PATTERNS = [
-  /^\s*at\s+new ZoneEmbedBuilder\b/,
-  /^\s*at\s+ZoneEmbedBuilder\.clone\b/,
-  /^\s*at\s+BlocksFactory\.embed\b/,
-  /[/\\]zone_embed_builder\.(?:ts|js)\b/,
-  /[/\\]blocks_factory\.(?:ts|js)\b/,
-]
 
 /**
  * Builds an `EmbedNode` carrying a deterministic `embedId` and wrapping the
@@ -37,7 +24,7 @@ const INTERNAL_CALL_SITE_PATTERNS = [
  * and clones `ctx.zonesReference`), attaches optional preloaded `embedData`,
  * runs `ZoneDefinition.execute` through `HandlerExecutor.execute` (enforcing
  * the zone’s private-by-default authentication check and mapping `ctx.params`),
- * and unwraps the `ZoneNode` via `handlerResultSerializer.unwrapZoneNode`.
+ * and unwraps the `ZoneNode` from the `ZoneSuccessResponse`.
  *
  * Any exception thrown by duplicate embed detection, authentication, cycle
  * detection, or the zone handler (including self-handled errors such as
@@ -69,15 +56,10 @@ export class ZoneEmbedBuilder<
   #key: string | undefined
 
   /**
-   * Unformatted error captured at construction so stack formatting and frame
-   * filtering are deferred until a duplicate embed error is actually thrown.
+   * Error captured at construction so duplicate embed errors carry a stack
+   * trace pointing to `ZoneEmbedBuilder` / `blocks.embed(...)` creation.
    */
-  #callSiteError: Error
-
-  /**
-   * Lazily formatted call-site stack trace stripped of internal SDK frames.
-   */
-  #callSite: string | undefined
+  #callSiteError: RuntimeException
 
   /**
    * @param zone - The zone definition to embed
@@ -104,7 +86,7 @@ export class ZoneEmbedBuilder<
     this.#zone = zone as unknown as ZoneDefinition
     this.#args = normalizedArgs
     this.#embedData = embedData
-    this.#callSiteError = new Error()
+    this.#callSiteError = new RuntimeException()
   }
 
   /**
@@ -257,11 +239,9 @@ export class ZoneEmbedBuilder<
   }
 
   /**
-   * Claim `embedId` in `ctx.embedIds` or throw `RuntimeException` with the
-   * lazily formatted call-site stack when another embed in the same request
-   * already claimed it.
+   * Claim `embedId` in `ctx.embedIds` or throw the construction-time
+   * `RuntimeException` when another embed in the same request already claimed it.
    */
-  // beacon-allow server-api-design: "Add a benchmark to the repository for each choice that you make for speed" — this repository has no benchmark suite, and deferring Error.stack string symbolication and regex filtering until a duplicate embed error is actually thrown avoids unnecessary work on every healthy embed without introducing a speculative optimization.
   #claimEmbedId(ctx: Context, embedId: string): void {
     /**
      * Record unseen embed IDs immediately so concurrent siblings detect duplicates.
@@ -272,49 +252,8 @@ export class ZoneEmbedBuilder<
     }
 
     debug('duplicate embed ID "%s" for zone "%s.%s"', embedId, this.#zone.resource, this.#zone.name)
-    const error = new RuntimeException(
-      `Duplicate embed ID "${embedId}" for zone "${this.#zone.resource}.${this.#zone.name}". Pass a unique .key() to blocks.embed()`
-    )
-
-    /**
-     * Reuse the formatted stack when this builder already computed it.
-     */
-    if (this.#callSite !== undefined) {
-      error.stack = `${error.name}: ${error.message}\n${this.#callSite}`
-      throw error
-    }
-
-    const rawStack = this.#callSiteError.stack
-
-    /**
-     * Leave the stack untouched if the runtime omits stack traces.
-     */
-    if (rawStack === undefined) {
-      throw error
-    }
-
-    const lines = rawStack.split('\n')
-    const firstLine = lines[0]
-    const hasErrorHeader = firstLine !== undefined && !firstLine.trimStart().startsWith('at ')
-    const frameLines = hasErrorHeader ? lines.slice(1) : lines
-
-    /**
-     * Skip leading frames belonging to `ZoneEmbedBuilder` and `BlocksFactory.embed`.
-     */
-    const firstUserFrameIndex = frameLines.findIndex(
-      (line) => !INTERNAL_CALL_SITE_PATTERNS.some((pattern) => pattern.test(line))
-    )
-
-    /**
-     * Leave the stack untouched when every stack frame is internal.
-     */
-    if (firstUserFrameIndex === -1) {
-      throw error
-    }
-
-    this.#callSite = frameLines.slice(firstUserFrameIndex).join('\n')
-    error.stack = `${error.name}: ${error.message}\n${this.#callSite}`
-    throw error
+    this.#callSiteError.message = `Duplicate embed ID "${embedId}" for zone "${this.#zone.resource}.${this.#zone.name}". Pass a unique .key() to blocks.embed()`
+    throw this.#callSiteError
   }
 
   /**
@@ -357,11 +296,9 @@ export class ZoneEmbedBuilder<
       embedId,
       this.#embedData !== undefined ? 'with embedData' : 'without embedData'
     )
-    const response = await executor.execute(childCtx)
+    const response = (await executor.execute(childCtx)) as ZoneSuccessResponse
+    const [zoneNode] = response.content
 
-    return handlerResultSerializer.unwrapZoneNode(response, {
-      resource: this.#zone.resource,
-      zone: this.#zone.name,
-    })
+    return zoneNode
   }
 }

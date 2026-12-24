@@ -35,11 +35,11 @@ test.group('Types | blocks', () => {
     expectTypeOf(symbols.TO_NODE).toEqualTypeOf<typeof TO_NODE>()
   })
 
-  test('default BlockBuilderContract node type to Block | EmbedNode and require async TO_NODE', ({
+  test('default BlockBuilderContract node type to Block and require async TO_NODE', ({
     expectTypeOf,
   }) => {
     expectTypeOf<BlockBuilderContract>().toEqualTypeOf<{
-      [TO_NODE](ctx: Context): Promise<Block | EmbedNode>
+      [TO_NODE](ctx: Context): Promise<Block>
     }>()
     expectTypeOf<BlockBuilderContract<CalloutBlock>>().toEqualTypeOf<{
       [TO_NODE](ctx: Context): Promise<CalloutBlock>
@@ -65,7 +65,7 @@ test.group('Types | blocks', () => {
 
     expectTypeOf<RawZoneBuilder>().not.toExtend<BlockBuilderContract>()
     void (() => {
-      /** @ts-expect-error -- ZoneNode is not assignable to Block | EmbedNode */
+      /** @ts-expect-error -- ZoneNode is not assignable to Block */
       const builder = {} as BlockBuilderContract<ZoneNode>
       void builder
     })
