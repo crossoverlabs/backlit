@@ -56,7 +56,8 @@ export class BlocksFactory extends Macroable {
    * ```
    */
   embed<Params extends readonly string[], EmbedData = undefined>(
-    zone: ZoneDefinition<Params, EmbedData>,
+    /* oxlint-disable-next-line typescript/no-explicit-any -- embed ignores State and ZoneDefinition is invariant in State */
+    zone: ZoneDefinition<Params, EmbedData, any>,
     ...rest: EmbedArgs<Params, EmbedData>
   ): ZoneEmbedBuilder {
     return new ZoneEmbedBuilder(zone, ...rest)

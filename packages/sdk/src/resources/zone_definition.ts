@@ -9,11 +9,12 @@
 
 import { RuntimeException } from '@poppinss/exception'
 import type { Context } from '@usebacklit/foundation'
-import type { ZoneSuccessResponse } from '@usebacklit/protocol'
+import type { RawStateRecord, ZoneSuccessResponse } from '@usebacklit/protocol'
 
 import './responses.ts'
 import debug from '../debug.ts'
 import type { ZoneContext, ZoneHandler } from '../types/resources.ts'
+import type { StateDefinitionContract, StateDefinitions } from '../types/state.ts'
 import { handlerResultSerializer } from './handler_result_serializer.ts'
 
 /**
@@ -35,6 +36,7 @@ import { handlerResultSerializer } from './handler_result_serializer.ts'
 export class ZoneDefinition<
   Params extends readonly string[] = readonly string[],
   EmbedData = undefined,
+  State extends StateDefinitions = Record<never, never>,
 > {
   /**
    * Resource name.
@@ -79,7 +81,12 @@ export class ZoneDefinition<
   /**
    * Handler registered with `.use()`.
    */
-  #handler: ZoneHandler<Params, EmbedData> | undefined
+  #handler: ZoneHandler<Params, EmbedData, State> | undefined
+
+  /**
+   * State entry parsers registered with `.state()`, snapshotted in declaration order.
+   */
+  #stateDefinitions: [string, StateDefinitionContract][] | undefined
 
   /**
    * @param resource - Resource name
@@ -114,8 +121,45 @@ export class ZoneDefinition<
    *   })
    * ```
    */
-  embedData<Data>(): ZoneDefinition<Params, Data> {
-    return this as unknown as ZoneDefinition<Params, Data>
+  embedData<Data>(): ZoneDefinition<Params, Data, State> {
+    return this as unknown as ZoneDefinition<Params, Data, State>
+  }
+
+  /**
+   * Declare typed URL state entries for this zone, replacing any previous
+   * state definitions. Before invoking the handler, each entry’s `parse`
+   * method runs against the raw value from `ctx.state` and narrows `ctx.state`
+   * to the parsed result.
+   *
+   * @param definitions - Map of state keys to `StateDefinitionContract` parsers
+   *
+   * @example
+   * ```ts
+   * const payments = invoices
+   *   .zone('payments', ['id'])
+   *   .state({
+   *     page: { parse: (raw) => (typeof raw === 'string' ? Number(raw) : 1) },
+   *   })
+   *   .use((ctx) => blocks.callout(`Payments page ${ctx.state.page}`))
+   * ```
+   */
+  state<const Definitions extends StateDefinitions>(
+    definitions: Definitions
+  ): ZoneDefinition<Params, EmbedData, Definitions> {
+    if (this.#stateDefinitions !== undefined) {
+      debug('zone "%s.%s" replaces its state definitions', this.resource, this.name)
+    }
+    const entries = Object.entries(definitions)
+    this.#stateDefinitions = entries
+    if (debug.enabled) {
+      debug(
+        'zone "%s.%s" registers state keys %O',
+        this.resource,
+        this.name,
+        entries.map(([key]) => key)
+      )
+    }
+    return this as unknown as ZoneDefinition<Params, EmbedData, Definitions>
   }
 
   /**
@@ -130,7 +174,7 @@ export class ZoneDefinition<
    *   .use(async (ctx) => blocks.callout(`Payments of ${ctx.params.id}`))
    * ```
    */
-  use(handler: ZoneHandler<Params, EmbedData>): this {
+  use(handler: ZoneHandler<Params, EmbedData, State>): this {
     if (this.#handler !== undefined) {
       debug('zone "%s.%s" replaces its handler', this.resource, this.name)
     }
@@ -153,10 +197,41 @@ export class ZoneDefinition<
   }
 
   /**
-   * Run the zone handler, track the zone on `ctx.zonesReference` for circular
-   * embed detection, and wrap the rendered `ZoneNode` in a
-   * `ZoneSuccessResponse`. Throw `RuntimeException` if no handler is
-   * registered or if the handler returns a disallowed response type.
+   * Parse declared state entries from the raw URL state into a null-prototype
+   * record. Returns an empty null-prototype object when no state is declared.
+   */
+  #parseState(rawState: RawStateRecord | undefined): Record<string, unknown> {
+    const parsedState = Object.create(null) as Record<string, unknown>
+
+    /**
+     * Skip parsing when the zone declares no state definitions.
+     */
+    if (this.#stateDefinitions === undefined || this.#stateDefinitions.length === 0) {
+      return parsedState
+    }
+
+    debug(
+      'parsing %d state key(s) for zone "%s.%s"',
+      this.#stateDefinitions.length,
+      this.resource,
+      this.name
+    )
+
+    this.#stateDefinitions.forEach(([key, definition]) => {
+      const hasRawKey = rawState !== undefined && Object.hasOwn(rawState, key)
+      const rawValue = hasRawKey ? rawState[key] : undefined
+      parsedState[key] = definition.parse(rawValue)
+    })
+
+    return parsedState
+  }
+
+  /**
+   * Track the zone on `ctx.zonesReference` for circular embed detection, parse
+   * any declared `.state(...)` definitions onto `ctx.state`, run the zone
+   * handler, and wrap the rendered `ZoneNode` in a `ZoneSuccessResponse`.
+   * Throw `RuntimeException` if no handler is registered or if the handler
+   * returns a disallowed response type.
    *
    * @param ctx - The `Context` for this zone, including its arguments and named parameters
    *
@@ -165,7 +240,7 @@ export class ZoneDefinition<
    * const response = await payments.execute(ctx)
    * ```
    */
-  async execute(ctx: ZoneContext<Params, EmbedData>): Promise<ZoneSuccessResponse> {
+  async execute(ctx: ZoneContext<Params, EmbedData, State>): Promise<ZoneSuccessResponse> {
     const handler = this.#handler
 
     /**
@@ -183,9 +258,13 @@ export class ZoneDefinition<
      */
     ctx.zonesReference.track(this.resource, this.name)
 
+    const baseCtx = ctx as unknown as Context
+    const parsedState = this.#parseState(baseCtx.state)
+    ;(baseCtx as unknown as { state: Record<string, unknown> }).state = parsedState
+
     const handlerResult = await handler(ctx)
     return handlerResultSerializer.toZoneResponse(
-      ctx as unknown as Context,
+      baseCtx,
       { resource: this.resource, zone: this.name },
       handlerResult
     )

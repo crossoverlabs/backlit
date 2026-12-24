@@ -13,6 +13,7 @@ import {
   type Middleware,
   type Next,
   type NumberFieldOptions,
+  type RawStateRecord,
   type ResolvedHandler,
   type ResolverContract,
   type User,
@@ -60,9 +61,11 @@ test('accepts a custom resolver and types merged Context fields in resource hand
 
   const invoices = defineResource('invoices')
   invoices.action('approve', ['id']).use(async (ctx) => {
-    expectTypeOf(ctx).toExtend<Omit<Context, 'embedIds'>>()
+    expectTypeOf(ctx).toExtend<Omit<Context, 'embedIds' | 'state' | 'embedStates'>>()
     expectTypeOf(ctx.embedId).toEqualTypeOf<string | undefined>()
     expectTypeOf(ctx).not.toHaveProperty('embedIds')
+    expectTypeOf(ctx).not.toHaveProperty('state')
+    expectTypeOf(ctx).not.toHaveProperty('embedStates')
     expectTypeOf(ctx.tenant).toEqualTypeOf<string | undefined>()
     expectTypeOf(ctx.params).toEqualTypeOf<{ readonly id: string }>()
     expectTypeOf(ctx.args).toEqualTypeOf<[string]>()
@@ -114,12 +117,18 @@ test('exports HandlerExecutor, unified CreateContextOptions, and ZonesReference 
   expectTypeOf<HandlerExecutor['createContext']>()
     .parameter(0)
     .toEqualTypeOf<
-      Pick<CreateContextOptions, 'http' | 'user' | 'onDefect' | 'sourceZone'> | undefined
+      | Pick<
+          CreateContextOptions,
+          'http' | 'user' | 'onDefect' | 'sourceZone' | 'embedId' | 'state' | 'embedStates'
+        >
+      | undefined
     >()
   expectTypeOf<HandlerExecutor>().not.toHaveProperty('executeChild')
   expectTypeOf<HandlerExecutor['execute']>().returns.toEqualTypeOf<Promise<HandlerResult>>()
   expectTypeOf<Context['embedId']>().toEqualTypeOf<string | undefined>()
   expectTypeOf<Context['embedIds']>().toEqualTypeOf<Set<string>>()
+  expectTypeOf<Context['state']>().toEqualTypeOf<RawStateRecord>()
+  expectTypeOf<Context['embedStates']>().toEqualTypeOf<Readonly<Record<string, RawStateRecord>>>()
   expectTypeOf<Context['child']>().parameter(0).toEqualTypeOf<
     Pick<CreateContextOptions, 'kind' | 'resource' | 'name' | 'args' | 'isPublic'> & {
       embedId: string

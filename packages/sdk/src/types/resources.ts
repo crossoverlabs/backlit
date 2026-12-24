@@ -13,6 +13,7 @@ import type { DefectReporter } from '@usebacklit/foundation/types'
 import type { ActionSuccessResponse, RedirectResponse, RefreshResponse } from '@usebacklit/protocol'
 
 import type { BlockBuilderContract } from './blocks.ts'
+import type { ParsedState, StateDefinitions } from './state.ts'
 import type { Resource } from '../resources/resource.ts'
 
 /**
@@ -58,10 +59,15 @@ export type HandlerContext<
 }
 
 /**
- * Context passed to a view handler. Exposes `fail`, `notFound` and `redirect`,
- * omitting action-only, zone-only and internal embed-tracking members.
+ * Context passed to a view handler. Exposes `fail`, `notFound`, `redirect` and
+ * parsed `state` (narrowed by `.state(...)`, or `Record<string, never>` when
+ * omitted), omitting action-only, zone-only and internal embed-tracking
+ * members.
  */
-export type ViewContext<Params extends readonly string[] = readonly string[]> = Omit<
+export type ViewContext<
+  Params extends readonly string[] = readonly string[],
+  State extends StateDefinitions = Record<never, never>,
+> = Omit<
   HandlerContext<Params>,
   | 'success'
   | 'refresh'
@@ -72,16 +78,23 @@ export type ViewContext<Params extends readonly string[] = readonly string[]> = 
   | 'embedData'
   | 'embedId'
   | 'embedIds'
->
+  | 'state'
+  | 'embedStates'
+> & {
+  /** Parsed URL state values declared with `.state(...)`, or `Record<string, never>` when omitted. */
+  state: ParsedState<State>
+}
 
 /**
- * Context passed to a zone handler. Exposes `fail`, `notFound`, `embedId` and
- * typed `embedData`, omitting `redirect`, `refresh*`, `sourceZone` and
- * internal embed-tracking members.
+ * Context passed to a zone handler. Exposes `fail`, `notFound`, `embedId`,
+ * typed `embedData` and parsed `state` (narrowed by `.state(...)`, or
+ * `Record<string, never>` when omitted), omitting `redirect`, `refresh*`,
+ * `sourceZone` and internal embed-tracking members.
  */
 export type ZoneContext<
   Params extends readonly string[] = readonly string[],
   EmbedData = undefined,
+  State extends StateDefinitions = Record<never, never>,
 > = Omit<
   HandlerContext<Params, EmbedData>,
   | 'success'
@@ -92,16 +105,22 @@ export type ZoneContext<
   | 'validationError'
   | 'sourceZone'
   | 'embedIds'
->
+  | 'state'
+  | 'embedStates'
+> & {
+  /** Parsed URL state values declared with `.state(...)`, or `Record<string, never>` when omitted. */
+  state: ParsedState<State>
+}
 
 /**
  * Context passed to an action handler. Exposes `success` (empty), `redirect`,
  * `refresh*`, `fail`, `notFound`, `validationError`, `sourceZone` and
- * `embedId`, omitting `embedData` and internal embed-tracking members.
+ * `embedId`, omitting `embedData`, `state`, `embedStates` and internal
+ * embed-tracking members.
  */
 export type ActionContext<Params extends readonly string[] = readonly string[]> = Omit<
   HandlerContext<Params>,
-  'embedData' | 'embedIds'
+  'embedData' | 'embedIds' | 'state' | 'embedStates'
 >
 
 /**
@@ -155,16 +174,19 @@ export type ActionHandlerResult = ActionSuccessResponse | RedirectResponse | Ref
 /**
  * Read data and return view content or a redirect response.
  */
-export type ViewHandler<Params extends readonly string[]> = (
-  ctx: ViewContext<Params>
-) => ViewHandlerResult | Promise<ViewHandlerResult>
+export type ViewHandler<
+  Params extends readonly string[],
+  State extends StateDefinitions = Record<never, never>,
+> = (ctx: ViewContext<Params, State>) => ViewHandlerResult | Promise<ViewHandlerResult>
 
 /**
  * Read data and return zone content.
  */
-export type ZoneHandler<Params extends readonly string[], EmbedData = undefined> = (
-  ctx: ZoneContext<Params, EmbedData>
-) => ZoneHandlerResult | Promise<ZoneHandlerResult>
+export type ZoneHandler<
+  Params extends readonly string[],
+  EmbedData = undefined,
+  State extends StateDefinitions = Record<never, never>,
+> = (ctx: ZoneContext<Params, EmbedData, State>) => ZoneHandlerResult | Promise<ZoneHandlerResult>
 
 /**
  * Receive the action input after any schema validation. Return an action

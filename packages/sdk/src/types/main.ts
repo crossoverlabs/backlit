@@ -12,6 +12,7 @@ export type * from './callout.ts'
 export type * from './common.ts'
 export type * from './fields.ts'
 export type * from './resources.ts'
+export type * from './state.ts'
 
 /**
  * Re-export the Foundation and protocol types used by the SDK so applications
@@ -52,6 +53,8 @@ export type {
   NumberFormat,
   NumberFormats,
   NumberPlainOptions,
+  RawStateRecord,
+  RawStateValue,
   RedirectResponse,
   RefreshResponse,
   Slot,

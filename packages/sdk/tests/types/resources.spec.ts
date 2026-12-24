@@ -30,8 +30,13 @@ import {
   type BlockBuilderContract,
   type ContentResult,
   type Context,
+  type InferStateValue,
   type Middleware,
+  type ParsedState,
+  type RawStateValue,
   type Resource,
+  type StateDefinitionContract,
+  type StateDefinitions,
   type ViewContext,
   type ViewDefinition,
   type ZoneContext,
@@ -200,19 +205,23 @@ test.group('Types | ctx.params', () => {
       expectTypeOf(ctx.http).toEqualTypeOf<Context['http']>()
       expectTypeOf(ctx.user).toEqualTypeOf<Context['user']>()
       expectTypeOf(ctx.zonesReference).toEqualTypeOf<Context['zonesReference']>()
+      expectTypeOf(ctx.state).toEqualTypeOf<Record<string, never>>()
       expectTypeOf(ctx).not.toHaveProperty('sourceZone')
       expectTypeOf(ctx).not.toHaveProperty('refresh')
       expectTypeOf(ctx).not.toHaveProperty('success')
       expectTypeOf(ctx).not.toHaveProperty('embedId')
       expectTypeOf(ctx).not.toHaveProperty('embedIds')
+      expectTypeOf(ctx).not.toHaveProperty('embedStates')
       return blocks.callout(ctx.params.id)
     })
     invoices.zone('totals').use((ctx) => {
       expectTypeOf(ctx.embedId).toEqualTypeOf<string | undefined>()
+      expectTypeOf(ctx.state).toEqualTypeOf<Record<string, never>>()
       expectTypeOf(ctx).not.toHaveProperty('redirect')
       expectTypeOf(ctx).not.toHaveProperty('refresh')
       expectTypeOf(ctx).not.toHaveProperty('sourceZone')
       expectTypeOf(ctx).not.toHaveProperty('embedIds')
+      expectTypeOf(ctx).not.toHaveProperty('embedStates')
       return blocks.callout('Totals')
     })
     invoices.action('approve').use((ctx) => {
@@ -220,6 +229,8 @@ test.group('Types | ctx.params', () => {
       expectTypeOf(ctx.embedId).toEqualTypeOf<string | undefined>()
       expectTypeOf(ctx).not.toHaveProperty('embedData')
       expectTypeOf(ctx).not.toHaveProperty('embedIds')
+      expectTypeOf(ctx).not.toHaveProperty('state')
+      expectTypeOf(ctx).not.toHaveProperty('embedStates')
       return ctx.refresh()
     })
   })
@@ -449,5 +460,185 @@ test.group('Types | ctx helpers', () => {
     const requireSignIn: Middleware = async (ctx, next) =>
       ctx.user === undefined ? ctx.fail('Sign in', 401) : next()
     void requireSignIn
+  })
+})
+
+test.group('Types | state', () => {
+  test('define StateDefinitionContract, StateDefinitions, InferStateValue and ParsedState', ({
+    expectTypeOf,
+  }) => {
+    const pageState: StateDefinitionContract<number> = {
+      parse(raw) {
+        expectTypeOf(raw).toEqualTypeOf<RawStateValue | undefined>()
+        return typeof raw === 'string' ? Number(raw) : 1
+      },
+    }
+    const statusState: StateDefinitionContract<string[]> = {
+      parse(raw) {
+        if (Array.isArray(raw)) {
+          return raw
+        }
+        return typeof raw === 'string' ? [raw] : []
+      },
+    }
+
+    expectTypeOf(pageState).toExtend<StateDefinitionContract>()
+    expectTypeOf<{ page: typeof pageState }>().toExtend<StateDefinitions>()
+    expectTypeOf<InferStateValue<typeof pageState>>().toEqualTypeOf<number>()
+    expectTypeOf<InferStateValue<typeof statusState>>().toEqualTypeOf<string[]>()
+    expectTypeOf<ParsedState<Record<never, never>>>().toEqualTypeOf<Record<string, never>>()
+    expectTypeOf<
+      ParsedState<{ readonly page: typeof pageState; readonly status: typeof statusState }>
+    >().toEqualTypeOf<{ readonly page: number; readonly status: string[] }>()
+  })
+
+  test('narrow ctx.state on ViewDefinition and ZoneDefinition with .state()', ({
+    expectTypeOf,
+  }) => {
+    const pageState: StateDefinitionContract<number> = {
+      parse: (raw) => (typeof raw === 'string' ? Number(raw) : 1),
+    }
+    const sortState: StateDefinitionContract<'asc' | 'desc'> = {
+      parse: (raw) => (raw === 'asc' ? 'asc' : 'desc'),
+    }
+    const invoices = defineResource('invoices')
+
+    invoices
+      .view('index')
+      .state({
+        page: pageState,
+        sort: sortState,
+        search: {
+          parse(raw) {
+            expectTypeOf(raw).toEqualTypeOf<RawStateValue | undefined>()
+            return typeof raw === 'string' ? raw : ''
+          },
+        },
+      })
+      .use((ctx) => {
+        expectTypeOf(ctx.state).toEqualTypeOf<{
+          readonly page: number
+          readonly sort: 'asc' | 'desc'
+          readonly search: string
+        }>()
+        void (() => {
+          /** @ts-expect-error -- undeclared state keys are rejected */
+          void ctx.state.unknownKey
+          /** @ts-expect-error -- parsed state properties are readonly */
+          ctx.state.page = 2
+        })
+        return blocks.callout(`Page ${ctx.state.page}`)
+      })
+
+    invoices
+      .zone('totals', ['id'])
+      .embedData<{ total: number }>()
+      .state({ page: pageState, sort: sortState })
+      .public()
+      .use((ctx) => {
+        expectTypeOf(ctx.embedData).toEqualTypeOf<{ total: number } | undefined>()
+        expectTypeOf(ctx.state).toEqualTypeOf<{
+          readonly page: number
+          readonly sort: 'asc' | 'desc'
+        }>()
+        return blocks.callout(`Totals ${ctx.params.id}`)
+      })
+
+    invoices
+      .zone('reverseOrder', ['id'])
+      .state({ page: pageState })
+      .embedData<{ total: number }>()
+      .use((ctx) => {
+        expectTypeOf(ctx.embedData).toEqualTypeOf<{ total: number } | undefined>()
+        expectTypeOf(ctx.state).toEqualTypeOf<{ readonly page: number }>()
+        return blocks.callout(`Reverse ${ctx.params.id}`)
+      })
+  })
+
+  test('replace inferred state types when .state() is chained more than once', ({
+    expectTypeOf,
+  }) => {
+    const pageState: StateDefinitionContract<number> = {
+      parse: (raw) => (typeof raw === 'string' ? Number(raw) : 1),
+    }
+    const currencyState: StateDefinitionContract<'USD' | 'EUR'> = {
+      parse: (raw) => (raw === 'EUR' ? 'EUR' : 'USD'),
+    }
+    const invoices = defineResource('invoices')
+
+    invoices
+      .view('index')
+      .state({ page: pageState })
+      .state({ currency: currencyState })
+      .use((ctx) => {
+        expectTypeOf(ctx.state).toEqualTypeOf<{ readonly currency: 'USD' | 'EUR' }>()
+        void (() => {
+          /** @ts-expect-error -- replaced state keys are no longer present */
+          void ctx.state.page
+        })
+        return blocks.callout(ctx.state.currency)
+      })
+
+    invoices
+      .zone('totals')
+      .state({ page: pageState })
+      .state({ currency: currencyState })
+      .use((ctx) => {
+        expectTypeOf(ctx.state).toEqualTypeOf<{ readonly currency: 'USD' | 'EUR' }>()
+        void (() => {
+          /** @ts-expect-error -- replaced state keys are no longer present */
+          void ctx.state.page
+        })
+        return blocks.callout(ctx.state.currency)
+      })
+  })
+
+  test('accept stateful definitions in ctx.redirect, ctx.refreshZone and blocks.embed', ({
+    expectTypeOf,
+  }) => {
+    const pageState: StateDefinitionContract<number> = {
+      parse: (raw) => (typeof raw === 'string' ? Number(raw) : 1),
+    }
+    const invoices = defineResource('invoices')
+    const show = invoices
+      .view('show', ['id'])
+      .state({ page: pageState })
+      .use((ctx) => blocks.callout(`${ctx.params.id}:${ctx.state.page}`))
+    const payments = invoices
+      .zone('payments', ['id'])
+      .embedData<{ total: number }>()
+      .state({ page: pageState })
+      .use((ctx) => blocks.callout(`${ctx.params.id}:${ctx.state.page}`))
+
+    const checkStatefulTargets = (ctx: Context) => {
+      expectTypeOf(ctx.redirect(show, ['7'])).toEqualTypeOf<RedirectResponse>()
+      expectTypeOf(ctx.refreshZone(payments, ['7'])).toEqualTypeOf<RefreshResponse>()
+      blocks.embed(payments, ['7'], { total: 500 })
+      void (() => {
+        /** @ts-expect-error -- stateful view still requires its params */
+        ctx.redirect(show)
+        /** @ts-expect-error -- stateful zone still requires its params */
+        ctx.refreshZone(payments)
+        /** @ts-expect-error -- stateful zone with embedData still requires embedData */
+        blocks.embed(payments, ['7'])
+      })
+    }
+    void checkStatefulTargets
+  })
+
+  test('reject invalid state definitions and calling .state() on actions', () => {
+    const invoices = defineResource('invoices')
+    const approve = invoices.action('approve', ['id'])
+
+    void (() => {
+      /** @ts-expect-error -- state entries must implement StateDefinitionContract */
+      invoices.view('invalid1').state({ page: { default: 1 } })
+      /** @ts-expect-error -- parse must accept RawStateValue | undefined */
+      invoices.view('invalid2').state({ page: { parse: (raw: string) => Number(raw) } })
+      /** @ts-expect-error -- state entries must implement StateDefinitionContract */
+      invoices.zone('invalid3').state({ page: 1 })
+      /** @ts-expect-error -- ActionDefinition does not expose .state() */
+      approve.state({ page: { parse: () => 1 } })
+    })
   })
 })

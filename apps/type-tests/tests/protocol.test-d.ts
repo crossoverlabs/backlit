@@ -11,6 +11,8 @@ import type {
   Link,
   LinkMode,
   Manifest,
+  RawStateRecord,
+  RawStateValue,
   RedirectResponse,
   RefreshResponse,
   Slot,
@@ -291,4 +293,37 @@ test('RefreshResponse supports optional scope "zone" and ZoneAddress[] zones', (
 
 test('ErrorResponse.fields maps field names to arrays of messages and is optional', () => {
   expectTypeOf<ErrorResponse['fields']>().toEqualTypeOf<Record<string, string[]> | undefined>()
+})
+
+test('RawStateValue and RawStateRecord represent recursive URL transport state values', () => {
+  const page: RawStateValue = '2'
+  const statuses: RawStateValue = ['paid', 'open']
+  const filter: RawStateRecord = { currency: 'USD', tags: ['priority', 'vip'] }
+  const state: RawStateRecord = { page, status: statuses, filter }
+
+  expectTypeOf<RawStateValue>().toEqualTypeOf<string | string[] | RawStateRecord>()
+  expectTypeOf<RawStateRecord>().toEqualTypeOf<{ [key: string]: RawStateValue }>()
+
+  void (() => {
+    // @ts-expect-error -- RawStateValue rejects numbers
+    const numeric: RawStateValue = 2
+    // @ts-expect-error -- RawStateValue rejects booleans
+    const flag: RawStateValue = true
+    // @ts-expect-error -- RawStateValue rejects null
+    const empty: RawStateValue = null
+    // @ts-expect-error -- RawStateValue rejects undefined
+    const missing: RawStateValue = undefined
+    // @ts-expect-error -- RawStateValue rejects mixed arrays
+    const mixed: RawStateValue = ['paid', 2]
+    // @ts-expect-error -- RawStateRecord values must be RawStateValue
+    const badRecord: RawStateRecord = { page: 2 }
+    void numeric
+    void flag
+    void empty
+    void missing
+    void mixed
+    void badRecord
+  })
+
+  void state
 })

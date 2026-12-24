@@ -59,7 +59,8 @@ declare module '@usebacklit/sdk' {
      * ```
      */
     redirect<Params extends readonly string[]>(
-      view: ViewDefinition<Params>,
+      /* oxlint-disable-next-line typescript/no-explicit-any -- redirect ignores State and ViewDefinition is invariant in State */
+      view: ViewDefinition<Params, any>,
       ...args: DefinitionArgs<Params>
     ): RedirectResponse
     redirect(target: RedirectUrl): RedirectResponse
@@ -139,8 +140,8 @@ declare module '@usebacklit/sdk' {
      * ```
      */
     refreshZone<Params extends readonly string[]>(
-      /* oxlint-disable-next-line typescript/no-explicit-any -- refreshZone ignores EmbedData and ZoneDefinition is invariant in EmbedData */
-      zone: ZoneDefinition<Params, any>,
+      /* oxlint-disable-next-line typescript/no-explicit-any -- refreshZone ignores EmbedData and State and ZoneDefinition is invariant in both */
+      zone: ZoneDefinition<Params, any, any>,
       ...args: DefinitionArgs<Params>
     ): RefreshResponse
   }

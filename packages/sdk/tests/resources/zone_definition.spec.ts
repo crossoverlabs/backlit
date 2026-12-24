@@ -9,6 +9,7 @@
 
 import { test } from '@japa/runner'
 import { RuntimeException } from '@poppinss/exception'
+import { EmbedId, HttpKernel } from '@usebacklit/foundation'
 
 import {
   blocks,
@@ -17,10 +18,11 @@ import {
   HttpException,
   NotFoundException,
   responseBuilder,
+  type StateDefinitionContract,
   type ZoneContext,
   type ZoneHandler,
 } from '../../src/main.ts'
-import { ContextFactory } from '../../src/factories/main.ts'
+import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
 import { NoteBlockBuilder } from '../helpers/note_block_builder.ts'
 import packageJson from '../../package.json' with { type: 'json' }
 
@@ -374,5 +376,365 @@ test.group('ZoneDefinition', () => {
       RuntimeException,
       'The zone "invoices.totals" has no handler. Register a handler with .use()'
     )
+  })
+})
+
+test.group('ZoneDefinition | state', () => {
+  test('parse declared state keys on direct zone execution into a null-prototype object', async ({
+    assert,
+  }) => {
+    const observed: {
+      currency: string
+      statuses: string[]
+      prototype: unknown
+      keys: string[]
+    }[] = []
+    const currencyState: StateDefinitionContract<string> = {
+      parse: (raw) => (typeof raw === 'string' ? raw : 'USD'),
+    }
+    const statusState: StateDefinitionContract<string[]> = {
+      parse: (raw) => {
+        if (Array.isArray(raw)) {
+          return raw
+        }
+        return typeof raw === 'string' ? [raw] : []
+      },
+    }
+    const invoices = defineResource('invoices')
+    invoices
+      .zone('totals', ['id'])
+      .state({ currency: currencyState, status: statusState })
+      .use((ctx) => {
+        observed.push({
+          currency: ctx.state.currency,
+          statuses: ctx.state.status,
+          prototype: Object.getPrototypeOf(ctx.state),
+          keys: Object.keys(ctx.state),
+        })
+        return blocks.callout(`${ctx.params.id}:${ctx.state.currency}`)
+      })
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      args: ['42'],
+    })
+    await resolved?.execute(
+      new ContextFactory()
+        .merge({
+          kind: 'zone',
+          resource: 'invoices',
+          name: 'totals',
+          args: ['42'],
+          user: {},
+          state: { currency: 'GBP', status: ['paid', 'open'], ignored: 'x' },
+        })
+        .create()
+    )
+
+    assert.deepEqual(observed, [
+      {
+        currency: 'GBP',
+        statuses: ['paid', 'open'],
+        prototype: null,
+        keys: ['currency', 'status'],
+      },
+    ])
+  })
+
+  test('preserve both embedData and state regardless of chaining order', async ({ assert }) => {
+    const currencyState: StateDefinitionContract<string> = {
+      parse: (raw) => (typeof raw === 'string' ? raw : 'USD'),
+    }
+    const invoices = defineResource('invoices')
+    const embedFirst = invoices
+      .zone('embedFirst')
+      .embedData<{ amount: number }>()
+      .state({ currency: currencyState })
+      .use((ctx) => blocks.callout(`${ctx.embedData?.amount ?? 0} ${ctx.state.currency}`))
+    const stateFirst = invoices
+      .zone('stateFirst')
+      .state({ currency: currencyState })
+      .embedData<{ amount: number }>()
+      .use((ctx) => blocks.callout(`${ctx.embedData?.amount ?? 0} ${ctx.state.currency}`))
+    invoices
+      .view('dashboard')
+      .use(() => [
+        blocks.embed(embedFirst, [], { amount: 100 }),
+        blocks.embed(stateFirst, [], { amount: 200 }),
+      ])
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'dashboard' },
+      navigation: [],
+    })
+
+    const embedFirstId = EmbedId.fromAddress({
+      resource: 'invoices',
+      zone: 'embedFirst',
+    }).toString()
+    const stateFirstId = EmbedId.fromAddress({
+      resource: 'invoices',
+      zone: 'stateFirst',
+    }).toString()
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'dashboard',
+      args: [],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory()
+        .merge({
+          kind: 'view',
+          user: {},
+          embedStates: {
+            [embedFirstId]: { currency: 'EUR' },
+            [stateFirstId]: { currency: 'JPY' },
+          },
+        })
+        .create()
+    )
+
+    assert.deepEqual(response, {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+      content: [
+        {
+          kind: 'embed',
+          id: embedFirstId,
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'embedFirst' },
+            slots: { content: [{ kind: 'callout', title: '100 EUR' }] },
+          },
+        },
+        {
+          kind: 'embed',
+          id: stateFirstId,
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'stateFirst' },
+            slots: { content: [{ kind: 'callout', title: '200 JPY' }] },
+          },
+        },
+      ],
+    })
+  })
+
+  test('expose an empty null-prototype ctx.state when .state() is omitted on a zone', async ({
+    assert,
+  }) => {
+    const observed: { keys: string[]; prototype: unknown }[] = []
+    const invoices = defineResource('invoices')
+    invoices.zone('totals').use((ctx) => {
+      observed.push({
+        keys: Object.keys(ctx.state),
+        prototype: Object.getPrototypeOf(ctx.state),
+      })
+      return blocks.callout('Totals')
+    })
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      args: [],
+    })
+    await resolved?.execute(
+      new ContextFactory()
+        .merge({
+          kind: 'zone',
+          resource: 'invoices',
+          name: 'totals',
+          user: {},
+          state: { page: '9' },
+        })
+        .create()
+    )
+
+    assert.deepEqual(observed, [{ keys: [], prototype: null }])
+  })
+
+  test('replace previous state definitions when .state() is called again on a zone', async ({
+    assert,
+  }) => {
+    let firstParseCalled = false
+    const invoices = defineResource('invoices')
+    invoices
+      .zone('totals')
+      .state({
+        page: {
+          parse() {
+            firstParseCalled = true
+            return 1
+          },
+        },
+      })
+      .state({
+        currency: {
+          parse: (raw) => (typeof raw === 'string' ? raw : 'USD'),
+        },
+      })
+      .use((ctx) => blocks.callout(ctx.state.currency))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+
+    const resolved = await app.resolve({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      args: [],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory()
+        .merge({
+          kind: 'zone',
+          resource: 'invoices',
+          name: 'totals',
+          user: {},
+          state: { page: '3', currency: 'CAD' },
+        })
+        .create()
+    )
+
+    assert.isFalse(firstParseCalled)
+    assert.deepEqual(response, {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+      content: [
+        {
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'totals' },
+          slots: { content: [{ kind: 'callout', title: 'CAD' }] },
+        },
+      ],
+    })
+  })
+
+  test('route URL v and e state end-to-end through HttpKernel into stateful views and zones', async ({
+    assert,
+  }) => {
+    const pageState: StateDefinitionContract<number> = {
+      parse(raw) {
+        const parsed = typeof raw === 'string' ? Number.parseInt(raw, 10) : Number.NaN
+        return Number.isInteger(parsed) && parsed >= 1 ? parsed : 1
+      },
+    }
+    const currencyState: StateDefinitionContract<string> = {
+      parse: (raw) => (typeof raw === 'string' ? raw : 'USD'),
+    }
+    const invoices = defineResource('invoices')
+    const totals = invoices
+      .zone('totals')
+      .public()
+      .state({ currency: currencyState })
+      .use((ctx) => blocks.callout(`Totals:${ctx.embedId}:${ctx.state.currency}`))
+    invoices
+      .view('index')
+      .public()
+      .state({ page: pageState })
+      .use((ctx) => [
+        blocks.callout(`View page ${ctx.state.page}`),
+        blocks.embed(totals).key('sidebar'),
+      ])
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
+    })
+    const kernel = new HttpKernel(app, { onError: () => {} })
+    const defaultTotalsId = EmbedId.fromAddress({ resource: 'invoices', zone: 'totals' }).toString()
+
+    const viewReply = await kernel.handle(
+      new HttpDataFactory()
+        .merge({
+          url: new URL('https://app.test/views/invoices/index?v[page]=4&e[sidebar][currency]=EUR'),
+        })
+        .create(),
+      { kind: 'view', resource: 'invoices', name: 'index', args: [] }
+    )
+    const explicitZoneReply = await kernel.handle(
+      new HttpDataFactory()
+        .merge({
+          url: new URL('https://app.test/zones/invoices/totals?e[sidebar][currency]=EUR'),
+          headers: new Headers({ 'x-backlit-embed-id': 'sidebar' }),
+        })
+        .create(),
+      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] }
+    )
+    const fallbackZoneReply = await kernel.handle(
+      new HttpDataFactory()
+        .merge({
+          url: new URL(
+            `https://app.test/zones/invoices/totals?e[${defaultTotalsId}][currency]=GBP`
+          ),
+        })
+        .create(),
+      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] }
+    )
+
+    assert.deepEqual(JSON.parse(viewReply.body as string), {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+      content: [
+        { kind: 'callout', title: 'View page 4' },
+        {
+          kind: 'embed',
+          id: 'sidebar',
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'totals' },
+            slots: { content: [{ kind: 'callout', title: 'Totals:sidebar:EUR' }] },
+          },
+        },
+      ],
+    })
+    assert.deepEqual(JSON.parse(explicitZoneReply.body as string), {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+      content: [
+        {
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'totals' },
+          slots: { content: [{ kind: 'callout', title: 'Totals:sidebar:EUR' }] },
+        },
+      ],
+    })
+    assert.deepEqual(JSON.parse(fallbackZoneReply.body as string), {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+      content: [
+        {
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'totals' },
+          slots: { content: [{ kind: 'callout', title: `Totals:${defaultTotalsId}:GBP` }] },
+        },
+      ],
+    })
   })
 })

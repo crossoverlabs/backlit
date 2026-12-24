@@ -15,7 +15,13 @@ import type {
 } from '@usebacklit/foundation/types'
 
 import debug from '../debug.ts'
-import type { HandlerContext, ResourceLoader, ResourceLoaders } from '../types/resources.ts'
+import type {
+  ActionContext,
+  ResourceLoader,
+  ResourceLoaders,
+  ViewContext,
+  ZoneContext,
+} from '../types/resources.ts'
 import type { ActionDefinition } from './action_definition.ts'
 import { Resource } from './resource.ts'
 import type { ViewDefinition } from './view_definition.ts'
@@ -174,7 +180,8 @@ export class ResourceResolver implements ResolverContract {
     return {
       isPublic: definition.isPublic,
       params: definition.params,
-      execute: (ctx, input) => definition.execute(ctx as HandlerContext, input),
+      execute: (ctx, input) =>
+        definition.execute(ctx as unknown as ViewContext & ZoneContext & ActionContext, input),
     }
   }
 }
