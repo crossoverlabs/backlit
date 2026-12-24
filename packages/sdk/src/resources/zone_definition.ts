@@ -147,8 +147,14 @@ export class ZoneDefinition<
   state<const Definitions extends StateDefinitions>(
     definitions: Definitions
   ): ZoneDefinition<Params, EmbedData, Definitions> {
-    if (this.#stateDefinitions !== undefined) {
-      debug('zone "%s.%s" replaces its state definitions', this.resource, this.name)
+    if (debug.enabled) {
+      debug(
+        'zone "%s.%s" %s state definitions %O',
+        this.resource,
+        this.name,
+        this.#stateDefinitions !== undefined ? 'replaces its' : 'declares',
+        Object.keys(definitions)
+      )
     }
     this.#stateDefinitions = definitions
     return this as unknown as ZoneDefinition<Params, EmbedData, Definitions>

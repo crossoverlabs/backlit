@@ -127,8 +127,14 @@ export class ViewDefinition<
   state<const Definitions extends StateDefinitions>(
     definitions: Definitions
   ): ViewDefinition<Params, Definitions> {
-    if (this.#stateDefinitions !== undefined) {
-      debug('view "%s.%s" replaces its state definitions', this.resource, this.name)
+    if (debug.enabled) {
+      debug(
+        'view "%s.%s" %s state definitions %O',
+        this.resource,
+        this.name,
+        this.#stateDefinitions !== undefined ? 'replaces its' : 'declares',
+        Object.keys(definitions)
+      )
     }
     this.#stateDefinitions = definitions
     return this as unknown as ViewDefinition<Params, Definitions>
