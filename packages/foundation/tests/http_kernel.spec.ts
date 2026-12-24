@@ -2394,6 +2394,8 @@ test.group('HttpKernel | URL state and embed ID', () => {
 
       assert.lengthOf(contexts, 1)
       assert.equal(contexts[0]?.embedId, embedId)
+      assert.notStrictEqual(contexts[0]?.state, Object.prototype)
+      assert.isUndefined(contexts[0]?.state.constructor)
       assert.deepEqual(Object.keys(contexts[0]?.state ?? {}), [])
       assert.isNull(Object.getPrototypeOf(contexts[0]?.state))
       assert.deepEqual(contexts[0]?.embedStates, { other: { currency: 'USD' } })
