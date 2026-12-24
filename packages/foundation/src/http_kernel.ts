@@ -291,7 +291,7 @@ export class HttpKernel {
    * embed ID from `x-backlit-embed-id` (falling back to the default hashed
    * embed ID for the zone address).
    */
-  // beacon-allow server-package-design: "Write a debug log at each choice that the code makes, such as a fallback" — intentionally omits noisy per-request debug logs for ignored x-backlit-embed-id headers and empty embed state defaults while EmbedId.fromAddress logs derived fallback hashes.
+  // beacon-allow server-package-design: "Write a debug log at each choice that the code makes, such as a fallback" and "Write a debug log when the code skips an input or refuses a change of state" — hot-path URL state parsing stays silent for ignored x-backlit-embed-id headers, malformed v/e/e[embedId] query inputs, and empty state defaults to avoid noisy per-request debug output while EmbedId.fromAddress logs derived fallback hashes.
   #parseUrlState(
     http: HttpData,
     address: HandlerAddress
@@ -303,14 +303,14 @@ export class HttpKernel {
       return {}
     }
 
-    const raw = http.url.search.startsWith('?') ? http.url.search.slice(1) : http.url.search
-    const parsed = raw === '' ? undefined : parseQuery(raw, PICOQUERY_OPTIONS)
-    const rawView = parsed?.v
+    const rawQuery = http.url.search.startsWith('?') ? http.url.search.slice(1) : http.url.search
+    const parsedQuery = rawQuery === '' ? undefined : parseQuery(rawQuery, PICOQUERY_OPTIONS)
+    const rawView = parsedQuery?.v
     const isViewRecord = typeof rawView === 'object' && rawView !== null && !Array.isArray(rawView)
     const viewState = isViewRecord
       ? (rawView as RawStateRecord)
       : (Object.create(null) as RawStateRecord)
-    const rawEmbeds = parsed?.e
+    const rawEmbeds = parsedQuery?.e
     const isEmbedsObject = typeof rawEmbeds === 'object' && rawEmbeds !== null
     const embedStates = isEmbedsObject
       ? (rawEmbeds as Record<string, RawStateRecord>)

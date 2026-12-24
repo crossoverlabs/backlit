@@ -2357,44 +2357,47 @@ test.group('HttpKernel | URL state and embed ID', () => {
     })
   })
 
-  test('default ctx.state to an empty null-prototype object when e has no entry for x-backlit-embed-id', async ({
-    assert,
-  }) => {
-    const contexts: Context[] = []
-    const resolver = new InMemoryResolver().addZone(
-      { resource: 'invoices', name: 'totals' },
-      {
-        isPublic: true,
-        execute: async (ctx) => {
-          contexts.push(ctx)
-          return { ...successResponse }
+  test('default ctx.state to an empty null-prototype object when e has no own entry for {label}')
+    .with([
+      { label: 'an absent embed ID', embedId: 'missing_panel' },
+      { label: 'an inherited prototype key', embedId: '__proto__' },
+    ])
+    .run(async ({ assert }, { embedId }) => {
+      const contexts: Context[] = []
+      const resolver = new InMemoryResolver().addZone(
+        { resource: 'invoices', name: 'totals' },
+        {
+          isPublic: true,
+          execute: async (ctx) => {
+            contexts.push(ctx)
+            return { ...successResponse }
+          },
+        }
+      )
+      const http = new HttpDataFactory()
+        .merge({
+          url: new URL('http://localhost/backlit/zones/invoices/totals?e[other][currency]=USD'),
+          headers: new Headers({ 'x-backlit-embed-id': embedId }),
+        })
+        .create()
+
+      await new HttpKernel(new App(resolver), {
+        onError: (reportedError) => {
+          throw reportedError
         },
-      }
-    )
-    const http = new HttpDataFactory()
-      .merge({
-        url: new URL('http://localhost/backlit/zones/invoices/totals?e[other][currency]=USD'),
-        headers: new Headers({ 'x-backlit-embed-id': 'missing_panel' }),
+      }).handle(http, {
+        kind: 'zone',
+        resource: 'invoices',
+        name: 'totals',
+        args: [],
       })
-      .create()
 
-    await new HttpKernel(new App(resolver), {
-      onError: (reportedError) => {
-        throw reportedError
-      },
-    }).handle(http, {
-      kind: 'zone',
-      resource: 'invoices',
-      name: 'totals',
-      args: [],
+      assert.lengthOf(contexts, 1)
+      assert.equal(contexts[0]?.embedId, embedId)
+      assert.deepEqual(Object.keys(contexts[0]?.state ?? {}), [])
+      assert.isNull(Object.getPrototypeOf(contexts[0]?.state))
+      assert.deepEqual(contexts[0]?.embedStates, { other: { currency: 'USD' } })
     })
-
-    assert.lengthOf(contexts, 1)
-    assert.equal(contexts[0]?.embedId, 'missing_panel')
-    assert.deepEqual(Object.keys(contexts[0]?.state ?? {}), [])
-    assert.isNull(Object.getPrototypeOf(contexts[0]?.state))
-    assert.deepEqual(contexts[0]?.embedStates, { other: { currency: 'USD' } })
-  })
 
   test('fall back to the default hashed embedId when x-backlit-embed-id is absent on a zone request', async ({
     assert,
@@ -2761,37 +2764,40 @@ test.group('HttpKernel | URL state and embed ID', () => {
       assert.isNull(Object.getPrototypeOf(contexts[0]?.embedStates))
     })
 
-  test('default zone ctx.state to an empty null-prototype object when e[embedId] is scalar', async ({
-    assert,
-  }) => {
-    const contexts: Context[] = []
-    const resolver = new InMemoryResolver().addZone(
-      { resource: 'invoices', name: 'totals' },
-      {
-        isPublic: true,
-        execute: async (ctx) => {
-          contexts.push(ctx)
-          return { ...successResponse }
+  test('default zone ctx.state to an empty null-prototype object when e[embedId] is {label}')
+    .with([
+      { label: 'scalar', query: 'e[totals]=scalar' },
+      { label: 'a repeated scalar array', query: 'e[totals]=a&e[totals]=b' },
+    ])
+    .run(async ({ assert }, { query }) => {
+      const contexts: Context[] = []
+      const resolver = new InMemoryResolver().addZone(
+        { resource: 'invoices', name: 'totals' },
+        {
+          isPublic: true,
+          execute: async (ctx) => {
+            contexts.push(ctx)
+            return { ...successResponse }
+          },
+        }
+      )
+
+      await new HttpKernel(new App(resolver), {
+        onError: (reportedError) => {
+          throw reportedError
         },
-      }
-    )
+      }).handle(
+        new HttpDataFactory()
+          .merge({
+            url: new URL(`http://localhost/backlit/zones/invoices/totals?${query}`),
+            headers: new Headers({ 'x-backlit-embed-id': 'totals' }),
+          })
+          .create(),
+        { kind: 'zone', resource: 'invoices', name: 'totals', args: [] }
+      )
 
-    await new HttpKernel(new App(resolver), {
-      onError: (reportedError) => {
-        throw reportedError
-      },
-    }).handle(
-      new HttpDataFactory()
-        .merge({
-          url: new URL('http://localhost/backlit/zones/invoices/totals?e[totals]=scalar'),
-          headers: new Headers({ 'x-backlit-embed-id': 'totals' }),
-        })
-        .create(),
-      { kind: 'zone', resource: 'invoices', name: 'totals', args: [] }
-    )
-
-    assert.lengthOf(contexts, 1)
-    assert.deepEqual(Object.keys(contexts[0]?.state ?? {}), [])
-    assert.isNull(Object.getPrototypeOf(contexts[0]?.state))
-  })
+      assert.lengthOf(contexts, 1)
+      assert.deepEqual(Object.keys(contexts[0]?.state ?? {}), [])
+      assert.isNull(Object.getPrototypeOf(contexts[0]?.state))
+    })
 })
