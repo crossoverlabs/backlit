@@ -154,6 +154,34 @@ test.group('StateQueryParser | parsing', () => {
     assert.equal((viewState.filter as RawStateRecord).toString, 'nested')
     assert.deepEqual((viewState.filter as RawStateRecord).valueOf, ['one', 'two'])
   })
+
+  test('parse repeated trailing empty bracket array keys for v and e', ({ assert }) => {
+    const { viewState, embedStates } = stateQueryParser.parse(
+      '?v[status][]=paid&v[status][]=open&e[totals][tags][]=vip&e[totals][tags][]=urgent'
+    )
+
+    assert.deepEqual(viewState, Object.assign(Object.create(null), { status: ['paid', 'open'] }))
+    assert.deepEqual(
+      embedStates,
+      Object.assign(Object.create(null), {
+        totals: Object.assign(Object.create(null), { tags: ['vip', 'urgent'] }),
+      })
+    )
+  })
+
+  test('decode plus characters as spaces in key segments', ({ assert }) => {
+    const { viewState, embedStates } = stateQueryParser.parse(
+      '?v[sort+order]=desc&e[a+b+c][page]=1'
+    )
+
+    assert.deepEqual(viewState, Object.assign(Object.create(null), { 'sort order': 'desc' }))
+    assert.deepEqual(
+      embedStates,
+      Object.assign(Object.create(null), {
+        'a b c': Object.assign(Object.create(null), { page: '1' }),
+      })
+    )
+  })
 })
 
 test.group('StateQueryParser | isolation and malformed input', () => {
@@ -179,6 +207,7 @@ test.group('StateQueryParser | isolation and malformed input', () => {
       { label: 'repeated scalar v', query: '?v=a&v=b' },
       { label: 'empty bracket v[]', query: '?v[]=a' },
       { label: 'empty embed id e[][page]', query: '?e[][page]=1' },
+      { label: 'trailing empty bracket on embed root e[totals][]', query: '?e[totals][]=scalar' },
     ])
     .run(({ assert }, { query }) => {
       const { viewState, embedStates } = stateQueryParser.parse(query)
@@ -223,6 +252,7 @@ test.group('StateQueryParser | security', () => {
         'v[filter][prototype]=6',
         'v[filter][safe]=ok',
         'e[__proto__][page]=1',
+        'e[%5F%5Fproto%5F%5F][page]=1',
         'e[constructor][page]=2',
         'e[prototype][page]=3',
         'e[totals][__proto__][polluted]=1',
@@ -270,7 +300,7 @@ test.group('StateQueryParser | security', () => {
     assert.isUndefined(embedStates.totals?.b1)
   })
 
-  test('safely ignore deeply nested payloads without overflowing the stack', ({ assert }) => {
+  test('ignore deeply nested payloads without overflowing the stack', ({ assert }) => {
     const deepBrackets = Array.from({ length: 500 }, (_, index) => `[k${index}]`).join('')
 
     const { viewState } = stateQueryParser.parse(`?v${deepBrackets}=boom&v[safe]=yes`)

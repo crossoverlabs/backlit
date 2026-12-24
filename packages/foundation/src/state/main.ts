@@ -11,6 +11,7 @@ import { InvalidArgumentsException } from '@poppinss/exception'
 import type { RawStateRecord, RawStateValue } from '@usebacklit/protocol'
 import { parse as parseQuery } from 'picoquery'
 
+import debug from '../debug.ts'
 import type { ParsedUrlState, StateQueryParserOptions } from '../types.ts'
 
 /**
@@ -106,6 +107,7 @@ export class StateQueryParser {
     }
 
     this.#maxDepth = maxDepth
+    debug('created state query parser with maxDepth %d', this.#maxDepth)
   }
 
   /**
@@ -120,19 +122,19 @@ export class StateQueryParser {
    * ```
    */
   parse(query: string): ParsedUrlState {
-    const trimmed = query.startsWith('?') ? query.slice(1) : query
+    const queryWithoutQuestionMark = query.startsWith('?') ? query.slice(1) : query
 
     /**
      * Return empty null-prototype records for an empty query string.
      */
-    if (trimmed === '') {
+    if (queryWithoutQuestionMark === '') {
       return {
         viewState: Object.create(null) as RawStateRecord,
         embedStates: Object.create(null) as Record<string, RawStateRecord>,
       }
     }
 
-    const { viewPairs, embedPairs } = this.#partitionPairs(trimmed)
+    const { viewPairs, embedPairs } = this.#partitionPairs(queryWithoutQuestionMark)
     const viewState = this.#parseNamespace(viewPairs)
     const embedStates = this.#parseEmbedNamespaces(embedPairs)
 
@@ -176,21 +178,34 @@ export class StateQueryParser {
       }
 
       /**
-       * Handle embed namespace pairs (`e[embedId][...]`).
+       * Skip foreign host parameters and scalar root keys outside `e[...]`.
        */
-      if (normalizedKey.startsWith('e[')) {
-        const extracted = this.#extractEmbedInnerKey(normalizedKey)
-        if (extracted !== null) {
-          const existing = embedPairs.get(extracted.embedId)
-          const entry =
-            rawValue === undefined ? extracted.innerKey : `${extracted.innerKey}=${rawValue}`
-          if (existing !== undefined) {
-            existing.push(entry)
-            return
-          }
-          embedPairs.set(extracted.embedId, [entry])
-        }
+      if (!normalizedKey.startsWith('e[')) {
+        return
       }
+
+      const extracted = this.#extractEmbedInnerKey(normalizedKey)
+
+      /**
+       * Skip invalid, scalar, forbidden, or over-deep embed state pairs.
+       */
+      if (extracted === null) {
+        return
+      }
+
+      const entry =
+        rawValue === undefined ? extracted.innerKey : `${extracted.innerKey}=${rawValue}`
+      const existing = embedPairs.get(extracted.embedId)
+
+      /**
+       * Append to the embed’s existing pair list when already seen.
+       */
+      if (existing !== undefined) {
+        existing.push(entry)
+        return
+      }
+
+      embedPairs.set(extracted.embedId, [entry])
     })
 
     return { viewPairs, embedPairs }
@@ -204,11 +219,19 @@ export class StateQueryParser {
     const segments = this.#readBracketSegments(normalizedKey, 1)
 
     /**
-     * Require at least one segment and enforce the maximum nesting depth.
+     * Skip malformed or empty `v[...]` bracket keys.
      */
-    const isOutOfBounds =
-      segments === null || segments.length === 0 || segments.length > this.#maxDepth
-    if (isOutOfBounds) {
+    const isEmptyOrMalformed = segments === null || segments.length === 0
+    if (isEmptyOrMalformed) {
+      debug('ignoring malformed view state key')
+      return null
+    }
+
+    /**
+     * Enforce the maximum nesting depth within the view state record.
+     */
+    if (segments.length > this.#maxDepth) {
+      debug('ignoring view state key exceeding maxDepth %d', this.#maxDepth)
       return null
     }
 
@@ -216,6 +239,7 @@ export class StateQueryParser {
      * Drop any path containing `__proto__`, `constructor`, or `prototype`.
      */
     if (this.#hasForbiddenSegment(segments)) {
+      debug('ignoring view state key with forbidden prototype segment')
       return null
     }
 
@@ -235,16 +259,18 @@ export class StateQueryParser {
      */
     const isTooShort = segments === null || segments.length < 2
     if (isTooShort) {
+      debug('ignoring malformed or scalar embed state key')
       return null
     }
 
     const [rawEmbedId, ...stateSegments] = segments
-    const exceedsMaxDepth = rawEmbedId === undefined || stateSegments.length > this.#maxDepth
+    const isOverMaxDepth = rawEmbedId === undefined || stateSegments.length > this.#maxDepth
 
     /**
      * Enforce the maximum nesting depth within the embed’s state record.
      */
-    if (exceedsMaxDepth) {
+    if (isOverMaxDepth) {
+      debug('ignoring embed state key exceeding maxDepth %d', this.#maxDepth)
       return null
     }
 
@@ -255,6 +281,7 @@ export class StateQueryParser {
      * Drop empty or prototype-polluting embed IDs.
      */
     if (isInvalidEmbedId) {
+      debug('ignoring embed state key with empty or forbidden embed ID')
       return null
     }
 
@@ -262,6 +289,7 @@ export class StateQueryParser {
      * Drop any state path containing `__proto__`, `constructor`, or `prototype`.
      */
     if (this.#hasForbiddenSegment(stateSegments)) {
+      debug('ignoring embed state key with forbidden prototype segment')
       return null
     }
 
@@ -356,6 +384,7 @@ export class StateQueryParser {
        * Fall back to the raw segment on malformed percent-encoding.
        */
       if (error instanceof URIError) {
+        debug('falling back to raw state key segment after malformed percent-encoding')
         return withSpaces
       }
       throw error
@@ -408,9 +437,12 @@ export class StateQueryParser {
       /**
        * Omit embeds whose entries were all discarded during sanitization.
        */
-      if (Object.keys(parsed).length > 0) {
-        embedStates[embedId] = parsed
+      if (Object.keys(parsed).length === 0) {
+        debug('omitting embed state slice with no valid entries after sanitization')
+        return
       }
+
+      embedStates[embedId] = parsed
     })
 
     return embedStates
@@ -427,6 +459,7 @@ export class StateQueryParser {
      * Stop descending once the maximum nesting depth is reached.
      */
     if (depth >= this.#maxDepth) {
+      debug('truncating parsed state record at maxDepth %d', this.#maxDepth)
       return clean
     }
 
@@ -435,6 +468,7 @@ export class StateQueryParser {
        * Strip prototype-pollution keys as defense in depth.
        */
       if (FORBIDDEN_KEYS.has(key)) {
+        debug('dropping forbidden key during state sanitization')
         return
       }
 
@@ -467,12 +501,21 @@ export class StateQueryParser {
       const hasPrototypeCollision = typeof value[0] === 'function'
       const strings = value.filter((item): item is string => typeof item === 'string')
 
+      /**
+       * Drop arrays that contain no representable string entries.
+       */
       if (strings.length === 0) {
+        debug('dropping non-string array entry during state sanitization')
         return undefined
       }
 
+      /**
+       * Unwrap a single string that `picoquery` paired with an inherited
+       * `Object.prototype` method on a nested plain object.
+       */
       const isSingleUnwrappedValue = hasPrototypeCollision && strings.length === 1
       if (isSingleUnwrappedValue) {
+        debug('unwrapping Object.prototype method collision during state sanitization')
         return strings[0]
       }
 
@@ -489,6 +532,7 @@ export class StateQueryParser {
       return Object.keys(nested).length > 0 ? nested : undefined
     }
 
+    debug('dropping unsupported or over-deep value during state sanitization')
     return undefined
   }
 }
