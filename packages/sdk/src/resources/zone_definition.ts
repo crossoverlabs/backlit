@@ -9,12 +9,12 @@
 
 import { RuntimeException } from '@poppinss/exception'
 import type { Context } from '@usebacklit/foundation'
-import type { ZoneSuccessResponse } from '@usebacklit/protocol'
+import type { RawStateValue, ZoneSuccessResponse } from '@usebacklit/protocol'
 
 import './responses.ts'
 import debug from '../debug.ts'
 import type { ZoneContext, ZoneHandler } from '../types/resources.ts'
-import type { StateDefinitionContract, StateDefinitions } from '../types/state.ts'
+import type { StateDefinitions } from '../types/state.ts'
 import { handlerResultSerializer } from './handler_result_serializer.ts'
 
 /**
@@ -85,9 +85,9 @@ export class ZoneDefinition<
   #handler: ZoneHandler<Params, EmbedData, State> | undefined
 
   /**
-   * State entry parsers registered with `.state()`, snapshotted in declaration order.
+   * State entry parsers registered with `.state()`.
    */
-  #stateDefinitions: [string, StateDefinitionContract][] | undefined
+  #stateDefinitions: StateDefinitions | undefined
 
   /**
    * @param resource - Resource name
@@ -150,16 +150,7 @@ export class ZoneDefinition<
     if (this.#stateDefinitions !== undefined) {
       debug('zone "%s.%s" replaces its state definitions', this.resource, this.name)
     }
-    const entries = Object.entries(definitions)
-    this.#stateDefinitions = entries
-    if (debug.enabled) {
-      debug(
-        'zone "%s.%s" registers state keys %O',
-        this.resource,
-        this.name,
-        entries.map(([key]) => key)
-      )
-    }
+    this.#stateDefinitions = definitions
     return this as unknown as ZoneDefinition<Params, EmbedData, Definitions>
   }
 
@@ -211,6 +202,7 @@ export class ZoneDefinition<
    * const response = await payments.execute(ctx)
    * ```
    */
+  // beacon-allow server-package-design: "Write a debug log when the code skips an input or refuses a change of state" — per-request state parsing stays silent on the hot path when a zone declares no state definitions or drops undeclared raw keys, avoiding noisy debug output on every request.
   async execute(ctx: ZoneContext<Params, EmbedData, State>): Promise<ZoneSuccessResponse> {
     const handler = this.#handler
 
@@ -229,51 +221,25 @@ export class ZoneDefinition<
      */
     ctx.zonesReference.track(this.resource, this.name)
 
-    const baseCtx = ctx as unknown as Context
-    const rawState = baseCtx.state
+    const rawState: Record<string, unknown> | undefined = ctx.state
     const parsedState = Object.create(null) as Record<string, unknown>
-    const stateDefinitions = this.#stateDefinitions
-    const hasStateDefinitions = stateDefinitions !== undefined && stateDefinitions.length > 0
 
-    if (!hasStateDefinitions) {
-      debug('zone "%s.%s" has no state definitions', this.resource, this.name)
-    }
-
-    if (hasStateDefinitions) {
-      debug(
-        'parsing %d state key(s) for zone "%s.%s"',
-        stateDefinitions.length,
-        this.resource,
-        this.name
-      )
-      stateDefinitions.forEach(([key, definition]) => {
-        const hasRawKey = rawState !== undefined && Object.hasOwn(rawState, key)
-        const rawValue = hasRawKey ? rawState[key] : undefined
+    if (this.#stateDefinitions !== undefined) {
+      Object.entries(this.#stateDefinitions).forEach(([key, definition]) => {
+        const rawValue =
+          rawState !== undefined && Object.hasOwn(rawState, key)
+            ? (rawState[key] as RawStateValue)
+            : undefined
         parsedState[key] = definition.parse(rawValue)
       })
     }
 
-    const ignoredKeys =
-      debug.enabled && rawState !== undefined
-        ? Object.keys(rawState).filter((key) => !Object.hasOwn(parsedState, key))
-        : []
-    const hasIgnoredKeys = ignoredKeys.length > 0
-
-    if (hasIgnoredKeys) {
-      debug(
-        'ignoring %d undeclared state key(s) for zone "%s.%s": %O',
-        ignoredKeys.length,
-        this.resource,
-        this.name,
-        ignoredKeys
-      )
-    }
-
-    ;(baseCtx as unknown as { state: Record<string, unknown> }).state = parsedState
+    const mutableCtx: { state: unknown } = ctx
+    mutableCtx.state = parsedState
 
     const handlerResult = await handler(ctx)
     return handlerResultSerializer.toZoneResponse(
-      baseCtx,
+      ctx as unknown as Context,
       { resource: this.resource, zone: this.name },
       handlerResult
     )

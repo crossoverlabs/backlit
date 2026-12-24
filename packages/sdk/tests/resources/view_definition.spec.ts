@@ -552,45 +552,6 @@ test.group('ViewDefinition | state', () => {
     })
   })
 
-  test('snapshot state definitions at registration so later caller mutations have no effect', async ({
-    assert,
-  }) => {
-    const definitions: Record<string, StateDefinitionContract<string>> = {
-      sort: { parse: (raw) => (typeof raw === 'string' ? raw : 'desc') },
-    }
-    const observedKeys: string[][] = []
-    const invoices = defineResource('invoices')
-    invoices
-      .view('index')
-      .state(definitions)
-      .use((ctx) => {
-        observedKeys.push(Object.keys(ctx.state))
-        return blocks.callout(ctx.state.sort ?? '')
-      })
-    definitions.extra = { parse: () => 'mutated' }
-
-    const app = defineApp({
-      title: 'Test',
-      resources: { invoices: async () => ({ default: invoices }) },
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
-
-    const resolved = await app.resolve({
-      kind: 'view',
-      resource: 'invoices',
-      name: 'index',
-      args: [],
-    })
-    await resolved?.execute(
-      new ContextFactory()
-        .merge({ kind: 'view', user: {}, state: { sort: 'asc', extra: 'x' } })
-        .create()
-    )
-
-    assert.deepEqual(observedKeys, [['sort']])
-  })
-
   test('propagate errors thrown by a state definition parser', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices

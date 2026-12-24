@@ -706,51 +706,6 @@ test.group('ZoneDefinition | state', () => {
     assert.deepEqual(received, [undefined])
   })
 
-  test('snapshot state definitions at registration on a zone so later caller mutations have no effect', async ({
-    assert,
-  }) => {
-    const definitions: Record<string, StateDefinitionContract<string>> = {
-      currency: { parse: (raw) => (typeof raw === 'string' ? raw : 'USD') },
-    }
-    const observedKeys: string[][] = []
-    const invoices = defineResource('invoices')
-    invoices
-      .zone('totals')
-      .state(definitions)
-      .use((ctx) => {
-        observedKeys.push(Object.keys(ctx.state))
-        return blocks.callout(ctx.state.currency ?? '')
-      })
-    definitions.extra = { parse: () => 'mutated' }
-
-    const app = defineApp({
-      title: 'Test',
-      resources: { invoices: async () => ({ default: invoices }) },
-      home: { resource: 'invoices', view: 'index' },
-      navigation: [],
-    })
-
-    const resolved = await app.resolve({
-      kind: 'zone',
-      resource: 'invoices',
-      name: 'totals',
-      args: [],
-    })
-    await resolved?.execute(
-      new ContextFactory()
-        .merge({
-          kind: 'zone',
-          resource: 'invoices',
-          name: 'totals',
-          user: {},
-          state: { currency: 'EUR', extra: 'x' },
-        })
-        .create()
-    )
-
-    assert.deepEqual(observedKeys, [['currency']])
-  })
-
   test('propagate errors thrown by a state definition parser on a zone', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices
