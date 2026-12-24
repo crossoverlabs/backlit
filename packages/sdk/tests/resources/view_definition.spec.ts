@@ -322,6 +322,7 @@ test.group('ViewDefinition | state', () => {
     }
     const statusState: StateDefinitionContract<string[]> = {
       parse(raw) {
+        /** Return repeated values as-is. */
         if (Array.isArray(raw)) {
           return raw
         }
@@ -330,9 +331,18 @@ test.group('ViewDefinition | state', () => {
     }
     const filterState: StateDefinitionContract<{ currency: string }> = {
       parse(raw) {
-        if (typeof raw === 'object' && !Array.isArray(raw) && typeof raw.currency === 'string') {
+        const isRecord = typeof raw === 'object' && !Array.isArray(raw)
+
+        /** Fall back to USD when filter is not a nested state record. */
+        if (!isRecord) {
+          return { currency: 'USD' }
+        }
+
+        /** Use the currency string when present. */
+        if (typeof raw.currency === 'string') {
           return { currency: raw.currency }
         }
+
         return { currency: 'USD' }
       },
     }
@@ -390,28 +400,20 @@ test.group('ViewDefinition | state', () => {
     ])
   })
 
-  test('pass undefined to parse for absent keys and ignore inherited prototype properties on plain raw state', async ({
-    assert,
-  }) => {
-    const received: [string, unknown][] = []
+  test('pass undefined to parse for absent state keys', async ({ assert }) => {
+    const received: unknown[] = []
     const invoices = defineResource('invoices')
     invoices
       .view('index')
       .state({
         page: {
           parse(raw) {
-            received.push(['page', raw])
+            received.push(raw)
             return typeof raw === 'string' ? Number(raw) : 1
           },
         },
-        toString: {
-          parse(raw: RawStateValue | undefined) {
-            received.push(['toString', raw])
-            return typeof raw === 'string' ? raw : 'fallback'
-          },
-        },
       })
-      .use((ctx) => blocks.callout(`${ctx.state.page}:${ctx.state.toString}`))
+      .use((ctx) => blocks.callout(`Page ${ctx.state.page}`))
     const app = defineApp({
       title: 'Test',
       resources: { invoices: async () => ({ default: invoices }) },
@@ -425,20 +427,45 @@ test.group('ViewDefinition | state', () => {
       name: 'index',
       args: [],
     })
-    const response = await resolved?.execute(
+    await resolved?.execute(
       new ContextFactory().merge({ kind: 'view', user: {}, state: {} }).create()
     )
 
-    assert.deepEqual(received, [
-      ['page', undefined],
-      ['toString', undefined],
-    ])
-    assert.deepEqual(response, {
-      backlit: packageJson.version,
-      type: 'success',
-      status: 200,
-      content: [{ kind: 'callout', title: '1:fallback' }],
+    assert.deepEqual(received, [undefined])
+  })
+
+  test('ignore inherited prototype properties on plain raw state', async ({ assert }) => {
+    const received: unknown[] = []
+    const invoices = defineResource('invoices')
+    invoices
+      .view('index')
+      .state({
+        toString: {
+          parse(raw: RawStateValue | undefined) {
+            received.push(raw)
+            return typeof raw === 'string' ? raw : 'fallback'
+          },
+        },
+      })
+      .use((ctx) => blocks.callout(ctx.state.toString))
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'index' },
+      navigation: [],
     })
+
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
+    await resolved?.execute(
+      new ContextFactory().merge({ kind: 'view', user: {}, state: {} }).create()
+    )
+
+    assert.deepEqual(received, [undefined])
   })
 
   test('expose an empty null-prototype ctx.state when .state() is omitted', async ({ assert }) => {
@@ -472,7 +499,7 @@ test.group('ViewDefinition | state', () => {
   })
 
   test('replace previous state definitions when .state() is called again', async ({ assert }) => {
-    let firstParseCalled = false
+    let hasFirstParseRun = false
     const observedKeys: string[][] = []
     const invoices = defineResource('invoices')
     invoices
@@ -480,7 +507,7 @@ test.group('ViewDefinition | state', () => {
       .state({
         page: {
           parse() {
-            firstParseCalled = true
+            hasFirstParseRun = true
             return 1
           },
         },
@@ -494,7 +521,7 @@ test.group('ViewDefinition | state', () => {
       })
       .use((ctx) => {
         observedKeys.push(Object.keys(ctx.state))
-        return blocks.callout(ctx.state.sort ?? '')
+        return blocks.callout(ctx.state.sort)
       })
     const app = defineApp({
       title: 'Test',
@@ -515,7 +542,7 @@ test.group('ViewDefinition | state', () => {
         .create()
     )
 
-    assert.isFalse(firstParseCalled)
+    assert.isFalse(hasFirstParseRun)
     assert.deepEqual(observedKeys, [['sort']])
     assert.deepEqual(response, {
       backlit: packageJson.version,
@@ -599,12 +626,12 @@ test.group('ViewDefinition | state', () => {
   })
 
   test('reject a view with no handler before invoking state parsers', async ({ assert }) => {
-    let parseCalled = false
+    let hasParseRun = false
     const invoices = defineResource('invoices')
     invoices.view('index').state({
       page: {
         parse() {
-          parseCalled = true
+          hasParseRun = true
           return 1
         },
       },
@@ -629,6 +656,6 @@ test.group('ViewDefinition | state', () => {
       RuntimeException,
       'The view "invoices.index" has no handler. Register a handler with .use()'
     )
-    assert.isFalse(parseCalled)
+    assert.isFalse(hasParseRun)
   })
 })

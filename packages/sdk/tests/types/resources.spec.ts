@@ -475,6 +475,7 @@ test.group('Types | state', () => {
     }
     const statusState: StateDefinitionContract<string[]> = {
       parse(raw) {
+        /** Return repeated values as-is. */
         if (Array.isArray(raw)) {
           return raw
         }
@@ -486,6 +487,7 @@ test.group('Types | state', () => {
     expectTypeOf<{ page: typeof pageState }>().toExtend<StateDefinitions>()
     expectTypeOf<InferStateValue<typeof pageState>>().toEqualTypeOf<number>()
     expectTypeOf<InferStateValue<typeof statusState>>().toEqualTypeOf<string[]>()
+    expectTypeOf<InferStateValue<string>>().toEqualTypeOf<never>()
     expectTypeOf<ParsedState<Record<never, never>>>().toEqualTypeOf<Record<string, never>>()
     expectTypeOf<
       ParsedState<{ readonly page: typeof pageState; readonly status: typeof statusState }>

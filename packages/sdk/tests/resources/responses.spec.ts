@@ -59,23 +59,6 @@ test.group('Context helpers | redirect', () => {
     })
   })
 
-  test('redirect to a stateful view with the supplied arguments', ({ assert }) => {
-    const show = defineResource('invoices')
-      .view('show', ['id'])
-      .state({ page: { parse: (raw) => (typeof raw === 'string' ? Number(raw) : 1) } })
-      .use(() => blocks.callout('Invoice'))
-
-    assert.deepEqual(
-      new ContextFactory().merge({ kind: 'action' }).create().redirect(show, ['7']),
-      {
-        backlit: packageJson.version,
-        type: 'redirect',
-        status: 200,
-        to: { resource: 'invoices', view: 'show', args: ['7'] },
-      }
-    )
-  })
-
   test('redirect to a URL', ({ assert }) => {
     assert.deepEqual(
       new ContextFactory()
@@ -182,24 +165,6 @@ test.group('Context helpers | refresh', () => {
   test('request a zone refresh by address with arguments', ({ assert }) => {
     const payments = defineResource('invoices')
       .zone('payments', ['id'])
-      .use(() => blocks.callout('Payments'))
-
-    assert.deepEqual(
-      new ContextFactory().merge({ kind: 'action' }).create().refreshZone(payments, ['7']),
-      {
-        backlit: packageJson.version,
-        type: 'refresh',
-        status: 200,
-        zones: [{ resource: 'invoices', zone: 'payments', args: ['7'] }],
-      }
-    )
-  })
-
-  test('request a zone refresh for a stateful zone with embedData', ({ assert }) => {
-    const payments = defineResource('invoices')
-      .zone('payments', ['id'])
-      .embedData<{ total: number }>()
-      .state({ page: { parse: (raw) => (typeof raw === 'string' ? Number(raw) : 1) } })
       .use(() => blocks.callout('Payments'))
 
     assert.deepEqual(

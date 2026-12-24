@@ -31,6 +31,11 @@ export interface StateDefinitionContract<Value = unknown> {
    * `ctx.state`.
    *
    * @param raw - The raw URL value for this key, or `undefined` when absent
+   *
+   * @example
+   * ```ts
+   * const page = pageState.parse('2')
+   * ```
    */
   parse: (raw: RawStateValue | undefined) => Value
 }

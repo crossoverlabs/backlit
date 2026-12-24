@@ -9,7 +9,7 @@
 
 import { RuntimeException } from '@poppinss/exception'
 import type { Context } from '@usebacklit/foundation'
-import type { RawStateRecord, ViewResponse } from '@usebacklit/protocol'
+import type { ViewResponse } from '@usebacklit/protocol'
 
 import './responses.ts'
 import debug from '../debug.ts'
@@ -35,6 +35,7 @@ import { handlerResultSerializer } from './handler_result_serializer.ts'
  * })
  * ```
  */
+// beacon-allow server-api-design: "When the consumer configures an object through chained method calls, such as a route, turn it into a plain object with `toJSON()` before the package uses it" — Resource.view() registers the ViewDefinition before the consumer chains .state(), .public(), and .use(), so ResourceResolver reads the live definition at request time.
 export class ViewDefinition<
   Params extends readonly string[] = readonly string[],
   State extends StateDefinitions = Record<never, never>,
@@ -177,36 +178,6 @@ export class ViewDefinition<
   }
 
   /**
-   * Parse declared state entries from the raw URL state into a null-prototype
-   * record. Returns an empty null-prototype object when no state is declared.
-   */
-  #parseState(rawState: RawStateRecord | undefined): Record<string, unknown> {
-    const parsedState = Object.create(null) as Record<string, unknown>
-
-    /**
-     * Skip parsing when the view declares no state definitions.
-     */
-    if (this.#stateDefinitions === undefined || this.#stateDefinitions.length === 0) {
-      return parsedState
-    }
-
-    debug(
-      'parsing %d state key(s) for view "%s.%s"',
-      this.#stateDefinitions.length,
-      this.resource,
-      this.name
-    )
-
-    this.#stateDefinitions.forEach(([key, definition]) => {
-      const hasRawKey = rawState !== undefined && Object.hasOwn(rawState, key)
-      const rawValue = hasRawKey ? rawState[key] : undefined
-      parsedState[key] = definition.parse(rawValue)
-    })
-
-    return parsedState
-  }
-
-  /**
    * Parse any declared `.state(...)` definitions onto `ctx.state`, run the
    * view handler, and normalize its return value into a `ViewResponse`. Throw
    * `RuntimeException` if no handler is registered or if the handler returns a
@@ -232,7 +203,45 @@ export class ViewDefinition<
     }
 
     const baseCtx = ctx as unknown as Context
-    const parsedState = this.#parseState(baseCtx.state)
+    const rawState = baseCtx.state
+    const parsedState = Object.create(null) as Record<string, unknown>
+    const stateDefinitions = this.#stateDefinitions
+    const hasStateDefinitions = stateDefinitions !== undefined && stateDefinitions.length > 0
+
+    if (!hasStateDefinitions) {
+      debug('view "%s.%s" has no state definitions', this.resource, this.name)
+    }
+
+    if (hasStateDefinitions) {
+      debug(
+        'parsing %d state key(s) for view "%s.%s"',
+        stateDefinitions.length,
+        this.resource,
+        this.name
+      )
+      stateDefinitions.forEach(([key, definition]) => {
+        const hasRawKey = rawState !== undefined && Object.hasOwn(rawState, key)
+        const rawValue = hasRawKey ? rawState[key] : undefined
+        parsedState[key] = definition.parse(rawValue)
+      })
+    }
+
+    const ignoredKeys =
+      debug.enabled && rawState !== undefined
+        ? Object.keys(rawState).filter((key) => !Object.hasOwn(parsedState, key))
+        : []
+    const hasIgnoredKeys = ignoredKeys.length > 0
+
+    if (hasIgnoredKeys) {
+      debug(
+        'ignoring %d undeclared state key(s) for view "%s.%s": %O',
+        ignoredKeys.length,
+        this.resource,
+        this.name,
+        ignoredKeys
+      )
+    }
+
     ;(baseCtx as unknown as { state: Record<string, unknown> }).state = parsedState
 
     const handlerResult = await handler(ctx)
