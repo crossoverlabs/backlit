@@ -36,7 +36,7 @@ type ZoneQueryData = {
  */
 export function useZone(node: EmbedNode): ZoneResult {
   const { backlitClient, queryClient } = useData()
-  const { stateQuery, getLatestStateQuery } = useUrlStateContext()
+  const { stateQuery } = useUrlStateContext()
   const parentPrefix = useZoneScope()
   const parentEmbedStates = useScopeEmbedStates()
   const embedId = node.id
@@ -61,12 +61,11 @@ export function useZone(node: EmbedNode): ZoneResult {
       placeholderData: keepPreviousData,
       staleTime: Infinity,
       queryFn: async ({ signal }) => {
-        const latestStateQuery = getLatestStateQuery()
         await queryClient.cancelQueries({ queryKey: scopePrefix, predicate: isDescendant })
         const content = await backlitClient.getZone(
           zoneAddress,
           embedId,
-          latestStateQuery.toZoneRequestSearch(),
+          stateQuery.toZoneRequestSearch(),
           signal
         )
         queryClient.removeQueries({
@@ -78,18 +77,14 @@ export function useZone(node: EmbedNode): ZoneResult {
           { queryKey: scopePrefix, predicate: isDescendant, type: 'active' },
           null
         )
-        return { content, requestEmbedStates: latestStateQuery.embedStates() }
+        return { content, requestEmbedStates: stateQuery.embedStates() }
       },
     },
     queryClient
   )
   const status = new QueryStatus(query)
   const content =
-    query.data !== undefined && query.data !== null
-      ? query.data.content
-      : query.data === null
-        ? node.zone.slots.content
-        : NO_CONTENT
+    query.data === null ? node.zone.slots.content : (query.data?.content ?? NO_CONTENT)
 
   return {
     id: embedId,

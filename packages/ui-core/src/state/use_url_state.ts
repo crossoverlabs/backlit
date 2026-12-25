@@ -27,28 +27,28 @@ export function useUrlState(key: string, options?: UrlStateOptions): UrlStateRes
   const { stateQuery, registerKeyDependency, writeStateValue } = useUrlStateContext()
   const currentZone = useCurrentZone()
   const embedId = currentZone === null ? null : currentZone.id
-  const isResultDefining = options?.definesResult === true
-  const isDependentOnResult = options?.dependsOnResult === true
+  const definesResult = options?.definesResult === true
+  const dependsOnResult = options?.dependsOnResult === true
 
   useEffect(
-    () => registerKeyDependency(embedId, key, { isResultDefining, isDependentOnResult }),
-    [registerKeyDependency, embedId, key, isResultDefining, isDependentOnResult]
+    () => registerKeyDependency(embedId, key, { definesResult, dependsOnResult }),
+    [registerKeyDependency, embedId, key, definesResult, dependsOnResult]
   )
 
-  const value = embedId === null ? stateQuery.viewValue(key) : stateQuery.embedValue(embedId, key)
+  const value = stateQuery.readValue(embedId, key)
 
   const set = useCallback(
     (next: RawStateValue | undefined, writeOptions?: UrlStateWriteOptions) => {
-      writeStateValue(embedId, key, next, { isResultDefining }, writeOptions)
+      writeStateValue(embedId, key, next, writeOptions)
     },
-    [writeStateValue, embedId, key, isResultDefining]
+    [writeStateValue, embedId, key]
   )
 
   const clear = useCallback(
     (writeOptions?: UrlStateWriteOptions) => {
-      writeStateValue(embedId, key, undefined, { isResultDefining }, writeOptions)
+      writeStateValue(embedId, key, undefined, writeOptions)
     },
-    [writeStateValue, embedId, key, isResultDefining]
+    [writeStateValue, embedId, key]
   )
 
   return useMemo(() => ({ value, set, clear }), [value, set, clear])

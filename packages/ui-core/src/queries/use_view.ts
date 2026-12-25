@@ -36,7 +36,7 @@ type ViewQueryData = {
  */
 export function useView(address: ViewAddress | null): ContentResult {
   const { backlitClient, queryClient } = useData()
-  const { stateQuery, getLatestStateQuery } = useUrlStateContext()
+  const { stateQuery } = useUrlStateContext()
   const viewState = stateQuery.viewState()
   const key = address === null ? ['view'] : ['view', new UrlBuilder().viewPath(address), viewState]
   const query = useQuery<ViewQueryData>(
@@ -47,11 +47,10 @@ export function useView(address: ViewAddress | null): ContentResult {
         address === null
           ? skipToken
           : async ({ signal }) => {
-              const latestStateQuery = getLatestStateQuery()
               await queryClient.cancelQueries({ queryKey: ZoneQueryAddress.rootQueryKey })
               const content = await backlitClient.getView(
                 address,
-                latestStateQuery.toViewRequestSearch(),
+                stateQuery.toViewRequestSearch(),
                 signal
               )
               queryClient.removeQueries({
@@ -62,7 +61,7 @@ export function useView(address: ViewAddress | null): ContentResult {
                 { queryKey: ZoneQueryAddress.rootQueryKey, type: 'active' },
                 null
               )
-              return { content, requestEmbedStates: latestStateQuery.embedStates() }
+              return { content, requestEmbedStates: stateQuery.embedStates() }
             },
     },
     queryClient

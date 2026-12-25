@@ -32,29 +32,45 @@ export class StateQuery {
   readonly #viewState: RawStateRecord
   readonly #embedStates: Record<string, RawStateRecord>
 
-  constructor(search: string) {
+  /** Parse a raw query string (`''` or `'?...'`) into a `StateQuery`. */
+  static parse(search: string): StateQuery {
     const raw = search.startsWith('?') ? search.slice(1) : search
-    const parsed = raw === '' ? {} : (parseQuery(raw, PICOQUERY_OPTIONS) as Record<string, unknown>)
+    const root =
+      raw === ''
+        ? (Object.create(null) as Record<string, unknown>)
+        : (parseQuery(raw, PICOQUERY_OPTIONS) as Record<string, unknown>)
 
-    this.#root = Object.assign(Object.create(null) as Record<string, unknown>, parsed)
-    this.#viewState = this.#isRecord(parsed.v)
-      ? Object.assign(Object.create(null) as RawStateRecord, parsed.v)
+    const viewState = StateQuery.#isRecord(root.v)
+      ? root.v
       : (Object.create(null) as RawStateRecord)
-    this.#embedStates = Object.create(null) as Record<string, RawStateRecord>
+    const embedStates = Object.create(null) as Record<string, RawStateRecord>
 
-    if (typeof parsed.e === 'object' && parsed.e !== null) {
+    if (typeof root.e === 'object' && root.e !== null) {
       const normalizedEmbeds = Object.create(null) as Record<string, unknown>
-      for (const [embedId, rawSlice] of Object.entries(parsed.e as Record<string, unknown>)) {
+      for (const [embedId, rawSlice] of Object.entries(root.e as Record<string, unknown>)) {
         normalizedEmbeds[embedId] = rawSlice
-        if (this.#isRecord(rawSlice)) {
-          this.#embedStates[embedId] = Object.assign(
-            Object.create(null) as RawStateRecord,
-            rawSlice
-          )
+        if (StateQuery.#isRecord(rawSlice)) {
+          embedStates[embedId] = rawSlice
         }
       }
-      this.#root.e = normalizedEmbeds
+      root.e = normalizedEmbeds
     }
+
+    return new StateQuery(root, viewState, embedStates)
+  }
+
+  static #isRecord(value: unknown): value is RawStateRecord {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+  }
+
+  constructor(
+    root: Record<string, unknown>,
+    viewState: RawStateRecord,
+    embedStates: Record<string, RawStateRecord>
+  ) {
+    this.#root = root
+    this.#viewState = viewState
+    this.#embedStates = embedStates
   }
 
   /** Return the view state record (`v[...]`), or `null` when empty. */
@@ -73,15 +89,10 @@ export class StateQuery {
     return slice !== undefined && Object.keys(slice).length > 0 ? slice : null
   }
 
-  /** Read a raw value from the view scope (`v[key]`), or `undefined` when absent. */
-  viewValue(key: string): RawStateValue | undefined {
-    return Object.hasOwn(this.#viewState, key) ? this.#viewState[key] : undefined
-  }
-
-  /** Read a raw value from an embed scope (`e[embedId][key]`), or `undefined` when absent. */
-  embedValue(embedId: string, key: string): RawStateValue | undefined {
-    const slice = Object.hasOwn(this.#embedStates, embedId) ? this.#embedStates[embedId] : undefined
-    return slice !== undefined && Object.hasOwn(slice, key) ? slice[key] : undefined
+  /** Read a raw value from the active scope (`null` for `v[key]`, or `embedId` for `e[embedId][key]`). */
+  readValue(embedId: string | null, key: string): RawStateValue | undefined {
+    const scope = embedId === null ? this.viewState() : this.embedState(embedId)
+    return scope !== null && Object.hasOwn(scope, key) ? scope[key] : undefined
   }
 
   /** Serialize the full query string (including foreign host params) with literal brackets. */
@@ -142,7 +153,7 @@ export class StateQuery {
       } else {
         delete nextRoot.v
       }
-      return new StateQuery(this.#toPrefixedSearch(nextRoot))
+      return new StateQuery(nextRoot, nextScope, this.#embedStates)
     }
 
     const nextEmbeds = this.#copyWithout(this.#embedStates, new Set([embedId]))
@@ -154,7 +165,7 @@ export class StateQuery {
     } else {
       delete nextRoot.e
     }
-    return new StateQuery(this.#toPrefixedSearch(nextRoot))
+    return new StateQuery(nextRoot, this.#viewState, nextEmbeds)
   }
 
   /** Copy a record into a null-prototype object, skipping any key in `excluded`. */
@@ -172,11 +183,6 @@ export class StateQuery {
       }
     }
     return copy
-  }
-
-  /** True when `value` is a non-null, non-array plain object. */
-  #isRecord(value: unknown): value is RawStateRecord {
-    return typeof value === 'object' && value !== null && !Array.isArray(value)
   }
 
   /** Drop empty values (`undefined`, `''`, `[]`, `{}`) recursively. */
