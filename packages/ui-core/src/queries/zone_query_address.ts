@@ -8,7 +8,7 @@
  */
 
 import type { Query } from '@tanstack/react-query'
-import type { ZoneAddress } from '@usebacklit/protocol'
+import type { RawStateRecord, ZoneAddress } from '@usebacklit/protocol'
 
 /**
  * Normalizes a `ZoneAddress` and owns the TanStack Query key hierarchy and
@@ -33,7 +33,7 @@ export class ZoneQueryAddress {
   static isDescendantQuery(
     entry: Query,
     scopePrefix: readonly string[],
-    zoneQueryKey: readonly string[]
+    zoneQueryKey: readonly unknown[]
   ): boolean {
     if (entry.queryKey.length <= zoneQueryKey.length) {
       return false
@@ -57,9 +57,12 @@ export class ZoneQueryAddress {
     return [this.#resource, this.#zone, ...this.#args].map(encodeURIComponent).join('/')
   }
 
-  /** Build the full query key for a zone under its mounted scope prefix and embed state key. */
-  toQueryKey(scopePrefix: readonly string[], embedStateKey: string): readonly string[] {
-    return [...scopePrefix, this.toSegment(), embedStateKey]
+  /** Build the full query key for a zone under its mounted scope prefix and embed state. */
+  toQueryKey(
+    scopePrefix: readonly string[],
+    embedState: RawStateRecord | null
+  ): readonly unknown[] {
+    return [...scopePrefix, this.toSegment(), embedState]
   }
 
   /**

@@ -122,6 +122,8 @@ export type ContentResult = {
   content: Slot
   state: RequestState
   error: RequestError | null
+  /** Embed states (`e[...]`) that were active when this view content was requested. */
+  requestEmbedStates: Readonly<Record<string, RawStateRecord>> | null
 }
 
 /** What `useZone` gives. */
@@ -132,6 +134,8 @@ export type ZoneResult = {
   content: Slot
   state: RequestState
   error: RequestError | null
+  /** Embed states (`e[...]`) that were active when this zone fetched its own content, or `null` when rendering parent content. */
+  requestEmbedStates: Readonly<Record<string, RawStateRecord>> | null
 }
 
 /** The nearest enclosing mounted zone, exposed by `useCurrentZone()`. */

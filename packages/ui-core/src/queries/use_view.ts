@@ -8,7 +8,7 @@
  */
 
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
-import type { Slot, ViewAddress } from '@usebacklit/protocol'
+import type { RawStateRecord, Slot, ViewAddress } from '@usebacklit/protocol'
 
 import { useUrlStateContext } from '../state/url_state_provider.tsx'
 import type { ContentResult } from '../types.ts'
@@ -17,8 +17,12 @@ import { useData } from './data_provider.tsx'
 import { QueryStatus } from './query_status.ts'
 import { ZoneQueryAddress } from './zone_query_address.ts'
 
-/** The content of a view before its first response. */
 const NO_CONTENT: Slot = []
+
+type ViewQueryData = {
+  readonly content: Slot
+  readonly requestEmbedStates: Readonly<Record<string, RawStateRecord>>
+}
 
 /**
  * Return the view content and request state. Pass null to skip the request.
@@ -28,18 +32,16 @@ const NO_CONTENT: Slot = []
  *
  * Keep the previous content visible while the new view loads. Starting a view
  * fetch cancels any in-flight zone requests, and a successful response removes
- * cached zone entries so newly rendered embeds seed cleanly.
+ * cached zone entries so embeds render fresh content.
  */
 export function useView(address: ViewAddress | null): ContentResult {
-  const { backlitClient, queryClient, zoneSeeds } = useData()
+  const { backlitClient, queryClient } = useData()
   const { stateQuery, getLatestStateQuery } = useUrlStateContext()
-  const viewStateKey = stateQuery.viewStateKey()
-  const key =
-    address === null ? ['view'] : ['view', new UrlBuilder().viewPath(address), viewStateKey]
-  const query = useQuery(
+  const viewState = stateQuery.viewState()
+  const key = address === null ? ['view'] : ['view', new UrlBuilder().viewPath(address), viewState]
+  const query = useQuery<ViewQueryData>(
     {
       queryKey: key,
-      structuralSharing: false,
       ...(address !== null && { placeholderData: keepPreviousData }),
       queryFn:
         address === null
@@ -52,9 +54,15 @@ export function useView(address: ViewAddress | null): ContentResult {
                 latestStateQuery.toViewRequestSearch(),
                 signal
               )
-              zoneSeeds.recordSlotSeeds(content, latestStateQuery)
-              queryClient.removeQueries({ queryKey: ZoneQueryAddress.rootQueryKey })
-              return content
+              queryClient.removeQueries({
+                queryKey: ZoneQueryAddress.rootQueryKey,
+                type: 'inactive',
+              })
+              queryClient.setQueriesData(
+                { queryKey: ZoneQueryAddress.rootQueryKey, type: 'active' },
+                null
+              )
+              return { content, requestEmbedStates: latestStateQuery.embedStates() }
             },
     },
     queryClient
@@ -62,8 +70,9 @@ export function useView(address: ViewAddress | null): ContentResult {
   const status = new QueryStatus(query)
 
   return {
-    content: query.data ?? NO_CONTENT,
+    content: query.data?.content ?? NO_CONTENT,
     state: status.state(),
     error: status.error(),
+    requestEmbedStates: query.data?.requestEmbedStates ?? null,
   }
 }

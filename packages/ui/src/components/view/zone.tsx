@@ -61,7 +61,12 @@ export function Zone({ node }: { node: EmbedNode }): React.ReactElement {
   }
 
   return (
-    <ZoneScope id={zone.id} address={zoneAddress} state={zone.state}>
+    <ZoneScope
+      id={zone.id}
+      address={zoneAddress}
+      state={zone.state}
+      requestEmbedStates={zone.requestEmbedStates}
+    >
       <div
         data-slot="zone"
         data-zone-id={zone.id}

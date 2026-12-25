@@ -82,10 +82,7 @@ export const tanstackRouter: RouterAdapterContract = {
         }: {
           current: { pathname: string }
           next: { pathname: string }
-        }) => {
-          const isPathnameChange = current.pathname !== next.pathname
-          return shouldBlock && isPathnameChange
-        },
+        }) => shouldBlock && current.pathname !== next.pathname,
         enableBeforeUnload: () => shouldBlock,
         disabled: !shouldBlock,
         withResolver: true as const,

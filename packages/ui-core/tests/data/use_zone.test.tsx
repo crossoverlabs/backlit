@@ -15,6 +15,7 @@ import {
   useView,
   useViewAddress,
   useZone,
+  ViewScope,
   ZoneScope,
 } from '../../src/main.ts'
 import {
@@ -1336,11 +1337,11 @@ test('changing e[embedId] refetches only that embed with x-backlit-embed-id and 
   function Page() {
     const view = useView(useViewAddress())
     return (
-      <>
+      <ViewScope state={view.state} requestEmbedStates={view.requestEmbedStates}>
         {(view.content as unknown as TestNode[]).map((child) =>
           child.kind === 'embed' ? <SlotZone key={child.id} node={child} /> : null
         )}
-      </>
+      </ViewScope>
     )
   }
 
@@ -1446,14 +1447,14 @@ test('after a view refresh at e[payments][page]=2, browser Back to empty state f
     const view = useView(useViewAddress())
     const refresh = useRefresh()
     return (
-      <>
+      <ViewScope state={view.state} requestEmbedStates={view.requestEmbedStates}>
         {(view.content as unknown as TestNode[]).map((child) =>
           child.kind === 'embed' ? <SlotZone key={child.id} node={child} /> : null
         )}
         <button type="button" onClick={() => void refresh()}>
           Refresh view
         </button>
-      </>
+      </ViewScope>
     )
   }
 
@@ -1589,12 +1590,12 @@ test('after a view refresh with an embed nested inside a container block slot, b
     const view = useView(useViewAddress())
     const refresh = useRefresh()
     return (
-      <>
+      <ViewScope state={view.state} requestEmbedStates={view.requestEmbedStates}>
         <RenderNodes nodes={view.content as unknown as TestNode[]} />
         <button type="button" onClick={() => void refresh()}>
           Refresh view
         </button>
-      </>
+      </ViewScope>
     )
   }
 
@@ -1723,7 +1724,12 @@ test('after refreshing a parent zone while a nested embed is at page 2, browser 
   function ZoneTree({ node }: { node: EmbedNode }) {
     const zone = useZone(node)
     return (
-      <ZoneScope id={zone.id} address={node.zone.address} state={zone.state}>
+      <ZoneScope
+        id={zone.id}
+        address={node.zone.address}
+        state={zone.state}
+        requestEmbedStates={zone.requestEmbedStates}
+      >
         {(zone.content as unknown as TestNode[]).map((child) =>
           child.kind === 'embed' ? (
             <ZoneTree key={child.id} node={child} />
@@ -1897,7 +1903,15 @@ test('useZone does not refetch when v state or foreign query parameters change',
       location: useRouter().useLocation(),
       navigate: useRouter().useNavigate(),
     }),
-    { wrapper: Provider }
+    {
+      wrapper: ({ children }) => (
+        <Provider>
+          <ViewScope state="ready" requestEmbedStates={{ payments: { page: '1' } }}>
+            {children}
+          </ViewScope>
+        </Provider>
+      ),
+    }
   )
 
   await act(() => {
@@ -1952,7 +1966,20 @@ test('useZone does not refetch when top-level and nested e[embedId] keys appear 
       location: useRouter().useLocation(),
       navigate: useRouter().useNavigate(),
     }),
-    { wrapper: Provider }
+    {
+      wrapper: ({ children }) => (
+        <Provider>
+          <ViewScope
+            state="ready"
+            requestEmbedStates={{
+              payments: { sort: 'asc', filter: { currency: 'USD', region: 'US' } },
+            }}
+          >
+            {children}
+          </ViewScope>
+        </Provider>
+      ),
+    }
   )
 
   await act(() => {
@@ -2062,7 +2089,12 @@ test('after a view refresh with an embed nested inside another embed, browser Ba
   function ZoneTree({ node }: { node: EmbedNode }) {
     const zone = useZone(node)
     return (
-      <ZoneScope id={zone.id} address={node.zone.address} state={zone.state}>
+      <ZoneScope
+        id={zone.id}
+        address={node.zone.address}
+        state={zone.state}
+        requestEmbedStates={zone.requestEmbedStates}
+      >
         {(zone.content as unknown as TestNode[]).map((child) =>
           child.kind === 'embed' ? (
             <ZoneTree key={child.id} node={child} />
@@ -2080,14 +2112,14 @@ test('after a view refresh with an embed nested inside another embed, browser Ba
     const view = useView(useViewAddress())
     const refresh = useRefresh()
     return (
-      <>
+      <ViewScope state={view.state} requestEmbedStates={view.requestEmbedStates}>
         {(view.content as unknown as TestNode[]).map((child) =>
           child.kind === 'embed' ? <ZoneTree key={child.id} node={child} /> : null
         )}
         <button type="button" onClick={() => void refresh()}>
           Refresh view
         </button>
-      </>
+      </ViewScope>
     )
   }
 

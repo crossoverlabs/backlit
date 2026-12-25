@@ -148,7 +148,7 @@ test('useUrlState resets to view scope inside a ViewScope nested under a ZoneSco
   await userEvent.click(page.getByRole('button', { name: 'Set view tab' }))
 
   await expect.element(page.getByLabelText('view-tab')).toHaveTextContent('activity')
-  expect(history.currentPath()).toBe('/invoices/show/42?e[outer][page]=1&v[tab]=activity')
+  expect(history.currentPath()).toBe('/invoices/show/42?v[tab]=activity&e[outer][page]=1')
 })
 
 test('useUrlState reads and writes repeated arrays with literal brackets', async () => {
@@ -237,7 +237,7 @@ test('useUrlState reads and writes an all-digit embed ID slice without dropping 
   })
 
   expect(history.currentPath()).toBe(
-    '/invoices/show/42?v[sort]=desc&e[0][page]=4&e[1234567890][page]=8'
+    '/invoices/show/42?e[0][page]=4&e[1234567890][page]=8&v[sort]=desc'
   )
 })
 
@@ -497,7 +497,7 @@ test('writing a definesResult key removes all dependsOnResult keys in the same s
 
   expect(history.navigations).toEqual([
     {
-      to: '/invoices/index?e[totals][page]=7&v[status]=paid',
+      to: '/invoices/index?v[status]=paid&e[totals][page]=7',
       shouldReplace: false,
       shouldScroll: false,
     },

@@ -540,7 +540,7 @@ test('writing a definesResult key removes same-scope dependsOnResult keys while 
 
   await expect.element(page.getByRole('heading', { name: 'Invoices paid page 1' })).toBeVisible()
   await expect
-    .element(page.getByText('/invoices/index?e[payments][page]=4&v[status]=paid', { exact: true }))
+    .element(page.getByText('/invoices/index?v[status]=paid&e[payments][page]=4', { exact: true }))
     .toBeVisible()
   await expect.element(page.getByText('view:page=none', { exact: true })).toBeVisible()
   await expect.element(page.getByText('payments:page=4', { exact: true })).toBeVisible()

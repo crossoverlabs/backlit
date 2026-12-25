@@ -1,6 +1,7 @@
 import type {
   EmbedNode,
   Manifest,
+  RawStateRecord,
   Slot,
   ViewAddress,
   ZoneAddress,
@@ -83,22 +84,24 @@ test('useManifest gives the manifest or null, the state and the error', () => {
   }>()
 })
 
-test('useView gives the content, the state and the error', () => {
+test('useView gives the content, the state, the error, and requestEmbedStates', () => {
   expectTypeOf(useView).returns.toEqualTypeOf<ContentResult>()
   expectTypeOf<ContentResult>().toEqualTypeOf<{
     content: Slot
     state: RequestState
     error: RequestError | null
+    requestEmbedStates: Readonly<Record<string, RawStateRecord>> | null
   }>()
 })
 
-test('useZone gives the client instance id, the content, the state and the error', () => {
+test('useZone gives the embed id, the content, the state, the error, and requestEmbedStates', () => {
   expectTypeOf(useZone).returns.toEqualTypeOf<ZoneResult>()
   expectTypeOf<ZoneResult>().toEqualTypeOf<{
     id: string
     content: Slot
     state: RequestState
     error: RequestError | null
+    requestEmbedStates: Readonly<Record<string, RawStateRecord>> | null
   }>()
 })
 
@@ -130,19 +133,21 @@ test('useZone refuses a bare zone node in place of an embed node', () => {
   useZone(zone)
 })
 
-test('ViewScope takes state and children', () => {
+test('ViewScope takes state, optional requestEmbedStates, and children', () => {
   expectTypeOf<React.ComponentProps<typeof ViewScope>>().toEqualTypeOf<{
     state: RequestState
+    requestEmbedStates?: Readonly<Record<string, RawStateRecord>> | null
     children: React.ReactNode
   }>()
   expectTypeOf(ViewScope).returns.toEqualTypeOf<React.ReactElement>()
 })
 
-test('ZoneScope takes id, address, optional state, and children', () => {
+test('ZoneScope takes id, address, optional state, optional requestEmbedStates, and children', () => {
   expectTypeOf<React.ComponentProps<typeof ZoneScope>>().toEqualTypeOf<{
     id: string
     address: ZoneAddress
     state?: RequestState
+    requestEmbedStates?: Readonly<Record<string, RawStateRecord>> | null
     children: React.ReactNode
   }>()
   expectTypeOf(ZoneScope).returns.toEqualTypeOf<React.ReactElement>()
