@@ -56,9 +56,15 @@ export class StateQuery {
     return this.#asRecord(this.#root.v)
   }
 
-  /** Return all embed state slices (`e[...]`). */
+  /** Return all valid embed state slices (`e[...]`), ignoring non-record entries like `e[id]=foo`. */
   embedStates(): Readonly<Record<string, RawStateRecord>> {
-    return (this.#asRecord(this.#root.e) as Record<string, RawStateRecord> | null) ?? {}
+    const embeds = this.#asRecord(this.#root.e)
+    if (embeds === null) {
+      return {}
+    }
+    return Object.fromEntries(
+      Object.entries(embeds).filter(([, slice]) => this.#asRecord(slice) !== null)
+    ) as Record<string, RawStateRecord>
   }
 
   /** Return one embed's state record (`e[embedId][...]`), or `null` when absent. */
@@ -80,13 +86,13 @@ export class StateQuery {
   toViewRequestSearch(): string {
     return this.#stringify({
       v: this.viewState() ?? undefined,
-      e: this.#asRecord(this.#root.e) ?? undefined,
+      e: this.embedStates(),
     })
   }
 
   /** Serialize only Backlit `e` namespace for `GET /zones/...`. */
   toZoneRequestSearch(): string {
-    return this.#stringify({ e: this.#asRecord(this.#root.e) ?? undefined })
+    return this.#stringify({ e: this.embedStates() })
   }
 
   /**
