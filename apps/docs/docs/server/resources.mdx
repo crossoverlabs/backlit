@@ -1,6 +1,6 @@
 ---
 title: Resources, Views & Zones
-description: Organize your admin screens and refreshable sections into resources with typed path parameters, error responses, and public access.
+description: Organize your admin screens and refreshable sections into resources with typed path parameters, keyed embedded zones, error responses, and public access.
 ---
 
 If you have used admin frameworks like Laravel Nova, Filament, or ActiveAdmin, you might expect a "resource" to wrap a database table or ORM model with auto-generated CRUD. In Backlit, a **resource** is not tied to any ORM, database schema, or data layer.
@@ -27,7 +27,7 @@ Each view name must be unique within a resource (the same applies to zones and a
 
 ## Views and path parameters
 
-A **view** is a full, read-only screen (`GET`) that users navigate to in the browser. A view handler queries whatever data the screen needs and returns a single [block](/blocks/overview) or an array of blocks created with `blocks`.
+A **view** is a full, read-only screen (`GET`) that users navigate to in the browser. A view handler queries whatever data the screen needs and returns a single [block](/blocks/overview), an array of blocks created with `blocks`, or a `ctx.redirect(...)` response.
 
 The resource name, view name, and path parameters map directly to the route users visit. For example, a `show` view on `invoices` with parameter `['id']` matches `/invoices/show/42` (under your client's `basePath`, if configured). Assigning a view to a constant (such as `export const show`) lets you reference it elsewhere with type-checked arguments, for example when redirecting from an [action](/server/actions) (`ctx.redirect(show, [invoice.id])`) or linking to it from another screen:
 
@@ -41,7 +41,7 @@ export const show = invoices.view('show', ['id']).use(async (ctx) => {
   // TypeScript types ctx.params as { readonly id: string }
   const invoice = await Invoice.find(ctx.params.id)
   if (!invoice) {
-    return ctx.notFound('Invoice not found')
+    ctx.notFound('Invoice not found')
   }
 
   return [
@@ -59,11 +59,13 @@ export default invoices
 
 Every declared parameter is required. Backlit returns `404` for requests with missing or extra segments before middleware or your handler runs. You can declare multiple parameters in order (for example, `['customerId', 'invoiceId']`) and read them by name on `ctx.params` (or by position on `ctx.args`, a string array primarily used inside [middleware](/server/middleware)).
 
+Views can also declare typed URL-controlled query parameters (such as filters, sorting, and pagination) with `.state(...)`. See [URL State](/server/state) for details.
+
 ## Refreshable zones
 
 Sometimes only part of a screen should update after a user interacts with it, such as a payment summary or an activity feed on an invoice page. Reloading the whole view would re-fetch unrelated data and disturb scroll position, open inputs, or focus elsewhere on the page.
 
-A **zone** is a named region with its own `GET` endpoint that Backlit can reload independently in place. Reach for a zone when a region needs its own refresh lifecycle; if you only want to split a large view handler into smaller pieces, use a plain TypeScript function instead.
+A **zone** is a named region with its own `GET` endpoint that Backlit can reload independently in place. Reach for a zone when a region needs its own refresh lifecycle or its own isolated [URL state](/server/state); if you only want to split a large view handler into smaller pieces, use a plain TypeScript function instead.
 
 Define a zone on a resource with `.zone(...)`, assign it to a constant (such as `export const payments`) so you can embed it and target it from an [action](/server/actions) with type-checked arguments, and embed it inside a view (or inside another zone, at any depth) using `blocks.embed(zone, args)`:
 
@@ -77,7 +79,7 @@ const invoices = defineResource('invoices')
 export const payments = invoices.zone('payments', ['id']).use(async (ctx) => {
   const summary = await Payment.summaryForInvoice(ctx.params.id)
   if (!summary) {
-    return ctx.fail('Payment service is unavailable', 503)
+    ctx.fail('Payment service is unavailable', 503)
   }
 
   return blocks.callout(`${summary.count} payments recorded`, {
@@ -89,7 +91,7 @@ export const payments = invoices.zone('payments', ['id']).use(async (ctx) => {
 export const show = invoices.view('show', ['id']).use(async (ctx) => {
   const invoice = await Invoice.find(ctx.params.id)
   if (!invoice) {
-    return ctx.notFound('Invoice not found')
+    ctx.notFound('Invoice not found')
   }
 
   return [
@@ -105,13 +107,51 @@ export const show = invoices.view('show', ['id']).use(async (ctx) => {
 export default invoices
 ```
 
-You can embed the same zone multiple times on one screen (for example, inside sibling cards). The React client tracks each mounted copy independently: `ctx.refreshCurrentZone()` reloads only the copy where the user triggered an action (leaving sibling copies and surrounding form state untouched), while `ctx.refreshZone(payments, [ctx.params.id])` reloads every mounted copy matching that zone and arguments.
+### Disambiguating repeated embeds with `.key()`
+
+Backlit assigns every embedded zone a deterministic embed ID (`ctx.embedId` inside the zone handler) derived from the zone's resource, name, arguments, and parent embed. That stable ID lets the React client track each mounted zone across reloads and reorders and isolate each embed's [URL state](/server/state).
+
+Because every embed in one request must have a unique ID, embedding the same zone twice with the same arguments throws a runtime error pointing to your duplicate `blocks.embed(...)` call. Chain `.key('<id>')` whenever you embed the same zone more than once on one screen, or whenever you want a readable top-level key in URL state (such as `?e[left][page]=2`):
+
+```ts title="invoices.ts"
+import { blocks, defineResource } from '@usebacklit/sdk'
+import { Invoice } from './models/invoice.js'
+
+const invoices = defineResource('invoices')
+
+export const totals = invoices.zone('totals', ['id']).use(async (ctx) => {
+  const invoice = await Invoice.find(ctx.params.id)
+  if (!invoice) {
+    ctx.notFound('Invoice not found')
+  }
+
+  return blocks.callout(`Total: ${invoice.formattedTotal}`, { tone: 'info' })
+})
+
+export const compare = invoices.view('compare', ['id']).use(async (ctx) => {
+  return [
+    // Distinct keys give each embedded copy its own stable embed ID and URL state slice
+    blocks.embed(totals, [ctx.params.id]).key('left'), // [!code highlight]
+    blocks.embed(totals, [ctx.params.id]).key('right'), // [!code highlight]
+  ]
+})
+
+export default invoices
+```
+
+Keep three rules in mind when using `.key(...)`:
+
+- **URL-safe characters only.** Keys must match `^[A-Za-z0-9_-]+$` (letters, numbers, hyphens, and underscores). Passing an invalid key throws immediately when `.key(...)` runs.
+- **Top-level vs nested IDs.** On a top-level embed directly inside a view, Backlit uses your `.key('...')` verbatim as `ctx.embedId`. Inside a nested zone, Backlit hashes your key together with the parent's `ctx.embedId` into a short 10-character ID so child keys only need to be unique within their parent.
+- **Preserved by `.clone()`.** Calling `.clone()` on a `blocks.embed(...)` builder preserves its key, so call `.key(...)` with a new value on the clone if both copies render in the same request.
+
+With unique keys in place, `ctx.refreshCurrentZone()` reloads only the copy where the user triggered an action (leaving sibling copies and surrounding form state untouched), while `ctx.refreshZone(totals, [ctx.params.id])` reloads every mounted copy matching that zone and arguments.
 
 ### Passing preloaded data with `.embedData()`
 
 When a parent view has already loaded a record, an embedded zone should not have to query the same record a second time on initial page load.
 
-Chain `.embedData<T>()` on a zone definition before `.use(...)` to accept typed preloaded data from the embedding parent, and pass that value as the third argument to `blocks.embed(zone, args, data)`. Inside the zone handler, `ctx.embedData` is always typed as `T | undefined` because direct zone refreshes request only the zone endpoint with no parent view, so always fall back to loading the data when `ctx.embedData` is `undefined`:
+Chain `.embedData<T>()` on a zone definition (in any order with `.state(...)` and `.public()` before `.use(...)`) to accept typed preloaded data from the embedding parent, and pass that value as the third argument to `blocks.embed(zone, args, data)`. Inside the zone handler, `ctx.embedData` is always typed as `T | undefined` because direct zone refreshes request only the zone endpoint with no parent view, so always fall back to loading the data when `ctx.embedData` is `undefined`:
 
 ```ts title="invoices.ts"
 import { blocks, defineResource } from '@usebacklit/sdk'
@@ -126,7 +166,7 @@ export const payments = invoices
     // Use preloaded data on initial embed; query directly on standalone zone refreshes
     const invoice = ctx.embedData ?? (await Invoice.find(ctx.params.id))
     if (!invoice) {
-      return ctx.notFound('Invoice not found')
+      ctx.notFound('Invoice not found')
     }
 
     return blocks.callout(`Paid ${invoice.formattedPaidTotal}`, {
@@ -138,7 +178,7 @@ export const payments = invoices
 export const show = invoices.view('show', ['id']).use(async (ctx) => {
   const invoice = await Invoice.find(ctx.params.id)
   if (!invoice) {
-    return ctx.notFound('Invoice not found')
+    ctx.notFound('Invoice not found')
   }
 
   return [
@@ -160,12 +200,13 @@ TypeScript enforces the third argument of `blocks.embed(...)` based on the type 
 
 ### How embedded zones execute
 
-Keep four runtime rules in mind when composing views and nested zones:
+Keep five runtime rules in mind when composing views and nested zones:
 
-- **Parallel rendering and response bubbling.** Sibling blocks and embedded zones run concurrently. If an embedded zone returns a non-success response (such as `ctx.notFound()`, `ctx.fail()`, `ctx.redirect()`, or `401`), that response bubbles up immediately and becomes the response for the parent view or zone.
+- **Parallel rendering and error propagation.** Sibling blocks and embedded zones run concurrently. If an embedded zone fails (`ctx.notFound()`, `ctx.fail()`, or `401`), that failure stops rendering and becomes the error response for the parent view or zone.
 - **Independent authentication.** Every embedded zone enforces its own authentication rule. A `.public()` view that embeds a private zone returns `401` to unauthenticated visitors unless the zone is also marked `.public()`.
-- **Inherited request context.** Embedded zones inherit `ctx.user`, `ctx.http`, and custom properties attached by your [middleware](/server/middleware), while receiving their own `ctx.kind` (`'zone'`), `ctx.resource`, `ctx.name`, `ctx.args`, `ctx.params`, and `ctx.embedData`.
-- **No circular embeds.** Embedding a zone that directly or indirectly embeds itself (even with different arguments) throws a runtime error and fails the request with `500`.
+- **Inherited request context.** Embedded zones inherit `ctx.user`, `ctx.http`, and custom properties attached by your [middleware](/server/middleware), while receiving their own `ctx.kind` (`'zone'`), `ctx.resource`, `ctx.name`, `ctx.args`, `ctx.params`, `ctx.embedId`, `ctx.embedData`, and `ctx.state`.
+- **Unique embed IDs and no cycles.** Two embeds resolving to the same embed ID in one request throw a runtime error advising `.key(...)`. Embedding a zone that directly or indirectly embeds itself (even with different arguments) also throws a runtime error and fails the request with `500`.
+- **Stable block trees.** Return a consistent block structure and keep `.key(...)` values static across refreshes and state changes so mounted zones keep their URL state and local UI state intact (see [Keeping your block tree stable](/server/state#keeping-your-block-tree-stable)).
 
 ## Public views and zones
 
@@ -193,13 +234,11 @@ status
 export default status
 ```
 
-## Explicit and error responses
+## Errors and redirects
 
-Returning blocks directly from a view or zone handler sends a success response automatically.
+Returning blocks directly from a view or zone handler sends a `200` success response automatically. Views (but not zones) can also return `ctx.redirect(...)` to navigate the user to another view or URL.
 
-When you need to build a success response explicitly (for example, inside middleware or a shared helper), return `await ctx.success(content?)` (omitting `content` returns an empty success response). Because `ctx.success()` is async, always `await` it or return its promise; it works the same way in both views and zones.
-
-Return `ctx.notFound()` or `ctx.fail()` from a view or zone handler to stop and send an error response:
+Call `ctx.notFound()` or `ctx.fail()` from a view or zone handler to stop execution immediately and send an error response (both throw self-handled exceptions that bypass your `onError` crash reporter):
 
 ```ts title="invoices.ts"
 import { blocks, defineResource } from '@usebacklit/sdk'
@@ -210,13 +249,13 @@ const invoices = defineResource('invoices')
 invoices.view('show', ['id']).use(async (ctx) => {
   const invoice = await Invoice.find(ctx.params.id)
   if (!invoice) {
-    // Returns 404 (message defaults to "Not found")
-    return ctx.notFound('Invoice not found')
+    // Throws a self-handled 404 (message defaults to "Not found")
+    ctx.notFound('Invoice not found')
   }
 
   if (invoice.isArchived) {
     // Status defaults to 400; pass a custom HTTP status as the second argument
-    return ctx.fail('Archived invoices cannot be viewed here', 410)
+    ctx.fail('Archived invoices cannot be viewed here', 410)
   }
 
   return blocks.callout(`Invoice #${invoice.number}`, { tone: 'info' })

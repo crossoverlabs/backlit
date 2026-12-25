@@ -5,7 +5,7 @@ description: Build a server framework adapter on @usebacklit/foundation using Ad
 
 Backlit ships a built-in server adapter for AdonisJS (see [AdonisJS](/server/adonisjs)). To mount a Backlit app on Hono, Express, Fastify, or any other HTTP server, install `@usebacklit/foundation` and build an adapter that bridges your framework's router to `HttpKernel`.
 
-`HttpKernel` handles routing resolution, Backlit middleware, default-private authentication (`401`), `x-backlit-zone` parsing onto `ctx.sourceZone` for action requests, per-request defect reporting (`app.getDefectReporter()`), action body error mapping (`400`), unexpected error reporting (`500`), SSE streaming, and `diagnostics_channel` tracing. Your adapter only registers the HTTP routes, converts each incoming request into `HttpData`, and writes back the `HttpReply`.
+`HttpKernel` handles route matching, Backlit middleware, default-private authentication (`401`), URL state and zone header parsing, action body error mapping (`400`), per-request defect reporting (`app.getDefectReporter()`), unexpected error reporting (`500`), SSE streaming, and `diagnostics_channel` tracing. Your adapter only registers the HTTP routes, converts each incoming request into `HttpData`, and writes back the `HttpReply`.
 
 ## The foundation interfaces
 
@@ -269,4 +269,42 @@ Keep five requirements in mind when implementing an adapter for any framework:
 - **Keep `onError` from throwing.** `HttpKernel` lets exceptions thrown inside `onError` propagate instead of returning a `500` response. Make sure your default reporter never throws and document the same requirement for app-supplied `onError` callbacks.
 - **Close SSE iterators on disconnect.** When `reply.contentType === 'text/event-stream'`, set `Cache-Control: no-cache`, write each yielded event immediately, and call `iterator.return?.()` if the client disconnects so the server stops producing events.
 - **Match Fetch API body errors.** `HttpKernel` converts `SyntaxError` (malformed JSON) and `TypeError` (malformed form data) thrown from `http.body()` into `400 Bad request` without calling `onError`. Any other thrown error is treated as an unexpected `500`.
-- **Forward cookies and headers.** Copy incoming request headers into a standard `Headers` instance so middleware and `HttpKernel` (including `x-backlit-zone` for `ctx.sourceZone` on action requests) can read them, and ensure cookies written via `ctx.http.cookies.set` / `delete` are included on the final HTTP response.
+- **Forward cookies, headers, and query strings.** Preserve the full incoming URL (including its raw query string on `http.url`) so `HttpKernel` parses `v[...]` and `e[embedId][...]` URL state accurately. Copy incoming request headers into a standard `Headers` instance so middleware and `HttpKernel` can read `x-backlit-zone` (for `ctx.sourceZone` on action requests) and `x-backlit-embed-id` (for `ctx.embedId` on zone and action requests; absent or invalid values leave `ctx.embedId` as `undefined` with no fallback hash), and ensure cookies written via `ctx.http.cookies.set` / `delete` are included on the final HTTP response.
+
+## Non-HTTP transports and embed IDs
+
+When building a non-HTTP transport (such as an RPC bridge or a direct test harness) over `App.resolve(...)`, pass `state`, `embedStates`, and optional `embedId` directly when creating a `Context`. If your transport renders an embedded zone directly, derive the child context with `ctx.child({ ..., embedId })` so the child receives its `embedStates[embedId]` slice, and import `EmbedId` from `@usebacklit/foundation` to validate keys or derive deterministic 10-character SHA-256 embed IDs identically across Node, Bun, and Cloudflare Workers:
+
+```ts title="transport.ts"
+import { EmbedId, type App } from '@usebacklit/foundation'
+
+export async function invokeView(app: App) {
+  const executor = await app.resolve({
+    kind: 'view',
+    resource: 'invoices',
+    name: 'show',
+    args: ['42'],
+  })
+  if (!executor) {
+    return null
+  }
+
+  const embedId = EmbedId.fromAddress({ resource: 'invoices', zone: 'payments', args: ['42'] })
+  const ctx = executor.createContext({
+    state: { tab: 'overview' },
+    embedStates: { [embedId.toString()]: { page: '2' } },
+  })
+
+  return executor.execute(ctx)
+}
+
+// Validate explicit keys (matches /^[A-Za-z0-9_-]+$/) and derive nested embed IDs
+const valid = EmbedId.isValid('payments')
+const rootId = new EmbedId('payments')
+const nestedByAddress = rootId.childFromAddress({
+  resource: 'invoices',
+  zone: 'lines',
+  args: ['42'],
+})
+const nestedByKey = rootId.childFromKey('summary')
+```

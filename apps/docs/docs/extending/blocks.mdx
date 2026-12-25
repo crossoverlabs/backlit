@@ -1,16 +1,16 @@
 ---
 title: Custom Blocks
-description: Override built-in blocks with builtinBlocks, build server block builders with BlockBuilderContract and TO_NODE, and register custom React block renderers on BacklitProvider.
+description: Override built-in blocks with builtinBlocks, build server block builders with BlockBuilderContract and TO_NODE, use useUrlState and zone hooks, and register custom React block renderers on BacklitProvider.
 ---
 
 A **block** is a protocol node produced by a server block builder and rendered on the client by a React component matched on `node.kind`.
 
 Depending on what you need, you can:
 
-- **Override a built-in block** on the client when you want custom React markup or ARIA semantics for an existing block such as `callout`.
+- **Override a built-in block** on the client when you want custom React markup or ARIA semantics for an existing block such as `callout` or `embed`.
 - **Add a custom block** end-to-end across `@usebacklit/protocol`, `@usebacklit/sdk`, and `@usebacklit/ui`.
 
-`BacklitProvider` merges built-in blocks with your overrides automatically (`{ ...builtinBlocks, ...blocks }`). Built-in blocks like `callout` keep working when you register custom blocks, and any key you pass in `blocks` replaces only that block kind.
+`BacklitProvider` merges built-in blocks with your overrides automatically (`{ ...builtinBlocks, ...blocks }`). Built-in blocks (`callout` and `embed`) keep working when you register custom blocks, and any key you pass in `blocks` replaces only that block kind.
 
 ## Overriding a built-in block
 
@@ -25,9 +25,11 @@ The example below announces `danger` callouts with `role="alert"` and a left acc
 
 Pass the exported `blocks` map to `<BacklitProvider blocks={blocks} ... />` in your admin entry point.
 
+Embedded zones use the same block registry. On the wire, `blocks.embed(...)` serializes as an `EmbedNode` (`{ kind: 'embed', id: string, zone: ZoneNode }`) registered under `embed` in `Blocks`. `builtinBlocks.embed` renders Backlit's zone wrapper keyed on `node.id`, and you can override `blocks.embed` on `BacklitProvider` the same way as any other built-in block if you need custom chrome around embedded zones.
+
 ## Building a custom block
 
-Views, zones, and `ctx.success()` accept only **block builders** implementing `BlockBuilderContract` (never raw protocol JSON objects). Adding a brand-new block kind connects three layers:
+Views and zones accept only **block builders** implementing `BlockBuilderContract` (never raw protocol JSON objects). Adding a brand-new block kind connects three layers:
 
 1. **Protocol (`@usebacklit/protocol`):** declare the wire node shape and merge it into `Blocks`.
 2. **SDK (`@usebacklit/sdk`):** write a builder class implementing `BlockBuilderContract<Node>` with async `[TO_NODE](ctx: Context)` (and `.clone()` when builders are meant to be reused), then register a factory method with `BlocksFactory.macro(...)` and module augmentation on `BlocksFactory`.
@@ -42,7 +44,7 @@ Here is a complete `blocks.note` block that carries optional nested child blocks
 
 ### 1. Declare the node in `@usebacklit/protocol`
 
-Augment the open `Blocks` interface in a shared declaration file included by both your server and client `tsconfig.json`. Match each key to the node's `kind` property, and use `Slot` for any nested child lists:
+Augment the open `Blocks` interface in a shared declaration file included by both your server and client `tsconfig.json`. Match each key to the node's `kind` property, and use `Slot` (`Block[]`) for any nested child lists:
 
 ```ts title="shared/backlit-protocol.d.ts"
 import type { Slot, Tone } from '@usebacklit/protocol'
@@ -64,11 +66,13 @@ declare module '@usebacklit/protocol' {
 }
 ```
 
-Avoid the reserved `kind` names `'zone'` (used for refreshable zones) and `'fallback'` (used for the client's fallback renderer when an unknown block arrives).
+Avoid the built-in and reserved `kind` names `'callout'`, `'embed'`, `'zone'`, and `'fallback'` (used for the client's fallback renderer when an unknown block arrives).
+
+If your custom block carries an optional non-empty string `id` property, `<Slot>` automatically keys the rendered component on `id:${node.id}` (falling back to `index:${index}` when `id` is absent or empty) so local React state follows the block across reorders.
 
 ### 2. Implement the builder and register it on `BlocksFactory`
 
-A server block builder implements `BlockBuilderContract<Node>` from `@usebacklit/sdk`. Its `[TO_NODE](ctx: Context)` method is asynchronous so builders can await nested child builders (`child[TO_NODE](ctx)`), inspect request context (`ctx.user`, `ctx.resource`, custom middleware properties), and report recoverable problems through `ctx.reportDefect(message)` without failing the request. Because `BlockBuilderContract` also matches embedded zones (`blocks.embed(...)`), accept `BlockBuilderContract[]` for nested children on your builder, serialize them into a `Slot`, and forward the same `ctx` to each child so embedded zones inside your custom block inherit the request context and participate in circular-embed detection.
+A server block builder implements `BlockBuilderContract<Node>` from `@usebacklit/sdk`. Its `[TO_NODE](ctx: Context)` method is asynchronous so builders can await nested child builders (`child[TO_NODE](ctx)`), inspect request context (`ctx.user`, `ctx.resource`, custom middleware properties), and report recoverable problems through `ctx.reportDefect(message)` without failing the request. Because `BlockBuilderContract` also matches embedded zones (`blocks.embed(...)`), accept `BlockBuilderContract[]` for nested children on your builder, serialize them into a `Slot`, and forward the same `ctx` to each child so embedded zones inside your custom block inherit the request context, compute nested embed IDs, and participate in duplicate-embed and circular-embed detection.
 
 Attach your factory method to `BlocksFactory` with `BlocksFactory.macro(...)` and declare its TypeScript signature on `interface BlocksFactory` so `blocks.note(...)` works with full type safety:
 
@@ -138,7 +142,7 @@ BlocksFactory.macro('note', function (title, options) {
 
 Import `blocks/note_builder.ts` once at server startup so the macro registers before requests arrive.
 
-Now any view or zone handler can return your custom builder alongside built-in blocks, and view handlers, zone handlers, or middleware can also pass builders to `await ctx.success(...)` (which awaits `[TO_NODE](ctx)` on each builder):
+Now any view or zone handler can return your custom builder alongside built-in blocks:
 
 ```ts title="resources/invoices.ts"
 import { blocks, defineResource } from '@usebacklit/sdk'
@@ -149,7 +153,7 @@ const invoices = defineResource('invoices')
 invoices.view('show', ['id']).use(async (ctx) => {
   const invoice = await Invoice.find(ctx.params.id)
   if (!invoice) {
-    return ctx.notFound('Invoice not found')
+    ctx.notFound('Invoice not found')
   }
 
   return [
@@ -171,7 +175,7 @@ export default invoices
 
 ### 3. Render and register the block in React
 
-Write a React component typed with `BlockProps<NoteBlock>` and register it in `BacklitProvider`'s `blocks` prop. Render any nested slot with `<Slot>` from `@usebacklit/ui` so nested blocks and refreshable zones render in order:
+Write a React component typed with `BlockProps<NoteBlock>` and register it in `BacklitProvider`'s `blocks` prop. Render any nested slot with `<Slot>` from `@usebacklit/ui` so nested blocks and embedded zones render in order and keep stable React keys:
 
 ```tsx title="blocks/note_block.tsx"
 import { Slot, type BlockProps } from '@usebacklit/ui'
@@ -195,7 +199,7 @@ export function NoteBlockComponent({ node }: BlockProps<NoteBlock>) {
 }
 ```
 
-Register your custom block map on `BacklitProvider` (built-in blocks such as `callout` stay registered automatically):
+Register your custom block map on `BacklitProvider` (built-in blocks such as `callout` and `embed` stay registered automatically):
 
 ```tsx title="main.tsx"
 import { Outlet } from '@tanstack/react-router'
@@ -223,19 +227,85 @@ export function AdminLayout() {
 
 ## Hooks for custom blocks
 
-`@usebacklit/ui` exports five hooks for custom block components:
+`@usebacklit/ui` exports six hooks for custom block components:
 
+- **`useUrlState(key, options?)`** reads and writes one key in the active URL state scope (`v[...]` inside a view, or `e[currentZone.id][...]` inside a zone), without touching raw URLs or foreign host query parameters.
 - **`useRequestState()`** returns the request state (`'loading' | 'refreshing' | 'ready' | 'error'`) of the nearest enclosing view or zone (`'refreshing'` propagates down from a parent view or zone into nested zones).
-- **`useCurrentZone()`** returns `CurrentZone | null` (`{ id: string; address: ZoneAddress } | null`) for the nearest enclosing mounted zone, or `null` when the block renders directly inside a view outside any zone. Each mounted zone generates its own client `id` via React `useId()` (a `ZoneNode` carries no wire `id`), so multiple copies of the same zone on one page keep distinct instance IDs.
-- **`useRefresh()`** returns an async `refresh` function with four forms:
+- **`useCurrentZone()`** returns `CurrentZone | null` (`{ id: string; address: ZoneAddress } | null`) for the nearest enclosing mounted zone, or `null` when the block renders directly inside a view outside any zone. `id` is the deterministic server-derived `EmbedNode.id` (matching `ctx.embedId` on the server).
+- **`useRefresh()`** returns an async `refresh` function that preserves active URL state and supports four forms:
   - `refresh()` reloads every cached Backlit view.
   - `refresh({ resource: 'invoices', view: 'show', args: ['42'] })` reloads one view by address.
   - `refresh({ zoneId: currentZone.id })` reloads only that single mounted zone instance, leaving sibling copies of the same zone untouched.
   - `refresh({ zones: [{ resource: 'invoices', zone: 'payments', args: ['42'] }] })` reloads every mounted zone matching any of the given `ZoneAddress` entries (matching exact `resource`, `zone`, and normalized `args`, so omitted `args` and `[]` match each other).
 - **`useRouter()`** returns the active `RouterAdapterContract` (`Link`, `useLocation`, `useNavigate`, `useIsNavigating`, `useNavigationBlocker`) so reusable blocks can render router-agnostic links without depending on a specific router package.
-- **`useReportDefect(message)`** reports a non-fatal configuration or data problem to `BacklitProvider`'s `onDefect` reporter (pass `undefined` when valid; the hook skips consecutive identical messages across re-renders, and the default console reporter warns once per distinct message).
+- **`useReportDefect(message)`** reports a non-fatal configuration or data problem to `BacklitProvider`'s `onDefect` reporter (pass `undefined` when valid; the hook skips repeating the last reported message across re-renders, and the default console reporter warns once per distinct message).
 
-Combine `useCurrentZone()` with `useRefresh()` and `useRequestState()` when a custom block needs to reload just its enclosing zone without disturbing sibling instances:
+### Reading and writing URL state
+
+Call `useUrlState(key, options?)` from any custom block to connect controls such as search inputs, filters, sort headers, or pagination bars to the server's `.state(...)` definitions (see [URL State](/server/state)).
+
+`useUrlState` automatically targets the enclosing zone's `e[embedId]` slice when rendered inside a zone, or the view's `v` slice when rendered directly in a view. It returns `{ value, set, clear }`:
+
+- **`value`** is the current `RawStateValue | undefined` (`string`, `string[]`, nested `RawStateRecord`, or `undefined` when absent).
+- **`set(next, { replace? })`** writes a `RawStateValue | undefined` to the URL (supporting strings, string arrays, and nested records). Writes default to history push (`replace: false`) with `scroll: false`. Pass `{ replace: true }` when updating rapidly (such as typing in a search input) to avoid adding an entry per keystroke. Writing `undefined`, `''`, `[]`, or `{}` removes the key and any empty parent containers from the URL automatically.
+- **`clear({ replace? })`** removes the key from the active scope in the URL.
+
+When one control defines the result set (such as a search box or status filter) and another control depends on that result set (such as a page number), register `{ definesResult: true }` on the filter and `{ dependsOnResult: true }` on the pagination key. Whenever a `definesResult` key writes or clears in a scope, Backlit removes every `dependsOnResult` key registered in that same scope in the same atomic URL write (one history entry and one refetch), without coupling the controls to each other's key names:
+
+```tsx title="blocks/list_controls.tsx"
+import { useUrlState } from '@usebacklit/ui'
+
+export function StatusFilter() {
+  // Writing "status" automatically clears any dependsOnResult keys (like "page") in this scope
+  const { value, set, clear } = useUrlState('status', { definesResult: true }) // [!code highlight]
+  const current = typeof value === 'string' ? value : ''
+
+  return (
+    <select
+      aria-label="Filter by status"
+      value={current}
+      onChange={(event) => {
+        const next = event.target.value
+        if (next === '') {
+          clear()
+        } else {
+          set(next)
+        }
+      }}
+    >
+      <option value="">All statuses</option>
+      <option value="open">Open</option>
+      <option value="paid">Paid</option>
+    </select>
+  )
+}
+
+export function PageControls({ lastPage }: { lastPage: number }) {
+  // Automatically reset to absent (page 1) whenever a definesResult control in this scope writes
+  const { value, set } = useUrlState('page', { dependsOnResult: true }) // [!code highlight]
+  const page = typeof value === 'string' ? Math.max(1, Number.parseInt(value, 10) || 1) : 1
+
+  return (
+    <div className="flex items-center gap-2">
+      <button type="button" disabled={page <= 1} onClick={() => set(String(page - 1))}>
+        Previous
+      </button>
+      <span>
+        Page {page} of {lastPage}
+      </span>
+      <button type="button" disabled={page >= lastPage} onClick={() => set(String(page + 1))}>
+        Next
+      </button>
+    </div>
+  )
+}
+```
+
+Both `definesResult` and `dependsOnResult` registrations clean up automatically when their components unmount, and writing inside one zone never clears dependent keys in the parent view or in sibling zones.
+
+### Refreshing a zone and invoking actions from inside a zone
+
+Combine `useCurrentZone()` with `useRefresh()` and `useRequestState()` when a custom block needs to reload just its enclosing zone without disturbing sibling copies:
 
 ```tsx title="blocks/refresh_region_button.tsx"
 import { useCurrentZone, useRefresh, useRequestState } from '@usebacklit/ui'
@@ -262,12 +332,27 @@ export function RefreshRegionButton() {
 }
 ```
 
-When a custom block invokes a Backlit action endpoint (`POST <endpoint>/actions/...`) from inside a zone, send the enclosing zone's address in the `x-backlit-zone` header (omit the header when `useCurrentZone()` returns `null`) so the server populates `ctx.sourceZone`. Percent-encode each segment individually and join with `/` (with no trailing slash when `args` is empty):
+When a custom block invokes a Backlit action endpoint (`POST <endpoint>/actions/...`) from inside a zone (`currentZone !== null`), send two headers so the server populates both `ctx.sourceZone` and `ctx.embedId`:
 
-```ts title="blocks/format_source_zone_header.ts"
-import type { ZoneAddress } from '@usebacklit/protocol'
+- **`x-backlit-zone`:** the enclosing zone's address with each segment percent-encoded and joined by `/` (with no trailing slash when `args` is empty).
+- **`x-backlit-embed-id`:** `currentZone.id` (the enclosing zone's embed ID).
 
-export function formatSourceZoneHeader(address: ZoneAddress): string {
-  return [address.resource, address.zone, ...(address.args ?? [])].map(encodeURIComponent).join('/')
+Omit both headers when `useCurrentZone()` returns `null`. Backlit's built-in zone fetching sends `x-backlit-embed-id` and the `e[...]` query string on `GET <endpoint>/zones/...` automatically:
+
+```ts title="blocks/zone_action_headers.ts"
+import type { CurrentZone } from '@usebacklit/ui'
+
+export function buildZoneActionHeaders(currentZone: CurrentZone | null): Record<string, string> {
+  if (!currentZone) {
+    return {}
+  }
+
+  const { resource, zone, args } = currentZone.address
+  const encodedZone = [resource, zone, ...(args ?? [])].map(encodeURIComponent).join('/')
+
+  return {
+    'x-backlit-zone': encodedZone,
+    'x-backlit-embed-id': currentZone.id,
+  }
 }
 ```

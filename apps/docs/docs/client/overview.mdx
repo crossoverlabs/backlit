@@ -43,7 +43,7 @@ Keeping them separate avoids collisions between your React app's catch-all route
 `BacklitView` handles loading, refreshes, and network or server failures without extra boilerplate:
 
 - **Loading and refreshing** keep the current view visible while the next screen loads, softly dim content during refreshes, and drive the top progress bar in `DefaultShell`.
-- **Independent zone refreshes** reload only the targeted zone in place without re-rendering or disturbing sibling cards, form inputs, focus, or other zone instances on the page. If a zone refresh fails, its previous content stays visible with an inline retry button for that zone alone.
+- **Independent zone refreshes and URL state** keep each view's and embedded zone's query state in the browser URL without disturbing your host app's query parameters. Changing a zone's state or refreshing a zone reloads only that region in place without disturbing sibling blocks, unsaved form inputs, focus, or other copies of the same zone on the page, and browser Back and Forward restore exact view and zone states. If a zone refresh fails, its previous content stays visible with an inline retry button for that zone alone.
 - **First-load failures** render an error screen in the content area tailored to the problem: a `404` screen with a link back to your home view, an offline state with a retry button when the server is unreachable, or an error screen showing the server's message for statuses such as `401` or `500`.
 - **Refresh failures** keep your current screen mounted so users do not lose focus or form state, and show a floating retry banner at the bottom of the view.
 

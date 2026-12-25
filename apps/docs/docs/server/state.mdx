@@ -1,0 +1,171 @@
+---
+title: URL State
+description: Declare typed URL state on views and embedded zones, isolate state per embed, and keep your block tree stable across updates.
+---
+
+Admin screens rely on query state such as filters, search terms, sorting, pagination, and active tabs. Unlike [action](/server/actions) inputs (which run a one-off mutation) or temporary client state (like an open dropdown), query state belongs in the browser URL so links stay shareable, page reloads preserve the current screen, and browser Back and Forward restore exact results automatically.
+
+In Backlit, URL state follows a simple round-trip. The React client sends the active Backlit query parameters to your view or zone endpoint, your server runs the `.state(...)` parsers declared on that view or zone into a typed `ctx.state` object, and any URL update (from a link, browser navigation, or an interactive block) reloads only the view or embedded zone whose state changed. Sibling zones, scroll position, unsaved form inputs, and any query parameters belonging to your host application (such as `utm_source` or custom flags) stay untouched.
+
+## Declaring state on a view
+
+Write a small parser implementing `StateDefinitionContract<Value>` for each state entry you want to read, then pass the map of entries to `.state(...)` on a view before `.use(...)`.
+
+Unlike [actions](/server/actions), which reject invalid payloads with a `422` validation error, URL state uses pure fallback parsers. A stale bookmark or a hand-edited query string should fall back cleanly to safe defaults rather than breaking the screen. Backlit runs each parser before your handler executes, drops any undeclared query keys, and narrows `ctx.state` to a read-only object matching your parsed return types:
+
+```ts title="invoices.ts"
+import {
+  blocks,
+  defineResource,
+  type RawStateValue,
+  type StateDefinitionContract,
+} from '@usebacklit/sdk'
+import { Invoice } from './models/invoice.js'
+
+// Parse a positive integer page number, defaulting to 1 for missing or invalid values
+const pageState: StateDefinitionContract<number> = {
+  parse(raw: RawStateValue | undefined) {
+    const parsed = typeof raw === 'string' ? Number.parseInt(raw, 10) : Number.NaN
+    return Number.isInteger(parsed) && parsed >= 1 ? parsed : 1
+  },
+}
+
+// Parse one or more status values (supports both ?v[status]=open and repeated keys)
+const statusState: StateDefinitionContract<string[]> = {
+  parse(raw: RawStateValue | undefined) {
+    if (typeof raw === 'string') {
+      return [raw]
+    }
+    if (Array.isArray(raw)) {
+      return raw.filter((item): item is string => typeof item === 'string')
+    }
+    return []
+  },
+}
+
+const invoices = defineResource('invoices')
+
+export const index = invoices
+  .view('index')
+  .state({ page: pageState, status: statusState }) // [!code highlight]
+  .use(async (ctx) => {
+    // TypeScript types ctx.state as { readonly page: number; readonly status: string[] }
+    const result = await Invoice.paginate({
+      page: ctx.state.page,
+      statuses: ctx.state.status,
+    })
+
+    return blocks.callout(`Page ${ctx.state.page} of ${result.lastPage}`, {
+      description: `${result.total} invoices matched.`,
+      tone: 'info',
+    })
+  })
+
+export default invoices
+```
+
+Declaring `.state(...)` rejects reading undeclared keys on `ctx.state` at compile time. When you omit `.state(...)`, TypeScript types `ctx.state` as `Record<string, never>` and Backlit passes an empty object at runtime. [Actions](/server/actions) do not receive `ctx.state`; send action inputs in the action payload instead.
+
+### Working with `RawStateValue`
+
+Each parser's `parse(raw)` method receives `RawStateValue | undefined`:
+
+- `undefined` when the key is absent from the URL.
+- `string` for a single query value (such as `?v[page]=2`).
+- `string[]` when the same key repeats in the URL (such as `?v[status]=open&v[status]=overdue`).
+- A nested record (`RawStateRecord`, `{ [key: string]: RawStateValue }`) when the URL uses nested bracket segments (such as `?v[filter][currency]=USD`).
+
+Because query strings always arrive from the browser as untrusted input, check the shape inside `parse()` and return a safe default for unexpected values. You can reuse the same `StateDefinitionContract` objects across multiple views and zones, or write small factory functions (for example, `integerState(defaultValue)`) to share parsing logic across your codebase.
+
+## Declaring state on an embedded zone
+
+Call `.state(...)` on a zone definition the same way you do on a view. You can chain `.state(...)`, `.embedData<T>()`, and `.public()` in any order before `.use(...)`.
+
+Each embedded zone receives only its own URL state slice on `ctx.state`, both during the initial view render and when the React client reloads that zone independently. Chain `.key('...')` on `blocks.embed(...)` whenever you embed the same zone more than once in the same parent, or on a top-level embed when you want a readable, predictable key in the browser URL (such as `?e[payments][page]=2`):
+
+```ts title="invoices.ts"
+import { blocks, defineResource, type StateDefinitionContract } from '@usebacklit/sdk'
+import { Invoice } from './models/invoice.js'
+import { Payment } from './models/payment.js'
+
+const pageState: StateDefinitionContract<number> = {
+  parse(raw) {
+    const parsed = typeof raw === 'string' ? Number.parseInt(raw, 10) : Number.NaN
+    return Number.isInteger(parsed) && parsed >= 1 ? parsed : 1
+  },
+}
+
+const invoices = defineResource('invoices')
+
+export const payments = invoices
+  .zone('payments', ['id'])
+  .embedData<Invoice>()
+  .state({ page: pageState }) // [!code highlight]
+  .use(async (ctx) => {
+    const invoice = ctx.embedData ?? (await Invoice.find(ctx.params.id))
+    if (!invoice) {
+      ctx.notFound('Invoice not found')
+    }
+
+    const page = await Payment.forInvoice(invoice.id, { page: ctx.state.page })
+    return blocks.callout(`Payments for #${invoice.number}`, {
+      description: `Showing page ${ctx.state.page} of ${page.lastPage}.`,
+      tone: 'info',
+    })
+  })
+
+export const show = invoices.view('show', ['id']).use(async (ctx) => {
+  const invoice = await Invoice.find(ctx.params.id)
+  if (!invoice) {
+    ctx.notFound('Invoice not found')
+  }
+
+  return [
+    blocks.callout(`Invoice #${invoice.number}`),
+    // Explicit key produces ?e[payments][page]=2 in the URL
+    blocks.embed(payments, [ctx.params.id], invoice).key('payments'), // [!code highlight]
+  ]
+})
+
+export default invoices
+```
+
+When an [action](/server/actions) returns `ctx.refresh()`, `ctx.refreshCurrentZone()`, or `ctx.refreshZone(...)`, the React client preserves the current URL state on screen while reloading the targeted view or zone.
+
+## How URL namespaces work
+
+Backlit separates view state, embedded zone state, and your host app's query parameters under two reserved root query keys:
+
+- **`v[...]`** holds the active view's state, such as `?v[page]=2&v[status]=open&v[status]=overdue`.
+- **`e[<embedId>][...]`** holds each embedded zone's state, such as `?e[payments][page]=3`.
+
+For a top-level embed, `<embedId>` is your explicit `.key('...')` verbatim, or a short deterministic hash of the zone's resource, name, and arguments when you omit `.key(...)`. For a nested embed inside another zone, Backlit always hashes the parent embed ID together with the child's key or address into a flat 10-character ID so URLs stay short regardless of nesting depth.
+
+Empty values (`undefined`, empty strings, empty arrays, and empty objects) are removed from the URL automatically, and non-Backlit query parameters remain untouched in the browser address bar without being sent to Backlit's view or zone endpoints.
+
+## Keeping your block tree stable
+
+When URL state changes, Backlit re-runs the affected view or zone handler on the server and reconciles the returned blocks with what is already mounted in the browser. To keep focus, unsaved inputs, scroll position, and independent zone state intact across updates, return a consistent block structure from your view and zone handlers across state changes.
+
+Keep three practices in mind:
+
+- **Keep `.key(...)` static and deterministic.** An embed's ID ties its mounted component to its `e[<embedId>][...]` URL state. Never derive `.key(...)` from volatile values such as `ctx.state`, timestamps, or random strings.
+- **Avoid conditionally shifting blocks ahead of interactive content.** Embedded zones are tracked by their embed ID across reorders, whereas regular blocks are matched by position in the returned array. Inserting or removing an optional block above an interactive block shifts every following block's position and resets its local UI state.
+- **Isolate independently stateful regions in zones.** If two sections on one page paginate or filter independently, put each one in an embedded zone so updating one section never refetches or re-renders the other.
+
+:::warning
+Never include a URL state value or random value inside `.key(...)`. Changing an embed's key on state updates detaches its URL state slice, unmounts and remounts the zone, and breaks browser Back and Forward.
+
+```ts title="invoices.ts"
+// Wrong: embed key changes whenever page changes
+blocks.embed(payments, [ctx.params.id], invoice).key(`payments-page-${ctx.state.page}`)
+
+// Correct: stable key keeps URL state under e[payments][...] across updates
+blocks.embed(payments, [ctx.params.id], invoice).key('payments')
+```
+
+:::
+
+## Writing URL state from custom blocks
+
+Built-in interactive blocks will read and write URL state automatically as they ship. If you are building custom React blocks (such as filter bars, search inputs, or pagination controls), see [Reading and writing URL state](/extending/blocks#reading-and-writing-url-state) in the Custom Blocks guide.
