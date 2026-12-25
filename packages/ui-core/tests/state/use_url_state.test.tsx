@@ -644,7 +644,7 @@ test('unmounting the last dependsOnResult hook stops the key from being cleared 
 
   await userEvent.click(page.getByRole('button', { name: 'Set draft' }))
 
-  expect(history.currentPath()).toBe('/invoices/index?v[page]=4&v[status]=draft')
+  expect(history.currentPath()).toBe('/invoices/index?v[status]=draft&v[page]=4')
 })
 
 test('a sibling useUrlState without definesResult clears dependsOnResult keys while another hook registers definesResult for that key', async () => {
@@ -765,7 +765,7 @@ test('unmounting the last definesResult hook stops a plain sibling write from cl
 
   await userEvent.click(page.getByRole('button', { name: 'Plain set paid' }))
 
-  expect(history.currentPath()).toBe('/invoices/index?v[page]=4&v[status]=paid')
+  expect(history.currentPath()).toBe('/invoices/index?v[status]=paid&v[page]=4')
 })
 
 test('a key registered with both definesResult and dependsOnResult keeps its own written value while clearing other dependsOnResult keys', async () => {
@@ -793,39 +793,6 @@ test('a key registered with both definesResult and dependsOnResult keeps its own
   await userEvent.click(page.getByRole('button', { name: 'Switch to archived' }))
 
   expect(history.currentPath()).toBe('/invoices/index?v[tab]=archived')
-})
-
-test('two synchronous useUrlState writes in one click handler preserve both values', async () => {
-  const history = createHistoryTestRouter('/invoices/index')
-
-  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function Controls() {
-    const status = useUrlState('status')
-    const sort = useUrlState('sort')
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          status.set('paid')
-          sort.set('amount')
-        }}
-      >
-        Apply both
-      </button>
-    )
-  }
-
-  await render(
-    <RouterProvider router={history.router}>
-      <UrlStateProvider>
-        <Controls />
-      </UrlStateProvider>
-    </RouterProvider>
-  )
-
-  await userEvent.click(page.getByRole('button', { name: 'Apply both' }))
-
-  expect(history.currentPath()).toBe('/invoices/index?v[status]=paid&v[sort]=amount')
 })
 
 test('writing the exact value already in the URL does not push a duplicate history entry', async () => {

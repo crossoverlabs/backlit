@@ -24,8 +24,8 @@ const PICOQUERY_OPTIONS = {
 } as const
 
 /**
- * Thin wrapper around `picoquery` for reading, updating, and pruning Backlit's
- * `v[...]` and `e[embedId][...]` URL namespaces while preserving foreign params.
+ * Thin wrapper around `picoquery` for reading and writing Backlit's `v[...]`
+ * and `e[embedId][...]` URL namespaces while preserving foreign host params.
  */
 export class StateQuery {
   readonly #root: Record<string, unknown>
@@ -51,29 +51,23 @@ export class StateQuery {
     this.#root = root
   }
 
-  /** Return the view state record (`v[...]`), or `null` when empty. */
+  /** Return the view state record (`v[...]`), or `null` when absent. */
   viewState(): RawStateRecord | null {
-    return this.#nonEmptyRecord(this.#root.v)
+    return this.#asRecord(this.#root.v)
   }
 
-  /** Return all non-empty embed state slices (`e[...]`). */
+  /** Return all embed state slices (`e[...]`). */
   embedStates(): Readonly<Record<string, RawStateRecord>> {
-    const embeds = this.#nonEmptyRecord(this.#root.e)
-    if (embeds === null) {
-      return {}
-    }
-    return Object.fromEntries(
-      Object.entries(embeds).filter(([, slice]) => this.#nonEmptyRecord(slice) !== null)
-    ) as Record<string, RawStateRecord>
+    return (this.#asRecord(this.#root.e) as Record<string, RawStateRecord> | null) ?? {}
   }
 
-  /** Return one embed's state record (`e[embedId][...]`), or `null` when absent or empty. */
+  /** Return one embed's state record (`e[embedId][...]`), or `null` when absent. */
   embedState(embedId: string): RawStateRecord | null {
-    const embeds = this.#nonEmptyRecord(this.#root.e)
+    const embeds = this.#asRecord(this.#root.e)
     if (embeds === null || !Object.hasOwn(embeds, embedId)) {
       return null
     }
-    return this.#nonEmptyRecord(embeds[embedId])
+    return this.#asRecord(embeds[embedId])
   }
 
   /** Read a raw value from the active scope (`null` for `v`, or `embedId` for `e[embedId]`). */
@@ -82,62 +76,58 @@ export class StateQuery {
     return scope !== null && Object.hasOwn(scope, key) ? scope[key] : undefined
   }
 
-  /** Serialize the full query string (including foreign host params) with literal brackets. */
-  toSearch(): string {
-    return this.#stringify(this.#root)
-  }
-
   /** Serialize only Backlit `v` and `e` namespaces for `GET /views/...`. */
   toViewRequestSearch(): string {
     return this.#stringify({
       v: this.viewState() ?? undefined,
-      e: this.#nonEmptyRecord(this.embedStates()) ?? undefined,
+      e: this.#asRecord(this.#root.e) ?? undefined,
     })
   }
 
   /** Serialize only Backlit `e` namespace for `GET /zones/...`. */
   toZoneRequestSearch(): string {
-    return this.#stringify({ e: this.#nonEmptyRecord(this.embedStates()) ?? undefined })
+    return this.#stringify({ e: this.#asRecord(this.#root.e) ?? undefined })
   }
 
   /**
-   * Return a new `StateQuery` with `key` updated (or pruned if empty) and any
-   * `clearKeys` removed in the target scope (`null` for `v`, or `embedId` for `e[embedId]`).
+   * Return the full query string (including foreign host params) with `key`
+   * updated and any `clearKeys` removed in the target scope (`null` for `v`,
+   * or `embedId` for `e[embedId]`). `picoquery.stringify` drops `undefined`,
+   * `{}`, and `[]` automatically; empty strings are stripped first.
    */
-  updateScope(
+  toSearchWith(
     embedId: string | null,
     key: string,
     value: RawStateValue | undefined,
     clearKeys: readonly string[] = []
-  ): StateQuery {
-    const excluded = new Set([...clearKeys, key])
+  ): string {
+    const stripped = this.#stripEmptyStrings(value)
+    const excluded = new Set(stripped === undefined ? [...clearKeys, key] : clearKeys)
     const currentScope = embedId === null ? this.viewState() : this.embedState(embedId)
     const nextScope: RawStateRecord = Object.fromEntries(
       Object.entries(currentScope ?? {}).filter(([entryKey]) => !excluded.has(entryKey))
     )
-    const pruned = this.#prune(value)
-    if (pruned !== undefined) {
-      nextScope[key] = pruned
+    if (stripped !== undefined) {
+      nextScope[key] = stripped
     }
 
-    const nextScopeValue = Object.keys(nextScope).length > 0 ? nextScope : undefined
     if (embedId === null) {
-      return new StateQuery({ ...this.#root, v: nextScopeValue })
+      return this.#stringify({ ...this.#root, v: nextScope })
     }
-
-    const nextEmbeds = { ...this.embedStates(), [embedId]: nextScopeValue }
-    const hasEmbeds = Object.values(nextEmbeds).some((slice) => slice !== undefined)
-    return new StateQuery({ ...this.#root, e: hasEmbeds ? nextEmbeds : undefined })
+    return this.#stringify({
+      ...this.#root,
+      e: { ...this.embedStates(), [embedId]: nextScope },
+    })
   }
 
-  #nonEmptyRecord(value: unknown): RawStateRecord | null {
+  #asRecord(value: unknown): RawStateRecord | null {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
       return null
     }
-    return Object.keys(value).length > 0 ? (value as RawStateRecord) : null
+    return value as RawStateRecord
   }
 
-  #prune(value: RawStateValue | undefined): RawStateValue | undefined {
+  #stripEmptyStrings(value: RawStateValue | undefined): RawStateValue | undefined {
     if (value === undefined || value === '') {
       return undefined
     }
@@ -145,13 +135,13 @@ export class StateQuery {
       return value
     }
     if (Array.isArray(value)) {
-      const items = value.filter((item) => item !== '')
-      return items.length > 0 ? items : undefined
+      return value.filter((item) => item !== '')
     }
-    const entries = Object.entries(value)
-      .map(([entryKey, entryValue]) => [entryKey, this.#prune(entryValue)] as const)
-      .filter(([, entryValue]) => entryValue !== undefined)
-    return entries.length > 0 ? (Object.fromEntries(entries) as RawStateRecord) : undefined
+    return Object.fromEntries(
+      Object.entries(value)
+        .map(([entryKey, entryValue]) => [entryKey, this.#stripEmptyStrings(entryValue)] as const)
+        .filter(([, entryValue]) => entryValue !== undefined)
+    ) as RawStateRecord
   }
 
   #stringify(value: Record<string, unknown>): string {

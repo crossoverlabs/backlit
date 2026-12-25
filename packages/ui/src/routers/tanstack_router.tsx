@@ -31,7 +31,7 @@ const INACTIVE_BLOCKER: NavigationBlocker = {
  * Reads raw search strings from `router.history.location.search` and navigates
  * through `router.history.push` / `router.history.replace` so repeated keys and
  * literal brackets are never rewritten by TanStack Router’s JSON search
- * serializer.
+ * serializer. Direct history writes leave the scroll position untouched.
  *
  * The blocker intercepts pathname changes across links, programmatic navigation
  * and browser history changes while allowing same-page query-string state
@@ -59,8 +59,8 @@ export const tanstackRouter: RouterAdapterContract = {
     const router = useTanStackRouter()
     const history = router.history as RouterHistory
     return useCallback(
-      // beacon-allow ui/code-style: `replace` and `scroll` match the established `RouterAdapterContract.useNavigate` option names.
-      (to: string, options?: { replace?: boolean; scroll?: boolean }) => {
+      // beacon-allow ui/code-style: `replace` matches the established `RouterAdapterContract.useNavigate` option name.
+      (to: string, options?: { replace?: boolean }) => {
         if (options?.replace === true) {
           history.replace(to)
         } else {

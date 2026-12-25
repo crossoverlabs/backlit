@@ -50,8 +50,7 @@ export function useZone(node: EmbedNode): ZoneResult {
 
   const scopePrefix = ZoneQueryAddress.scopePrefix(parentPrefix, embedId)
   const zoneQueryKey = new ZoneQueryAddress(zoneAddress).toQueryKey(scopePrefix, currentEmbedState)
-  const isDescendant = (entry: Query) =>
-    ZoneQueryAddress.isDescendantQuery(entry, scopePrefix, zoneQueryKey)
+  const isDescendant = (entry: Query) => entry.queryKey.length > zoneQueryKey.length
 
   const query = useQuery<ZoneQueryData | null>(
     {

@@ -30,10 +30,12 @@ export function useUrlState(key: string, options?: UrlStateOptions): UrlStateRes
   const definesResult = options?.definesResult === true
   const dependsOnResult = options?.dependsOnResult === true
 
-  useEffect(
-    () => registerKeyDependency(embedId, key, { definesResult, dependsOnResult }),
-    [registerKeyDependency, embedId, key, definesResult, dependsOnResult]
-  )
+  useEffect(() => {
+    if (!definesResult && !dependsOnResult) {
+      return
+    }
+    return registerKeyDependency(embedId, key, { definesResult, dependsOnResult })
+  }, [registerKeyDependency, embedId, key, definesResult, dependsOnResult])
 
   const value = stateQuery.readValue(embedId, key)
 

@@ -9,91 +9,18 @@
 
 import type { RawStateValue } from '@usebacklit/protocol'
 import type React from 'react'
-import { createContext, use, useCallback, useMemo, useRef, useState } from 'react'
+import { createContext, use, useCallback, useMemo, useRef } from 'react'
 
 import { E_MISSING_URL_STATE_PROVIDER } from '../errors.ts'
 import { useRouter } from '../router/router_provider.tsx'
 import type { UrlStateOptions, UrlStateWriteOptions } from '../types.ts'
 import { StateQuery } from './state_query.ts'
 
-type DependencyCounts = {
-  definesResult: number
-  dependsOnResult: number
-}
-
-type PendingWrite = {
-  baseLocation: object
-  search: string
-  stateQuery: StateQuery
-}
-
-/**
- * Tracks ref-counted `definesResult` and `dependsOnResult` registrations per
- * state scope (`'v'` or `'e:<embedId>'`) so sibling blocks sharing one key
- * register and unregister independently.
- */
-class ScopeDependencyRegistry {
-  readonly #scopes = new Map<string, Map<string, DependencyCounts>>()
-
-  register(scopeKey: string, key: string, options: UrlStateOptions): () => void {
-    const definesResult = options.definesResult === true
-    const dependsOnResult = options.dependsOnResult === true
-    if (!definesResult && !dependsOnResult) {
-      return () => {}
-    }
-
-    let keys = this.#scopes.get(scopeKey)
-    if (keys === undefined) {
-      keys = new Map()
-      this.#scopes.set(scopeKey, keys)
-    }
-
-    let counts = keys.get(key)
-    if (counts === undefined) {
-      counts = { definesResult: 0, dependsOnResult: 0 }
-      keys.set(key, counts)
-    }
-
-    if (definesResult) {
-      counts.definesResult += 1
-    }
-    if (dependsOnResult) {
-      counts.dependsOnResult += 1
-    }
-
-    return () => {
-      if (definesResult) {
-        counts.definesResult -= 1
-      }
-      if (dependsOnResult) {
-        counts.dependsOnResult -= 1
-      }
-      if (counts.definesResult === 0 && counts.dependsOnResult === 0) {
-        keys.delete(key)
-        if (keys.size === 0) {
-          this.#scopes.delete(scopeKey)
-        }
-      }
-    }
-  }
-
-  definesResult(scopeKey: string, key: string): boolean {
-    return (this.#scopes.get(scopeKey)?.get(key)?.definesResult ?? 0) > 0
-  }
-
-  dependentKeys(scopeKey: string, excludingKey: string): string[] {
-    const keys = this.#scopes.get(scopeKey)
-    if (keys === undefined) {
-      return []
-    }
-    const dependents: string[] = []
-    for (const [entryKey, counts] of keys) {
-      if (entryKey !== excludingKey && counts.dependsOnResult > 0) {
-        dependents.push(entryKey)
-      }
-    }
-    return dependents
-  }
+type KeyRegistration = {
+  embedId: string | null
+  key: string
+  definesResult: boolean
+  dependsOnResult: boolean
 }
 
 /** Internal context contract shared by `useUrlState`, `useView`, and `useZone`. */
@@ -124,15 +51,23 @@ export function UrlStateProvider({ children }: { children: React.ReactNode }): R
   const router = useRouter()
   const { pathname, search } = router.useLocation()
   const navigate = router.useNavigate()
-  const locationToken = useMemo(() => ({ pathname, search }), [pathname, search])
   const stateQuery = useMemo(() => StateQuery.parse(search), [search])
-  const [registry] = useState(() => new ScopeDependencyRegistry())
-  const pendingWriteRef = useRef<PendingWrite | null>(null)
+  const registrationsRef = useRef(new Set<KeyRegistration>())
 
   const registerKeyDependency = useCallback(
-    (embedId: string | null, key: string, options: UrlStateOptions) =>
-      registry.register(embedId === null ? 'v' : `e:${embedId}`, key, options),
-    [registry]
+    (embedId: string | null, key: string, options: UrlStateOptions) => {
+      const entry: KeyRegistration = {
+        embedId,
+        key,
+        definesResult: options.definesResult === true,
+        dependsOnResult: options.dependsOnResult === true,
+      }
+      registrationsRef.current.add(entry)
+      return () => {
+        registrationsRef.current.delete(entry)
+      }
+    },
+    []
   )
 
   const writeStateValue = useCallback(
@@ -142,33 +77,27 @@ export function UrlStateProvider({ children }: { children: React.ReactNode }): R
       nextValue: RawStateValue | undefined,
       writeOptions?: UrlStateWriteOptions
     ) => {
-      const pending = pendingWriteRef.current
-      const isPending = pending !== null && pending.baseLocation === locationToken
-      const currentSearch = isPending ? pending.search : search
-      const currentQuery = isPending ? pending.stateQuery : stateQuery
-
-      const scopeKey = embedId === null ? 'v' : `e:${embedId}`
-      const clearKeys = registry.definesResult(scopeKey, key)
-        ? registry.dependentKeys(scopeKey, key)
+      const scopeEntries = [...registrationsRef.current].filter(
+        (entry) => entry.embedId === embedId
+      )
+      const isResultDefiner = scopeEntries.some((entry) => entry.key === key && entry.definesResult)
+      const clearKeys = isResultDefiner
+        ? scopeEntries
+            .filter((entry) => entry.dependsOnResult && entry.key !== key)
+            .map((entry) => entry.key)
         : []
 
-      const nextQuery = currentQuery.updateScope(embedId, key, nextValue, clearKeys)
-      const nextSearch = nextQuery.toSearch()
-      if (nextSearch === currentSearch) {
+      const nextSearch = stateQuery.toSearchWith(embedId, key, nextValue, clearKeys)
+      if (nextSearch === search) {
         return
       }
 
-      pendingWriteRef.current = {
-        baseLocation: locationToken,
-        search: nextSearch,
-        stateQuery: nextQuery,
-      }
       navigate(`${pathname}${nextSearch}`, {
         replace: writeOptions?.replace === true,
         scroll: false,
       })
     },
-    [locationToken, pathname, search, stateQuery, navigate, registry]
+    [pathname, search, stateQuery, navigate]
   )
 
   const value = useMemo<UrlStateContextValue>(

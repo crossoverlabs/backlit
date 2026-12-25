@@ -7,7 +7,6 @@
  * file that was distributed with this source code.
  */
 
-import type { Query } from '@tanstack/react-query'
 import type { RawStateRecord, ZoneAddress } from '@usebacklit/protocol'
 
 /**
@@ -24,22 +23,6 @@ export class ZoneQueryAddress {
   /** Append a mounted zone's embed ID to its enclosing scope prefix. */
   static scopePrefix(parentPrefix: readonly string[], embedId: string): readonly string[] {
     return [...parentPrefix, embedId]
-  }
-
-  /**
-   * Return true when `entry` belongs to `scopePrefix` and is nested deeper
-   * than `zoneQueryKey` itself.
-   */
-  static isDescendantQuery(
-    entry: Query,
-    scopePrefix: readonly string[],
-    zoneQueryKey: readonly unknown[]
-  ): boolean {
-    if (entry.queryKey.length <= zoneQueryKey.length) {
-      return false
-    }
-
-    return scopePrefix.every((segment, index) => entry.queryKey[index] === segment)
   }
 
   readonly #resource: string

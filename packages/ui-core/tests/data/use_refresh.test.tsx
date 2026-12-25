@@ -1,21 +1,17 @@
 import type { EmbedNode, Slot, ZoneNode } from '@usebacklit/protocol'
 import { http, HttpResponse } from 'msw'
 import { expect, onTestFinished } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
-import { render, renderHook } from 'vitest-browser-react'
+import { renderHook } from 'vitest-browser-react'
 
 import {
   E_MISSING_DATA_PROVIDER,
   useManifest,
   useRefresh,
-  useUrlState,
   useView,
   useZone,
-  ZoneScope,
 } from '../../src/main.ts'
 import { appManifest, BACKLIT_MEDIA_TYPE, successResponse } from '../fixtures/responses.ts'
 import { createDataTestProvider } from '../helpers/data_provider.tsx'
-import { createHistoryTestRouter } from '../helpers/history_router.tsx'
 import { test } from '../helpers/test.ts'
 
 test('refresh with no target reloads every view on the page and leaves the manifest alone', async ({
@@ -1309,125 +1305,6 @@ test('refresh with zones address preserves current URL state and x-backlit-embed
   await result.current.refresh({ zones: [paymentsZone.address] })
 
   expect(zoneRequests).toEqual([{ search: '?e[payments][page]=3', embedId: 'payments' }])
-})
-
-test('calling useUrlState.set and refresh synchronously in one handler sends the newly written view state', async ({
-  worker,
-}) => {
-  const viewSearches: string[] = []
-  worker.use(
-    http.get('/backlit/manifest', () =>
-      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
-    ),
-    http.get('/backlit/views/invoices/show/42', ({ request }) => {
-      viewSearches.push(new URL(request.url).search)
-      return HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-
-  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function Page() {
-    const view = useView({ resource: 'invoices', view: 'show', args: ['42'] })
-    const tab = useUrlState('tab')
-    const refresh = useRefresh()
-    return (
-      <>
-        <output aria-label="view-state">{view.state}</output>
-        <button
-          type="button"
-          onClick={() => {
-            tab.set('history')
-            void refresh()
-          }}
-        >
-          Update and refresh
-        </button>
-      </>
-    )
-  }
-
-  const history = createHistoryTestRouter('/invoices/show/42')
-  const { Provider } = createDataTestProvider({ router: history.router })
-  await render(<Page />, { wrapper: Provider })
-  await expect.element(page.getByLabelText('view-state')).toHaveTextContent('ready')
-
-  await userEvent.click(page.getByRole('button', { name: 'Update and refresh' }))
-
-  await expect.poll(() => viewSearches).toContain('?v[tab]=history')
-  expect(viewSearches.slice(1).every((search) => search === '?v[tab]=history')).toBe(true)
-})
-
-test('calling useUrlState.set and refresh({ zoneId }) synchronously in one handler sends the newly written embed state', async ({
-  worker,
-}) => {
-  const paymentsAddress = { resource: 'invoices', zone: 'payments', args: ['42'] }
-  const paymentsEmbed: EmbedNode = {
-    kind: 'embed',
-    id: 'payments',
-    zone: {
-      kind: 'zone',
-      address: paymentsAddress,
-      slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
-    },
-  }
-  const zoneSearches: string[] = []
-  worker.use(
-    http.get('/backlit/zones/invoices/payments/42', ({ request }) => {
-      zoneSearches.push(new URL(request.url).search)
-      return HttpResponse.json(
-        {
-          ...successResponse,
-          content: [
-            {
-              kind: 'zone',
-              address: paymentsAddress,
-              slots: { content: [{ kind: 'note', text: 'Paid $100' }] },
-            },
-          ],
-        },
-        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
-      )
-    })
-  )
-
-  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function Controls({ zoneId }: { zoneId: string }) {
-    const pagination = useUrlState('page')
-    const refresh = useRefresh()
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          pagination.set('4')
-          void refresh({ zoneId })
-        }}
-      >
-        Update and refresh zone
-      </button>
-    )
-  }
-
-  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function Page() {
-    const zone = useZone(paymentsEmbed)
-    return (
-      <ZoneScope id={zone.id} address={paymentsAddress} state={zone.state}>
-        <Controls zoneId={zone.id} />
-      </ZoneScope>
-    )
-  }
-
-  const history = createHistoryTestRouter('/invoices/show/42')
-  const { Provider } = createDataTestProvider({ router: history.router })
-  await render(<Page />, { wrapper: Provider })
-
-  await userEvent.click(page.getByRole('button', { name: 'Update and refresh zone' }))
-
-  await expect.poll(() => zoneSearches).toContain('?e[payments][page]=4')
-  expect(zoneSearches.every((search) => search === '?e[payments][page]=4')).toBe(true)
 })
 
 test('useRefresh outside a DataProvider throws E_MISSING_DATA_PROVIDER', async () => {
