@@ -681,6 +681,50 @@ test('a sibling useUrlState without definesResult clears dependsOnResult keys wh
   expect(history.currentPath()).toBe('/invoices/index?v[status]=paid')
 })
 
+test('unmounting one of two definesResult hooks keeps a plain sibling write clearing dependsOnResult keys', async () => {
+  const history = createHistoryTestRouter('/invoices/index?v[status]=open&v[page]=4')
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function ResultDefiningFilter() {
+    useUrlState('status', { definesResult: true })
+    return null
+  }
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function Harness({ filterCount }: { filterCount: number }) {
+    useUrlState('page', { dependsOnResult: true })
+    const status = useUrlState('status')
+    return (
+      <>
+        {filterCount >= 1 && <ResultDefiningFilter />}
+        {filterCount >= 2 && <ResultDefiningFilter />}
+        <button type="button" onClick={() => status.set('paid')}>
+          Plain set paid
+        </button>
+      </>
+    )
+  }
+
+  const { rerender } = await render(
+    <RouterProvider router={history.router}>
+      <UrlStateProvider>
+        <Harness filterCount={2} />
+      </UrlStateProvider>
+    </RouterProvider>
+  )
+  await rerender(
+    <RouterProvider router={history.router}>
+      <UrlStateProvider>
+        <Harness filterCount={1} />
+      </UrlStateProvider>
+    </RouterProvider>
+  )
+
+  await userEvent.click(page.getByRole('button', { name: 'Plain set paid' }))
+
+  expect(history.currentPath()).toBe('/invoices/index?v[status]=paid')
+})
+
 test('unmounting the last definesResult hook stops a plain sibling write from clearing dependsOnResult keys', async () => {
   const history = createHistoryTestRouter('/invoices/index?v[status]=open&v[page]=4')
 

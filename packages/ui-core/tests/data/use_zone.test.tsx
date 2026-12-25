@@ -1894,6 +1894,7 @@ test('useZone does not refetch when v state or foreign query parameters change',
   const { result, act } = await renderHook(
     () => ({
       zone: useZone(paymentsEmbed),
+      location: useRouter().useLocation(),
       navigate: useRouter().useNavigate(),
     }),
     { wrapper: Provider }
@@ -1902,9 +1903,9 @@ test('useZone does not refetch when v state or foreign query parameters change',
   await act(() => {
     result.current.navigate('/invoices/show/42?v[tab]=history&utm=email&e[payments][page]=1')
   })
-  await Promise.resolve()
-  await new Promise<void>((resolve) => queueMicrotask(resolve))
 
+  expect(result.current.location.search).toBe('?v[tab]=history&utm=email&e[payments][page]=1')
+  expect(result.current.zone.state).toBe('ready')
   expect(zoneRequestCount).toBe(0)
   expect(result.current.zone.content).toEqual([{ kind: 'note', text: 'Page 1 inline' }])
 })
@@ -1948,6 +1949,7 @@ test('useZone does not refetch when top-level and nested e[embedId] keys appear 
   const { result, act } = await renderHook(
     () => ({
       zone: useZone(paymentsEmbed),
+      location: useRouter().useLocation(),
       navigate: useRouter().useNavigate(),
     }),
     { wrapper: Provider }
@@ -1958,11 +1960,150 @@ test('useZone does not refetch when top-level and nested e[embedId] keys appear 
       '/invoices/show/42?e[payments][filter][region]=US&e[payments][filter][currency]=USD&e[payments][sort]=asc'
     )
   })
-  await Promise.resolve()
-  await new Promise<void>((resolve) => queueMicrotask(resolve))
 
+  expect(result.current.location.search).toBe(
+    '?e[payments][filter][region]=US&e[payments][filter][currency]=USD&e[payments][sort]=asc'
+  )
+  expect(result.current.zone.state).toBe('ready')
   expect(zoneRequestCount).toBe(0)
   expect(result.current.zone.content).toEqual([{ kind: 'note', text: 'Filtered inline' }])
+})
+
+test('after a view refresh with an embed nested inside another embed, browser Back fetches fresh child page 1 instead of serving stale inline page 2', async ({
+  worker,
+}) => {
+  type TestNode = EmbedNode | { kind: 'note'; text: string }
+  const paymentsAddress = { resource: 'invoices', zone: 'payments', args: ['42'] }
+  const activityAddress = { resource: 'invoices', zone: 'activity', args: ['42'] }
+  const activityRequests: string[] = []
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', ({ request }) => {
+      const isActivityPage2 = new URL(request.url).search.includes('e[activity][page]=2')
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              kind: 'embed',
+              id: 'payments',
+              zone: {
+                kind: 'zone',
+                address: paymentsAddress,
+                slots: {
+                  content: [
+                    {
+                      kind: 'embed',
+                      id: 'activity',
+                      zone: {
+                        kind: 'zone',
+                        address: activityAddress,
+                        slots: {
+                          content: [
+                            {
+                              kind: 'note',
+                              text: isActivityPage2
+                                ? 'Nested view inline p2'
+                                : 'Nested view inline p1',
+                            },
+                          ],
+                        },
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/invoices/activity/42', ({ request }) => {
+      const search = new URL(request.url).search
+      activityRequests.push(search)
+      const isActivityPage2 = search.includes('e[activity][page]=2')
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              kind: 'zone',
+              address: activityAddress,
+              slots: {
+                content: [
+                  {
+                    kind: 'note',
+                    text: isActivityPage2 ? 'Activity p2 fetched' : 'Activity p1 fetched',
+                  },
+                ],
+              },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function ActivityControls() {
+    const pagination = useUrlState('page')
+    return (
+      <button type="button" onClick={() => pagination.set('2')}>
+        Activity page 2
+      </button>
+    )
+  }
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function ZoneTree({ node }: { node: EmbedNode }) {
+    const zone = useZone(node)
+    return (
+      <ZoneScope id={zone.id} address={node.zone.address} state={zone.state}>
+        {(zone.content as unknown as TestNode[]).map((child) =>
+          child.kind === 'embed' ? (
+            <ZoneTree key={child.id} node={child} />
+          ) : (
+            <p key={child.text}>{child.text}</p>
+          )
+        )}
+        {node.id === 'activity' && <ActivityControls />}
+      </ZoneScope>
+    )
+  }
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function Page() {
+    const view = useView(useViewAddress())
+    const refresh = useRefresh()
+    return (
+      <>
+        {(view.content as unknown as TestNode[]).map((child) =>
+          child.kind === 'embed' ? <ZoneTree key={child.id} node={child} /> : null
+        )}
+        <button type="button" onClick={() => void refresh()}>
+          Refresh view
+        </button>
+      </>
+    )
+  }
+
+  const history = createHistoryTestRouter('/invoices/show/42')
+  const { Provider } = createDataTestProvider({ router: history.router })
+  await render(<Page />, { wrapper: Provider })
+  await expect.element(page.getByText('Nested view inline p1', { exact: true })).toBeVisible()
+  await userEvent.click(page.getByRole('button', { name: 'Activity page 2' }))
+  await expect.element(page.getByText('Activity p2 fetched', { exact: true })).toBeVisible()
+  await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
+  await expect.element(page.getByText('Nested view inline p2', { exact: true })).toBeVisible()
+
+  history.back()
+
+  await expect.element(page.getByText('Activity p1 fetched', { exact: true })).toBeVisible()
+  expect(activityRequests).toEqual(['?e[activity][page]=2', ''])
 })
 
 test('browser Back restores cached embed content without refetching', async ({ worker }) => {

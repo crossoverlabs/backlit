@@ -533,6 +533,7 @@ test('useView does not refetch when e or foreign query parameters change', async
   const { result, act } = await renderHook(
     () => ({
       view: useView(useViewAddress()),
+      location: useRouter().useLocation(),
       navigate: useRouter().useNavigate(),
     }),
     { wrapper: Provider }
@@ -544,9 +545,9 @@ test('useView does not refetch when e or foreign query parameters change', async
   await act(() => {
     result.current.navigate('/invoices/index?v[status]=open&e[totals][page]=2&utm=email')
   })
-  await Promise.resolve()
-  await new Promise<void>((resolve) => queueMicrotask(resolve))
 
+  expect(result.current.location.search).toBe('?v[status]=open&e[totals][page]=2&utm=email')
+  expect(result.current.view.state).toBe('ready')
   expect(requestedSearches).toEqual(['?v[status]=open'])
 })
 
@@ -619,6 +620,7 @@ test('useView does not refetch when top-level and nested v keys appear in a diff
   const { result, act } = await renderHook(
     () => ({
       view: useView(useViewAddress()),
+      location: useRouter().useLocation(),
       navigate: useRouter().useNavigate(),
     }),
     { wrapper: Provider }
@@ -630,9 +632,11 @@ test('useView does not refetch when top-level and nested v keys appear in a diff
       '/invoices/index?v[filter][region]=US&v[filter][currency]=USD&v[sort]=asc'
     )
   })
-  await Promise.resolve()
-  await new Promise<void>((resolve) => queueMicrotask(resolve))
 
+  expect(result.current.location.search).toBe(
+    '?v[filter][region]=US&v[filter][currency]=USD&v[sort]=asc'
+  )
+  expect(result.current.view.state).toBe('ready')
   expect(requestedSearches).toEqual(['?v[sort]=asc&v[filter][currency]=USD&v[filter][region]=US'])
 })
 
