@@ -19,6 +19,7 @@ import {
   useIsBacklitBusy,
   useNavigation,
   useRefresh,
+  useUrlState,
   type BlockProps,
   type BlockRegistry,
   type CurrentZone,
@@ -26,8 +27,14 @@ import {
   type FieldRegistry,
   type FieldValueProps,
   type NavigationEntry,
+  type RawStateRecord,
+  type RawStateValue,
   type RefreshTarget,
+  type RouterAdapterContract,
   type ShellNavigationEntry,
+  type UrlStateOptions,
+  type UrlStateResult,
+  type UrlStateWriteOptions,
 } from '@usebacklit/ui'
 import { createMemoryRouter } from '@usebacklit/ui/memory-router'
 
@@ -217,4 +224,37 @@ test('renders EmbedNode in Slot and exposes builtinBlocks.embed from the built u
     </BacklitProvider>
   )
   expectTypeOf(invalidProvider).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('exposes useUrlState and raw-search RouterAdapterContract from the built ui package', () => {
+  function FilterBlock() {
+    const status = useUrlState('status', { definesResult: true })
+    const pagination = useUrlState('page', { dependsOnResult: true })
+
+    expectTypeOf(status).toEqualTypeOf<UrlStateResult>()
+    expectTypeOf(status.value).toEqualTypeOf<RawStateValue | undefined>()
+    expectTypeOf<RawStateRecord>().toEqualTypeOf<{ [key: string]: RawStateValue }>()
+    expectTypeOf<UrlStateOptions>().toEqualTypeOf<{
+      definesResult?: boolean
+      dependsOnResult?: boolean
+    }>()
+    expectTypeOf<UrlStateWriteOptions>().toEqualTypeOf<{ replace?: boolean }>()
+    expectTypeOf<ReturnType<RouterAdapterContract['useLocation']>>().toEqualTypeOf<{
+      pathname: string
+      search: string
+    }>()
+    expectTypeOf<ReturnType<RouterAdapterContract['useNavigate']>>().toEqualTypeOf<
+      (to: string, options?: { replace?: boolean; scroll?: boolean }) => void
+    >()
+
+    status.set(['paid', 'open'])
+    pagination.clear({ replace: true })
+
+    // @ts-expect-error -- raw URL state values cannot be numbers
+    status.set(42)
+
+    return null
+  }
+
+  expectTypeOf(<FilterBlock />).toEqualTypeOf<React.JSX.Element>()
 })

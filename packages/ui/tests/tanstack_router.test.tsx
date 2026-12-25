@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
-import { useNavigationBlocker, useRouter } from '../src/main.ts'
+import { useNavigationBlocker, useRouter, useUrlState } from '../src/main.ts'
 import { TanStackAppFactory } from './factories/tanstack_app_factory.tsx'
 
 test('TanStack Router at "/invoices?page=2" gives that location to useRouter', async () => {
@@ -13,7 +13,8 @@ test('TanStack Router at "/invoices?page=2" gives that location to useRouter', a
 
     return (
       <output>
-        {pathname}?{search.toString()}
+        {pathname}
+        {search}
       </output>
     )
   }
@@ -348,4 +349,134 @@ test('saving while navigation is blocked closes the warning and keeps the locati
     .element(page.getByRole('alertdialog', { name: 'Leave this page?' }))
     .not.toBeInTheDocument()
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
+})
+
+test('TanStack Router reads repeated keys and literal brackets without rewriting them', async () => {
+  function Page() {
+    const { useLocation } = useRouter()
+    const { pathname, search } = useLocation()
+
+    return (
+      <output>
+        {pathname}
+        {search}
+      </output>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withMemoryHistory(
+    '/invoices?v[status]=paid&v[status]=open&v[page]=2'
+  )
+    .withRoutes(['/invoices'])
+    .create(<Page />)
+  await render(<App />)
+
+  await expect
+    .element(page.getByText('/invoices?v[status]=paid&v[status]=open&v[page]=2', { exact: true }))
+    .toBeVisible()
+})
+
+test('useUrlState through TanStack Router writes repeated keys and literal brackets without JSON serialization', async () => {
+  function Page() {
+    const { useLocation } = useRouter()
+    const { pathname, search } = useLocation()
+    const status = useUrlState('status')
+
+    return (
+      <>
+        <button type="button" onClick={() => status.set(['paid', 'open'])}>
+          Filter statuses
+        </button>
+        <output>
+          {pathname}
+          {search}
+        </output>
+      </>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withMemoryHistory('/invoices')
+    .withRoutes(['/invoices'])
+    .create(<Page />)
+  await render(<App />)
+
+  await userEvent.click(page.getByRole('button', { name: 'Filter statuses' }))
+
+  await expect
+    .element(page.getByText('/invoices?v[status]=paid&v[status]=open', { exact: true }))
+    .toBeVisible()
+})
+
+test('with unsaved changes, TanStack Router does not block same-page query-string state changes', async () => {
+  function Page() {
+    const { useLocation } = useRouter()
+    const blocker = useNavigationBlocker(true)
+    const { pathname, search } = useLocation()
+    const pagination = useUrlState('page')
+
+    return (
+      <>
+        <button type="button" onClick={() => pagination.set('2')}>
+          Page 2
+        </button>
+        {blocker.isBlocked && (
+          <div role="alertdialog" aria-label="Leave this page?">
+            You have unsaved changes.
+          </div>
+        )}
+        <output>
+          {pathname}
+          {search}
+        </output>
+      </>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withMemoryHistory('/invoices?v[page]=1')
+    .withRoutes(['/invoices'])
+    .create(<Page />)
+  await render(<App />)
+
+  await userEvent.click(page.getByRole('button', { name: 'Page 2' }))
+
+  await expect.element(page.getByText('/invoices?v[page]=2', { exact: true })).toBeVisible()
+  await expect
+    .element(page.getByRole('alertdialog', { name: 'Leave this page?' }))
+    .not.toBeInTheDocument()
+})
+
+test('with unsaved changes, TanStack Router blocks pathname navigation from a page that has query state', async () => {
+  function Page() {
+    const { useNavigate, useLocation } = useRouter()
+    const navigate = useNavigate()
+    const blocker = useNavigationBlocker(true)
+    const { pathname, search } = useLocation()
+
+    return (
+      <>
+        <button type="button" onClick={() => navigate('/customers')}>
+          Customers
+        </button>
+        {blocker.isBlocked && (
+          <div role="alertdialog" aria-label="Leave this page?">
+            You have unsaved changes.
+          </div>
+        )}
+        <output>
+          {pathname}
+          {search}
+        </output>
+      </>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withMemoryHistory('/invoices?v[page]=2')
+    .withRoutes(['/invoices', '/customers'])
+    .create(<Page />)
+  await render(<App />)
+
+  await userEvent.click(page.getByRole('button', { name: 'Customers', exact: true }))
+
+  await expect.element(page.getByRole('alertdialog', { name: 'Leave this page?' })).toBeVisible()
+  await expect.element(page.getByText('/invoices?v[page]=2', { exact: true })).toBeVisible()
 })

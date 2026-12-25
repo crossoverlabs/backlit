@@ -14,6 +14,7 @@ import {
   DataProvider,
   DefectsProvider,
   RouterProvider,
+  UrlStateProvider,
   type DefectReporter,
   type RouterAdapterContract,
 } from '@usebacklit/ui-core'
@@ -86,11 +87,13 @@ export function BacklitProvider({
   return (
     <BacklitContext value={value}>
       <RouterProvider router={router} basePath={basePath}>
-        <DataProvider endpoint={endpoint} fetch={fetch}>
-          <DefectsProvider reporter={reporter}>
-            <IconsProvider icons={iconRegistry}>{children}</IconsProvider>
-          </DefectsProvider>
-        </DataProvider>
+        <UrlStateProvider>
+          <DataProvider endpoint={endpoint} fetch={fetch}>
+            <DefectsProvider reporter={reporter}>
+              <IconsProvider icons={iconRegistry}>{children}</IconsProvider>
+            </DefectsProvider>
+          </DataProvider>
+        </UrlStateProvider>
       </RouterProvider>
     </BacklitContext>
   )

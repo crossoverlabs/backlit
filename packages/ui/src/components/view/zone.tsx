@@ -8,7 +8,7 @@
  */
 
 import { FloatingStatus } from '@usebacklit/design-system'
-import type { ZoneNode } from '@usebacklit/protocol'
+import type { EmbedNode } from '@usebacklit/protocol'
 import { useRefresh, useRequestState, useZone, ZoneScope } from '@usebacklit/ui-core'
 import type React from 'react'
 
@@ -42,15 +42,17 @@ function ZoneRefreshAlert({
 }
 
 /**
- * Mark the zone with its client instance ID, zone name, and request state so
- * the client can refresh it independently. With `display: contents`, its
- * children participate directly in the parent’s flex or grid layout.
+ * Mark the zone with its embed ID, zone name, and request state so the client
+ * can refresh and scope URL state for it independently. With
+ * `display: contents`, its children participate directly in the parent’s flex
+ * or grid layout.
  */
-export function Zone({ node }: { node: ZoneNode }): React.ReactElement {
+export function Zone({ node }: { node: EmbedNode }): React.ReactElement {
   const zone = useZone(node)
   const refresh = useRefresh()
   const parentState = useRequestState()
-  const zoneName = `${node.address.resource}.${node.address.zone}`
+  const zoneAddress = node.zone.address
+  const zoneName = `${zoneAddress.resource}.${zoneAddress.zone}`
   const isSelfRefreshing = zone.state === 'refreshing' && parentState !== 'refreshing'
   const zoneError = zone.state === 'error' ? zone.error : null
 
@@ -59,7 +61,7 @@ export function Zone({ node }: { node: ZoneNode }): React.ReactElement {
   }
 
   return (
-    <ZoneScope id={zone.id} address={node.address} state={zone.state}>
+    <ZoneScope id={zone.id} address={zoneAddress} state={zone.state}>
       <div
         data-slot="zone"
         data-zone-id={zone.id}

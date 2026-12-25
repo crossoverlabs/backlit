@@ -44,7 +44,7 @@ test('a slot renders "First", "Second" and "Third" in their order', async () => 
   await expect.element(headings.nth(2)).toHaveTextContent('Third')
 })
 
-test('a zone sets data-zone to "invoices.totals" and data-zone-id to its client instance id', async () => {
+test('a zone sets data-zone to "invoices.totals" and data-zone-id to its embed id', async () => {
   const reportedZones: (CurrentZone | null)[] = []
   function ZoneReader({ node }: BlockProps<Blocks['note']>) {
     reportedZones.push(useCurrentZone())
@@ -65,14 +65,13 @@ test('a zone sets data-zone to "invoices.totals" and data-zone-id to its client 
   await render(<Slot nodes={[totalsEmbed]} />, { wrapper: Provider })
 
   const zoneElement = elementBySlot('zone')
-  const zoneId = zoneElement.getAttribute('data-zone-id')
   const reportedZone = reportedZones.at(-1)
   await expect
     .element(page.elementLocator(zoneElement))
     .toHaveAttribute('data-zone', 'invoices.totals')
-  expect(zoneId).toBeTruthy()
+  await expect.element(page.elementLocator(zoneElement)).toHaveAttribute('data-zone-id', 'totals')
   expect(reportedZone).toEqual({
-    id: zoneId,
+    id: 'totals',
     address: { resource: 'invoices', zone: 'totals', args: ['42'] },
   })
 })

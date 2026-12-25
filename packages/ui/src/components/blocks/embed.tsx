@@ -15,5 +15,5 @@ import { Zone } from '../view/zone.tsx'
 
 /** Render a protocol embed block through `Zone`. */
 export function Embed({ node }: BlockProps<EmbedNode>): React.ReactElement {
-  return <Zone key={node.id} node={node.zone} />
+  return <Zone key={node.id} node={node} />
 }
