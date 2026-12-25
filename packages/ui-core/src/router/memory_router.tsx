@@ -41,9 +41,11 @@ class MemoryHistory {
 
   isNavigationBlocked = (): boolean => this.#blockedPath !== null
 
-  /** Navigate to `path` unless a blocker requires confirmation. */
+  /** Navigate to `path` unless a blocker requires confirmation for a pathname change. */
   navigate(path: string): void {
-    if (this.#blockerCount > 0) {
+    const currentPathname = new URL(this.#path, MEMORY_ORIGIN).pathname
+    const nextPathname = new URL(path, MEMORY_ORIGIN).pathname
+    if (this.#blockerCount > 0 && currentPathname !== nextPathname) {
       this.#blockedPath = path
     } else {
       this.#path = path
@@ -116,7 +118,7 @@ export function createMemoryRouter(path: string): RouterAdapterContract {
       const current = useSyncExternalStore(history.subscribe, history.path, history.path)
       return useMemo(() => {
         const url = new URL(current, MEMORY_ORIGIN)
-        return { pathname: url.pathname, search: url.searchParams }
+        return { pathname: url.pathname, search: url.search }
       }, [current])
     },
     useNavigate() {

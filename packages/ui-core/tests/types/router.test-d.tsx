@@ -16,10 +16,10 @@ test('a router adapter has Link, useLocation, useNavigate, useIsNavigating and u
   expectTypeOf<RouterAdapterContract['Link']>().toEqualTypeOf<React.ComponentType<LinkProps>>()
   expectTypeOf<ReturnType<RouterAdapterContract['useLocation']>>().toEqualTypeOf<{
     pathname: string
-    search: URLSearchParams
+    search: string
   }>()
   expectTypeOf<ReturnType<RouterAdapterContract['useNavigate']>>().toEqualTypeOf<
-    (to: string, options?: { replace?: boolean }) => void
+    (to: string, options?: { replace?: boolean; scroll?: boolean }) => void
   >()
   expectTypeOf<ReturnType<RouterAdapterContract['useIsNavigating']>>().toEqualTypeOf<boolean>()
   expectTypeOf<RouterAdapterContract['useNavigationBlocker']>().parameters.toEqualTypeOf<
@@ -72,11 +72,11 @@ test('an adapter with no useNavigationBlocker is not a router adapter', () => {
   >().not.toExtend<RouterAdapterContract>()
 })
 
-test('an adapter that gives search as a string is not a router adapter', () => {
-  type StringSearch = Omit<RouterAdapterContract, 'useLocation'> & {
-    useLocation(): { pathname: string; search: string }
+test('an adapter that gives search as URLSearchParams is not a router adapter', () => {
+  type SearchParamsLocation = Omit<RouterAdapterContract, 'useLocation'> & {
+    useLocation(): { pathname: string; search: URLSearchParams }
   }
-  expectTypeOf<StringSearch>().not.toExtend<RouterAdapterContract>()
+  expectTypeOf<SearchParamsLocation>().not.toExtend<RouterAdapterContract>()
 })
 
 test('the provider takes the router of the app, an optional basePath, and its children', () => {

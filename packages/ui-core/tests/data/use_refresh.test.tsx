@@ -1,4 +1,4 @@
-import type { Slot, ZoneNode } from '@usebacklit/protocol'
+import type { EmbedNode, Slot, ZoneNode } from '@usebacklit/protocol'
 import { http, HttpResponse } from 'msw'
 import { expect, onTestFinished } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
@@ -106,8 +106,8 @@ test('refresh with zoneId reloads only the matching mounted zone instance among 
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
-      first: useZone(paymentsZone),
-      second: useZone(paymentsZone),
+      first: useZone({ kind: 'embed', id: 'payments-1', zone: paymentsZone }),
+      second: useZone({ kind: 'embed', id: 'payments-2', zone: paymentsZone }),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -138,7 +138,7 @@ test('refresh with an unknown zoneId sends no requests and resolves', async ({ w
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
-      payments: useZone(paymentsZone),
+      payments: useZone({ kind: 'embed', id: 'payments', zone: paymentsZone }),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -179,7 +179,7 @@ test('the promise of refresh with zoneId resolves only after the zone response h
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
-      payments: useZone(paymentsZone),
+      payments: useZone({ kind: 'embed', id: 'payments', zone: paymentsZone }),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -275,11 +275,11 @@ test('refresh with zones reloads every mounted zone matching those addresses and
   const { result } = await renderHook(
     () => ({
       invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
-      paymentsFirst: useZone(paymentsZone),
-      paymentsSecond: useZone(paymentsZone),
-      totals: useZone(totalsZone),
-      otherArg: useZone(otherArgZone),
-      otherResource: useZone(otherResourceZone),
+      paymentsFirst: useZone({ kind: 'embed', id: 'payments-1', zone: paymentsZone }),
+      paymentsSecond: useZone({ kind: 'embed', id: 'payments-2', zone: paymentsZone }),
+      totals: useZone({ kind: 'embed', id: 'totals', zone: totalsZone }),
+      otherArg: useZone({ kind: 'embed', id: 'other-arg', zone: otherArgZone }),
+      otherResource: useZone({ kind: 'embed', id: 'other-resource', zone: otherResourceZone }),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -354,8 +354,8 @@ test('refresh with zones matches omitted args with args [] and vice versa', asyn
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/index' })
   const { result } = await renderHook(
     () => ({
-      summary: useZone(omittedArgsZone),
-      stats: useZone(emptyArgsZone),
+      summary: useZone({ kind: 'embed', id: 'summary', zone: omittedArgsZone }),
+      stats: useZone({ kind: 'embed', id: 'stats', zone: emptyArgsZone }),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -408,8 +408,8 @@ test('refresh with zones matches args exactly and skips zones with longer args',
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
-      payments: useZone(paymentsZone),
-      detail: useZone(paymentDetailZone),
+      payments: useZone({ kind: 'embed', id: 'payments', zone: paymentsZone }),
+      detail: useZone({ kind: 'embed', id: 'detail', zone: paymentDetailZone }),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -450,7 +450,7 @@ test('refresh with duplicate zone addresses sends one request per matching mount
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
-      payments: useZone(paymentsZone),
+      payments: useZone({ kind: 'embed', id: 'payments', zone: paymentsZone }),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -503,7 +503,7 @@ test('refresh with an empty zones list sends no requests and resolves', async ({
   const { result } = await renderHook(
     () => ({
       invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
-      payments: useZone(paymentsZone),
+      payments: useZone({ kind: 'embed', id: 'payments', zone: paymentsZone }),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -927,8 +927,8 @@ test('the promise of refresh with zones resolves only after every requested zone
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
-      payments: useZone(paymentsZone),
-      totals: useZone(totalsZone),
+      payments: useZone({ kind: 'embed', id: 'payments', zone: paymentsZone }),
+      totals: useZone({ kind: 'embed', id: 'totals', zone: totalsZone }),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -1139,7 +1139,7 @@ test('a refresh of a view by address aborts the running request of a zone inside
   const { result } = await renderHook(
     () => ({
       invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
-      payments: useZone(paymentsZone),
+      payments: useZone({ kind: 'embed', id: 'payments', zone: paymentsZone }),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -1151,6 +1151,89 @@ test('a refresh of a view by address aborts the running request of a zone inside
   await result.current.refresh({ resource: 'invoices', view: 'show', args: ['42'] })
 
   await expect.poll(() => paymentsSignals.map((signal) => signal?.aborted)).toEqual([true])
+})
+
+test('refresh preserves current URL state when reloading views by default and by address', async ({
+  worker,
+}) => {
+  const viewSearches: string[] = []
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', ({ request }) => {
+      viewSearches.push(new URL(request.url).search)
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoice 42' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  const { Provider } = createDataTestProvider({
+    initialPath: '/invoices/show/42?v[tab]=history&e[payments][page]=3&utm=email',
+  })
+  const { result } = await renderHook(
+    () => ({
+      invoice: useView({ resource: 'invoices', view: 'show', args: ['42'] }),
+      refresh: useRefresh(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect.poll(() => result.current.invoice.state).toBe('ready')
+
+  await result.current.refresh()
+  await result.current.refresh({ resource: 'invoices', view: 'show', args: ['42'] })
+
+  expect(viewSearches).toEqual([
+    '?v[tab]=history&e[payments][page]=3',
+    '?v[tab]=history&e[payments][page]=3',
+    '?v[tab]=history&e[payments][page]=3',
+  ])
+})
+
+test('refresh preserves current URL state when reloading a zone by zoneId and by zones address', async ({
+  worker,
+}) => {
+  const paymentsZone: ZoneNode = {
+    kind: 'zone',
+    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+  }
+  const paymentsEmbed: EmbedNode = { kind: 'embed', id: 'payments', zone: paymentsZone }
+  const zoneRequests: { search: string; embedId: string | null }[] = []
+  worker.use(
+    http.get('/backlit/zones/invoices/payments/42', ({ request }) => {
+      zoneRequests.push({
+        search: new URL(request.url).search,
+        embedId: request.headers.get('x-backlit-embed-id'),
+      })
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ ...paymentsZone, slots: { content: [{ kind: 'note', text: 'Paid $100' }] } }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  const { Provider } = createDataTestProvider({
+    initialPath: '/invoices/show/42?v[tab]=history&e[payments][page]=3&utm=email',
+  })
+  const { result } = await renderHook(
+    () => ({
+      payments: useZone(paymentsEmbed),
+      refresh: useRefresh(),
+    }),
+    { wrapper: Provider }
+  )
+
+  await result.current.refresh({ zoneId: 'payments' })
+  await result.current.refresh({ zones: [paymentsZone.address] })
+
+  expect(zoneRequests).toEqual([
+    { search: '?e[payments][page]=3', embedId: 'payments' },
+    { search: '?e[payments][page]=3', embedId: 'payments' },
+  ])
 })
 
 test('useRefresh outside a DataProvider throws E_MISSING_DATA_PROVIDER', async () => {

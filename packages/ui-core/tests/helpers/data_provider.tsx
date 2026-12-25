@@ -4,6 +4,7 @@ import {
   createMemoryRouter,
   DataProvider,
   RouterProvider,
+  UrlStateProvider,
   type RouterAdapterContract,
 } from '../../src/main.ts'
 
@@ -16,7 +17,7 @@ type DataTestProviderOptions = {
 )
 
 /**
- * Wrap test components in the data and router providers under `/backlit`.
+ * Wrap test components in the router, URL state, and data providers under `/backlit`.
  */
 export function createDataTestProvider(options: DataTestProviderOptions) {
   const router = options.router ?? createMemoryRouter(options.initialPath)
@@ -25,9 +26,11 @@ export function createDataTestProvider(options: DataTestProviderOptions) {
   function Provider({ children }: { children: React.ReactNode }) {
     return (
       <RouterProvider router={router} {...(basePath === undefined ? {} : { basePath })}>
-        <DataProvider endpoint="/backlit" fetch={fetch}>
-          {children}
-        </DataProvider>
+        <UrlStateProvider>
+          <DataProvider endpoint="/backlit" fetch={fetch}>
+            {children}
+          </DataProvider>
+        </UrlStateProvider>
       </RouterProvider>
     )
   }

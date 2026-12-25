@@ -10,7 +10,9 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
 import type { Slot, ViewAddress } from '@usebacklit/protocol'
 
+import { useUrlStateContext } from '../state/url_state_provider.tsx'
 import type { ContentResult } from '../types.ts'
+import { UrlBuilder } from '../url_builder.ts'
 import { useData } from './data_provider.tsx'
 import { QueryStatus } from './query_status.ts'
 import { ZoneQueryAddress } from './zone_query_address.ts'
@@ -20,27 +22,38 @@ const NO_CONTENT: Slot = []
 
 /**
  * Return the view content and request state. Pass null to skip the request.
- * Keep the previous content visible while the new view loads. Leaving the
- * view cancels its pending request.
+ * Keys off the `v` URL state slice so changes to `e[...]` or foreign query
+ * params never refetch the view, while sending both `v` and `e` (omitting
+ * foreign params) on `GET /views/...`.
  *
- * Starting a view fetch cancels any in-flight zone requests, and a successful
- * response resets zone query overrides so zones render the new parent tree.
+ * Keep the previous content visible while the new view loads. Starting a view
+ * fetch cancels any in-flight zone requests, and a successful response removes
+ * cached zone entries so newly rendered embeds seed cleanly.
  */
 export function useView(address: ViewAddress | null): ContentResult {
-  const { backlitClient, queryClient } = useData()
+  const { backlitClient, queryClient, zoneSeeds } = useData()
+  const { stateQuery, getLatestStateQuery } = useUrlStateContext()
+  const viewStateKey = stateQuery.viewStateKey()
   const key =
-    address === null ? ['view'] : ['view', address.resource, address.view, ...(address.args ?? [])]
+    address === null ? ['view'] : ['view', new UrlBuilder().viewPath(address), viewStateKey]
   const query = useQuery(
     {
       queryKey: key,
+      structuralSharing: false,
       ...(address !== null && { placeholderData: keepPreviousData }),
       queryFn:
         address === null
           ? skipToken
           : async ({ signal }) => {
+              const requestState = getLatestStateQuery()
               await queryClient.cancelQueries({ queryKey: ZoneQueryAddress.rootQueryKey })
-              const content = await backlitClient.getView(address, signal)
-              queryClient.setQueriesData({ queryKey: ZoneQueryAddress.rootQueryKey }, null)
+              const content = await backlitClient.getView(
+                address,
+                requestState.toViewRequestSearch(),
+                signal
+              )
+              zoneSeeds.record(content, requestState)
+              queryClient.removeQueries({ queryKey: ZoneQueryAddress.rootQueryKey })
               return content
             },
     },

@@ -21,9 +21,9 @@ export class ZoneQueryAddress {
   /** Root query key prefix shared by every mounted zone query. */
   static readonly rootQueryKey: readonly string[] = ['zone']
 
-  /** Append a mounted zone's client instance ID to its enclosing scope prefix. */
-  static scopePrefix(parentPrefix: readonly string[], instanceId: string): readonly string[] {
-    return [...parentPrefix, instanceId]
+  /** Append a mounted zone's embed ID to its enclosing scope prefix. */
+  static scopePrefix(parentPrefix: readonly string[], embedId: string): readonly string[] {
+    return [...parentPrefix, embedId]
   }
 
   /**
@@ -57,9 +57,9 @@ export class ZoneQueryAddress {
     return [this.#resource, this.#zone, ...this.#args].map(encodeURIComponent).join('/')
   }
 
-  /** Build the full query key for a zone under its mounted scope prefix. */
-  toQueryKey(scopePrefix: readonly string[]): readonly string[] {
-    return [...scopePrefix, this.toSegment()]
+  /** Build the full query key for a zone under its mounted scope prefix and embed state key. */
+  toQueryKey(scopePrefix: readonly string[], embedStateKey: string): readonly string[] {
+    return [...scopePrefix, this.toSegment(), embedStateKey]
   }
 
   /**

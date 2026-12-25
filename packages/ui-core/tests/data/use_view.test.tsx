@@ -2,7 +2,16 @@ import { http, HttpResponse } from 'msw'
 import { expect, onTestFinished } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
 
-import { useRouter, useView, useViewAddress } from '../../src/main.ts'
+import {
+  createMemoryRouter,
+  DataProvider,
+  E_MISSING_URL_STATE_PROVIDER,
+  RouterProvider,
+  useRouter,
+  useUrlState,
+  useView,
+  useViewAddress,
+} from '../../src/main.ts'
 import {
   appManifest,
   BACKLIT_MEDIA_TYPE,
@@ -10,6 +19,7 @@ import {
   successResponse,
 } from '../fixtures/responses.ts'
 import { createDataTestProvider } from '../helpers/data_provider.tsx'
+import { createHistoryTestRouter } from '../helpers/history_router.tsx'
 import { test } from '../helpers/test.ts'
 
 test('useView gives the state "loading" and no content while the first request runs', async ({
@@ -473,4 +483,156 @@ test.for([
 
   await expect.poll(() => result.current.view.content).toEqual([])
   expect(result.current.view.state).toBe('ready')
+})
+
+test('useView sends v and e namespaces on GET /views/... and omits foreign query parameters', async ({
+  worker,
+}) => {
+  const requestedUrls: string[] = []
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/index', ({ request }) => {
+      const url = new URL(request.url)
+      requestedUrls.push(`${url.pathname}${url.search}`)
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Filtered invoices' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  const { Provider } = createDataTestProvider({
+    initialPath: '/invoices/index?utm_source=email&v[status]=paid&e[totals][currency]=USD',
+  })
+
+  const { result } = await renderHook(() => useView(useViewAddress()), { wrapper: Provider })
+
+  await expect.poll(() => result.current.state).toBe('ready')
+  expect(requestedUrls).toEqual([
+    '/backlit/views/invoices/index?v[status]=paid&e[totals][currency]=USD',
+  ])
+})
+
+test('useView refetches when v state changes and does not refetch when e or foreign params change', async ({
+  worker,
+}) => {
+  const requestedSearches: string[] = []
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/index', ({ request }) => {
+      const search = new URL(request.url).search
+      requestedSearches.push(search)
+      const label = search.includes('v[status]=paid') ? 'Paid invoices' : 'All invoices'
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: label }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  const history = createHistoryTestRouter('/invoices/index?v[status]=open')
+  const { Provider } = createDataTestProvider({ router: history.router })
+
+  const { result, act } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      status: useUrlState('status'),
+      navigate: useRouter().useNavigate(),
+    }),
+    { wrapper: Provider }
+  )
+
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'All invoices' }])
+  expect(requestedSearches).toEqual(['?v[status]=open'])
+
+  // Changing embed state and foreign query params must not refetch the view.
+  await act(() => {
+    result.current.navigate('/invoices/index?v[status]=open&e[totals][page]=2&utm=email')
+  })
+  await Promise.resolve()
+  await new Promise<void>((resolve) => queueMicrotask(resolve))
+  expect(requestedSearches).toEqual(['?v[status]=open'])
+
+  // Changing view state refetches the view with current v and e (without utm).
+  await act(() => {
+    result.current.status.set('paid')
+  })
+
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Paid invoices' }])
+  expect(requestedSearches).toEqual(['?v[status]=open', '?v[status]=paid&e[totals][page]=2'])
+})
+
+test('browser Back and Forward restore exact view content across v state changes', async ({
+  worker,
+}) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/index', ({ request }) => {
+      const search = new URL(request.url).search
+      const label = search.includes('v[status]=paid') ? 'Paid invoices' : 'Open invoices'
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: label }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  const history = createHistoryTestRouter('/invoices/index?v[status]=open')
+  const { Provider } = createDataTestProvider({ router: history.router })
+  const { result, act } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      status: useUrlState('status'),
+    }),
+    { wrapper: Provider }
+  )
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Open invoices' }])
+
+  await act(() => {
+    result.current.status.set('paid')
+  })
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Paid invoices' }])
+
+  await act(() => {
+    history.back()
+  })
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Open invoices' }])
+  await expect.poll(() => result.current.view.state).toBe('ready')
+
+  await act(() => {
+    history.forward()
+  })
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Paid invoices' }])
+  await expect.poll(() => result.current.view.state).toBe('ready')
+})
+
+test('useView outside UrlStateProvider throws E_MISSING_URL_STATE_PROVIDER', async () => {
+  const router = createMemoryRouter('/invoices/index')
+  const rendering = renderHook(() => useView({ resource: 'invoices', view: 'index' }), {
+    wrapper: ({ children }) => (
+      <RouterProvider router={router}>
+        <DataProvider endpoint="/backlit" fetch={globalThis.fetch}>
+          {children}
+        </DataProvider>
+      </RouterProvider>
+    ),
+  })
+
+  await expect(rendering).rejects.toThrow(E_MISSING_URL_STATE_PROVIDER)
+  await expect(rendering).rejects.toMatchObject({ code: 'E_MISSING_URL_STATE_PROVIDER' })
 })

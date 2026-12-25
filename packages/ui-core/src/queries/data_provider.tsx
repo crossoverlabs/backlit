@@ -14,11 +14,13 @@ import { createContext, use, useEffect, useMemo, useState } from 'react'
 import { E_MISSING_DATA_PROVIDER } from '../errors.ts'
 import type { DataProviderProps } from '../types.ts'
 import { BacklitClient } from './backlit_client.ts'
+import { ZoneSeedRegistry } from './zone_seed_registry.ts'
 
-/** API client and query cache shared by query hooks. */
+/** API client, query cache, and embed seed registry shared by query hooks. */
 type DataConfig = {
   backlitClient: BacklitClient
   queryClient: QueryClient
+  zoneSeeds: ZoneSeedRegistry
 }
 
 const DataContext = createContext<DataConfig | null>(null)
@@ -48,14 +50,16 @@ export function DataProvider({ endpoint, fetch, children }: DataProviderProps): 
         },
       })
   )
+  const [zoneSeeds] = useState(() => new ZoneSeedRegistry())
   useMountedQueryClient(queryClient)
 
   const config = useMemo<DataConfig>(
     () => ({
       backlitClient: new BacklitClient(endpoint, fetch),
       queryClient,
+      zoneSeeds,
     }),
-    [endpoint, fetch, queryClient]
+    [endpoint, fetch, queryClient, zoneSeeds]
   )
 
   return <DataContext value={config}>{children}</DataContext>

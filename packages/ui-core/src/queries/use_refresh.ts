@@ -10,6 +10,7 @@
 import { useCallback } from 'react'
 
 import type { RefreshTarget } from '../types.ts'
+import { UrlBuilder } from '../url_builder.ts'
 import { useData } from './data_provider.tsx'
 import { ZoneQueryAddress } from './zone_query_address.ts'
 
@@ -36,8 +37,7 @@ export function useRefresh(): (target?: RefreshTarget) => Promise<void> {
       }
       if ('zoneId' in target) {
         await queryClient.invalidateQueries({
-          type: 'active',
-          predicate: (query) => query.meta?.instanceId === target.zoneId,
+          predicate: (query) => query.meta?.embedId === target.zoneId,
         })
         return
       }
@@ -47,15 +47,13 @@ export function useRefresh(): (target?: RefreshTarget) => Promise<void> {
         }
         const targetAddresses = target.zones.map((address) => new ZoneQueryAddress(address))
         await queryClient.invalidateQueries({
-          type: 'active',
           predicate: (query) =>
             targetAddresses.some((targetAddress) => targetAddress.matches(query.meta?.address)),
         })
         return
       }
       await queryClient.invalidateQueries({
-        queryKey: ['view', target.resource, target.view, ...(target.args ?? [])],
-        exact: true,
+        queryKey: ['view', new UrlBuilder().viewPath(target)],
       })
     },
     [queryClient]

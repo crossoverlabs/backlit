@@ -4,7 +4,14 @@ import { expect, onTestFinished } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render, renderHook } from 'vitest-browser-react'
 
-import { useRefresh, useView, useViewAddress, useZone, ZoneScope } from '../../src/main.ts'
+import {
+  useRefresh,
+  useUrlState,
+  useView,
+  useViewAddress,
+  useZone,
+  ZoneScope,
+} from '../../src/main.ts'
 import {
   appManifest,
   BACKLIT_MEDIA_TYPE,
@@ -13,6 +20,7 @@ import {
   successResponse,
 } from '../fixtures/responses.ts'
 import { createDataTestProvider } from '../helpers/data_provider.tsx'
+import { createHistoryTestRouter } from '../helpers/history_router.tsx'
 import { test } from '../helpers/test.ts'
 
 test('a zone shows the content that its parent sends inline, with no request of its own', async ({
@@ -23,6 +31,7 @@ test('a zone shows the content that its parent sends inline, with no request of 
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
+  const paymentsEmbed: EmbedNode = { kind: 'embed', id: 'payments', zone: paymentsZone }
   const requestedPaths: string[] = []
   worker.use(
     http.get('/backlit/manifest', ({ request }) => {
@@ -32,7 +41,7 @@ test('a zone shows the content that its parent sends inline, with no request of 
     http.get('/backlit/views/invoices/show/42', ({ request }) => {
       requestedPaths.push(new URL(request.url).pathname)
       return HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'embed', id: 'payments', zone: paymentsZone }] },
+        { ...successResponse, content: [paymentsEmbed] },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
     }),
@@ -46,7 +55,7 @@ test('a zone shows the content that its parent sends inline, with no request of 
   const { result } = await renderHook(
     () => ({
       view: useView(useViewAddress()),
-      payments: useZone(paymentsZone),
+      payments: useZone(paymentsEmbed),
     }),
     { wrapper: Provider }
   )
@@ -57,50 +66,62 @@ test('a zone shows the content that its parent sends inline, with no request of 
   expect(requestedPaths).toEqual(['/backlit/manifest', '/backlit/views/invoices/show/42'])
 })
 
-test('useZone returns a stable client instance id across re-renders', async () => {
-  const paymentsZone: ZoneNode = {
-    kind: 'zone',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+test('useZone returns the embed id from the EmbedNode across re-renders', async () => {
+  const paymentsEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+      slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
+    },
   }
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
 
-  const { result, rerender } = await renderHook((node: ZoneNode = paymentsZone) => useZone(node), {
-    initialProps: paymentsZone,
-    wrapper: Provider,
-  })
-  const initialId = result.current.id
+  const { result, rerender } = await renderHook(
+    (node: EmbedNode = paymentsEmbed) => useZone(node),
+    {
+      initialProps: paymentsEmbed,
+      wrapper: Provider,
+    }
+  )
 
   await rerender({
-    kind: 'zone',
-    address: { resource: 'invoices', zone: 'payments', args: ['42'] },
-    slots: { content: [{ kind: 'note', text: 'Paid $10' }] as unknown as Slot },
+    kind: 'embed',
+    id: 'payments',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+      slots: { content: [{ kind: 'note', text: 'Paid $10' }] as unknown as Slot },
+    },
   })
 
-  expect(initialId.length).toBeGreaterThan(0)
-  expect(result.current.id).toBe(initialId)
+  expect(result.current.id).toBe('payments')
 })
 
-test('two mounted zones for the same ZoneNode receive distinct client instance ids', async () => {
+test('two mounted embeds for the same ZoneNode expose their distinct embed ids', async () => {
   const paymentsZone: ZoneNode = {
     kind: 'zone',
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
+  const firstEmbed: EmbedNode = { kind: 'embed', id: 'payments-left', zone: paymentsZone }
+  const secondEmbed: EmbedNode = { kind: 'embed', id: 'payments-right', zone: paymentsZone }
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
 
   const { result } = await renderHook(
     () => ({
-      first: useZone(paymentsZone),
-      second: useZone(paymentsZone),
+      first: useZone(firstEmbed),
+      second: useZone(secondEmbed),
     }),
     { wrapper: Provider }
   )
 
-  expect(result.current.first.id).not.toBe(result.current.second.id)
+  expect(result.current.first.id).toBe('payments-left')
+  expect(result.current.second.id).toBe('payments-right')
 })
 
-test('a refresh of a zone requests "/backlit/zones/invoices/payments/42" with no x-backlit-zone-id header', async ({
+test('a refresh of a zone requests "/backlit/zones/invoices/payments/42" with x-backlit-embed-id and no x-backlit-zone-id header', async ({
   worker,
 }) => {
   const paymentsZone: ZoneNode = {
@@ -108,9 +129,12 @@ test('a refresh of a zone requests "/backlit/zones/invoices/payments/42" with no
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
+  const paymentsEmbed: EmbedNode = { kind: 'embed', id: 'payments', zone: paymentsZone }
+  const receivedEmbedIdHeaders: (string | null)[] = []
   const receivedZoneIdHeaders: (string | null)[] = []
   worker.use(
     http.get('/backlit/zones/invoices/payments/42', ({ request }) => {
+      receivedEmbedIdHeaders.push(request.headers.get('x-backlit-embed-id'))
       receivedZoneIdHeaders.push(request.headers.get('x-backlit-zone-id'))
       return HttpResponse.json(
         {
@@ -124,7 +148,7 @@ test('a refresh of a zone requests "/backlit/zones/invoices/payments/42" with no
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
-      payments: useZone(paymentsZone),
+      payments: useZone(paymentsEmbed),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -135,6 +159,7 @@ test('a refresh of a zone requests "/backlit/zones/invoices/payments/42" with no
   await expect
     .poll(() => result.current.payments.content)
     .toEqual([{ kind: 'note', text: 'Paid $100' }])
+  expect(receivedEmbedIdHeaders).toEqual(['payments'])
   expect(receivedZoneIdHeaders).toEqual([null])
 })
 
@@ -146,6 +171,7 @@ test('a refreshed zone gives the state "refreshing" with its old content while t
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
+  const paymentsEmbed: EmbedNode = { kind: 'embed', id: 'payments', zone: paymentsZone }
   const pendingPayments = Promise.withResolvers<undefined>()
   worker.use(
     http.get('/backlit/manifest', () =>
@@ -153,7 +179,7 @@ test('a refreshed zone gives the state "refreshing" with its old content while t
     ),
     http.get('/backlit/views/invoices/show/42', () =>
       HttpResponse.json(
-        { ...successResponse, content: [{ kind: 'embed', id: 'payments', zone: paymentsZone }] },
+        { ...successResponse, content: [paymentsEmbed] },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
     ),
@@ -175,7 +201,7 @@ test('a refreshed zone gives the state "refreshing" with its old content while t
   const { result } = await renderHook(
     () => ({
       view: useView(useViewAddress()),
-      payments: useZone(paymentsZone),
+      payments: useZone(paymentsEmbed),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -197,6 +223,7 @@ test('a failed refresh of a zone gives the state "error", and the old content st
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
+  const paymentsEmbed: EmbedNode = { kind: 'embed', id: 'payments', zone: paymentsZone }
   worker.use(
     http.get('/backlit/zones/invoices/payments/42', () =>
       HttpResponse.json(
@@ -208,7 +235,7 @@ test('a failed refresh of a zone gives the state "error", and the old content st
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
-      payments: useZone(paymentsZone),
+      payments: useZone(paymentsEmbed),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -232,10 +259,15 @@ test('switching a mounted zone to a different address without a view refresh sho
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
-  const billingZone: ZoneNode = {
-    kind: 'zone',
-    address: { resource: 'invoices', zone: 'billing', args: ['42'] },
-    slots: { content: [{ kind: 'note', text: 'Billing summary' }] as unknown as Slot },
+  const paymentsEmbed: EmbedNode = { kind: 'embed', id: 'panel', zone: paymentsZone }
+  const billingEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'panel',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'billing', args: ['42'] },
+      slots: { content: [{ kind: 'note', text: 'Billing summary' }] as unknown as Slot },
+    },
   }
   worker.use(
     http.get('/backlit/zones/invoices/payments/42', () =>
@@ -250,18 +282,18 @@ test('switching a mounted zone to a different address without a view refresh sho
   )
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result, rerender } = await renderHook(
-    (node: ZoneNode = paymentsZone) => ({
+    (node: EmbedNode = paymentsEmbed) => ({
       zone: useZone(node),
       refresh: useRefresh(),
     }),
-    { initialProps: paymentsZone, wrapper: Provider }
+    { initialProps: paymentsEmbed, wrapper: Provider }
   )
   await result.current.refresh({ zoneId: result.current.zone.id })
   await expect
     .poll(() => result.current.zone.content)
     .toEqual([{ kind: 'note', text: 'Paid $100' }])
 
-  await rerender(billingZone)
+  await rerender(billingEmbed)
 
   expect(result.current.zone.content).toEqual([{ kind: 'note', text: 'Billing summary' }])
 })
@@ -274,10 +306,15 @@ test('switching a mounted zone from args ["a/b"] to ["a", "b"] without a view re
     address: { resource: 'invoices', zone: 'payments', args: ['a/b'] },
     slots: { content: [{ kind: 'note', text: 'Single arg v1' }] as unknown as Slot },
   }
-  const twoArgsZone: ZoneNode = {
-    kind: 'zone',
-    address: { resource: 'invoices', zone: 'payments', args: ['a', 'b'] },
-    slots: { content: [{ kind: 'note', text: 'Two args inline' }] as unknown as Slot },
+  const singleArgEmbed: EmbedNode = { kind: 'embed', id: 'payments', zone: singleArgWithSlashZone }
+  const twoArgsEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'payments', args: ['a', 'b'] },
+      slots: { content: [{ kind: 'note', text: 'Two args inline' }] as unknown as Slot },
+    },
   }
   worker.use(
     http.get('/backlit/zones/invoices/payments/:id', () =>
@@ -297,18 +334,18 @@ test('switching a mounted zone from args ["a/b"] to ["a", "b"] without a view re
   )
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result, rerender } = await renderHook(
-    (node: ZoneNode = singleArgWithSlashZone) => ({
+    (node: EmbedNode = singleArgEmbed) => ({
       zone: useZone(node),
       refresh: useRefresh(),
     }),
-    { initialProps: singleArgWithSlashZone, wrapper: Provider }
+    { initialProps: singleArgEmbed, wrapper: Provider }
   )
   await result.current.refresh({ zoneId: result.current.zone.id })
   await expect
     .poll(() => result.current.zone.content)
     .toEqual([{ kind: 'note', text: 'Single arg v2' }])
 
-  await rerender(twoArgsZone)
+  await rerender(twoArgsEmbed)
 
   expect(result.current.zone.content).toEqual([{ kind: 'note', text: 'Two args inline' }])
 })
@@ -321,10 +358,15 @@ test('switching a mounted zone between omitted args and args [] preserves its re
     address: { resource: 'invoices', zone: 'summary' },
     slots: { content: [{ kind: 'note', text: 'Summary v1' }] as unknown as Slot },
   }
-  const emptyArgsZone: ZoneNode = {
-    kind: 'zone',
-    address: { resource: 'invoices', zone: 'summary', args: [] },
-    slots: { content: [{ kind: 'note', text: 'Summary stale inline' }] as unknown as Slot },
+  const omittedArgsEmbed: EmbedNode = { kind: 'embed', id: 'summary', zone: omittedArgsZone }
+  const emptyArgsEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'summary',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'summary', args: [] },
+      slots: { content: [{ kind: 'note', text: 'Summary stale inline' }] as unknown as Slot },
+    },
   }
   worker.use(
     http.get('/backlit/zones/invoices/summary', () =>
@@ -341,18 +383,18 @@ test('switching a mounted zone between omitted args and args [] preserves its re
   )
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/index' })
   const { result, rerender } = await renderHook(
-    (node: ZoneNode = omittedArgsZone) => ({
+    (node: EmbedNode = omittedArgsEmbed) => ({
       zone: useZone(node),
       refresh: useRefresh(),
     }),
-    { initialProps: omittedArgsZone, wrapper: Provider }
+    { initialProps: omittedArgsEmbed, wrapper: Provider }
   )
   await result.current.refresh({ zoneId: result.current.zone.id })
   await expect
     .poll(() => result.current.zone.content)
     .toEqual([{ kind: 'note', text: 'Summary v2' }])
 
-  await rerender(emptyArgsZone)
+  await rerender(emptyArgsEmbed)
 
   expect(result.current.zone.content).toEqual([{ kind: 'note', text: 'Summary v2' }])
 })
@@ -419,13 +461,13 @@ test('a nested zone inside ZoneScope takes its new content from its parent refre
   )
 
   // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function ZoneTree({ node }: { node: ZoneNode }) {
+  function ZoneTree({ node }: { node: EmbedNode }) {
     const zone = useZone(node)
     return (
-      <ZoneScope id={zone.id} address={node.address} state={zone.state}>
+      <ZoneScope id={zone.id} address={node.zone.address} state={zone.state}>
         {(zone.content as unknown as TestNode[]).map((child) =>
           child.kind === 'embed' ? (
-            <ZoneTree key={child.id} node={child.zone} />
+            <ZoneTree key={child.id} node={child} />
           ) : (
             <p key={child.text}>{child.text}</p>
           )
@@ -439,7 +481,7 @@ test('a nested zone inside ZoneScope takes its new content from its parent refre
     const refresh = useRefresh()
     return (
       <>
-        <ZoneTree node={paymentsZone} />
+        <ZoneTree node={{ kind: 'embed', id: 'payments', zone: paymentsZone }} />
         <button type="button" onClick={() => void refresh({ zones: [activityZone.address] })}>
           Refresh activity
         </button>
@@ -534,13 +576,13 @@ test('refreshing a parent zone aborts its nested zone request without aborting a
   })
 
   // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function ZoneTree({ node }: { node: ZoneNode }) {
+  function ZoneTree({ node }: { node: EmbedNode }) {
     const zone = useZone(node)
     return (
-      <ZoneScope id={zone.id} address={node.address} state={zone.state}>
+      <ZoneScope id={zone.id} address={node.zone.address} state={zone.state}>
         {(zone.content as unknown as TestNode[]).map((child) =>
           child.kind === 'embed' ? (
-            <ZoneTree key={child.id} node={child.zone} />
+            <ZoneTree key={child.id} node={child} />
           ) : (
             <p key={child.text}>{child.text}</p>
           )
@@ -554,8 +596,8 @@ test('refreshing a parent zone aborts its nested zone request without aborting a
     const refresh = useRefresh()
     return (
       <>
-        <ZoneTree node={paymentsZone} />
-        <ZoneTree node={summaryZone} />
+        <ZoneTree node={{ kind: 'embed', id: 'payments', zone: paymentsZone }} />
+        <ZoneTree node={{ kind: 'embed', id: 'summary', zone: summaryZone }} />
         <button
           type="button"
           onClick={() => void refresh({ zones: [activityZone.address, summaryZone.address] })}
@@ -655,10 +697,10 @@ test('refreshing one parent zone by zoneId resets only its own nested zone and l
   )
 
   // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function ChildZone({ node }: { node: ZoneNode }) {
+  function ChildZone({ node }: { node: EmbedNode }) {
     const zone = useZone(node)
     return (
-      <ZoneScope id={zone.id} address={node.address} state={zone.state}>
+      <ZoneScope id={zone.id} address={node.zone.address} state={zone.state}>
         {(zone.content as unknown as TestNode[]).map((child) =>
           child.kind === 'note' ? <p key={child.text}>{child.text}</p> : null
         )}
@@ -667,15 +709,15 @@ test('refreshing one parent zone by zoneId resets only its own nested zone and l
   }
 
   // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function ParentCard({ label, node }: { label: string; node: ZoneNode }) {
+  function ParentCard({ label, node }: { label: string; node: EmbedNode }) {
     const zone = useZone(node)
     const refresh = useRefresh()
     return (
-      <ZoneScope id={zone.id} address={node.address} state={zone.state}>
+      <ZoneScope id={zone.id} address={node.zone.address} state={zone.state}>
         <section aria-label={label}>
           {(zone.content as unknown as TestNode[]).map((child) =>
             child.kind === 'embed' ? (
-              <ChildZone key={child.id} node={child.zone} />
+              <ChildZone key={child.id} node={child} />
             ) : (
               <p key={child.text}>{child.text}</p>
             )
@@ -693,8 +735,8 @@ test('refreshing one parent zone by zoneId resets only its own nested zone and l
     const refresh = useRefresh()
     return (
       <>
-        <ParentCard label="first" node={paymentsZone} />
-        <ParentCard label="second" node={paymentsZone} />
+        <ParentCard label="first" node={{ kind: 'embed', id: 'payments-1', zone: paymentsZone }} />
+        <ParentCard label="second" node={{ kind: 'embed', id: 'payments-2', zone: paymentsZone }} />
         <button type="button" onClick={() => void refresh({ zones: [activityZone.address] })}>
           Refresh all activity
         </button>
@@ -755,7 +797,7 @@ test('a second refresh of the same zone aborts the first request', async ({ work
   })
   const { result } = await renderHook(
     () => ({
-      payments: useZone(paymentsZone),
+      payments: useZone({ kind: 'embed', id: 'payments', zone: paymentsZone }),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -775,6 +817,7 @@ test('a second refresh of the same zone shows the second response', async ({ wor
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
+  const paymentsEmbed: EmbedNode = { kind: 'embed', id: 'payments', zone: paymentsZone }
   const pendingFirstRefresh = Promise.withResolvers<undefined>()
   const pendingSecondRefresh = Promise.withResolvers<undefined>()
   let requestCount = 0
@@ -798,7 +841,7 @@ test('a second refresh of the same zone shows the second response', async ({ wor
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
-      payments: useZone(paymentsZone),
+      payments: useZone(paymentsEmbed),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -876,7 +919,7 @@ test('a refresh of the view aborts the running request of a zone', async ({ work
   const { result } = await renderHook(
     () => ({
       view: useView(useViewAddress()),
-      payments: useZone(paymentsZone),
+      payments: useZone({ kind: 'embed', id: 'payments', zone: paymentsZone }),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -938,10 +981,10 @@ test('a refresh of the view resets a zone at the same slot index to the new inli
   )
 
   // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function SlotZone({ node }: { node: ZoneNode }) {
+  function SlotZone({ node }: { node: EmbedNode }) {
     const zone = useZone(node)
     return (
-      <ZoneScope id={zone.id} address={node.address} state={zone.state}>
+      <ZoneScope id={zone.id} address={node.zone.address} state={zone.state}>
         {(zone.content as unknown as TestNode[]).map((child) =>
           child.kind === 'note' ? <p key={child.text}>{child.text}</p> : null
         )}
@@ -956,7 +999,7 @@ test('a refresh of the view resets a zone at the same slot index to the new inli
     return (
       <>
         {(view.content as unknown as TestNode[]).map((child) =>
-          child.kind === 'embed' ? <SlotZone key={child.id} node={child.zone} /> : null
+          child.kind === 'embed' ? <SlotZone key={child.id} node={child} /> : null
         )}
         <button type="button" onClick={() => void refresh({ zones: [paymentsAddress] })}>
           Refresh zone
@@ -1035,10 +1078,10 @@ test('a refresh of the view switches a zone at the same slot index to the new in
   )
 
   // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
-  function SlotZone({ node }: { node: ZoneNode }) {
+  function SlotZone({ node }: { node: EmbedNode }) {
     const zone = useZone(node)
     return (
-      <ZoneScope id={zone.id} address={node.address} state={zone.state}>
+      <ZoneScope id={zone.id} address={node.zone.address} state={zone.state}>
         {(zone.content as unknown as TestNode[]).map((child) =>
           child.kind === 'note' ? <p key={child.text}>{child.text}</p> : null
         )}
@@ -1053,7 +1096,7 @@ test('a refresh of the view switches a zone at the same slot index to the new in
     return (
       <>
         {(view.content as unknown as TestNode[]).map((child) =>
-          child.kind === 'embed' ? <SlotZone key={child.id} node={child.zone} /> : null
+          child.kind === 'embed' ? <SlotZone key={child.id} node={child} /> : null
         )}
         <button type="button" onClick={() => void refresh({ zones: [paymentsAddress] })}>
           Refresh zone
@@ -1102,7 +1145,7 @@ test('a refresh of a zone percent-encodes each arg in the path of its request', 
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
-      payments: useZone(paymentsZone),
+      payments: useZone({ kind: 'embed', id: 'payments', zone: paymentsZone }),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -1127,6 +1170,7 @@ test.for([
       address: { resource: 'invoices', zone: 'payments', args: ['42'] },
       slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
     }
+    const paymentsEmbed: EmbedNode = { kind: 'embed', id: 'payments', zone: paymentsZone }
     worker.use(
       http.get('/backlit/zones/invoices/payments/42', () =>
         HttpResponse.json(body, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
@@ -1135,7 +1179,7 @@ test.for([
     const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
     const { result } = await renderHook(
       () => ({
-        payments: useZone(paymentsZone),
+        payments: useZone(paymentsEmbed),
         refresh: useRefresh(),
       }),
       { wrapper: Provider }
@@ -1156,6 +1200,7 @@ test('a refresh of a zone that gives a success response with no zone node leaves
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
+  const paymentsEmbed: EmbedNode = { kind: 'embed', id: 'payments', zone: paymentsZone }
   worker.use(
     http.get('/backlit/zones/invoices/payments/42', () =>
       HttpResponse.json(
@@ -1167,7 +1212,7 @@ test('a refresh of a zone that gives a success response with no zone node leaves
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
-      payments: useZone(paymentsZone),
+      payments: useZone(paymentsEmbed),
       refresh: useRefresh(),
     }),
     { wrapper: Provider }
@@ -1177,4 +1222,327 @@ test('a refresh of a zone that gives a success response with no zone node leaves
 
   await expect.poll(() => result.current.payments.content).toEqual([])
   expect(result.current.payments.state).toBe('ready')
+})
+
+test('changing e[embedId] refetches only that embed with x-backlit-embed-id and e query while leaving sibling embeds and the view untouched', async ({
+  worker,
+}) => {
+  type TestNode = EmbedNode | { kind: 'note'; text: string }
+  const paymentsAddress = { resource: 'invoices', zone: 'payments', args: ['42'] }
+  const totalsAddress = { resource: 'invoices', zone: 'totals', args: ['42'] }
+  const paymentsRequests: { search: string; embedId: string | null }[] = []
+  let totalsRequestCount = 0
+  let viewRequestCount = 0
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', () => {
+      viewRequestCount += 1
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              kind: 'embed',
+              id: 'payments',
+              zone: {
+                kind: 'zone',
+                address: paymentsAddress,
+                slots: { content: [{ kind: 'note', text: 'Payments p1' }] },
+              },
+            },
+            {
+              kind: 'embed',
+              id: 'totals',
+              zone: {
+                kind: 'zone',
+                address: totalsAddress,
+                slots: { content: [{ kind: 'note', text: 'Totals USD' }] },
+              },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/invoices/payments/42', ({ request }) => {
+      const search = new URL(request.url).search
+      paymentsRequests.push({
+        search,
+        embedId: request.headers.get('x-backlit-embed-id'),
+      })
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              kind: 'zone',
+              address: paymentsAddress,
+              slots: { content: [{ kind: 'note', text: 'Payments p2' }] },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/invoices/totals/42', () => {
+      totalsRequestCount += 1
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              kind: 'zone',
+              address: totalsAddress,
+              slots: { content: [{ kind: 'note', text: 'Totals refetched' }] },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function PaymentsEmbedControls() {
+    const pagination = useUrlState('page')
+    return (
+      <button type="button" onClick={() => pagination.set('2')}>
+        Next payments page
+      </button>
+    )
+  }
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function SlotZone({ node }: { node: EmbedNode }) {
+    const zone = useZone(node)
+    return (
+      <ZoneScope id={zone.id} address={node.zone.address} state={zone.state}>
+        {(zone.content as unknown as TestNode[]).map((child) =>
+          child.kind === 'note' ? <p key={child.text}>{child.text}</p> : null
+        )}
+        {node.id === 'payments' && <PaymentsEmbedControls />}
+      </ZoneScope>
+    )
+  }
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function Page() {
+    const view = useView(useViewAddress())
+    return (
+      <>
+        {(view.content as unknown as TestNode[]).map((child) =>
+          child.kind === 'embed' ? <SlotZone key={child.id} node={child} /> : null
+        )}
+      </>
+    )
+  }
+
+  const history = createHistoryTestRouter(
+    '/invoices/show/42?v[tab]=overview&e[totals][currency]=USD&utm=email'
+  )
+  const { Provider } = createDataTestProvider({ router: history.router })
+  await render(<Page />, { wrapper: Provider })
+  await expect.element(page.getByText('Payments p1', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('Totals USD', { exact: true })).toBeVisible()
+
+  await userEvent.click(page.getByRole('button', { name: 'Next payments page' }))
+
+  await expect.element(page.getByText('Payments p2', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('Totals USD', { exact: true })).toBeVisible()
+  expect(viewRequestCount).toBe(1)
+  expect(totalsRequestCount).toBe(0)
+  expect(paymentsRequests).toEqual([
+    { search: '?e[totals][currency]=USD&e[payments][page]=2', embedId: 'payments' },
+  ])
+})
+
+test('after a view refresh at e[payments][page]=2, browser Back to empty state fetches fresh page 1 instead of serving stale inline page 2', async ({
+  worker,
+}) => {
+  type TestNode = EmbedNode | { kind: 'note'; text: string }
+  const paymentsAddress = { resource: 'invoices', zone: 'payments', args: ['42'] }
+  const zoneRequests: string[] = []
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/show/42', ({ request }) => {
+      const search = new URL(request.url).search
+      const isPage2 = search.includes('e[payments][page]=2')
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              kind: 'embed',
+              id: 'payments',
+              zone: {
+                kind: 'zone',
+                address: paymentsAddress,
+                slots: {
+                  content: [{ kind: 'note', text: isPage2 ? 'View inline p2' : 'View inline p1' }],
+                },
+              },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/invoices/payments/42', ({ request }) => {
+      const search = new URL(request.url).search
+      zoneRequests.push(search)
+      const isPage2 = search.includes('e[payments][page]=2')
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              kind: 'zone',
+              address: paymentsAddress,
+              slots: {
+                content: [{ kind: 'note', text: isPage2 ? 'Zone fetched p2' : 'Zone fetched p1' }],
+              },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function PaymentsControls() {
+    const pagination = useUrlState('page')
+    return (
+      <button type="button" onClick={() => pagination.set('2')}>
+        Go to page 2
+      </button>
+    )
+  }
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function SlotZone({ node }: { node: EmbedNode }) {
+    const zone = useZone(node)
+    return (
+      <ZoneScope id={zone.id} address={node.zone.address} state={zone.state}>
+        {(zone.content as unknown as TestNode[]).map((child) =>
+          child.kind === 'note' ? <p key={child.text}>{child.text}</p> : null
+        )}
+        <PaymentsControls />
+      </ZoneScope>
+    )
+  }
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function Page() {
+    const view = useView(useViewAddress())
+    const refresh = useRefresh()
+    return (
+      <>
+        {(view.content as unknown as TestNode[]).map((child) =>
+          child.kind === 'embed' ? <SlotZone key={child.id} node={child} /> : null
+        )}
+        <button type="button" onClick={() => void refresh()}>
+          Refresh view
+        </button>
+      </>
+    )
+  }
+
+  const history = createHistoryTestRouter('/invoices/show/42')
+  const { Provider } = createDataTestProvider({ router: history.router })
+  await render(<Page />, { wrapper: Provider })
+  await expect.element(page.getByText('View inline p1', { exact: true })).toBeVisible()
+
+  await userEvent.click(page.getByRole('button', { name: 'Go to page 2' }))
+  await expect.element(page.getByText('Zone fetched p2', { exact: true })).toBeVisible()
+
+  // Refresh the view while at page 2: inline content is now p2 and old zone cache is cleared.
+  await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
+  await expect.element(page.getByText('View inline p2', { exact: true })).toBeVisible()
+
+  // Browser Back returns to empty embed state: must fetch fresh p1, never serve stale inline p2.
+  history.back()
+  await expect.element(page.getByText('Zone fetched p1', { exact: true })).toBeVisible()
+
+  // Browser Forward returns to page 2 cleanly from the seeded cache.
+  history.forward()
+  await expect.element(page.getByText('View inline p2', { exact: true })).toBeVisible()
+  expect(zoneRequests).toEqual(['?e[payments][page]=2', ''])
+})
+
+test('browser Back and Forward restore exact embed content without refetching cached states', async ({
+  worker,
+}) => {
+  const paymentsAddress = { resource: 'invoices', zone: 'payments', args: ['42'] }
+  const paymentsEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'payments',
+    zone: {
+      kind: 'zone',
+      address: paymentsAddress,
+      slots: { content: [{ kind: 'note', text: 'Page 1 inline' }] as unknown as Slot },
+    },
+  }
+  const zoneRequests: string[] = []
+  worker.use(
+    http.get('/backlit/zones/invoices/payments/42', ({ request }) => {
+      const search = new URL(request.url).search
+      zoneRequests.push(search)
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              kind: 'zone',
+              address: paymentsAddress,
+              slots: { content: [{ kind: 'note', text: 'Page 2 fetched' }] },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function PaymentsCard() {
+    const zone = useZone(paymentsEmbed)
+    return (
+      <ZoneScope id={zone.id} address={paymentsAddress} state={zone.state}>
+        <Controls />
+        <output aria-label="payments-content">
+          {((zone.content as unknown as { text: string }[])[0] ?? { text: '' }).text}
+        </output>
+      </ZoneScope>
+    )
+  }
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function Controls() {
+    const pagination = useUrlState('page')
+    return (
+      <button type="button" onClick={() => pagination.set('2')}>
+        Page 2
+      </button>
+    )
+  }
+
+  const history = createHistoryTestRouter('/invoices/show/42')
+  const { Provider } = createDataTestProvider({ router: history.router })
+  await render(<PaymentsCard />, { wrapper: Provider })
+  await expect.element(page.getByLabelText('payments-content')).toHaveTextContent('Page 1 inline')
+
+  await userEvent.click(page.getByRole('button', { name: 'Page 2' }))
+  await expect.element(page.getByLabelText('payments-content')).toHaveTextContent('Page 2 fetched')
+
+  history.back()
+  await expect.element(page.getByLabelText('payments-content')).toHaveTextContent('Page 1 inline')
+
+  history.forward()
+  await expect.element(page.getByLabelText('payments-content')).toHaveTextContent('Page 2 fetched')
+  expect(zoneRequests).toEqual(['?e[payments][page]=2'])
 })

@@ -111,27 +111,23 @@ test('useView refuses the address of a zone', () => {
   useView({ resource: 'invoices', zone: 'payments' })
 })
 
-test('useZone takes a zone node', () => {
-  expectTypeOf(useZone).parameters.toEqualTypeOf<[node: ZoneNode]>()
+test('useZone takes an embed node', () => {
+  expectTypeOf(useZone).parameters.toEqualTypeOf<[node: EmbedNode]>()
 })
 
-test('useZone refuses a zone address in place of a zone node', () => {
-  // @ts-expect-error useZone takes a zone node, with its address and its inline content
+test('useZone refuses a zone address in place of an embed node', () => {
+  // @ts-expect-error useZone takes an embed node, with its id and wrapped zone node
   useZone({ resource: 'invoices', zone: 'payments' })
 })
 
-test('useZone refuses an embed node in place of a zone node', () => {
-  const embed: EmbedNode = {
-    kind: 'embed',
-    id: 'payments',
-    zone: {
-      kind: 'zone',
-      address: { resource: 'invoices', zone: 'payments' },
-      slots: { content: [] },
-    },
+test('useZone refuses a bare zone node in place of an embed node', () => {
+  const zone: ZoneNode = {
+    kind: 'zone',
+    address: { resource: 'invoices', zone: 'payments' },
+    slots: { content: [] },
   }
-  // @ts-expect-error useZone takes the wrapped ZoneNode, not an EmbedNode
-  useZone(embed)
+  // @ts-expect-error useZone takes an EmbedNode carrying the embed id and ZoneNode
+  useZone(zone)
 })
 
 test('ViewScope takes state and children', () => {
