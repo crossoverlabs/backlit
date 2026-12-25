@@ -50,12 +50,13 @@ export class BacklitClient {
   }
 
   /**
-   * Fetch a view from `<endpoint>/views/<resource>/<view>/<args...>`.
+   * Fetch a view from `<endpoint>/views/<resource>/<view>/<args...><search>`.
+   * `search` carries only Backlit namespaces (`v` and `e`), omitting foreign params.
    * Returns an empty slot for non-content responses such as redirects.
    */
-  async getView(address: ViewAddress, signal: AbortSignal): Promise<Slot> {
+  async getView(address: ViewAddress, search: string, signal: AbortSignal): Promise<Slot> {
     const response = await this.#readResponse<ViewResponse>(
-      await this.#fetch(this.#urls.viewEndpoint(address), { signal })
+      await this.#fetch(`${this.#urls.viewEndpoint(address)}${search}`, { signal })
     )
     if (response.type !== 'success') {
       return []
@@ -64,12 +65,21 @@ export class BacklitClient {
   }
 
   /**
-   * Fetch a zone from `<endpoint>/zones/<resource>/<zone>/<args...>`.
-   * Returns the content of the returned zone node, or an empty slot.
+   * Fetch a zone from `<endpoint>/zones/<resource>/<zone>/<args...><search>`
+   * with `x-backlit-embed-id: embedId`. `search` carries only the Backlit `e`
+   * namespace. Returns the content of the returned zone node, or an empty slot.
    */
-  async getZone(address: ZoneAddress, signal: AbortSignal): Promise<Slot> {
+  async getZone(
+    address: ZoneAddress,
+    embedId: string,
+    search: string,
+    signal: AbortSignal
+  ): Promise<Slot> {
     const response = await this.#readResponse(
-      await this.#fetch(this.#urls.zoneEndpoint(address), { signal })
+      await this.#fetch(`${this.#urls.zoneEndpoint(address)}${search}`, {
+        signal,
+        headers: { 'x-backlit-embed-id': embedId },
+      })
     )
     const content = response.type === 'success' ? (response.content ?? []) : []
     const zoneNode = content.at(0)

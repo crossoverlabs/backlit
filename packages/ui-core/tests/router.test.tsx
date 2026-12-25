@@ -21,7 +21,33 @@ test('useRouter gives the location "/invoices?page=2" of a memory router at that
   })
 
   expect(result.current.pathname).toBe('/invoices')
-  expect(result.current.search.toString()).toBe('page=2')
+  expect(result.current.search).toBe('?page=2')
+})
+
+test('useRouter returns the raw query string with repeated keys and literal brackets intact', async () => {
+  const router = createMemoryRouter('/invoices?v[status]=paid&v[status]=open&utm=email')
+
+  const { result } = await renderHook(() => useRouter().useLocation(), {
+    wrapper: ({ children }: { children: React.ReactNode }) => (
+      <RouterProvider router={router}>{children}</RouterProvider>
+    ),
+  })
+
+  expect(result.current.pathname).toBe('/invoices')
+  expect(result.current.search).toBe('?v[status]=paid&v[status]=open&utm=email')
+})
+
+test('useRouter returns an empty search string when the path has no query string', async () => {
+  const router = createMemoryRouter('/invoices')
+
+  const { result } = await renderHook(() => useRouter().useLocation(), {
+    wrapper: ({ children }: { children: React.ReactNode }) => (
+      <RouterProvider router={router}>{children}</RouterProvider>
+    ),
+  })
+
+  expect(result.current.pathname).toBe('/invoices')
+  expect(result.current.search).toBe('')
 })
 
 test('useRouter outside a RouterProvider throws E_MISSING_ROUTER_PROVIDER', async () => {
@@ -329,6 +355,30 @@ test('when one of two forms saves its changes, the navigation blocker of the oth
     .element(page.getByRole('alertdialog', { name: 'Second leave dialog' }))
     .not.toBeInTheDocument()
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
+})
+
+test('with unsaved changes, the navigation blocker does not block query-string changes on the same pathname', async () => {
+  const router = createMemoryRouter('/invoices?v[page]=1')
+  const { result } = await renderHook(
+    () => {
+      const { useLocation, useNavigate } = useRouter()
+      return {
+        location: useLocation(),
+        navigate: useNavigate(),
+        blocker: useNavigationBlocker(true),
+      }
+    },
+    {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <RouterProvider router={router}>{children}</RouterProvider>
+      ),
+    }
+  )
+
+  result.current.navigate('/invoices?v[page]=2', { replace: false, scroll: false })
+
+  await expect.poll(() => result.current.location.search).toBe('?v[page]=2')
+  expect(result.current.blocker.isBlocked).toBe(false)
 })
 
 test('the Link of a memory router gives aria-current="page" to its link', async () => {

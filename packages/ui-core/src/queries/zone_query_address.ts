@@ -7,8 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { Query } from '@tanstack/react-query'
-import type { ZoneAddress } from '@usebacklit/protocol'
+import type { RawStateRecord, ZoneAddress } from '@usebacklit/protocol'
 
 /**
  * Normalizes a `ZoneAddress` and owns the TanStack Query key hierarchy and
@@ -21,25 +20,9 @@ export class ZoneQueryAddress {
   /** Root query key prefix shared by every mounted zone query. */
   static readonly rootQueryKey: readonly string[] = ['zone']
 
-  /** Append a mounted zone's client instance ID to its enclosing scope prefix. */
-  static scopePrefix(parentPrefix: readonly string[], instanceId: string): readonly string[] {
-    return [...parentPrefix, instanceId]
-  }
-
-  /**
-   * Return true when `entry` belongs to `scopePrefix` and is nested deeper
-   * than `zoneQueryKey` itself.
-   */
-  static isDescendantQuery(
-    entry: Query,
-    scopePrefix: readonly string[],
-    zoneQueryKey: readonly string[]
-  ): boolean {
-    if (entry.queryKey.length <= zoneQueryKey.length) {
-      return false
-    }
-
-    return scopePrefix.every((segment, index) => entry.queryKey[index] === segment)
+  /** Append a mounted zone's embed ID to its enclosing scope prefix. */
+  static scopePrefix(parentPrefix: readonly string[], embedId: string): readonly string[] {
+    return [...parentPrefix, embedId]
   }
 
   readonly #resource: string
@@ -57,9 +40,12 @@ export class ZoneQueryAddress {
     return [this.#resource, this.#zone, ...this.#args].map(encodeURIComponent).join('/')
   }
 
-  /** Build the full query key for a zone under its mounted scope prefix. */
-  toQueryKey(scopePrefix: readonly string[]): readonly string[] {
-    return [...scopePrefix, this.toSegment()]
+  /** Build the full query key for a zone under its mounted scope prefix and embed state. */
+  toQueryKey(
+    scopePrefix: readonly string[],
+    embedState: RawStateRecord | null
+  ): readonly unknown[] {
+    return [...scopePrefix, this.toSegment(), embedState]
   }
 
   /**

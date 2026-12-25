@@ -1,4 +1,4 @@
-import type { ZoneNode } from '@usebacklit/protocol'
+import type { EmbedNode } from '@usebacklit/protocol'
 import { http, HttpResponse } from 'msw'
 import { expect } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
@@ -156,14 +156,18 @@ test('useZone shows the note "Total 120" that its parent sends inline, with no r
       return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
     })
   )
-  const totalsZone: ZoneNode = {
-    kind: 'zone',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Total 120' }] },
+  const totalsEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Total 120' }] },
+    },
   }
   const { Provider } = createBacklitTestProvider()
 
-  const { result } = await renderHook(() => useZone(totalsZone), { wrapper: Provider })
+  const { result } = await renderHook(() => useZone(totalsEmbed), { wrapper: Provider })
 
   expect(result.current.state).toBe('ready')
   expect(result.current.content).toEqual([{ kind: 'note', title: 'Total 120' }])
@@ -267,10 +271,14 @@ test('useRefresh with zones reloads the addressed zone through BacklitProvider a
   worker,
 }) => {
   const requestedUrls: string[] = []
-  const totalsZone: ZoneNode = {
-    kind: 'zone',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Total 120' }] },
+  const totalsEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Total 120' }] },
+    },
   }
   worker.use(
     http.get('/backlit/zones/invoices/totals/42', ({ request }) => {
@@ -278,7 +286,9 @@ test('useRefresh with zones reloads the addressed zone through BacklitProvider a
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ ...totalsZone, slots: { content: [{ kind: 'note', title: 'Total 180' }] } }],
+          content: [
+            { ...totalsEmbed.zone, slots: { content: [{ kind: 'note', title: 'Total 180' }] } },
+          ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -287,7 +297,7 @@ test('useRefresh with zones reloads the addressed zone through BacklitProvider a
   const { Provider } = createBacklitTestProvider()
 
   const { result } = await renderHook(
-    () => ({ zone: useZone(totalsZone), refresh: useRefresh() }),
+    () => ({ zone: useZone(totalsEmbed), refresh: useRefresh() }),
     {
       wrapper: Provider,
     }
@@ -306,10 +316,14 @@ test('useRefresh with zoneId reloads the mounted zone instance through BacklitPr
   worker,
 }) => {
   const requestedUrls: string[] = []
-  const totalsZone: ZoneNode = {
-    kind: 'zone',
-    address: { resource: 'invoices', zone: 'totals', args: ['42'] },
-    slots: { content: [{ kind: 'note', title: 'Total 120' }] },
+  const totalsEmbed: EmbedNode = {
+    kind: 'embed',
+    id: 'totals',
+    zone: {
+      kind: 'zone',
+      address: { resource: 'invoices', zone: 'totals', args: ['42'] },
+      slots: { content: [{ kind: 'note', title: 'Total 120' }] },
+    },
   }
   worker.use(
     http.get('/backlit/zones/invoices/totals/42', ({ request }) => {
@@ -317,7 +331,9 @@ test('useRefresh with zoneId reloads the mounted zone instance through BacklitPr
       return HttpResponse.json(
         {
           ...successResponse,
-          content: [{ ...totalsZone, slots: { content: [{ kind: 'note', title: 'Total 180' }] } }],
+          content: [
+            { ...totalsEmbed.zone, slots: { content: [{ kind: 'note', title: 'Total 180' }] } },
+          ],
         },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
@@ -326,7 +342,7 @@ test('useRefresh with zoneId reloads the mounted zone instance through BacklitPr
   const { Provider } = createBacklitTestProvider()
 
   const { result } = await renderHook(
-    () => ({ zone: useZone(totalsZone), refresh: useRefresh() }),
+    () => ({ zone: useZone(totalsEmbed), refresh: useRefresh() }),
     {
       wrapper: Provider,
     }

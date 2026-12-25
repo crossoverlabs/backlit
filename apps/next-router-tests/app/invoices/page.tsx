@@ -1,3 +1,7 @@
 export default function Invoices() {
-  return <h1>Invoices</h1>
+  return (
+    <div style={{ minHeight: '250vh' }}>
+      <h1>Invoices</h1>
+    </div>
+  )
 }

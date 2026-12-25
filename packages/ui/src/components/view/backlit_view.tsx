@@ -69,7 +69,7 @@ export function BacklitView(): React.ReactElement {
   }
 
   return (
-    <ViewScope state={view.state}>
+    <ViewScope state={view.state} requestEmbedStates={view.requestEmbedStates}>
       <div
         data-slot="view"
         data-state={view.state}

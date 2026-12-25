@@ -7,8 +7,17 @@
  * file that was distributed with this source code.
  */
 
-import type { Manifest, Slot, ViewAddress, ZoneAddress } from '@usebacklit/protocol'
+import type {
+  Manifest,
+  RawStateRecord,
+  RawStateValue,
+  Slot,
+  ViewAddress,
+  ZoneAddress,
+} from '@usebacklit/protocol'
 import type React from 'react'
+
+export type { RawStateRecord, RawStateValue }
 
 /** A problem in the data or setup that the client can report without stopping. */
 export type Defect = {
@@ -60,10 +69,14 @@ export type NavigationBlocker = {
 export interface RouterAdapterContract {
   /** Renders a link to a path of the app. */
   Link: React.ComponentType<LinkProps>
-  /** Gives the current path and its query string. */
-  useLocation(): { pathname: string; search: URLSearchParams }
-  /** Gives a function that goes to a path. `replace` replaces the current entry of the history. */
-  useNavigate(): (to: string, options?: { replace?: boolean }) => void
+  /** Gives the current path and its raw query string (such as `'?page=2'` or `''`). */
+  useLocation(): { pathname: string; search: string }
+  /**
+   * Gives a function that goes to a path. `replace` replaces the current entry
+   * of the history. `scroll` controls whether the router scrolls on navigation.
+   */
+  // beacon-allow ui/code-style: `replace` and `scroll` are established router navigation option names shared by Next.js, TanStack Router, and History API conventions rather than standalone boolean variables.
+  useNavigate(): (to: string, options?: { replace?: boolean; scroll?: boolean }) => void
   /** True while the router loads the next page. */
   useIsNavigating(): boolean
   /**
@@ -109,21 +122,25 @@ export type ContentResult = {
   content: Slot
   state: RequestState
   error: RequestError | null
+  /** Embed states (`e[...]`) that were active when this view content was requested. */
+  requestEmbedStates: Readonly<Record<string, RawStateRecord>> | null
 }
 
 /** What `useZone` gives. */
 export type ZoneResult = {
-  /** Client-generated instance ID for this mounted zone. */
+  /** Stable embed ID for this mounted zone (`EmbedNode.id`). */
   id: string
   /** The content of the zone. */
   content: Slot
   state: RequestState
   error: RequestError | null
+  /** Embed states (`e[...]`) that were active when this zone fetched its own content, or `null` when rendering parent content. */
+  requestEmbedStates: Readonly<Record<string, RawStateRecord>> | null
 }
 
 /** The nearest enclosing mounted zone, exposed by `useCurrentZone()`. */
 export type CurrentZone = {
-  /** Client-generated instance ID for this mounted zone. */
+  /** Stable embed ID for this mounted zone (`EmbedNode.id`). */
   id: string
   /** Wire address of this mounted zone. */
   address: ZoneAddress
@@ -140,9 +157,35 @@ export type DataProviderProps = {
 
 /**
  * What `useRefresh` reloads: a view by its address, one mounted zone
- * instance by its client ID, or every mounted zone matching any address.
+ * by its embed ID, or every mounted zone matching any address.
  */
 export type RefreshTarget = ViewAddress | { zoneId: string } | { zones: ZoneAddress[] }
+
+/** Options passed to `useUrlState` to register result-dependency relationships in the active scope. */
+// beacon-allow ui/code-style: `definesResult` and `dependsOnResult` are declarative option names on the public `useUrlState` options object, matching the settled client state API rather than standalone boolean variables.
+export type UrlStateOptions = {
+  /** When true, writing this key resets all `dependsOnResult` keys in the same scope. */
+  definesResult?: boolean
+  /** When true, this key is cleared whenever a `definesResult` key in the same scope writes. */
+  dependsOnResult?: boolean
+}
+
+/** Write options for `set` and `clear` returned by `useUrlState`. */
+export type UrlStateWriteOptions = {
+  /** Replace the current history entry instead of pushing a new one (default `false`). */
+  // beacon-allow ui/code-style: `replace` matches the established router navigation option name used by `RouterAdapterContract.useNavigate` and browser routers.
+  replace?: boolean
+}
+
+/** What `useUrlState` gives for a key in the active view or embed scope. */
+export type UrlStateResult = {
+  /** Current raw value for this key in the active scope, or `undefined` when absent. */
+  value: RawStateValue | undefined
+  /** Write a new value for this key in the active scope. Empty values prune the key from the URL. */
+  set: (next: RawStateValue | undefined, options?: UrlStateWriteOptions) => void
+  /** Remove this key from the active scope in the URL. */
+  clear: (options?: UrlStateWriteOptions) => void
+}
 
 /** One entry of the navigation, with its label and the path it links to. */
 export type NavigationEntry = {

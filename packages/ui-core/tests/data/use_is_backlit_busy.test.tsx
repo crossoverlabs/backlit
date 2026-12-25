@@ -1,4 +1,4 @@
-import type { Slot, ZoneNode } from '@usebacklit/protocol'
+import type { EmbedNode, Slot, ZoneNode } from '@usebacklit/protocol'
 import { http, HttpResponse } from 'msw'
 import { expect, onTestFinished } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
@@ -186,6 +186,7 @@ test('useIsBacklitBusy gives true while a zone refreshes', async ({ worker }) =>
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
+  const paymentsEmbed: EmbedNode = { kind: 'embed', id: 'payments', zone: paymentsZone }
   const pendingZone = Promise.withResolvers<undefined>()
   worker.use(
     http.get('/backlit/zones/invoices/payments/42', async () => {
@@ -205,7 +206,7 @@ test('useIsBacklitBusy gives true while a zone refreshes', async ({ worker }) =>
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
-      payments: useZone(paymentsZone),
+      payments: useZone(paymentsEmbed),
       refresh: useRefresh(),
       isBusy: useIsBacklitBusy(),
     }),
@@ -224,6 +225,7 @@ test('useIsBacklitBusy gives false after a zone refresh finishes', async ({ work
     address: { resource: 'invoices', zone: 'payments', args: ['42'] },
     slots: { content: [{ kind: 'note', text: 'Paid $0' }] as unknown as Slot },
   }
+  const paymentsEmbed: EmbedNode = { kind: 'embed', id: 'payments', zone: paymentsZone }
   const pendingZone = Promise.withResolvers<undefined>()
   worker.use(
     http.get('/backlit/zones/invoices/payments/42', async () => {
@@ -243,7 +245,7 @@ test('useIsBacklitBusy gives false after a zone refresh finishes', async ({ work
   const { Provider } = createDataTestProvider({ initialPath: '/invoices/show/42' })
   const { result } = await renderHook(
     () => ({
-      payments: useZone(paymentsZone),
+      payments: useZone(paymentsEmbed),
       refresh: useRefresh(),
       isBusy: useIsBacklitBusy(),
     }),

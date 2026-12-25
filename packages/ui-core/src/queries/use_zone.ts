@@ -7,55 +7,89 @@
  * file that was distributed with this source code.
  */
 
-import { type Query, useQuery } from '@tanstack/react-query'
-import type { Slot, ZoneNode } from '@usebacklit/protocol'
-import { useId } from 'react'
+import { hashKey, keepPreviousData, type Query, useQuery } from '@tanstack/react-query'
+import type { EmbedNode, RawStateRecord, Slot } from '@usebacklit/protocol'
 
-import { useZoneScope } from '../scope.tsx'
+import { useScopeEmbedStates, useZoneScope } from '../scope.tsx'
+import { useUrlStateContext } from '../state/url_state_provider.tsx'
 import type { ZoneResult } from '../types.ts'
 import { useData } from './data_provider.tsx'
 import { QueryStatus } from './query_status.ts'
 import { ZoneQueryAddress } from './zone_query_address.ts'
 
-/**
- * Return the zone's client instance ID, content, and request state. Renders
- * the parent's inline content immediately without fetching, and refreshes
- * independently from `<endpoint>/zones/<resource>/<zone>/<args...>` when
- * invalidated by instance ID or address.
- *
- * Refreshing a parent zone cancels and resets only its descendant zones
- * scoped beneath it via `<ZoneScope>`.
- */
-export function useZone(node: ZoneNode): ZoneResult {
-  const { backlitClient, queryClient } = useData()
-  const instanceId = useId()
-  const parentPrefix = useZoneScope()
-  const scopePrefix = ZoneQueryAddress.scopePrefix(parentPrefix, instanceId)
-  const zoneQueryKey = new ZoneQueryAddress(node.address).toQueryKey(scopePrefix)
-  const isDescendant = (entry: Query) =>
-    ZoneQueryAddress.isDescendantQuery(entry, scopePrefix, zoneQueryKey)
+const NO_CONTENT: Slot = []
 
-  const query = useQuery(
+type ZoneQueryData = {
+  readonly content: Slot
+  readonly requestEmbedStates: Readonly<Record<string, RawStateRecord>>
+}
+
+/**
+ * Return the mounted embed's ID, content, and request state. Keys off its
+ * `e[embedId]` URL state slice so changes to `v` or sibling embeds never
+ * refetch this zone.
+ *
+ * Uses `node.zone.slots.content` (via `initialData: null`) only when the parent
+ * response was requested with the same `e[embedId]` state as the current URL.
+ * Sends `x-backlit-embed-id` and `e[...]` on `GET /zones/...`, and cancels and
+ * resets descendant zone queries scoped beneath it via `<ZoneScope>`.
+ */
+export function useZone(node: EmbedNode): ZoneResult {
+  const { backlitClient, queryClient } = useData()
+  const { stateQuery } = useUrlStateContext()
+  const parentPrefix = useZoneScope()
+  const parentEmbedStates = useScopeEmbedStates()
+  const embedId = node.id
+  const zoneAddress = node.zone.address
+  const currentEmbedState = stateQuery.embedState(embedId)
+  const parentEmbedState =
+    parentEmbedStates !== null && Object.hasOwn(parentEmbedStates, embedId)
+      ? parentEmbedStates[embedId]
+      : null
+  const shouldUseNodeContent = hashKey([parentEmbedState]) === hashKey([currentEmbedState])
+
+  const scopePrefix = ZoneQueryAddress.scopePrefix(parentPrefix, embedId)
+  const zoneQueryKey = new ZoneQueryAddress(zoneAddress).toQueryKey(scopePrefix, currentEmbedState)
+  const isDescendant = (entry: Query) => entry.queryKey.length > zoneQueryKey.length
+
+  const query = useQuery<ZoneQueryData | null>(
     {
       queryKey: zoneQueryKey,
-      meta: { instanceId, address: node.address },
-      initialData: null as Slot | null,
+      meta: { embedId, address: zoneAddress },
+      ...(shouldUseNodeContent && { initialData: null }),
+      placeholderData: keepPreviousData,
       staleTime: Infinity,
       queryFn: async ({ signal }) => {
         await queryClient.cancelQueries({ queryKey: scopePrefix, predicate: isDescendant })
-        const content = await backlitClient.getZone(node.address, signal)
-        queryClient.setQueriesData({ queryKey: scopePrefix, predicate: isDescendant }, null)
-        return content
+        const content = await backlitClient.getZone(
+          zoneAddress,
+          embedId,
+          stateQuery.toZoneRequestSearch(),
+          signal
+        )
+        queryClient.removeQueries({
+          queryKey: scopePrefix,
+          predicate: isDescendant,
+          type: 'inactive',
+        })
+        queryClient.setQueriesData(
+          { queryKey: scopePrefix, predicate: isDescendant, type: 'active' },
+          null
+        )
+        return { content, requestEmbedStates: stateQuery.embedStates() }
       },
     },
     queryClient
   )
   const status = new QueryStatus(query)
+  const content =
+    query.data === null ? node.zone.slots.content : (query.data?.content ?? NO_CONTENT)
 
   return {
-    id: instanceId,
-    content: query.data ?? node.slots.content,
+    id: embedId,
+    content,
     state: status.state(),
     error: status.error(),
+    requestEmbedStates: query.data?.requestEmbedStates ?? null,
   }
 }

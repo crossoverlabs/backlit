@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
-import { useNavigationBlocker, useRouter } from '../src/main.ts'
+import { useNavigationBlocker, useRouter, useUrlState } from '../src/main.ts'
 import { TanStackAppFactory } from './factories/tanstack_app_factory.tsx'
 
 test('unsaved changes block browser Back navigation', async () => {
@@ -210,4 +210,160 @@ test('saving changes allows unloading', async () => {
   window.dispatchEvent(event)
 
   expect(event.defaultPrevented).toBe(false)
+})
+
+test('browser Back restores the previous URL after useUrlState writes repeated keys and literal brackets', async () => {
+  function Page() {
+    const { useLocation } = useRouter()
+    const { pathname, search } = useLocation()
+    const statusState = useUrlState('status')
+
+    return (
+      <>
+        <button type="button" onClick={() => statusState.set(['paid', 'open'])}>
+          Paid and open
+        </button>
+        <output>
+          {pathname}
+          {search}
+        </output>
+      </>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withHashHistory('/invoices')
+    .withRoutes(['/', '/invoices'])
+    .create(<Page />)
+  await render(<App />)
+  await expect.element(page.getByText('/invoices', { exact: true })).toBeVisible()
+  await userEvent.click(page.getByRole('button', { name: 'Paid and open' }))
+  await expect
+    .element(page.getByText('/invoices?v[status]=paid&v[status]=open', { exact: true }))
+    .toBeVisible()
+
+  window.history.back()
+
+  await expect.element(page.getByText('/invoices', { exact: true })).toBeVisible()
+  expect(window.location.hash).toBe('#/invoices')
+})
+
+test('browser Forward restores repeated keys and literal brackets written by useUrlState', async () => {
+  function Page() {
+    const { useLocation } = useRouter()
+    const { pathname, search } = useLocation()
+    const statusState = useUrlState('status')
+
+    return (
+      <>
+        <button type="button" onClick={() => statusState.set(['paid', 'open'])}>
+          Paid and open
+        </button>
+        <output>
+          {pathname}
+          {search}
+        </output>
+      </>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withHashHistory('/invoices')
+    .withRoutes(['/', '/invoices'])
+    .create(<Page />)
+  await render(<App />)
+  await userEvent.click(page.getByRole('button', { name: 'Paid and open' }))
+  await expect
+    .element(page.getByText('/invoices?v[status]=paid&v[status]=open', { exact: true }))
+    .toBeVisible()
+  window.history.back()
+  await expect.element(page.getByText('/invoices', { exact: true })).toBeVisible()
+
+  window.history.forward()
+
+  await expect
+    .element(page.getByText('/invoices?v[status]=paid&v[status]=open', { exact: true }))
+    .toBeVisible()
+  expect(window.location.hash).toBe('#/invoices?v[status]=paid&v[status]=open')
+})
+
+test('unsaved changes allow browser Back across same-page query-string state changes', async () => {
+  function Editor() {
+    const { useLocation } = useRouter()
+    const { pathname, search } = useLocation()
+    const paginationState = useUrlState('page')
+    const blocker = useNavigationBlocker(true)
+
+    return (
+      <>
+        <button type="button" onClick={() => paginationState.set('2')}>
+          Page 2
+        </button>
+        {blocker.isBlocked && (
+          <div role="alertdialog" aria-label="Leave this page?">
+            You have unsaved changes.
+          </div>
+        )}
+        <output>
+          {pathname}
+          {search}
+        </output>
+      </>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withHashHistory('/invoices?v[page]=1')
+    .withRoutes(['/', '/invoices'])
+    .create(<Editor />)
+  await render(<App />)
+  await expect.element(page.getByText('/invoices?v[page]=1', { exact: true })).toBeVisible()
+  await userEvent.click(page.getByRole('button', { name: 'Page 2' }))
+  await expect.element(page.getByText('/invoices?v[page]=2', { exact: true })).toBeVisible()
+
+  window.history.back()
+
+  await expect.element(page.getByText('/invoices?v[page]=1', { exact: true })).toBeVisible()
+  await expect
+    .element(page.getByRole('alertdialog', { name: 'Leave this page?' }))
+    .not.toBeInTheDocument()
+})
+
+test('unsaved changes allow browser Forward across same-page query-string state changes', async () => {
+  function Editor() {
+    const { useLocation } = useRouter()
+    const { pathname, search } = useLocation()
+    const paginationState = useUrlState('page')
+    const blocker = useNavigationBlocker(true)
+
+    return (
+      <>
+        <button type="button" onClick={() => paginationState.set('2')}>
+          Page 2
+        </button>
+        {blocker.isBlocked && (
+          <div role="alertdialog" aria-label="Leave this page?">
+            You have unsaved changes.
+          </div>
+        )}
+        <output>
+          {pathname}
+          {search}
+        </output>
+      </>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withHashHistory('/invoices?v[page]=1')
+    .withRoutes(['/', '/invoices'])
+    .create(<Editor />)
+  await render(<App />)
+  await userEvent.click(page.getByRole('button', { name: 'Page 2' }))
+  await expect.element(page.getByText('/invoices?v[page]=2', { exact: true })).toBeVisible()
+  window.history.back()
+  await expect.element(page.getByText('/invoices?v[page]=1', { exact: true })).toBeVisible()
+
+  window.history.forward()
+
+  await expect.element(page.getByText('/invoices?v[page]=2', { exact: true })).toBeVisible()
+  await expect
+    .element(page.getByRole('alertdialog', { name: 'Leave this page?' }))
+    .not.toBeInTheDocument()
 })

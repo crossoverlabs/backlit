@@ -55,3 +55,13 @@ test('the TanStack Router adapter and the Next.js adapter are router adapters', 
   expectTypeOf(tanstackRouter).toEqualTypeOf<RouterAdapterContract>()
   expectTypeOf(nextRouter).toEqualTypeOf<RouterAdapterContract>()
 })
+
+test('RouterAdapterContract returns raw search string from useLocation and accepts replace and scroll on useNavigate', () => {
+  expectTypeOf<ReturnType<RouterAdapterContract['useLocation']>>().toEqualTypeOf<{
+    pathname: string
+    search: string
+  }>()
+  expectTypeOf<ReturnType<RouterAdapterContract['useNavigate']>>().toEqualTypeOf<
+    (to: string, options?: { replace?: boolean; scroll?: boolean }) => void
+  >()
+})

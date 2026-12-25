@@ -5,6 +5,7 @@ export {
   E_MISSING_DATA_PROVIDER,
   E_MISSING_DEFECTS_PROVIDER,
   E_MISSING_ROUTER_PROVIDER,
+  E_MISSING_URL_STATE_PROVIDER,
 } from './errors.ts'
 export { useHomePath } from './navigation/use_home_path.ts'
 export { useNavigation } from './navigation/use_navigation.ts'
@@ -19,6 +20,8 @@ export { RecordValue } from './record_value.ts'
 export { createMemoryRouter } from './router/memory_router.tsx'
 export { RouterProvider, useNavigationBlocker, useRouter } from './router/router_provider.tsx'
 export { useCurrentZone, useRequestState, ViewScope, ZoneScope } from './scope.tsx'
+export { UrlStateProvider } from './state/url_state_provider.tsx'
+export { useUrlState } from './state/use_url_state.ts'
 export type {
   ConditionCheckOptions,
   ContentResult,
@@ -30,10 +33,15 @@ export type {
   ManifestResult,
   NavigationBlocker,
   NavigationEntry,
+  RawStateRecord,
+  RawStateValue,
   RefreshTarget,
   RequestError,
   RequestState,
   RouterAdapterContract,
   ShellNavigationEntry,
+  UrlStateOptions,
+  UrlStateResult,
+  UrlStateWriteOptions,
   ZoneResult,
 } from './types.ts'

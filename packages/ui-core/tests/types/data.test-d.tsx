@@ -1,6 +1,7 @@
 import type {
   EmbedNode,
   Manifest,
+  RawStateRecord,
   Slot,
   ViewAddress,
   ZoneAddress,
@@ -83,22 +84,24 @@ test('useManifest gives the manifest or null, the state and the error', () => {
   }>()
 })
 
-test('useView gives the content, the state and the error', () => {
+test('useView gives the content, the state, the error, and requestEmbedStates', () => {
   expectTypeOf(useView).returns.toEqualTypeOf<ContentResult>()
   expectTypeOf<ContentResult>().toEqualTypeOf<{
     content: Slot
     state: RequestState
     error: RequestError | null
+    requestEmbedStates: Readonly<Record<string, RawStateRecord>> | null
   }>()
 })
 
-test('useZone gives the client instance id, the content, the state and the error', () => {
+test('useZone gives the embed id, the content, the state, the error, and requestEmbedStates', () => {
   expectTypeOf(useZone).returns.toEqualTypeOf<ZoneResult>()
   expectTypeOf<ZoneResult>().toEqualTypeOf<{
     id: string
     content: Slot
     state: RequestState
     error: RequestError | null
+    requestEmbedStates: Readonly<Record<string, RawStateRecord>> | null
   }>()
 })
 
@@ -111,42 +114,40 @@ test('useView refuses the address of a zone', () => {
   useView({ resource: 'invoices', zone: 'payments' })
 })
 
-test('useZone takes a zone node', () => {
-  expectTypeOf(useZone).parameters.toEqualTypeOf<[node: ZoneNode]>()
+test('useZone takes an embed node', () => {
+  expectTypeOf(useZone).parameters.toEqualTypeOf<[node: EmbedNode]>()
 })
 
-test('useZone refuses a zone address in place of a zone node', () => {
-  // @ts-expect-error useZone takes a zone node, with its address and its inline content
+test('useZone refuses a zone address in place of an embed node', () => {
+  // @ts-expect-error useZone takes an embed node, with its id and wrapped zone node
   useZone({ resource: 'invoices', zone: 'payments' })
 })
 
-test('useZone refuses an embed node in place of a zone node', () => {
-  const embed: EmbedNode = {
-    kind: 'embed',
-    id: 'payments',
-    zone: {
-      kind: 'zone',
-      address: { resource: 'invoices', zone: 'payments' },
-      slots: { content: [] },
-    },
+test('useZone refuses a bare zone node in place of an embed node', () => {
+  const zone: ZoneNode = {
+    kind: 'zone',
+    address: { resource: 'invoices', zone: 'payments' },
+    slots: { content: [] },
   }
-  // @ts-expect-error useZone takes the wrapped ZoneNode, not an EmbedNode
-  useZone(embed)
+  // @ts-expect-error useZone takes an EmbedNode carrying the embed id and ZoneNode
+  useZone(zone)
 })
 
-test('ViewScope takes state and children', () => {
+test('ViewScope takes state, optional requestEmbedStates, and children', () => {
   expectTypeOf<React.ComponentProps<typeof ViewScope>>().toEqualTypeOf<{
     state: RequestState
+    requestEmbedStates?: Readonly<Record<string, RawStateRecord>> | null
     children: React.ReactNode
   }>()
   expectTypeOf(ViewScope).returns.toEqualTypeOf<React.ReactElement>()
 })
 
-test('ZoneScope takes id, address, optional state, and children', () => {
+test('ZoneScope takes id, address, optional state, optional requestEmbedStates, and children', () => {
   expectTypeOf<React.ComponentProps<typeof ZoneScope>>().toEqualTypeOf<{
     id: string
     address: ZoneAddress
     state?: RequestState
+    requestEmbedStates?: Readonly<Record<string, RawStateRecord>> | null
     children: React.ReactNode
   }>()
   expectTypeOf(ZoneScope).returns.toEqualTypeOf<React.ReactElement>()

@@ -45,19 +45,27 @@ export const nextRouter: RouterAdapterContract = {
   useLocation() {
     const pathname = usePathname()
     const params = useSearchParams()
-    return useMemo(
-      () => ({ pathname, search: new URLSearchParams(params.toString()) }),
-      [pathname, params]
-    )
+    const search = useMemo(() => {
+      const pairs = Array.from(params.entries(), ([entryKey, entryValue]) => {
+        const encodedKey = encodeURIComponent(entryKey)
+          .replaceAll('%5B', '[')
+          .replaceAll('%5D', ']')
+        return `${encodedKey}=${encodeURIComponent(entryValue)}`
+      })
+      return pairs.length === 0 ? '' : `?${pairs.join('&')}`
+    }, [params])
+    return useMemo(() => ({ pathname, search }), [pathname, search])
   },
   useNavigate() {
     const router = useRouter()
     return useCallback(
-      (to: string, options?: { replace?: boolean }) => {
+      // beacon-allow ui/code-style: `replace` and `scroll` match `RouterAdapterContract.useNavigate` and Next.js router navigation option names.
+      (to: string, options?: { replace?: boolean; scroll?: boolean }) => {
+        const navigateOptions = { scroll: options?.scroll ?? true }
         if (options?.replace === true) {
-          router.replace(to)
+          router.replace(to, navigateOptions)
         } else {
-          router.push(to)
+          router.push(to, navigateOptions)
         }
       },
       [router]

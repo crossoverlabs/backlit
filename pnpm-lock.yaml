@@ -815,6 +815,9 @@ importers:
       '@usebacklit/protocol':
         specifier: workspace:*
         version: link:../protocol
+      picoquery:
+        specifier: 'catalog:'
+        version: 3.0.2
     devDependencies:
       '@types/react':
         specifier: 'catalog:'

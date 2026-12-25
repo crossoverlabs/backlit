@@ -62,3 +62,40 @@ test('useIsNavigating returns false and useNavigationBlocker is a no-op in the N
   await expect(page.getByText('Loading the next page')).toBeHidden()
   await expect(leaveWarning(page)).toBeHidden()
 })
+
+test('useUrlState through the Next.js adapter writes URL state with scroll: false and keeps the scroll position', async ({
+  page,
+}) => {
+  await page.goto('/invoices?v[page]=1')
+  await expect(page.getByText('state:page=1', { exact: true })).toBeVisible()
+
+  await page.evaluate(() => window.scrollTo(0, 600))
+  const scrollBefore = await page.evaluate(() => window.scrollY)
+  expect(scrollBefore).toBeGreaterThan(0)
+
+  await page.getByRole('button', { name: 'Set page 2' }).click()
+
+  await expect(page.getByText('state:page=2', { exact: true })).toBeVisible()
+  const scrollAfter = await page.evaluate(() => window.scrollY)
+  expect(scrollAfter).toBe(scrollBefore)
+})
+
+test('navigate of the Next.js adapter defaults scroll to true and scrolls back to the top', async ({
+  page,
+}) => {
+  await page.goto('/invoices')
+  await page.evaluate(() => window.scrollTo(0, 600))
+  const scrollBefore = await page.evaluate(() => window.scrollY)
+  expect(scrollBefore).toBeGreaterThan(0)
+
+  await page.getByRole('button', { name: 'Invoices with scroll' }).click()
+
+  await expect(locationTextLocator(page, '/invoices?from=probe')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('the Next.js adapter reads repeated keys from the search string', async ({ page }) => {
+  await page.goto('/invoices?v[status]=paid&v[status]=open')
+
+  await expect(locationTextLocator(page, '/invoices?v[status]=paid&v[status]=open')).toBeVisible()
+})

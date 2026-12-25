@@ -10,11 +10,11 @@
 import {
   Link as TanStackLink,
   useBlocker,
-  useLocation,
-  useNavigate,
+  useRouter as useTanStackRouter,
   useRouterState,
+  type RouterHistory,
 } from '@tanstack/react-router'
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import type { NavigationBlocker, RouterAdapterContract } from '@usebacklit/ui-core'
 
 /** No navigation is currently blocked. */
@@ -28,39 +28,68 @@ const INACTIVE_BLOCKER: NavigationBlocker = {
  * The router adapter of TanStack Router. Give it to `BacklitProvider` inside
  * the `RouterProvider` of TanStack Router.
  *
- * The blocker intercepts links, programmatic navigation and browser history
- * changes. It also requests a browser warning before the user leaves the page.
+ * Reads raw search strings from `router.history.location.search` and navigates
+ * through `router.history.push` / `router.history.replace` so repeated keys and
+ * literal brackets are never rewritten by TanStack Router’s JSON search
+ * serializer. Direct history writes leave the scroll position untouched.
+ *
+ * The blocker intercepts pathname changes across links, programmatic navigation
+ * and browser history changes while allowing same-page query-string state
+ * updates. It also requests a browser warning before the user leaves the page.
  */
 export const tanstackRouter: RouterAdapterContract = {
   Link({ to, ...rest }) {
     return <TanStackLink to={to} {...rest} />
   },
   useLocation() {
-    const location = useLocation()
+    const router = useTanStackRouter()
+    const history = router.history as RouterHistory
+    const subscribe = useCallback(
+      (onStoreChange: () => void) => history.subscribe(onStoreChange),
+      [history]
+    )
+    const getSnapshot = useCallback(() => history.location, [history])
+    const historyLocation = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
     return useMemo(
-      () => ({ pathname: location.pathname, search: new URLSearchParams(location.searchStr) }),
-      [location.pathname, location.searchStr]
+      () => ({ pathname: historyLocation.pathname, search: historyLocation.search }),
+      [historyLocation.pathname, historyLocation.search]
     )
   },
   useNavigate() {
-    const navigate = useNavigate()
+    const router = useTanStackRouter()
+    const history = router.history as RouterHistory
     return useCallback(
+      // beacon-allow ui/code-style: `replace` matches the established `RouterAdapterContract.useNavigate` option name.
       (to: string, options?: { replace?: boolean }) => {
-        void navigate({ to, replace: options?.replace === true })
+        if (options?.replace === true) {
+          history.replace(to)
+        } else {
+          history.push(to)
+        }
       },
-      [navigate]
+      [history]
     )
   },
   useIsNavigating() {
     return useRouterState({ select: (state) => state.status === 'pending' })
   },
   useNavigationBlocker(shouldBlock) {
-    const blocker = useBlocker({
-      shouldBlockFn: () => shouldBlock,
-      enableBeforeUnload: () => shouldBlock,
-      disabled: !shouldBlock,
-      withResolver: true,
-    })
+    const blockerOptions = useMemo(
+      () => ({
+        shouldBlockFn: ({
+          current,
+          next,
+        }: {
+          current: { pathname: string }
+          next: { pathname: string }
+        }) => shouldBlock && current.pathname !== next.pathname,
+        enableBeforeUnload: () => shouldBlock,
+        disabled: !shouldBlock,
+        withResolver: true as const,
+      }),
+      [shouldBlock]
+    )
+    const blocker = useBlocker(blockerOptions)
 
     // TanStack Router leaves a blocked navigation parked after the blocker turns off.
     // Explicitly reset it when `shouldBlock` becomes false so the user stays on the page.

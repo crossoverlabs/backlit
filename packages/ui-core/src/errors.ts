@@ -61,6 +61,22 @@ class MissingRouterProviderError extends BacklitError {
 export const E_MISSING_ROUTER_PROVIDER = MissingRouterProviderError
 
 /**
+ * Thrown when `useUrlState` or a state-aware data hook runs outside a
+ * `UrlStateProvider`. This is always a mistake in how the app is put together,
+ * so it throws rather than degrading.
+ */
+class MissingUrlStateProviderError extends BacklitError {
+  constructor() {
+    super(
+      'E_MISSING_URL_STATE_PROVIDER',
+      'No URL state provider. Wrap the tree in <UrlStateProvider>.'
+    )
+  }
+}
+
+export const E_MISSING_URL_STATE_PROVIDER = MissingUrlStateProviderError
+
+/**
  * Thrown inside the request of the manifest, a view or a zone when the call
  * fails: the server gives an `error` response, or a response that is not a
  * Backlit response (decision 0049). The hook of the request gives `status`

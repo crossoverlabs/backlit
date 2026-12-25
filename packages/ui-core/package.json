@@ -34,7 +34,8 @@
   },
   "dependencies": {
     "@tanstack/react-query": "catalog:",
-    "@usebacklit/protocol": "workspace:*"
+    "@usebacklit/protocol": "workspace:*",
+    "picoquery": "catalog:"
   },
   "peerDependencies": {
     "react": "catalog:peers"
