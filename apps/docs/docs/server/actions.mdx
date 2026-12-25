@@ -88,7 +88,7 @@ export default invoices
 
 ## Action responses
 
-After your handler finishes its work, return a response helper to tell the client what should happen next on the screen. If your handler returns nothing (or `await ctx.success()`), Backlit signals success without navigating or reloading:
+After your handler finishes its work, return a response helper to tell the client what should happen next on the screen. If your handler returns nothing (or `ctx.success()`), Backlit signals success without navigating or reloading:
 
 ```ts title="invoices.ts"
 import { blocks, defineResource } from '@usebacklit/sdk'
@@ -122,15 +122,15 @@ invoices.action('recordPayment', ['id']).use(async (ctx) => {
   return ctx.refreshZone(payments, [ctx.params.id])
 })
 
-// Return an error or redirect to a parameterless view
+// Stop with an error or redirect to a parameterless view
 invoices.action('delete', ['id']).use(async (ctx) => {
   const invoice = await Invoice.find(ctx.params.id)
   if (!invoice) {
-    return ctx.notFound('Invoice not found')
+    ctx.notFound('Invoice not found')
   }
 
   if (invoice.isPaid) {
-    return ctx.fail('Paid invoices cannot be deleted', 409)
+    ctx.fail('Paid invoices cannot be deleted', 409)
   }
 
   await Invoice.delete(ctx.params.id)
@@ -153,13 +153,13 @@ export default invoices
 
 ## Refreshing zones and inspecting `ctx.sourceZone`
 
-Backlit gives you three refresh helpers so you can reload only what changed without disturbing unrelated inputs, focus, or state on the screen:
+Backlit gives you three refresh helpers so you can reload only what changed without disturbing unrelated inputs, focus, or [URL state](/server/state) on the screen:
 
-- **`ctx.refresh()`** reloads the whole current view and resets all embedded zones on the screen.
-- **`ctx.refreshCurrentZone()`** reloads only the single enclosing zone where the action was triggered (and falls back to reloading the current view when triggered outside any zone). Use this when multiple copies of the same zone can appear on one screen and only the copy the user interacted with should reload.
-- **`ctx.refreshZone(zone, args?)`** reloads every mounted zone on the screen matching that resource, zone name, and argument list (omit `args` for parameterless zones). Use this when an action runs outside the zone, or when several copies of the same zone should update together.
+- **`ctx.refresh()`** reloads the whole current view and resets all embedded zones on the screen, preserving active URL state.
+- **`ctx.refreshCurrentZone()`** reloads only the single enclosing zone where the action was triggered (and falls back to reloading the current view when triggered outside any zone), preserving that zone's URL state. Use this when multiple copies of the same zone appear on one screen and only the copy the user interacted with should reload.
+- **`ctx.refreshZone(zone, args?)`** reloads every mounted zone on the screen matching that resource, zone name, and argument list (omit `args` for parameterless zones), preserving each zone's URL state. Use this when an action runs outside the zone, or when several copies of the same zone should update together.
 
-When an action is triggered from inside a zone, Backlit populates `ctx.sourceZone` with that zone's address (`{ resource, zone, args? }`, omitting `args` when the zone has no parameters; `undefined` when triggered outside any zone). Use `ctx.sourceZone` when one action can be invoked from different places and should choose its refresh scope accordingly:
+When an action is triggered from inside a zone, Backlit populates `ctx.sourceZone` with that zone's address (`{ resource, zone, args? }`, omitting `args` when the zone has no parameters) and `ctx.embedId` with that embed's ID (both are `undefined` when triggered outside any zone). Use `ctx.sourceZone` or `ctx.embedId` when one action can be invoked from different places and needs to know which zone triggered it:
 
 ```ts title="invoices.ts"
 import { blocks, defineResource } from '@usebacklit/sdk'

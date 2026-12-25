@@ -14,6 +14,8 @@ Every Backlit view maps to a predictable URL under your `basePath`:
 
 Mount `BacklitView` on both your base route (for the `home` view) and a catch-all route (for every `<resource>/<view>/<args...>` screen). For single-page apps, also configure your web server to serve your HTML entry point for `<basePath>/*` so direct links and browser reloads work.
 
+Backlit stores view and embedded-zone [URL state](/server/state) in the query string without touching your host app's own query parameters. State updates keep the user's scroll position untouched and never trip unsaved-changes prompts (which only fire when navigating to a different pathname).
+
 ## TanStack Router
 
 Install `@tanstack/react-router` and import `tanstackRouter` from `@usebacklit/ui/tanstack-router`. Render `BacklitProvider` inside TanStack Router's `<RouterProvider>`:
@@ -60,7 +62,7 @@ const router = createRouter({
 createRoot(document.getElementById('root')!).render(<RouterProvider router={router} />)
 ```
 
-`tanstackRouter` supports every Backlit router feature, including pending navigation state and unsaved-changes blockers across links, programmatic navigation, browser Back/Forward, and tab close.
+`tanstackRouter` supports every Backlit router feature, including pending navigation state, URL state updates without scroll jumps, and unsaved-changes blockers across pathname changes (links, programmatic navigation, browser Back/Forward, and tab close) while allowing same-page URL state updates cleanly.
 
 ## Next.js App Router
 
@@ -95,6 +97,8 @@ export default function AdminPage() {
   return <BacklitView />
 }
 ```
+
+`nextRouter` preserves Backlit's URL state and keeps the user's scroll position when filtering or paginating a screen.
 
 :::note
 Two features are not supported with `nextRouter` because Next.js App Router does not expose global APIs for them:

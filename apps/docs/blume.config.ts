@@ -33,6 +33,7 @@ export default defineConfig({
           '/server/overview',
           '/server/app',
           '/server/resources',
+          '/server/state',
           '/server/actions',
           '/server/middleware',
           '/server/adonisjs',

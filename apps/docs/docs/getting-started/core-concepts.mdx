@@ -19,8 +19,8 @@ On the server, you organize your admin panel into **resources**. Each resource g
 
 Inside a resource, you define three kinds of endpoints:
 
-- **Views** are full screens that users navigate to, such as an `index` list or a `show` page for a single record. Views read data and never modify state.
-- **Zones** are named regions of a screen that refresh independently without reloading the page. You embed a zone inside a view (or another zone) with `blocks.embed(...)`, and an action can reload just that region without re-fetching the rest of the screen.
+- **Views** are full screens that users navigate to, such as an `index` list or a `show` page for a single record. Views read data (including optional typed [URL state](/server/state) declared with `.state(...)`) and never modify state.
+- **Zones** are named regions of a screen that refresh and hold [URL state](/server/state) independently without reloading the page. You embed a zone inside a view (or another zone) with `blocks.embed(...)`, and an action or state change can reload just that region without re-fetching the rest of the screen.
 - **Actions** are named operations that change state, such as `approve` or `archive`. An action validates its input on the server using any Standard Schema library (such as Zod, VineJS, or Valibot), runs your mutation logic, and tells the client what to do next: redirect to another view, refresh the current view, refresh the enclosing zone, or refresh a specific zone.
 
 Views, zones, and actions require a signed-in user (`ctx.user`, populated by your server's auth middleware) by default. Chain `.public()` on any endpoint that guests should access without signing in.
@@ -48,7 +48,7 @@ invoices.view('index').use(async () => {
 invoices.view('show', ['id']).use(async (ctx) => {
   const invoice = await Invoice.find(ctx.params.id)
   if (!invoice) {
-    return ctx.notFound('Invoice not found')
+    ctx.notFound('Invoice not found')
   }
 
   return [

@@ -1,6 +1,6 @@
 ---
 title: Custom Routers
-description: Connect any React routing library to Backlit by implementing RouterAdapterContract, and test components in memory with createMemoryRouter.
+description: Connect any React routing library to Backlit by implementing RouterAdapterContract with raw query strings, scroll control, and pathname-only blocking, and test with createMemoryRouter.
 ---
 
 Backlit ships built-in adapters for TanStack Router and Next.js App Router (see [Routing](/client/routing)). To connect React Router or another routing library, implement `RouterAdapterContract` and pass it to `<BacklitProvider router={...} />`.
@@ -28,11 +28,13 @@ export type NavigationBlocker = {
 
 export interface RouterAdapterContract {
   Link: React.ComponentType<LinkProps>
-  useLocation(): { pathname: string; search: URLSearchParams }
-  useNavigate(): (to: string, options?: { replace?: boolean }) => void
+  // Return the current pathname and raw query string (such as '?v[page]=2' or '')
+  useLocation(): { pathname: string; search: string }
+  // Navigate to a path; `replace` replaces history, `scroll` controls scroll reset
+  useNavigate(): (to: string, options?: { replace?: boolean; scroll?: boolean }) => void
   // Drives DefaultShell's top loading bar and useIsBacklitBusy()
   useIsNavigating(): boolean
-  // Intercepts links, programmatic navigation, and browser history while shouldBlock is true
+  // Block pathname changes while shouldBlock is true (never query-string-only state updates)
   useNavigationBlocker(shouldBlock: boolean): NavigationBlocker
 }
 ```
@@ -68,7 +70,7 @@ export const reactRouter: RouterAdapterContract = {
   useLocation() {
     const location = useLocation()
     return useMemo(
-      () => ({ pathname: location.pathname, search: new URLSearchParams(location.search) }),
+      () => ({ pathname: location.pathname, search: location.search }), // [!code highlight]
       [location.pathname, location.search]
     )
   },
@@ -76,8 +78,11 @@ export const reactRouter: RouterAdapterContract = {
   useNavigate() {
     const navigate = useNavigate()
     return useCallback(
-      (to: string, options?: { replace?: boolean }) => {
-        void navigate(to, { replace: options?.replace === true })
+      (to: string, options?: { replace?: boolean; scroll?: boolean }) => {
+        void navigate(to, {
+          replace: options?.replace === true,
+          preventScrollReset: options?.scroll === false, // [!code highlight]
+        })
       },
       [navigate]
     )
@@ -89,7 +94,11 @@ export const reactRouter: RouterAdapterContract = {
   },
 
   useNavigationBlocker(shouldBlock) {
-    const blocker = useBlocker(shouldBlock)
+    // Only block pathname changes so same-page URL state updates remain unblocked
+    const blocker = useBlocker(
+      ({ currentLocation, nextLocation }) =>
+        shouldBlock && currentLocation.pathname !== nextLocation.pathname // [!code highlight]
+    )
 
     useBeforeUnload(
       useCallback(
@@ -124,8 +133,11 @@ Pass `reactRouter` to `BacklitProvider` inside your router's root layout, and mo
 
 ## Rules for custom adapters
 
-Keep four details in mind when writing an adapter for any router:
+Keep these rules in mind when writing an adapter for any router:
 
+- **Return the raw query string and preserve it on navigation.** Backlit parses and serializes `v[...]` and `e[embedId][...]` bracket notation and repeated keys itself. Return the raw `search` string (for example, `'?v[status]=open&v[status]=paid'` or `''`) from `useLocation()`, and write the `to` string directly in `useNavigate()` without passing it through a JSON search serializer or re-encoding brackets.
+- **Honor `scroll: false` on state writes.** Backlit calls `navigate(to, { replace, scroll: false })` when writing URL state so filtering, sorting, or paginating does not jump the viewport back to the top. Map `options?.scroll === false` to your router's scroll-preservation option (or write directly to router history when that preserves scroll position).
+- **Block pathname changes only.** `useNavigationBlocker(shouldBlock)` must allow query-string-only updates on the same pathname (`currentPathname === nextPathname`) so users can update filters or pagination without triggering unsaved-changes prompts.
 - **Keep the adapter object stable.** Define the adapter once at module scope (or memoize it). Creating a new adapter object on every render gives `Link` a new component identity and remounts links on every update.
 - **Memoize `useLocation()` and `useNavigate()`.** Wrap the `{ pathname, search }` object in `useMemo` and the navigate function in `useCallback` so downstream hooks and effects only re-run when the URL actually changes.
 - **Reset parked blockers when `shouldBlock` becomes `false`.** If the user saves or resets a form while a blocked navigation is waiting, reset the underlying router blocker so the app stays on the current page.
@@ -151,4 +163,4 @@ export function TestAdmin({ fetch }: { fetch: typeof globalThis.fetch }) {
 }
 ```
 
-`createMemoryRouter` keeps the current path and query string in memory, supports `<Link>`, programmatic navigation, and `useNavigationBlocker`, and never touches `window.history`. Instantiate it once per test (or memoize it in a component that re-renders) so its `Link` identity stays stable.
+`createMemoryRouter` keeps the current pathname and raw query string in memory, supports `<Link>`, programmatic navigation, and pathname-only `useNavigationBlocker`, and never touches `window.history`. Instantiate it once per test (or memoize it in a component that re-renders) so its `Link` identity stays stable.

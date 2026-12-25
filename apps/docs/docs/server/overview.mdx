@@ -13,7 +13,7 @@ When the React client loads a [view](/server/resources), refreshes a [zone](/ser
 
 ## Bring your own data layer
 
-Backlit does not wrap your database or require special models. A resource groups related admin screens and actions around a part of your domain (such as `invoices` or `customers`), and each handler is a normal async function that calls whatever data layer you already use. Your server never imports React or UI code: views and zones return [blocks](/blocks/overview) (or errors like `ctx.notFound()` and `ctx.fail()`), while [actions](/server/actions) mutate state and tell the client whether to refresh the screen, refresh a zone, or redirect. Backlit serializes those definitions into the Backlit protocol under the hood:
+Backlit does not wrap your database or require special models. A resource groups related admin screens and actions around a part of your domain (such as `invoices` or `customers`), and each handler is a normal async function that calls whatever data layer you already use. Your server never imports React or UI code: views and zones read typed path parameters and [URL state](/server/state) and return [blocks](/blocks/overview) (or fail with `ctx.notFound()` and `ctx.fail()`), while [actions](/server/actions) mutate state and tell the client whether to refresh the screen, refresh a zone, or redirect. Backlit serializes those definitions into the Backlit protocol under the hood:
 
 ```ts title="invoices.ts"
 import { blocks, defineResource } from '@usebacklit/sdk'
@@ -24,7 +24,7 @@ const invoices = defineResource('invoices')
 invoices.view('show', ['id']).use(async (ctx) => {
   const invoice = await Invoice.find(ctx.params.id)
   if (!invoice) {
-    return ctx.notFound('Invoice not found')
+    ctx.notFound('Invoice not found')
   }
 
   return blocks.callout(`Invoice #${invoice.number}`, {

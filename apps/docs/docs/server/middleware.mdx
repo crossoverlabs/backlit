@@ -9,7 +9,7 @@ Every request receives a fresh **`Context`** (`ctx`) shared across your middlewa
 
 ## Writing middleware and setting `ctx.user`
 
-A middleware function receives `ctx` and `next`. Return `next()` to continue to the next middleware and the handler, or return a response helper such as `ctx.fail(...)` without calling `next()` to stop the request early.
+A middleware function receives `ctx` and `next`. Return `next()` to continue to the next middleware and the handler, return a response helper such as `ctx.redirect(...)`, or call an error helper such as `ctx.fail(...)` or `ctx.notFound(...)` without calling `next()` to stop the request early.
 
 Views, zones, and actions require `ctx.user` by default (returning `401` when missing). Here is a middleware that reads a session cookie, loads the signed-in user, and attaches it to `ctx.user`:
 
@@ -59,14 +59,14 @@ export const requireAdmin: Middleware = async (ctx, next) => {
   }
 
   if (ctx.resource === 'billing' && ctx.user.role !== 'admin') {
-    return ctx.fail('Only admins can access billing', 403)
+    ctx.fail('Only admins can access billing', 403)
   }
 
   return next()
 }
 ```
 
-You can also inspect `ctx.kind` (`'view'`, `'zone'`, or `'action'`), `ctx.name`, and `ctx.args` in middleware. Backlit populates named `ctx.params` right before the resource handler runs, so read path segments by position from `ctx.args` (a string array in declaration order, such as `['42']`) while inside middleware. On action requests triggered from inside a zone, `ctx.sourceZone` holds that zone's address (`{ resource, zone, args? }`).
+You can also inspect `ctx.kind` (`'view'`, `'zone'`, or `'action'`), `ctx.name`, and `ctx.args` in middleware. Backlit runs middleware once per incoming HTTP request against the top-level view, zone, or action (not separately for embedded zones rendered inside a view; put per-zone checks in the zone handler or a shared helper). Backlit populates named `ctx.params` and parsed `.state(...)` values right before the resource handler runs, so inside middleware you read path segments by position from `ctx.args` (a string array in declaration order, such as `['42']`) and unparsed [URL state](/server/state) from `ctx.state` (raw strings, string arrays, or nested records before the view or zone's `.state(...)` parsers run). On zone requests and action requests triggered from inside a zone, `ctx.embedId` holds that embed's ID, and on action requests `ctx.sourceZone` holds the enclosing zone's address (`{ resource, zone, args? }`).
 
 ## Reading HTTP data and cookies
 

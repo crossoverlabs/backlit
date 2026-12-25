@@ -20,7 +20,7 @@ const invoices = defineResource('invoices')
 invoices.view('show', ['id']).use(async (ctx) => {
   const invoice = await Invoice.find(ctx.params.id)
   if (!invoice) {
-    return ctx.notFound('Invoice not found')
+    ctx.notFound('Invoice not found')
   }
 
   // Return an array to stack multiple blocks in order
@@ -37,7 +37,7 @@ invoices.view('show', ['id']).use(async (ctx) => {
 export default invoices
 ```
 
-Built-in block builders (including `blocks.callout` and `blocks.embed`) also expose `.clone()` so you can create an independent copy of a shared builder safely across screens.
+Built-in block builders (including `blocks.callout` and `blocks.embed`) also expose `.clone()` so you can customize a shared builder with chained methods (such as `.key(...)`) without mutating the original. Cloning `blocks.embed(...)` preserves its explicit `.key(...)` if set, so assign a distinct key when rendering both copies in the same request.
 
 ## Zero client setup for built-in blocks
 
@@ -47,9 +47,9 @@ When you want to replace how a built-in block looks or build your own domain-spe
 
 ## Built-in blocks
 
-| Block            | Use for                                                                                       |
-| ---------------- | --------------------------------------------------------------------------------------------- |
-| `blocks.callout` | Inline status notices, warnings, alerts, and contextual guidance                              |
-| `blocks.embed`   | Embed a refreshable [zone](/server/resources#refreshable-zones) inside a view or another zone |
+| Block            | Use for                                                                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `blocks.callout` | Inline status notices, warnings, alerts, and contextual guidance                                                                                                                     |
+| `blocks.embed`   | Embed a refreshable [zone](/server/resources#refreshable-zones) (with optional `.key(...)` for repeated copies or readable [URL state](/server/state)) inside a view or another zone |
 
 Additional built-in blocks (tables, detail views, and forms) are in development. Start with [Callout](/blocks/callout) for live previews and options.

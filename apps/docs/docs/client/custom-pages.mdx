@@ -133,7 +133,7 @@ export function ReportsPage() {
 }
 ```
 
-`useRefresh()` supports three target forms from a custom page or widget:
+`useRefresh()` preserves active [URL state](/server/state) and supports three target forms from a custom page or widget:
 
 - `refresh()` reloads every cached Backlit view.
 - `refresh({ resource: 'invoices', view: 'show', args: ['42'] })` reloads one specific view (omit `args` for parameterless views).
@@ -172,4 +172,4 @@ export function ReportEditorPage() {
 }
 ```
 
-`useNavigationBlocker` works with routers that support navigation blocking, such as TanStack Router. See [Routing](/client/routing#nextjs-app-router) for Next.js App Router limitations.
+`useNavigationBlocker` intercepts pathname changes (leaving same-page query-string state updates unblocked) with routers that support navigation blocking, such as TanStack Router. See [Routing](/client/routing#nextjs-app-router) for Next.js App Router limitations.
