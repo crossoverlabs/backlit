@@ -5,6 +5,7 @@ import { render, renderHook } from 'vitest-browser-react'
 
 import {
   createMemoryRouter,
+  E_MISSING_ROUTER_PROVIDER,
   E_MISSING_URL_STATE_PROVIDER,
   RouterProvider,
   UrlStateProvider,
@@ -13,6 +14,13 @@ import {
   ZoneScope,
 } from '../../src/main.ts'
 import { createHistoryTestRouter } from '../helpers/history_router.tsx'
+
+test('UrlStateProvider outside RouterProvider throws E_MISSING_ROUTER_PROVIDER', async () => {
+  const rendering = render(<UrlStateProvider>{null}</UrlStateProvider>)
+
+  await expect(rendering).rejects.toThrow(E_MISSING_ROUTER_PROVIDER)
+  await expect(rendering).rejects.toMatchObject({ code: 'E_MISSING_ROUTER_PROVIDER' })
+})
 
 test('useUrlState outside UrlStateProvider throws E_MISSING_URL_STATE_PROVIDER', async () => {
   const rendering = renderHook(() => useUrlState('page'))
@@ -67,7 +75,7 @@ test('useUrlState reads and writes e[totals][page] inside a ZoneScope', async ()
   expect(history.currentPath()).toBe('/invoices/show/42?v[page]=2&e[totals][page]=5')
 })
 
-test('useUrlState targets the innermost ZoneScope when zones are nested and resets to v inside ViewScope', async () => {
+test('useUrlState targets the innermost ZoneScope when zones are nested', async () => {
   const history = createHistoryTestRouter(
     '/invoices/show/42?v[tab]=overview&e[outer][page]=1&e[inner][page]=2'
   )
@@ -87,6 +95,30 @@ test('useUrlState targets the innermost ZoneScope when zones are nested and rese
     )
   }
 
+  await render(
+    <RouterProvider router={history.router}>
+      <UrlStateProvider>
+        <ZoneScope id="outer" address={{ resource: 'invoices', zone: 'outer' }}>
+          <ZoneScope id="inner" address={{ resource: 'invoices', zone: 'inner' }}>
+            <InnerPanel />
+          </ZoneScope>
+        </ZoneScope>
+      </UrlStateProvider>
+    </RouterProvider>
+  )
+  await expect.element(page.getByLabelText('inner-page')).toHaveTextContent('2')
+
+  await userEvent.click(page.getByRole('button', { name: 'Set inner page' }))
+
+  await expect.element(page.getByLabelText('inner-page')).toHaveTextContent('9')
+  expect(history.currentPath()).toBe(
+    '/invoices/show/42?v[tab]=overview&e[outer][page]=1&e[inner][page]=9'
+  )
+})
+
+test('useUrlState resets to view scope inside a ViewScope nested under a ZoneScope', async () => {
+  const history = createHistoryTestRouter('/invoices/show/42?v[tab]=overview&e[outer][page]=1')
+
   // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
   function ResetViewPanel() {
     const tab = useUrlState('tab')
@@ -104,93 +136,87 @@ test('useUrlState targets the innermost ZoneScope when zones are nested and rese
     <RouterProvider router={history.router}>
       <UrlStateProvider>
         <ZoneScope id="outer" address={{ resource: 'invoices', zone: 'outer' }}>
-          <ZoneScope id="inner" address={{ resource: 'invoices', zone: 'inner' }}>
-            <InnerPanel />
-            <ViewScope state="ready">
-              <ResetViewPanel />
-            </ViewScope>
-          </ZoneScope>
+          <ViewScope state="ready">
+            <ResetViewPanel />
+          </ViewScope>
         </ZoneScope>
       </UrlStateProvider>
     </RouterProvider>
   )
-
-  await expect.element(page.getByLabelText('inner-page')).toHaveTextContent('2')
   await expect.element(page.getByLabelText('view-tab')).toHaveTextContent('overview')
 
-  await userEvent.click(page.getByRole('button', { name: 'Set inner page' }))
   await userEvent.click(page.getByRole('button', { name: 'Set view tab' }))
 
-  await expect.element(page.getByLabelText('inner-page')).toHaveTextContent('9')
   await expect.element(page.getByLabelText('view-tab')).toHaveTextContent('activity')
-  expect(history.currentPath()).toBe(
-    '/invoices/show/42?e[outer][page]=1&e[inner][page]=9&v[tab]=activity'
-  )
+  expect(history.currentPath()).toBe('/invoices/show/42?e[outer][page]=1&v[tab]=activity')
 })
 
-test('useUrlState reads and writes repeated arrays and nested records with literal brackets', async () => {
-  const history = createHistoryTestRouter(
-    '/invoices/index?v[status]=paid&v[status]=open&v[filter][currency]=USD'
-  )
+test('useUrlState reads and writes repeated arrays with literal brackets', async () => {
+  const history = createHistoryTestRouter('/invoices/index?v[status]=paid&v[status]=open')
 
-  const { result, act } = await renderHook(
-    () => ({
-      status: useUrlState('status'),
-      filter: useUrlState('filter'),
-    }),
-    {
-      wrapper: ({ children }: { children: React.ReactNode }) => (
-        <RouterProvider router={history.router}>
-          <UrlStateProvider>{children}</UrlStateProvider>
-        </RouterProvider>
-      ),
-    }
-  )
-
-  expect(result.current.status.value).toEqual(['paid', 'open'])
-  expect(result.current.filter.value).toEqual({ currency: 'USD' })
+  const { result, act } = await renderHook(() => useUrlState('status'), {
+    wrapper: ({ children }: { children: React.ReactNode }) => (
+      <RouterProvider router={history.router}>
+        <UrlStateProvider>{children}</UrlStateProvider>
+      </RouterProvider>
+    ),
+  })
+  expect(result.current.value).toEqual(['paid', 'open'])
 
   await act(() => {
-    result.current.status.set(['draft', 'overdue'])
-  })
-  await act(() => {
-    result.current.filter.set({ currency: 'EUR', region: 'EU' })
+    result.current.set(['draft', 'overdue'])
   })
 
-  expect(result.current.status.value).toEqual(['draft', 'overdue'])
-  expect(result.current.filter.value).toEqual({ currency: 'EUR', region: 'EU' })
-  expect(history.currentPath()).toBe(
-    '/invoices/index?v[status]=draft&v[status]=overdue&v[filter][currency]=EUR&v[filter][region]=EU'
-  )
+  expect(result.current.value).toEqual(['draft', 'overdue'])
+  expect(history.currentPath()).toBe('/invoices/index?v[status]=draft&v[status]=overdue')
 })
 
-test('useUrlState preserves all-digit embed IDs when reading and writing both embed and view scopes', async () => {
+test('useUrlState reads and writes nested records with literal brackets', async () => {
+  const history = createHistoryTestRouter('/invoices/index?v[filter][currency]=USD')
+
+  const { result, act } = await renderHook(() => useUrlState('filter'), {
+    wrapper: ({ children }: { children: React.ReactNode }) => (
+      <RouterProvider router={history.router}>
+        <UrlStateProvider>{children}</UrlStateProvider>
+      </RouterProvider>
+    ),
+  })
+  expect(result.current.value).toEqual({ currency: 'USD' })
+
+  await act(() => {
+    result.current.set({ currency: 'EUR', region: 'EU' })
+  })
+
+  expect(result.current.value).toEqual({ currency: 'EUR', region: 'EU' })
+  expect(history.currentPath()).toBe('/invoices/index?v[filter][currency]=EUR&v[filter][region]=EU')
+})
+
+test('useUrlState preserves all-digit embed IDs when updating view state', async () => {
   const history = createHistoryTestRouter(
     '/invoices/show/42?e[1234567890][page]=3&e[0][page]=4&v[sort]=asc'
   )
-
-  const { result, act } = await renderHook(
-    () => ({
-      viewSort: useUrlState('sort'),
-    }),
-    {
-      wrapper: ({ children }: { children: React.ReactNode }) => (
-        <RouterProvider router={history.router}>
-          <UrlStateProvider>{children}</UrlStateProvider>
-        </RouterProvider>
-      ),
-    }
-  )
+  const { result, act } = await renderHook(() => useUrlState('sort'), {
+    wrapper: ({ children }: { children: React.ReactNode }) => (
+      <RouterProvider router={history.router}>
+        <UrlStateProvider>{children}</UrlStateProvider>
+      </RouterProvider>
+    ),
+  })
 
   await act(() => {
-    result.current.viewSort.set('desc')
+    result.current.set('desc')
   })
 
   expect(history.currentPath()).toBe(
     '/invoices/show/42?e[0][page]=4&e[1234567890][page]=3&v[sort]=desc'
   )
+})
 
-  const { result: embedResult, act: embedAct } = await renderHook(() => useUrlState('page'), {
+test('useUrlState reads and writes an all-digit embed ID slice without dropping the embed ID', async () => {
+  const history = createHistoryTestRouter(
+    '/invoices/show/42?e[1234567890][page]=3&e[0][page]=4&v[sort]=desc'
+  )
+  const { result, act } = await renderHook(() => useUrlState('page'), {
     wrapper: ({ children }: { children: React.ReactNode }) => (
       <RouterProvider router={history.router}>
         <UrlStateProvider>
@@ -204,11 +230,10 @@ test('useUrlState preserves all-digit embed IDs when reading and writing both em
       </RouterProvider>
     ),
   })
+  expect(result.current.value).toBe('3')
 
-  expect(embedResult.current.value).toBe('3')
-
-  await embedAct(() => {
-    embedResult.current.set('8')
+  await act(() => {
+    result.current.set('8')
   })
 
   expect(history.currentPath()).toBe(
@@ -216,9 +241,8 @@ test('useUrlState preserves all-digit embed IDs when reading and writing both em
   )
 })
 
-test('useUrlState preserves foreign query parameters including repeated keys across writes and clears', async () => {
+test('useUrlState preserves foreign query parameters including repeated keys when setting a value', async () => {
   const history = createHistoryTestRouter('/invoices/index?utm_source=email&tag=a&tag=b&v[page]=2')
-
   const { result, act } = await renderHook(() => useUrlState('page'), {
     wrapper: ({ children }: { children: React.ReactNode }) => (
       <RouterProvider router={history.router}>
@@ -230,11 +254,24 @@ test('useUrlState preserves foreign query parameters including repeated keys acr
   await act(() => {
     result.current.set('5')
   })
+
   expect(history.currentPath()).toBe('/invoices/index?utm_source=email&tag=a&tag=b&v[page]=5')
+})
+
+test('useUrlState preserves foreign query parameters including repeated keys when clearing a value', async () => {
+  const history = createHistoryTestRouter('/invoices/index?utm_source=email&tag=a&tag=b&v[page]=2')
+  const { result, act } = await renderHook(() => useUrlState('page'), {
+    wrapper: ({ children }: { children: React.ReactNode }) => (
+      <RouterProvider router={history.router}>
+        <UrlStateProvider>{children}</UrlStateProvider>
+      </RouterProvider>
+    ),
+  })
 
   await act(() => {
     result.current.clear()
   })
+
   expect(history.currentPath()).toBe('/invoices/index?utm_source=email&tag=a&tag=b')
 })
 
@@ -246,8 +283,8 @@ test('useUrlState ignores prototype pollution keys in the query string', async (
   const { result } = await renderHook(
     () => ({
       page: useUrlState('page'),
-      proto: useUrlState('__proto__'),
-      ctor: useUrlState('constructor'),
+      prototypeState: useUrlState('__proto__'),
+      constructorState: useUrlState('constructor'),
     }),
     {
       wrapper: ({ children }: { children: React.ReactNode }) => (
@@ -260,8 +297,8 @@ test('useUrlState ignores prototype pollution keys in the query string', async (
 
   expect(({} as Record<string, unknown>).polluted).toBeUndefined()
   expect(result.current.page.value).toBe('3')
-  expect(result.current.proto.value).toBeUndefined()
-  expect(result.current.ctor.value).toBeUndefined()
+  expect(result.current.prototypeState.value).toBeUndefined()
+  expect(result.current.constructorState.value).toBeUndefined()
 })
 
 test.for([
@@ -273,7 +310,6 @@ test.for([
   { label: 'an object with only empty nested values', emptyValue: { currency: '', tags: [] } },
 ])('writing $label prunes the key and empty v container from the URL', async ({ emptyValue }) => {
   const history = createHistoryTestRouter('/invoices/index?v[filter][currency]=USD')
-
   const { result, act } = await renderHook(() => useUrlState('filter'), {
     wrapper: ({ children }: { children: React.ReactNode }) => (
       <RouterProvider router={history.router}>
@@ -290,9 +326,44 @@ test.for([
   expect(history.currentPath()).toBe('/invoices/index')
 })
 
+test('writing an array with empty strings prunes only the empty items', async () => {
+  const history = createHistoryTestRouter('/invoices/index')
+  const { result, act } = await renderHook(() => useUrlState('status'), {
+    wrapper: ({ children }: { children: React.ReactNode }) => (
+      <RouterProvider router={history.router}>
+        <UrlStateProvider>{children}</UrlStateProvider>
+      </RouterProvider>
+    ),
+  })
+
+  await act(() => {
+    result.current.set(['paid', '', 'open'])
+  })
+
+  expect(result.current.value).toEqual(['paid', 'open'])
+  expect(history.currentPath()).toBe('/invoices/index?v[status]=paid&v[status]=open')
+})
+
+test('writing a nested record with mixed empty and non-empty fields prunes only the empty fields', async () => {
+  const history = createHistoryTestRouter('/invoices/index')
+  const { result, act } = await renderHook(() => useUrlState('filter'), {
+    wrapper: ({ children }: { children: React.ReactNode }) => (
+      <RouterProvider router={history.router}>
+        <UrlStateProvider>{children}</UrlStateProvider>
+      </RouterProvider>
+    ),
+  })
+
+  await act(() => {
+    result.current.set({ currency: 'USD', region: '', nested: { tag: '' } })
+  })
+
+  expect(result.current.value).toEqual({ currency: 'USD' })
+  expect(history.currentPath()).toBe('/invoices/index?v[filter][currency]=USD')
+})
+
 test('clearing the last key in an embed prunes the empty e[embedId] and e containers from the URL', async () => {
   const history = createHistoryTestRouter('/invoices/show/42?e[totals][page]=2')
-
   const { result, act } = await renderHook(() => useUrlState('page'), {
     wrapper: ({ children }: { children: React.ReactNode }) => (
       <RouterProvider router={history.router}>
@@ -313,9 +384,8 @@ test('clearing the last key in an embed prunes the empty e[embedId] and e contai
   expect(history.currentPath()).toBe('/invoices/show/42')
 })
 
-test('useUrlState defaults writes to push with scroll false and honors replace true on set and clear', async () => {
+test('useUrlState set defaults to history push with scroll false', async () => {
   const history = createHistoryTestRouter('/invoices/index')
-
   const { result, act } = await renderHook(() => useUrlState('page'), {
     wrapper: ({ children }: { children: React.ReactNode }) => (
       <RouterProvider router={history.router}>
@@ -327,19 +397,51 @@ test('useUrlState defaults writes to push with scroll false and honors replace t
   await act(() => {
     result.current.set('2')
   })
+
+  expect(history.navigations).toEqual([
+    { to: '/invoices/index?v[page]=2', shouldReplace: false, shouldScroll: false },
+  ])
+  expect(history.entries).toEqual(['/invoices/index', '/invoices/index?v[page]=2'])
+})
+
+test('useUrlState set with replace true replaces the current entry with scroll false', async () => {
+  const history = createHistoryTestRouter('/invoices/index?v[page]=2')
+  const { result, act } = await renderHook(() => useUrlState('page'), {
+    wrapper: ({ children }: { children: React.ReactNode }) => (
+      <RouterProvider router={history.router}>
+        <UrlStateProvider>{children}</UrlStateProvider>
+      </RouterProvider>
+    ),
+  })
+
   await act(() => {
     result.current.set('3', { replace: true })
   })
+
+  expect(history.navigations).toEqual([
+    { to: '/invoices/index?v[page]=3', shouldReplace: true, shouldScroll: false },
+  ])
+  expect(history.entries).toEqual(['/invoices/index?v[page]=3'])
+})
+
+test('useUrlState clear with replace true replaces the current entry with scroll false', async () => {
+  const history = createHistoryTestRouter('/invoices/index?v[page]=3')
+  const { result, act } = await renderHook(() => useUrlState('page'), {
+    wrapper: ({ children }: { children: React.ReactNode }) => (
+      <RouterProvider router={history.router}>
+        <UrlStateProvider>{children}</UrlStateProvider>
+      </RouterProvider>
+    ),
+  })
+
   await act(() => {
     result.current.clear({ replace: true })
   })
 
   expect(history.navigations).toEqual([
-    { to: '/invoices/index?v[page]=2', replace: false, scroll: false },
-    { to: '/invoices/index?v[page]=3', replace: true, scroll: false },
-    { to: '/invoices/index', replace: true, scroll: false },
+    { to: '/invoices/index', shouldReplace: true, shouldScroll: false },
   ])
-  expect(history.entries).toEqual(['/invoices/index', '/invoices/index'])
+  expect(history.entries).toEqual(['/invoices/index'])
 })
 
 test('writing a definesResult key removes all dependsOnResult keys in the same scope in one history entry without touching other scopes', async () => {
@@ -365,9 +467,6 @@ test('writing a definesResult key removes all dependsOnResult keys in the same s
         </output>
         <button type="button" onClick={() => status.set('paid')}>
           Filter paid
-        </button>
-        <button type="button" onClick={() => status.clear()}>
-          Clear status
         </button>
       </>
     )
@@ -397,7 +496,11 @@ test('writing a definesResult key removes all dependsOnResult keys in the same s
   await userEvent.click(page.getByRole('button', { name: 'Filter paid' }))
 
   expect(history.navigations).toEqual([
-    { to: '/invoices/index?e[totals][page]=7&v[status]=paid', replace: false, scroll: false },
+    {
+      to: '/invoices/index?e[totals][page]=7&v[status]=paid',
+      shouldReplace: false,
+      shouldScroll: false,
+    },
   ])
   expect(history.entries).toHaveLength(2)
   await expect.element(page.getByLabelText('view-status')).toHaveTextContent('paid')
@@ -450,11 +553,16 @@ test('clearing a definesResult key in an embed scope removes dependsOnResult key
 
   await userEvent.click(page.getByRole('button', { name: 'Clear totals search' }))
 
-  expect(history.currentPath()).toBe('/invoices/show/42?v[page]=3&e[v][page]=9')
-  expect(history.navigations).toHaveLength(1)
+  expect(history.navigations).toEqual([
+    {
+      to: '/invoices/show/42?v[page]=3&e[v][page]=9',
+      shouldReplace: false,
+      shouldScroll: false,
+    },
+  ])
 })
 
-test('unmounting a dependsOnResult hook stops it from being cleared while a remaining sibling keeps registration active', async () => {
+test('unmounting one of two dependsOnResult hooks keeps the key cleared by definesResult writes', async () => {
   const history = createHistoryTestRouter('/invoices/index?v[status]=open&v[page]=4')
 
   // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
@@ -466,19 +574,12 @@ test('unmounting a dependsOnResult hook stops it from being cleared while a rema
   // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
   function Harness({ watcherCount }: { watcherCount: number }) {
     const status = useUrlState('status', { definesResult: true })
-    const pagination = useUrlState('page')
     return (
       <>
         {watcherCount >= 1 && <PageWatcher />}
         {watcherCount >= 2 && <PageWatcher />}
         <button type="button" onClick={() => status.set('paid')}>
           Set paid
-        </button>
-        <button type="button" onClick={() => pagination.set('6')}>
-          Set page 6
-        </button>
-        <button type="button" onClick={() => status.set('draft')}>
-          Set draft
         </button>
       </>
     )
@@ -491,7 +592,6 @@ test('unmounting a dependsOnResult hook stops it from being cleared while a rema
       </UrlStateProvider>
     </RouterProvider>
   )
-
   await rerender(
     <RouterProvider router={history.router}>
       <UrlStateProvider>
@@ -501,21 +601,154 @@ test('unmounting a dependsOnResult hook stops it from being cleared while a rema
   )
 
   await userEvent.click(page.getByRole('button', { name: 'Set paid' }))
-  expect(history.currentPath()).toBe('/invoices/index?v[status]=paid')
 
+  expect(history.currentPath()).toBe('/invoices/index?v[status]=paid')
+})
+
+test('unmounting the last dependsOnResult hook stops the key from being cleared by definesResult writes', async () => {
+  const history = createHistoryTestRouter('/invoices/index?v[status]=open&v[page]=4')
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function PageWatcher() {
+    useUrlState('page', { dependsOnResult: true })
+    return null
+  }
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function Harness({ isWatchingPage }: { isWatchingPage: boolean }) {
+    const status = useUrlState('status', { definesResult: true })
+    return (
+      <>
+        {isWatchingPage && <PageWatcher />}
+        <button type="button" onClick={() => status.set('draft')}>
+          Set draft
+        </button>
+      </>
+    )
+  }
+
+  const { rerender } = await render(
+    <RouterProvider router={history.router}>
+      <UrlStateProvider>
+        <Harness isWatchingPage />
+      </UrlStateProvider>
+    </RouterProvider>
+  )
   await rerender(
     <RouterProvider router={history.router}>
       <UrlStateProvider>
-        <Harness watcherCount={0} />
+        <Harness isWatchingPage={false} />
       </UrlStateProvider>
     </RouterProvider>
   )
 
-  await userEvent.click(page.getByRole('button', { name: 'Set page 6' }))
-  expect(history.currentPath()).toBe('/invoices/index?v[status]=paid&v[page]=6')
-
   await userEvent.click(page.getByRole('button', { name: 'Set draft' }))
-  expect(history.currentPath()).toBe('/invoices/index?v[page]=6&v[status]=draft')
+
+  expect(history.currentPath()).toBe('/invoices/index?v[page]=4&v[status]=draft')
+})
+
+test('a sibling useUrlState without definesResult clears dependsOnResult keys while another hook registers definesResult for that key', async () => {
+  const history = createHistoryTestRouter('/invoices/index?v[status]=open&v[page]=4')
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function ResultDefiningFilter() {
+    useUrlState('status', { definesResult: true })
+    useUrlState('page', { dependsOnResult: true })
+    return null
+  }
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function PlainStatusButton() {
+    const status = useUrlState('status')
+    return (
+      <button type="button" onClick={() => status.set('paid')}>
+        Plain set paid
+      </button>
+    )
+  }
+
+  await render(
+    <RouterProvider router={history.router}>
+      <UrlStateProvider>
+        <ResultDefiningFilter />
+        <PlainStatusButton />
+      </UrlStateProvider>
+    </RouterProvider>
+  )
+
+  await userEvent.click(page.getByRole('button', { name: 'Plain set paid' }))
+
+  expect(history.currentPath()).toBe('/invoices/index?v[status]=paid')
+})
+
+test('unmounting the last definesResult hook stops a plain sibling write from clearing dependsOnResult keys', async () => {
+  const history = createHistoryTestRouter('/invoices/index?v[status]=open&v[page]=4')
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function ResultDefiningFilter() {
+    useUrlState('status', { definesResult: true })
+    return null
+  }
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function Harness({ isDefiningStatus }: { isDefiningStatus: boolean }) {
+    useUrlState('page', { dependsOnResult: true })
+    const status = useUrlState('status')
+    return (
+      <>
+        {isDefiningStatus && <ResultDefiningFilter />}
+        <button type="button" onClick={() => status.set('paid')}>
+          Plain set paid
+        </button>
+      </>
+    )
+  }
+
+  const { rerender } = await render(
+    <RouterProvider router={history.router}>
+      <UrlStateProvider>
+        <Harness isDefiningStatus />
+      </UrlStateProvider>
+    </RouterProvider>
+  )
+  await rerender(
+    <RouterProvider router={history.router}>
+      <UrlStateProvider>
+        <Harness isDefiningStatus={false} />
+      </UrlStateProvider>
+    </RouterProvider>
+  )
+
+  await userEvent.click(page.getByRole('button', { name: 'Plain set paid' }))
+
+  expect(history.currentPath()).toBe('/invoices/index?v[page]=4&v[status]=paid')
+})
+
+test('a key registered with both definesResult and dependsOnResult keeps its own written value while clearing other dependsOnResult keys', async () => {
+  const history = createHistoryTestRouter('/invoices/index?v[tab]=open&v[page]=4')
+
+  // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- test-scoped component defined inside the test body per ui-design-tests
+  function DualRoleControls() {
+    const tab = useUrlState('tab', { definesResult: true, dependsOnResult: true })
+    useUrlState('page', { dependsOnResult: true })
+    return (
+      <button type="button" onClick={() => tab.set('archived')}>
+        Switch to archived
+      </button>
+    )
+  }
+
+  await render(
+    <RouterProvider router={history.router}>
+      <UrlStateProvider>
+        <DualRoleControls />
+      </UrlStateProvider>
+    </RouterProvider>
+  )
+
+  await userEvent.click(page.getByRole('button', { name: 'Switch to archived' }))
+
+  expect(history.currentPath()).toBe('/invoices/index?v[tab]=archived')
 })
 
 test('two synchronous useUrlState writes in one click handler preserve both values', async () => {

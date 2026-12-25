@@ -45,14 +45,14 @@ export function useView(address: ViewAddress | null): ContentResult {
         address === null
           ? skipToken
           : async ({ signal }) => {
-              const requestState = getLatestStateQuery()
+              const latestStateQuery = getLatestStateQuery()
               await queryClient.cancelQueries({ queryKey: ZoneQueryAddress.rootQueryKey })
               const content = await backlitClient.getView(
                 address,
-                requestState.toViewRequestSearch(),
+                latestStateQuery.toViewRequestSearch(),
                 signal
               )
-              zoneSeeds.record(content, requestState)
+              zoneSeeds.recordSlotSeeds(content, latestStateQuery)
               queryClient.removeQueries({ queryKey: ZoneQueryAddress.rootQueryKey })
               return content
             },

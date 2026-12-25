@@ -55,15 +55,15 @@ export function useZone(node: EmbedNode): ZoneResult {
       placeholderData: keepPreviousData,
       staleTime: Infinity,
       queryFn: async ({ signal }) => {
-        const requestState = getLatestStateQuery()
+        const latestStateQuery = getLatestStateQuery()
         await queryClient.cancelQueries({ queryKey: scopePrefix, predicate: isDescendant })
         const content = await backlitClient.getZone(
           zoneAddress,
           embedId,
-          requestState.toZoneRequestSearch(),
+          latestStateQuery.toZoneRequestSearch(),
           signal
         )
-        zoneSeeds.record(content, requestState)
+        zoneSeeds.recordSlotSeeds(content, latestStateQuery)
         queryClient.removeQueries({ queryKey: scopePrefix, predicate: isDescendant })
         return content
       },

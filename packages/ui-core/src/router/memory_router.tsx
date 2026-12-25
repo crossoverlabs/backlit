@@ -45,7 +45,8 @@ class MemoryHistory {
   navigate(path: string): void {
     const currentPathname = new URL(this.#path, MEMORY_ORIGIN).pathname
     const nextPathname = new URL(path, MEMORY_ORIGIN).pathname
-    if (this.#blockerCount > 0 && currentPathname !== nextPathname) {
+    const shouldBlockNavigation = this.#blockerCount > 0 && currentPathname !== nextPathname
+    if (shouldBlockNavigation) {
       this.#blockedPath = path
     } else {
       this.#path = path

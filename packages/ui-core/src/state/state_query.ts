@@ -48,18 +48,23 @@ export class StateQuery {
     }
 
     const viewState = Object.create(null) as RawStateRecord
-    if (typeof parsed.v === 'object' && parsed.v !== null && !Array.isArray(parsed.v)) {
+    const isViewStateRecord =
+      typeof parsed.v === 'object' && parsed.v !== null && !Array.isArray(parsed.v)
+    if (isViewStateRecord) {
       for (const [entryKey, entryValue] of Object.entries(parsed.v as RawStateRecord)) {
         viewState[entryKey] = entryValue
       }
     }
 
     const embedStates = Object.create(null) as Record<string, RawStateRecord>
-    if (typeof parsed.e === 'object' && parsed.e !== null) {
+    const hasEmbedStateContainer = typeof parsed.e === 'object' && parsed.e !== null
+    if (hasEmbedStateContainer) {
       const normalizedEmbedRoot = Object.create(null) as Record<string, unknown>
-      for (const [embedId, rawSlice] of Object.entries(parsed.e)) {
+      for (const [embedId, rawSlice] of Object.entries(parsed.e as Record<string, unknown>)) {
         normalizedEmbedRoot[embedId] = rawSlice
-        if (typeof rawSlice === 'object' && rawSlice !== null && !Array.isArray(rawSlice)) {
+        const isEmbedSliceRecord =
+          typeof rawSlice === 'object' && rawSlice !== null && !Array.isArray(rawSlice)
+        if (isEmbedSliceRecord) {
           const slice = Object.create(null) as RawStateRecord
           for (const [entryKey, entryValue] of Object.entries(rawSlice as RawStateRecord)) {
             slice[entryKey] = entryValue
@@ -97,7 +102,8 @@ export class StateQuery {
   /** Canonical serialized representation of one `e[embedId]` slice for query keying. */
   embedStateKey(embedId: string): string {
     const slice = Object.hasOwn(this.#embedStates, embedId) ? this.#embedStates[embedId] : undefined
-    if (slice === undefined || Object.keys(slice).length === 0) {
+    const isEmptySlice = slice === undefined || Object.keys(slice).length === 0
+    if (isEmptySlice) {
       return ''
     }
     return this.#stringifyLiteral(this.#sortRecord(slice))
@@ -223,7 +229,8 @@ export class StateQuery {
     const existingSlice = Object.hasOwn(this.#embedStates, embedId)
       ? this.#embedStates[embedId]
       : undefined
-    if (keys.length === 0 || existingSlice === undefined) {
+    const hasNothingToRemove = keys.length === 0 || existingSlice === undefined
+    if (hasNothingToRemove) {
       return this
     }
     const removed = new Set(keys)
@@ -286,7 +293,8 @@ export class StateQuery {
       if (entryValue === undefined) {
         continue
       }
-      if (typeof entryValue === 'object' && !Array.isArray(entryValue)) {
+      const isNestedRecord = typeof entryValue === 'object' && !Array.isArray(entryValue)
+      if (isNestedRecord) {
         sorted[entryKey] = this.#sortRecord(entryValue)
       } else {
         sorted[entryKey] = entryValue

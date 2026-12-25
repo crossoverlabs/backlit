@@ -75,6 +75,7 @@ export interface RouterAdapterContract {
    * Gives a function that goes to a path. `replace` replaces the current entry
    * of the history. `scroll` controls whether the router scrolls on navigation.
    */
+  // beacon-allow ui/code-style: `replace` and `scroll` are established router navigation option names shared by Next.js, TanStack Router, and History API conventions rather than standalone boolean variables.
   useNavigate(): (to: string, options?: { replace?: boolean; scroll?: boolean }) => void
   /** True while the router loads the next page. */
   useIsNavigating(): boolean
@@ -157,6 +158,7 @@ export type DataProviderProps = {
 export type RefreshTarget = ViewAddress | { zoneId: string } | { zones: ZoneAddress[] }
 
 /** Options passed to `useUrlState` to register result-dependency relationships in the active scope. */
+// beacon-allow ui/code-style: `definesResult` and `dependsOnResult` are declarative option names on the public `useUrlState` options object, matching the settled client state API rather than standalone boolean variables.
 export type UrlStateOptions = {
   /** When true, writing this key resets all `dependsOnResult` keys in the same scope. */
   definesResult?: boolean
@@ -167,6 +169,7 @@ export type UrlStateOptions = {
 /** Write options for `set` and `clear` returned by `useUrlState`. */
 export type UrlStateWriteOptions = {
   /** Replace the current history entry instead of pushing a new one (default `false`). */
+  // beacon-allow ui/code-style: `replace` matches the established router navigation option name used by `RouterAdapterContract.useNavigate` and browser routers.
   replace?: boolean
 }
 

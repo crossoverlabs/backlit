@@ -514,7 +514,43 @@ test('useView sends v and e namespaces on GET /views/... and omits foreign query
   ])
 })
 
-test('useView refetches when v state changes and does not refetch when e or foreign params change', async ({
+test('useView does not refetch when e or foreign query parameters change', async ({ worker }) => {
+  const requestedSearches: string[] = []
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/index', ({ request }) => {
+      requestedSearches.push(new URL(request.url).search)
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'All invoices' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  const history = createHistoryTestRouter('/invoices/index?v[status]=open')
+  const { Provider } = createDataTestProvider({ router: history.router })
+  const { result, act } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      navigate: useRouter().useNavigate(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'All invoices' }])
+
+  await act(() => {
+    result.current.navigate('/invoices/index?v[status]=open&e[totals][page]=2&utm=email')
+  })
+  await Promise.resolve()
+  await new Promise<void>((resolve) => queueMicrotask(resolve))
+
+  expect(requestedSearches).toEqual(['?v[status]=open'])
+})
+
+test('useView refetches with current v and e state (omitting foreign params) when v state changes', async ({
   worker,
 }) => {
   const requestedSearches: string[] = []
@@ -525,39 +561,28 @@ test('useView refetches when v state changes and does not refetch when e or fore
     http.get('/backlit/views/invoices/index', ({ request }) => {
       const search = new URL(request.url).search
       requestedSearches.push(search)
-      const label = search.includes('v[status]=paid') ? 'Paid invoices' : 'All invoices'
+      const label = search.includes('v[status]=paid') ? 'Paid invoices' : 'Open invoices'
       return HttpResponse.json(
         { ...successResponse, content: [{ kind: 'note', text: label }] },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
     })
   )
-  const history = createHistoryTestRouter('/invoices/index?v[status]=open')
+  const history = createHistoryTestRouter(
+    '/invoices/index?v[status]=open&e[totals][page]=2&utm=email'
+  )
   const { Provider } = createDataTestProvider({ router: history.router })
-
   const { result, act } = await renderHook(
     () => ({
       view: useView(useViewAddress()),
       status: useUrlState('status'),
-      navigate: useRouter().useNavigate(),
     }),
     { wrapper: Provider }
   )
-
   await expect
     .poll(() => result.current.view.content)
-    .toEqual([{ kind: 'note', text: 'All invoices' }])
-  expect(requestedSearches).toEqual(['?v[status]=open'])
+    .toEqual([{ kind: 'note', text: 'Open invoices' }])
 
-  // Changing embed state and foreign query params must not refetch the view.
-  await act(() => {
-    result.current.navigate('/invoices/index?v[status]=open&e[totals][page]=2&utm=email')
-  })
-  await Promise.resolve()
-  await new Promise<void>((resolve) => queueMicrotask(resolve))
-  expect(requestedSearches).toEqual(['?v[status]=open'])
-
-  // Changing view state refetches the view with current v and e (without utm).
   await act(() => {
     result.current.status.set('paid')
   })
@@ -565,12 +590,53 @@ test('useView refetches when v state changes and does not refetch when e or fore
   await expect
     .poll(() => result.current.view.content)
     .toEqual([{ kind: 'note', text: 'Paid invoices' }])
-  expect(requestedSearches).toEqual(['?v[status]=open', '?v[status]=paid&e[totals][page]=2'])
+  expect(requestedSearches).toEqual([
+    '?v[status]=open&e[totals][page]=2',
+    '?v[status]=paid&e[totals][page]=2',
+  ])
 })
 
-test('browser Back and Forward restore exact view content across v state changes', async ({
+test('useView does not refetch when top-level and nested v keys appear in a different order', async ({
   worker,
 }) => {
+  const requestedSearches: string[] = []
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/index', ({ request }) => {
+      requestedSearches.push(new URL(request.url).search)
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: 'Invoices' }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  const history = createHistoryTestRouter(
+    '/invoices/index?v[sort]=asc&v[filter][currency]=USD&v[filter][region]=US'
+  )
+  const { Provider } = createDataTestProvider({ router: history.router })
+  const { result, act } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      navigate: useRouter().useNavigate(),
+    }),
+    { wrapper: Provider }
+  )
+  await expect.poll(() => result.current.view.state).toBe('ready')
+
+  await act(() => {
+    result.current.navigate(
+      '/invoices/index?v[filter][region]=US&v[filter][currency]=USD&v[sort]=asc'
+    )
+  })
+  await Promise.resolve()
+  await new Promise<void>((resolve) => queueMicrotask(resolve))
+
+  expect(requestedSearches).toEqual(['?v[sort]=asc&v[filter][currency]=USD&v[filter][region]=US'])
+})
+
+test('browser Back restores exact view content for the earlier v state', async ({ worker }) => {
   worker.use(
     http.get('/backlit/manifest', () =>
       HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
@@ -596,7 +662,6 @@ test('browser Back and Forward restore exact view content across v state changes
   await expect
     .poll(() => result.current.view.content)
     .toEqual([{ kind: 'note', text: 'Open invoices' }])
-
   await act(() => {
     result.current.status.set('paid')
   })
@@ -604,6 +669,48 @@ test('browser Back and Forward restore exact view content across v state changes
     .poll(() => result.current.view.content)
     .toEqual([{ kind: 'note', text: 'Paid invoices' }])
 
+  await act(() => {
+    history.back()
+  })
+
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Open invoices' }])
+  await expect.poll(() => result.current.view.state).toBe('ready')
+})
+
+test('browser Forward restores exact view content for the later v state', async ({ worker }) => {
+  worker.use(
+    http.get('/backlit/manifest', () =>
+      HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    ),
+    http.get('/backlit/views/invoices/index', ({ request }) => {
+      const search = new URL(request.url).search
+      const label = search.includes('v[status]=paid') ? 'Paid invoices' : 'Open invoices'
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', text: label }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+  const history = createHistoryTestRouter('/invoices/index?v[status]=open')
+  const { Provider } = createDataTestProvider({ router: history.router })
+  const { result, act } = await renderHook(
+    () => ({
+      view: useView(useViewAddress()),
+      status: useUrlState('status'),
+    }),
+    { wrapper: Provider }
+  )
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Open invoices' }])
+  await act(() => {
+    result.current.status.set('paid')
+  })
+  await expect
+    .poll(() => result.current.view.content)
+    .toEqual([{ kind: 'note', text: 'Paid invoices' }])
   await act(() => {
     history.back()
   })
@@ -615,6 +722,7 @@ test('browser Back and Forward restore exact view content across v state changes
   await act(() => {
     history.forward()
   })
+
   await expect
     .poll(() => result.current.view.content)
     .toEqual([{ kind: 'note', text: 'Paid invoices' }])

@@ -24,31 +24,31 @@ import { useUrlStateContext } from './url_state_provider.tsx'
  * scope is removed in the same URL write.
  */
 export function useUrlState(key: string, options?: UrlStateOptions): UrlStateResult {
-  const { stateQuery, register, write } = useUrlStateContext()
+  const { stateQuery, registerKeyDependency, writeStateValue } = useUrlStateContext()
   const currentZone = useCurrentZone()
   const embedId = currentZone === null ? null : currentZone.id
-  const definesResult = options?.definesResult === true
-  const dependsOnResult = options?.dependsOnResult === true
+  const isResultDefining = options?.definesResult === true
+  const isDependentOnResult = options?.dependsOnResult === true
 
   useEffect(
-    () => register(embedId, key, { definesResult, dependsOnResult }),
-    [register, embedId, key, definesResult, dependsOnResult]
+    () => registerKeyDependency(embedId, key, { isResultDefining, isDependentOnResult }),
+    [registerKeyDependency, embedId, key, isResultDefining, isDependentOnResult]
   )
 
   const value = embedId === null ? stateQuery.viewValue(key) : stateQuery.embedValue(embedId, key)
 
   const set = useCallback(
     (next: RawStateValue | undefined, writeOptions?: UrlStateWriteOptions) => {
-      write(embedId, key, next, { definesResult }, writeOptions)
+      writeStateValue(embedId, key, next, { isResultDefining }, writeOptions)
     },
-    [write, embedId, key, definesResult]
+    [writeStateValue, embedId, key, isResultDefining]
   )
 
   const clear = useCallback(
     (writeOptions?: UrlStateWriteOptions) => {
-      write(embedId, key, undefined, { definesResult }, writeOptions)
+      writeStateValue(embedId, key, undefined, { isResultDefining }, writeOptions)
     },
-    [write, embedId, key, definesResult]
+    [writeStateValue, embedId, key, isResultDefining]
   )
 
   return useMemo(() => ({ value, set, clear }), [value, set, clear])

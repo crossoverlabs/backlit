@@ -9,7 +9,7 @@
 
 import type { RawStateValue } from '@usebacklit/protocol'
 import type React from 'react'
-import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, use, useCallback, useMemo, useRef, useState } from 'react'
 
 import { E_MISSING_URL_STATE_PROVIDER } from '../errors.ts'
 import { useRouter } from '../router/router_provider.tsx'
@@ -22,13 +22,17 @@ type DependencyCounts = {
 }
 
 type RegistrationFlags = {
-  definesResult: boolean
-  dependsOnResult: boolean
+  isResultDefining: boolean
+  isDependentOnResult: boolean
+}
+
+type LocationToken = {
+  readonly pathname: string
+  readonly search: string
 }
 
 type PendingLocationWrite = {
-  basePathname: string
-  baseSearch: string
+  baseLocation: LocationToken
   pathname: string
   search: string
   stateQuery: StateQuery
@@ -43,8 +47,9 @@ class ScopeDependencyRegistry {
   readonly #scopes = new Map<string, Map<string, DependencyCounts>>()
 
   /** Register a key's dependency flags in `scopeKey` and return its cleanup function. */
-  register(scopeKey: string, key: string, flags: RegistrationFlags): () => void {
-    if (!flags.definesResult && !flags.dependsOnResult) {
+  registerKeyDependency(scopeKey: string, key: string, flags: RegistrationFlags): () => void {
+    const hasNoDependencyFlags = !flags.isResultDefining && !flags.isDependentOnResult
+    if (hasNoDependencyFlags) {
       return () => {}
     }
 
@@ -60,21 +65,23 @@ class ScopeDependencyRegistry {
       keys.set(key, counts)
     }
 
-    if (flags.definesResult) {
+    if (flags.isResultDefining) {
       counts.definesResultCount += 1
     }
-    if (flags.dependsOnResult) {
+    if (flags.isDependentOnResult) {
       counts.dependsOnResultCount += 1
     }
 
     return () => {
-      if (flags.definesResult) {
+      if (flags.isResultDefining) {
         counts.definesResultCount -= 1
       }
-      if (flags.dependsOnResult) {
+      if (flags.isDependentOnResult) {
         counts.dependsOnResultCount -= 1
       }
-      if (counts.definesResultCount === 0 && counts.dependsOnResultCount === 0) {
+      const hasNoRegistrations =
+        counts.definesResultCount === 0 && counts.dependsOnResultCount === 0
+      if (hasNoRegistrations) {
         keys.delete(key)
         if (keys.size === 0) {
           this.#scopes.delete(scopeKey)
@@ -97,7 +104,8 @@ class ScopeDependencyRegistry {
     }
     const dependents: string[] = []
     for (const [entryKey, counts] of keys) {
-      if (entryKey !== excludingKey && counts.dependsOnResultCount > 0) {
+      const isOtherDependentKey = entryKey !== excludingKey && counts.dependsOnResultCount > 0
+      if (isOtherDependentKey) {
         dependents.push(entryKey)
       }
     }
@@ -109,34 +117,21 @@ class ScopeDependencyRegistry {
 export type UrlStateContextValue = {
   readonly stateQuery: StateQuery
   readonly getLatestStateQuery: () => StateQuery
-  readonly register: (embedId: string | null, key: string, flags: RegistrationFlags) => () => void
-  readonly write: (
+  readonly registerKeyDependency: (
+    embedId: string | null,
+    key: string,
+    flags: RegistrationFlags
+  ) => () => void
+  readonly writeStateValue: (
     embedId: string | null,
     key: string,
     nextValue: RawStateValue | undefined,
-    flags: { definesResult: boolean },
+    flags: { isResultDefining: boolean },
     writeOptions?: UrlStateWriteOptions
   ) => void
 }
 
 const UrlStateContext = createContext<UrlStateContextValue | null>(null)
-
-/**
- * Hold any synchronous URL writes made before React commits the resulting
- * location update, clearing the buffer once `pathname` or `search` changes.
- */
-function usePendingLocationWriteRef(
-  pathname: string,
-  search: string
-): React.RefObject<PendingLocationWrite | null> {
-  const pendingWriteRef = useRef<PendingLocationWrite | null>(null)
-
-  useEffect(() => {
-    pendingWriteRef.current = null
-  }, [pathname, search])
-
-  return pendingWriteRef
-}
 
 /**
  * Owns Backlit's URL state (`v[...]` and `e[embedId][...]`) over the active
@@ -148,42 +143,42 @@ export function UrlStateProvider({ children }: { children: React.ReactNode }): R
   const router = useRouter()
   const { pathname, search } = router.useLocation()
   const navigate = router.useNavigate()
+  const locationToken = useMemo<LocationToken>(() => ({ pathname, search }), [pathname, search])
   const stateQuery = useMemo(() => new StateQuery(search), [search])
   const [registry] = useState(() => new ScopeDependencyRegistry())
-  const pendingWriteRef = usePendingLocationWriteRef(pathname, search)
+  const pendingWriteRef = useRef<PendingLocationWrite | null>(null)
 
   const getLatestStateQuery = useCallback(() => {
     const pending = pendingWriteRef.current
-    const isPendingForCurrentLocation =
-      pending !== null && pending.basePathname === pathname && pending.baseSearch === search
+    const isPendingForCurrentLocation = pending !== null && pending.baseLocation === locationToken
     return isPendingForCurrentLocation ? pending.stateQuery : stateQuery
-  }, [pendingWriteRef, pathname, search, stateQuery])
+  }, [locationToken, stateQuery])
 
-  const register = useCallback(
+  const registerKeyDependency = useCallback(
     (embedId: string | null, key: string, flags: RegistrationFlags) => {
       const scopeKey = embedId === null ? 'v' : `e:${embedId}`
-      return registry.register(scopeKey, key, flags)
+      return registry.registerKeyDependency(scopeKey, key, flags)
     },
     [registry]
   )
 
-  const write = useCallback(
+  const writeStateValue = useCallback(
     (
       embedId: string | null,
       key: string,
       nextValue: RawStateValue | undefined,
-      flags: { definesResult: boolean },
+      flags: { isResultDefining: boolean },
       writeOptions?: UrlStateWriteOptions
     ) => {
       const pending = pendingWriteRef.current
-      const isPendingForCurrentLocation =
-        pending !== null && pending.basePathname === pathname && pending.baseSearch === search
+      const isPendingForCurrentLocation = pending !== null && pending.baseLocation === locationToken
       const currentPathname = isPendingForCurrentLocation ? pending.pathname : pathname
       const currentSearch = isPendingForCurrentLocation ? pending.search : search
       const currentQuery = isPendingForCurrentLocation ? pending.stateQuery : stateQuery
 
       const scopeKey = embedId === null ? 'v' : `e:${embedId}`
-      const shouldResetDependents = flags.definesResult || registry.isResultDefining(scopeKey, key)
+      const shouldResetDependents =
+        flags.isResultDefining || registry.isResultDefining(scopeKey, key)
       const dependentKeys = shouldResetDependents ? registry.dependentKeys(scopeKey, key) : []
 
       let nextQuery =
@@ -204,8 +199,7 @@ export function UrlStateProvider({ children }: { children: React.ReactNode }): R
       }
 
       pendingWriteRef.current = {
-        basePathname: pathname,
-        baseSearch: search,
+        baseLocation: locationToken,
         pathname: currentPathname,
         search: nextSearch,
         stateQuery: nextQuery,
@@ -215,12 +209,12 @@ export function UrlStateProvider({ children }: { children: React.ReactNode }): R
         scroll: false,
       })
     },
-    [pendingWriteRef, pathname, search, stateQuery, navigate, registry]
+    [locationToken, pathname, search, stateQuery, navigate, registry]
   )
 
   const value = useMemo<UrlStateContextValue>(
-    () => ({ stateQuery, getLatestStateQuery, register, write }),
-    [stateQuery, getLatestStateQuery, register, write]
+    () => ({ stateQuery, getLatestStateQuery, registerKeyDependency, writeStateValue }),
+    [stateQuery, getLatestStateQuery, registerKeyDependency, writeStateValue]
   )
 
   return <UrlStateContext value={value}>{children}</UrlStateContext>

@@ -20,11 +20,11 @@ export class ZoneSeedRegistry {
   readonly #stateKeys = new WeakMap<Slot, string>()
 
   /** Record the `embedStateKey` that produced every `EmbedNode` inside `slot`. */
-  record(slot: Slot, stateQuery: StateQuery): void {
+  recordSlotSeeds(slot: Slot, stateQuery: StateQuery): void {
     for (const block of slot) {
       if (block.kind === 'embed') {
         this.#stateKeys.set(block.zone.slots.content, stateQuery.embedStateKey(block.id))
-        this.record(block.zone.slots.content, stateQuery)
+        this.recordSlotSeeds(block.zone.slots.content, stateQuery)
         continue
       }
       const shape = block as BlockShape
@@ -33,7 +33,7 @@ export class ZoneSeedRegistry {
       }
       for (const childSlot of Object.values(shape.slots)) {
         if (Array.isArray(childSlot)) {
-          this.record(childSlot, stateQuery)
+          this.recordSlotSeeds(childSlot, stateQuery)
         }
       }
     }

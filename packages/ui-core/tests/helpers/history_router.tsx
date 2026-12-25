@@ -6,8 +6,8 @@ const HISTORY_ORIGIN = 'http://history.invalid'
 
 export type RecordedNavigation = {
   to: string
-  replace: boolean | undefined
-  scroll: boolean | undefined
+  shouldReplace: boolean | undefined
+  shouldScroll: boolean | undefined
 }
 
 /**
@@ -36,7 +36,7 @@ export function createHistoryTestRouter(initialPath: string) {
   const currentPath = () => entries[index] ?? initialPath
 
   const navigate = (to: string, options?: { replace?: boolean; scroll?: boolean }) => {
-    navigations.push({ to, replace: options?.replace, scroll: options?.scroll })
+    navigations.push({ to, shouldReplace: options?.replace, shouldScroll: options?.scroll })
     if (options?.replace === true) {
       entries[index] = to
     } else {
