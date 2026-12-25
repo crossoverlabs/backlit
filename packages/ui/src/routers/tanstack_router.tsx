@@ -74,15 +74,25 @@ export const tanstackRouter: RouterAdapterContract = {
     return useRouterState({ select: (state) => state.status === 'pending' })
   },
   useNavigationBlocker(shouldBlock) {
-    const blocker = useBlocker({
-      shouldBlockFn: ({ current, next }) => {
-        const isPathnameChange = current.pathname !== next.pathname
-        return shouldBlock && isPathnameChange
-      },
-      enableBeforeUnload: () => shouldBlock,
-      disabled: !shouldBlock,
-      withResolver: true,
-    })
+    const blockerOptions = useMemo(
+      () => ({
+        shouldBlockFn: ({
+          current,
+          next,
+        }: {
+          current: { pathname: string }
+          next: { pathname: string }
+        }) => {
+          const isPathnameChange = current.pathname !== next.pathname
+          return shouldBlock && isPathnameChange
+        },
+        enableBeforeUnload: () => shouldBlock,
+        disabled: !shouldBlock,
+        withResolver: true as const,
+      }),
+      [shouldBlock]
+    )
+    const blocker = useBlocker(blockerOptions)
 
     // TanStack Router leaves a blocked navigation parked after the blocker turns off.
     // Explicitly reset it when `shouldBlock` becomes false so the user stays on the page.

@@ -380,11 +380,11 @@ test('useUrlState through TanStack Router writes repeated keys and literal brack
   function Page() {
     const { useLocation } = useRouter()
     const { pathname, search } = useLocation()
-    const status = useUrlState('status')
+    const statusState = useUrlState('status')
 
     return (
       <>
-        <button type="button" onClick={() => status.set(['paid', 'open'])}>
+        <button type="button" onClick={() => statusState.set(['paid', 'open'])}>
           Filter statuses
         </button>
         <output>
@@ -412,11 +412,11 @@ test('with unsaved changes, TanStack Router does not block same-page query-strin
     const { useLocation } = useRouter()
     const blocker = useNavigationBlocker(true)
     const { pathname, search } = useLocation()
-    const pagination = useUrlState('page')
+    const paginationState = useUrlState('page')
 
     return (
       <>
-        <button type="button" onClick={() => pagination.set('2')}>
+        <button type="button" onClick={() => paginationState.set('2')}>
           Page 2
         </button>
         {blocker.isBlocked && (

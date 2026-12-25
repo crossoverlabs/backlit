@@ -13,7 +13,7 @@ import type {} from './helpers/blocks.ts'
 import { elementByZone } from './helpers/slots.ts'
 import { test } from './helpers/test.ts'
 
-test('updating view state via useUrlState refetches only the view, omits foreign params from API calls, and keeps foreign params in the URL', async ({
+test('updating view state via useUrlState refetches only the view and not its embedded zone', async ({
   worker,
 }) => {
   const viewRequests: string[] = []
@@ -55,18 +55,91 @@ test('updating view state via useUrlState refetches only the view, omits foreign
   )
 
   function Page() {
-    const { useLocation } = useRouter()
-    const { pathname, search } = useLocation()
-    const pagination = useUrlState('page')
+    const paginationState = useUrlState('page')
     return (
       <>
-        <button type="button" onClick={() => pagination.set('2')}>
+        <button type="button" onClick={() => paginationState.set('2')}>
+          Next page
+        </button>
+        <BacklitView />
+      </>
+    )
+  }
+
+  const { Provider } = createBacklitTestProvider({
+    initialPath: '/invoices/index?v[page]=1',
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
+  await render(<Page />, { wrapper: Provider })
+  await expect.element(page.getByRole('heading', { name: 'Invoices page 1' })).toBeVisible()
+
+  await userEvent.click(page.getByRole('button', { name: 'Next page' }))
+
+  await expect.element(page.getByRole('heading', { name: 'Invoices page 2' })).toBeVisible()
+  expect(viewRequests).toEqual(['?v[page]=1', '?v[page]=2'])
+  expect(zoneRequests).toEqual([])
+  await manifestRequested.promise
+})
+
+test('updating view state via useUrlState preserves foreign query params in the URL', async () => {
+  function Page() {
+    const { useLocation } = useRouter()
+    const { pathname, search } = useLocation()
+    const paginationState = useUrlState('page')
+    return (
+      <>
+        <button type="button" onClick={() => paginationState.set('2')}>
           Next page
         </button>
         <output>
           {pathname}
           {search}
         </output>
+      </>
+    )
+  }
+
+  const { Provider } = createBacklitTestProvider({
+    initialPath: '/invoices/index?tab=billing&v[page]=1',
+  })
+  await render(<Page />, { wrapper: Provider })
+  await expect
+    .element(page.getByText('/invoices/index?tab=billing&v[page]=1', { exact: true }))
+    .toBeVisible()
+
+  await userEvent.click(page.getByRole('button', { name: 'Next page' }))
+
+  await expect
+    .element(page.getByText('/invoices/index?tab=billing&v[page]=2', { exact: true }))
+    .toBeVisible()
+})
+
+test('BacklitView omits foreign query params when requesting the view', async ({ worker }) => {
+  const viewRequests: string[] = []
+  const manifestRequested = Promise.withResolvers<undefined>()
+  worker.resetHandlers(
+    http.get('/backlit/manifest', () => {
+      manifestRequested.resolve(undefined)
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    }),
+    http.get('/backlit/views/invoices/index', ({ request }) => {
+      const url = new URL(request.url)
+      viewRequests.push(decodeURIComponent(url.search))
+      const currentPage = url.searchParams.get('v[page]') ?? '1'
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', title: `Invoices page ${currentPage}` }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+
+  function Page() {
+    const paginationState = useUrlState('page')
+    return (
+      <>
+        <button type="button" onClick={() => paginationState.set('2')}>
+          Next page
+        </button>
         <BacklitView />
       </>
     )
@@ -82,11 +155,7 @@ test('updating view state via useUrlState refetches only the view, omits foreign
   await userEvent.click(page.getByRole('button', { name: 'Next page' }))
 
   await expect.element(page.getByRole('heading', { name: 'Invoices page 2' })).toBeVisible()
-  await expect
-    .element(page.getByText('/invoices/index?tab=billing&v[page]=2', { exact: true }))
-    .toBeVisible()
   expect(viewRequests).toEqual(['?v[page]=1', '?v[page]=2'])
-  expect(zoneRequests).toEqual([])
   await manifestRequested.promise
 })
 
@@ -145,12 +214,12 @@ test('updating embed state via useUrlState refetches only that embed with x-back
 
   function StatefulNote({ node }: { node: { kind: 'note'; title: string } }) {
     const currentZone = useCurrentZone()
-    const pagination = useUrlState('page')
+    const paginationState = useUrlState('page')
     return (
       <div>
         <h2>{node.title}</h2>
         {currentZone !== null && (
-          <button type="button" onClick={() => pagination.set('2')}>
+          <button type="button" onClick={() => paginationState.set('2')}>
             Next payments page
           </button>
         )}
@@ -233,14 +302,14 @@ test('updating one embed URL state keeps a sibling embed DOM node, unsaved text,
   )
 
   function PaymentsBlock({ node }: { node: { kind: 'note'; title: string } }) {
-    const pagination = useUrlState('page')
+    const paginationState = useUrlState('page')
     return (
       <div>
         <h2>{node.title}</h2>
         <button
           type="button"
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => pagination.set('2')}
+          onClick={() => paginationState.set('2')}
         >
           Payments page 2
         </button>
@@ -300,7 +369,7 @@ test('updating a nested embed URL state refetches only that nested embed, leavin
       return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
     }),
     http.get('/backlit/views/invoices/show/42', ({ request }) => {
-      viewRequests.push(request.url)
+      viewRequests.push(decodeURIComponent(new URL(request.url).search))
       const outerEmbed: EmbedNode = {
         kind: 'embed',
         id: 'payments',
@@ -360,12 +429,12 @@ test('updating a nested embed URL state refetches only that nested embed, leavin
 
   function NoteBlock({ node }: { node: { kind: 'note'; title: string } }) {
     const currentZone = useCurrentZone()
-    const pagination = useUrlState('page')
+    const paginationState = useUrlState('page')
     return (
       <div>
         <h2>{node.title}</h2>
         {currentZone?.id === 'activity' && (
-          <button type="button" onClick={() => pagination.set('3')}>
+          <button type="button" onClick={() => paginationState.set('3')}>
             Activity page 3
           </button>
         )}
@@ -383,13 +452,13 @@ test('updating a nested embed URL state refetches only that nested embed, leavin
   await userEvent.click(page.getByRole('button', { name: 'Activity page 3' }))
 
   await expect.element(page.getByRole('heading', { name: 'Activity page 3' })).toBeVisible()
-  expect(viewRequests).toHaveLength(1)
+  expect(viewRequests).toEqual([''])
   expect(outerRequests).toEqual([])
   expect(innerRequests).toEqual([{ search: '?e[activity][page]=3', embedId: 'activity' }])
   await manifestRequested.promise
 })
 
-test('writing a definesResult key removes same-scope dependsOnResult keys in one history entry while keeping sibling embed state', async ({
+test('writing a definesResult key removes same-scope dependsOnResult keys while keeping sibling embed state', async ({
   worker,
 }) => {
   const manifestRequested = Promise.withResolvers<undefined>()
@@ -426,19 +495,19 @@ test('writing a definesResult key removes same-scope dependsOnResult keys in one
 
   function FilterableNote({ node }: { node: { kind: 'note'; title: string } }) {
     const currentZone = useCurrentZone()
-    const status = useUrlState('status', { definesResult: true })
-    const pagination = useUrlState('page', { dependsOnResult: true })
+    const statusState = useUrlState('status', { definesResult: true })
+    const paginationState = useUrlState('page', { dependsOnResult: true })
     return (
       <div>
         <h2>{node.title}</h2>
         {currentZone === null && (
-          <button type="button" onClick={() => status.set('paid')}>
+          <button type="button" onClick={() => statusState.set('paid')}>
             Filter paid
           </button>
         )}
         <output>
           {currentZone === null ? 'view' : currentZone.id}:page=
-          {typeof pagination.value === 'string' ? pagination.value : 'none'}
+          {typeof paginationState.value === 'string' ? paginationState.value : 'none'}
         </output>
       </div>
     )
@@ -475,13 +544,72 @@ test('writing a definesResult key removes same-scope dependsOnResult keys in one
     .toBeVisible()
   await expect.element(page.getByText('view:page=none', { exact: true })).toBeVisible()
   await expect.element(page.getByText('payments:page=4', { exact: true })).toBeVisible()
+  await manifestRequested.promise
+})
+
+test('a single browser Back after a definesResult write restores both the prior filter and dependsOnResult key', async ({
+  worker,
+}) => {
+  const manifestRequested = Promise.withResolvers<undefined>()
+  worker.resetHandlers(
+    http.get('/backlit/manifest', () => {
+      manifestRequested.resolve(undefined)
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    }),
+    http.get('/backlit/views/invoices/index', ({ request }) => {
+      const url = new URL(request.url)
+      const status = url.searchParams.get('v[status]') ?? 'all'
+      const currentPage = url.searchParams.get('v[page]') ?? '1'
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [{ kind: 'note', title: `Invoices ${status} page ${currentPage}` }],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+
+  function FilterableNote({ node }: { node: { kind: 'note'; title: string } }) {
+    const statusState = useUrlState('status', { definesResult: true })
+    useUrlState('page', { dependsOnResult: true })
+    return (
+      <div>
+        <h2>{node.title}</h2>
+        <button type="button" onClick={() => statusState.set('paid')}>
+          Filter paid
+        </button>
+      </div>
+    )
+  }
+
+  function Page() {
+    const { useLocation } = useRouter()
+    const { pathname, search } = useLocation()
+    return (
+      <>
+        <output>
+          {pathname}
+          {search}
+        </output>
+        <BacklitView />
+      </>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withHashHistory('/invoices/index?v[page]=3')
+    .withRoutes(['/', '/invoices/index'])
+    .withBlocks({ note: FilterableNote })
+    .create(<Page />)
+  await render(<App />)
+  await expect.element(page.getByRole('heading', { name: 'Invoices all page 3' })).toBeVisible()
+  await userEvent.click(page.getByRole('button', { name: 'Filter paid' }))
+  await expect.element(page.getByRole('heading', { name: 'Invoices paid page 1' })).toBeVisible()
 
   window.history.back()
 
   await expect.element(page.getByRole('heading', { name: 'Invoices all page 3' })).toBeVisible()
-  await expect
-    .element(page.getByText('/invoices/index?v[page]=3&e[payments][page]=4', { exact: true }))
-    .toBeVisible()
+  await expect.element(page.getByText('/invoices/index?v[page]=3', { exact: true })).toBeVisible()
   await manifestRequested.promise
 })
 
@@ -496,10 +624,10 @@ test.each([
     function Page() {
       const { useLocation } = useRouter()
       const { pathname, search } = useLocation()
-      const filter = useUrlState('filter')
+      const filterState = useUrlState('filter')
       return (
         <>
-          <button type="button" onClick={() => filter.set(emptyValue)}>
+          <button type="button" onClick={() => filterState.set(emptyValue)}>
             Clear filter
           </button>
           <output>
@@ -526,7 +654,7 @@ test.each([
   }
 )
 
-test('browser Back and Forward restore exact view and embed content without stale inline fallback', async ({
+test('browser Back restores the previous view tab while keeping current embed content intact', async ({
   worker,
 }) => {
   const manifestRequested = Promise.withResolvers<undefined>()
@@ -576,17 +704,17 @@ test('browser Back and Forward restore exact view and embed content without stal
 
   function StatefulNote({ node }: { node: { kind: 'note'; title: string } }) {
     const currentZone = useCurrentZone()
-    const viewTab = useUrlState('tab')
-    const paymentsPage = useUrlState('page')
+    const viewTabState = useUrlState('tab')
+    const paymentsPageState = useUrlState('page')
     return (
       <div>
         <h2>{node.title}</h2>
         {currentZone === null ? (
-          <button type="button" onClick={() => viewTab.set('details')}>
+          <button type="button" onClick={() => viewTabState.set('details')}>
             Details tab
           </button>
         ) : (
-          <button type="button" onClick={() => paymentsPage.set('2')}>
+          <button type="button" onClick={() => paymentsPageState.set('2')}>
             Payments page 2
           </button>
         )}
@@ -600,36 +728,166 @@ test('browser Back and Forward restore exact view and embed content without stal
     .create(<BacklitView />)
   await render(<App />)
   await expect.element(page.getByRole('heading', { name: 'Invoice tab overview' })).toBeVisible()
-  await expect.element(page.getByRole('heading', { name: 'Payments page 1' })).toBeVisible()
-
   await userEvent.click(page.getByRole('button', { name: 'Payments page 2' }))
   await expect.element(page.getByRole('heading', { name: 'Payments page 2' })).toBeVisible()
-
   await userEvent.click(page.getByRole('button', { name: 'Details tab' }))
   await expect.element(page.getByRole('heading', { name: 'Invoice tab details' })).toBeVisible()
-  await expect.element(page.getByRole('heading', { name: 'Payments page 2' })).toBeVisible()
 
   window.history.back()
-  await expect.element(page.getByRole('heading', { name: 'Invoice tab overview' })).toBeVisible()
-  await expect.element(page.getByRole('heading', { name: 'Payments page 2' })).toBeVisible()
 
-  window.history.back()
   await expect.element(page.getByRole('heading', { name: 'Invoice tab overview' })).toBeVisible()
-  await expect.element(page.getByRole('heading', { name: 'Payments page 1' })).toBeVisible()
-
-  window.history.forward()
   await expect.element(page.getByRole('heading', { name: 'Payments page 2' })).toBeVisible()
   await manifestRequested.promise
 })
 
-test('useRefresh preserves current URL state when reloading a view or a zone inside BacklitView', async ({
+test('browser Back restores previous embed content without falling back to stale inline content', async ({
+  worker,
+}) => {
+  const manifestRequested = Promise.withResolvers<undefined>()
+  worker.resetHandlers(
+    http.get('/backlit/manifest', () => {
+      manifestRequested.resolve(undefined)
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    }),
+    http.get('/backlit/views/invoices/show/42', ({ request }) => {
+      const paymentsPage = new URL(request.url).searchParams.get('e[payments][page]') ?? '1'
+      const paymentsEmbed: EmbedNode = {
+        kind: 'embed',
+        id: 'payments',
+        zone: {
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+          slots: { content: [{ kind: 'note', title: `Payments page ${paymentsPage}` }] },
+        },
+      }
+      return HttpResponse.json(
+        { ...successResponse, content: [paymentsEmbed] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/invoices/payments/42', ({ request }) => {
+      const paymentsPage = new URL(request.url).searchParams.get('e[payments][page]') ?? '1'
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: `Payments page ${paymentsPage}` }] },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+
+  function PaymentsNote({ node }: { node: { kind: 'note'; title: string } }) {
+    const paymentsPageState = useUrlState('page')
+    return (
+      <div>
+        <h2>{node.title}</h2>
+        <button type="button" onClick={() => paymentsPageState.set('2')}>
+          Payments page 2
+        </button>
+      </div>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withHashHistory('/invoices/show/42')
+    .withRoutes(['/', '/invoices/show/$id'])
+    .withBlocks({ note: PaymentsNote })
+    .create(<BacklitView />)
+  await render(<App />)
+  await expect.element(page.getByRole('heading', { name: 'Payments page 1' })).toBeVisible()
+  await userEvent.click(page.getByRole('button', { name: 'Payments page 2' }))
+  await expect.element(page.getByRole('heading', { name: 'Payments page 2' })).toBeVisible()
+
+  window.history.back()
+
+  await expect.element(page.getByRole('heading', { name: 'Payments page 1' })).toBeVisible()
+  await manifestRequested.promise
+})
+
+test('browser Forward restores forward embed content without falling back to stale inline content', async ({
+  worker,
+}) => {
+  const manifestRequested = Promise.withResolvers<undefined>()
+  worker.resetHandlers(
+    http.get('/backlit/manifest', () => {
+      manifestRequested.resolve(undefined)
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    }),
+    http.get('/backlit/views/invoices/show/42', ({ request }) => {
+      const paymentsPage = new URL(request.url).searchParams.get('e[payments][page]') ?? '1'
+      const paymentsEmbed: EmbedNode = {
+        kind: 'embed',
+        id: 'payments',
+        zone: {
+          kind: 'zone',
+          address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+          slots: { content: [{ kind: 'note', title: `Payments page ${paymentsPage}` }] },
+        },
+      }
+      return HttpResponse.json(
+        { ...successResponse, content: [paymentsEmbed] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    }),
+    http.get('/backlit/zones/invoices/payments/42', ({ request }) => {
+      const paymentsPage = new URL(request.url).searchParams.get('e[payments][page]') ?? '1'
+      return HttpResponse.json(
+        {
+          ...successResponse,
+          content: [
+            {
+              kind: 'zone',
+              address: { resource: 'invoices', zone: 'payments', args: ['42'] },
+              slots: { content: [{ kind: 'note', title: `Payments page ${paymentsPage}` }] },
+            },
+          ],
+        },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+
+  function PaymentsNote({ node }: { node: { kind: 'note'; title: string } }) {
+    const paymentsPageState = useUrlState('page')
+    return (
+      <div>
+        <h2>{node.title}</h2>
+        <button type="button" onClick={() => paymentsPageState.set('2')}>
+          Payments page 2
+        </button>
+      </div>
+    )
+  }
+
+  const { App } = TanStackAppFactory.withHashHistory('/invoices/show/42')
+    .withRoutes(['/', '/invoices/show/$id'])
+    .withBlocks({ note: PaymentsNote })
+    .create(<BacklitView />)
+  await render(<App />)
+  await expect.element(page.getByRole('heading', { name: 'Payments page 1' })).toBeVisible()
+  await userEvent.click(page.getByRole('button', { name: 'Payments page 2' }))
+  await expect.element(page.getByRole('heading', { name: 'Payments page 2' })).toBeVisible()
+  window.history.back()
+  await expect.element(page.getByRole('heading', { name: 'Payments page 1' })).toBeVisible()
+
+  window.history.forward()
+
+  await expect.element(page.getByRole('heading', { name: 'Payments page 2' })).toBeVisible()
+  await manifestRequested.promise
+})
+
+test('useRefresh preserves current view and embed URL state when reloading a view inside BacklitView', async ({
   worker,
 }) => {
   const viewSearches: string[] = []
-  const zoneRequests: { search: string; embedId: string | null }[] = []
   const manifestRequested = Promise.withResolvers<undefined>()
   let viewVersion = 1
-  let zoneVersion = 1
   worker.resetHandlers(
     http.get('/backlit/manifest', () => {
       manifestRequested.resolve(undefined)
@@ -637,6 +895,60 @@ test('useRefresh preserves current URL state when reloading a view or a zone ins
     }),
     http.get('/backlit/views/invoices/show/42', ({ request }) => {
       viewSearches.push(decodeURIComponent(new URL(request.url).search))
+      return HttpResponse.json(
+        { ...successResponse, content: [{ kind: 'note', title: `Invoice v${viewVersion}` }] },
+        { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
+      )
+    })
+  )
+
+  function Page() {
+    const refresh = useRefresh()
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => {
+            viewVersion += 1
+            void refresh()
+          }}
+        >
+          Refresh view
+        </button>
+        <BacklitView />
+      </>
+    )
+  }
+
+  const { Provider } = createBacklitTestProvider({
+    initialPath: '/invoices/show/42?v[tab]=details&e[payments][page]=2',
+    blocks: { note: ({ node }) => <h2>{node.title}</h2> },
+  })
+  await render(<Page />, { wrapper: Provider })
+  await expect.element(page.getByRole('heading', { name: 'Invoice v1' })).toBeVisible()
+
+  await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
+
+  await expect.element(page.getByRole('heading', { name: 'Invoice v2' })).toBeVisible()
+  expect(viewSearches).toEqual([
+    '?v[tab]=details&e[payments][page]=2',
+    '?v[tab]=details&e[payments][page]=2',
+  ])
+  await manifestRequested.promise
+})
+
+test('useRefresh preserves current embed URL state when reloading a zone inside BacklitView', async ({
+  worker,
+}) => {
+  const zoneRequests: { search: string; embedId: string | null }[] = []
+  const manifestRequested = Promise.withResolvers<undefined>()
+  let zoneVersion = 1
+  worker.resetHandlers(
+    http.get('/backlit/manifest', () => {
+      manifestRequested.resolve(undefined)
+      return HttpResponse.json(appManifest, { headers: { 'content-type': BACKLIT_MEDIA_TYPE } })
+    }),
+    http.get('/backlit/views/invoices/show/42', () => {
       const paymentsEmbed: EmbedNode = {
         kind: 'embed',
         id: 'payments',
@@ -647,10 +959,7 @@ test('useRefresh preserves current URL state when reloading a view or a zone ins
         },
       }
       return HttpResponse.json(
-        {
-          ...successResponse,
-          content: [{ kind: 'note', title: `Invoice v${viewVersion}` }, paymentsEmbed],
-        },
+        { ...successResponse, content: [paymentsEmbed] },
         { headers: { 'content-type': BACKLIT_MEDIA_TYPE } }
       )
     }),
@@ -682,15 +991,6 @@ test('useRefresh preserves current URL state when reloading a view or a zone ins
         <button
           type="button"
           onClick={() => {
-            viewVersion += 1
-            void refresh()
-          }}
-        >
-          Refresh view
-        </button>
-        <button
-          type="button"
-          onClick={() => {
             zoneVersion += 1
             void refresh({ zoneId: 'payments' })
           }}
@@ -707,18 +1007,11 @@ test('useRefresh preserves current URL state when reloading a view or a zone ins
     blocks: { note: ({ node }) => <h2>{node.title}</h2> },
   })
   await render(<Page />, { wrapper: Provider })
-  await expect.element(page.getByRole('heading', { name: 'Invoice v1' })).toBeVisible()
+  await expect.element(page.getByRole('heading', { name: 'Payments v1' })).toBeVisible()
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh payments' }))
+
   await expect.element(page.getByRole('heading', { name: 'Payments v2' })).toBeVisible()
-
-  await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
-  await expect.element(page.getByRole('heading', { name: 'Invoice v2' })).toBeVisible()
-
-  expect(viewSearches).toEqual([
-    '?v[tab]=details&e[payments][page]=2',
-    '?v[tab]=details&e[payments][page]=2',
-  ])
   expect(zoneRequests).toEqual([{ search: '?e[payments][page]=2', embedId: 'payments' }])
   await manifestRequested.promise
 })

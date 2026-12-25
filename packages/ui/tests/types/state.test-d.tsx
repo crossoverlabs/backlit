@@ -26,16 +26,16 @@ test('useUrlState takes a key and optional UrlStateOptions and returns UrlStateR
 })
 
 test('useUrlState accepts raw string, array, record, and undefined values and refuses non-raw values', () => {
-  const status = useUrlState('status', { definesResult: true })
-  const pagination = useUrlState('page', { dependsOnResult: true })
+  const statusState = useUrlState('status', { definesResult: true })
+  const paginationState = useUrlState('page', { dependsOnResult: true })
 
-  status.set('paid')
-  status.set(['paid', 'open'])
-  status.set({ from: '2026-01-01', to: '2026-12-31' })
-  status.set(undefined)
-  status.set('open', { replace: true })
-  pagination.clear()
-  pagination.clear({ replace: true })
+  statusState.set('paid')
+  statusState.set(['paid', 'open'])
+  statusState.set({ from: '2026-01-01', to: '2026-12-31' })
+  statusState.set(undefined)
+  statusState.set('open', { replace: true })
+  paginationState.clear()
+  paginationState.clear({ replace: true })
 
   expectTypeOf<RawStateRecord>().toEqualTypeOf<{ [key: string]: RawStateValue }>()
 
@@ -48,11 +48,11 @@ test('useUrlState accepts raw string, array, record, and undefined values and re
   // @ts-expect-error dependsOnResult must be a boolean
   useUrlState('page', { dependsOnResult: 1 })
   // @ts-expect-error raw URL state values cannot be numbers
-  status.set(42)
+  statusState.set(42)
   // @ts-expect-error raw URL state values cannot be booleans
-  status.set(true)
+  statusState.set(true)
   // @ts-expect-error replace must be a boolean
-  status.set('paid', { replace: 'yes' })
+  statusState.set('paid', { replace: 'yes' })
   // @ts-expect-error replace must be a boolean
-  pagination.clear({ replace: 1 })
+  paginationState.clear({ replace: 1 })
 })

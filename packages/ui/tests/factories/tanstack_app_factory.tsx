@@ -45,15 +45,15 @@ export class TanStackAppFactory {
       }
       const history = createBrowserHistory({
         parseLocation: () => {
-          const raw = window.location.hash.slice(1) || '/'
-          const hashIndex = raw.indexOf('#')
-          const pathAndSearch = hashIndex === -1 ? raw : raw.slice(0, hashIndex)
+          const hashHref = window.location.hash.slice(1) || '/'
+          const hashIndex = hashHref.indexOf('#')
+          const pathAndSearch = hashIndex === -1 ? hashHref : hashHref.slice(0, hashIndex)
           const searchIndex = pathAndSearch.indexOf('?')
           return {
-            href: raw,
+            href: hashHref,
             pathname: searchIndex === -1 ? pathAndSearch : pathAndSearch.slice(0, searchIndex),
             search: searchIndex === -1 ? '' : pathAndSearch.slice(searchIndex),
-            hash: hashIndex === -1 ? '' : raw.slice(hashIndex),
+            hash: hashIndex === -1 ? '' : hashHref.slice(hashIndex),
             state: window.history.state as HistoryLocation['state'],
           }
         },
