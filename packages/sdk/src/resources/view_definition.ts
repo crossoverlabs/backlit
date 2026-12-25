@@ -14,7 +14,7 @@ import type { RawStateValue, ViewResponse } from '@usebacklit/protocol'
 import './responses.ts'
 import debug from '../debug.ts'
 import type { ViewContext, ViewHandler } from '../types/resources.ts'
-import type { StateDefinitions } from '../types/state.ts'
+import type { ParsedState, StateDefinitions } from '../types/state.ts'
 import { handlerResultSerializer } from './handler_result_serializer.ts'
 
 /**
@@ -127,14 +127,8 @@ export class ViewDefinition<
   state<const Definitions extends StateDefinitions>(
     definitions: Definitions
   ): ViewDefinition<Params, Definitions> {
-    if (debug.enabled) {
-      debug(
-        'view "%s.%s" %s state definitions %O',
-        this.resource,
-        this.name,
-        this.#stateDefinitions !== undefined ? 'replaces its' : 'declares',
-        Object.keys(definitions)
-      )
+    if (this.#stateDefinitions !== undefined) {
+      debug('view "%s.%s" replaces its state definitions', this.resource, this.name)
     }
     this.#stateDefinitions = definitions
     return this as unknown as ViewDefinition<Params, Definitions>
@@ -187,7 +181,6 @@ export class ViewDefinition<
    * const response = await show.execute(ctx)
    * ```
    */
-  // beacon-allow server-package-design: "Write a debug log when the code skips an input or refuses a change of state" — per-request state parsing stays silent on the hot path when a view declares no state definitions or drops undeclared raw keys, avoiding noisy debug output on every request.
   async execute(ctx: ViewContext<Params, State>): Promise<ViewResponse> {
     const handler = this.#handler
 
@@ -200,23 +193,23 @@ export class ViewDefinition<
       )
     }
 
-    const rawState: Record<string, unknown> | undefined = ctx.state
-    const parsedState = Object.create(null) as Record<string, unknown>
-
-    if (this.#stateDefinitions !== undefined) {
-      Object.entries(this.#stateDefinitions).forEach(([key, definition]) => {
-        const rawValue =
-          rawState !== undefined && Object.hasOwn(rawState, key)
-            ? (rawState[key] as RawStateValue)
-            : undefined
-        parsedState[key] = definition.parse(rawValue)
-      })
-    }
-
-    const mutableCtx: { state: unknown } = ctx
-    mutableCtx.state = parsedState
+    ctx.state = this.#parseState(ctx.state)
 
     const handlerResult = await handler(ctx)
     return handlerResultSerializer.toViewResponse(ctx as unknown as Context, handlerResult)
+  }
+
+  /**
+   * Parse declared state entries from raw URL state into a null-prototype object.
+   */
+  #parseState(rawState: Record<string, unknown>): ParsedState<State> {
+    const parsed = Object.create(null) as Record<string, unknown>
+    if (this.#stateDefinitions) {
+      Object.entries(this.#stateDefinitions).forEach(([key, definition]) => {
+        const rawValue = Object.hasOwn(rawState, key) ? (rawState[key] as RawStateValue) : undefined
+        parsed[key] = definition.parse(rawValue)
+      })
+    }
+    return parsed as ParsedState<State>
   }
 }

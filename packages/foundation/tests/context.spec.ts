@@ -11,7 +11,7 @@ import { test } from '@japa/runner'
 
 import { ContextFactory, HttpDataFactory } from '../src/factories/main.ts'
 import { Context, ZonesReference } from '../src/main.ts'
-import type { Defect } from '../src/types.ts'
+import type { Defect, RawStateRecord } from '../src/types.ts'
 
 test.group('Context | macros', () => {
   test('bind a macro to the current context', ({ assert, cleanup }) => {
@@ -733,11 +733,27 @@ test.group('Context | state and embedStates', () => {
       isPublic: true,
       embedId: 'constructor',
     })
+    const nonRecordParent = new Context({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'show',
+      isPublic: true,
+      embedStates: ['scalar'] as unknown as Record<string, RawStateRecord>,
+    })
+    const nonRecordChild = nonRecordParent.child({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'summary',
+      isPublic: true,
+      embedId: '0',
+    })
 
     assert.strictEqual(missingChild.embedStates, embedStates)
     assert.deepEqual(Object.keys(missingChild.state), [])
     assert.isNull(Object.getPrototypeOf(missingChild.state))
     assert.deepEqual(Object.keys(prototypeKeyChild.state), [])
     assert.isNull(Object.getPrototypeOf(prototypeKeyChild.state))
+    assert.deepEqual(Object.keys(nonRecordChild.state), [])
+    assert.isNull(Object.getPrototypeOf(nonRecordChild.state))
   })
 })

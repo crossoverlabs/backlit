@@ -338,10 +338,13 @@ export class Context extends Macroable {
       this.name
     )
 
+    const slice = Object.hasOwn(this.embedStates, values.embedId)
+      ? this.embedStates[values.embedId]
+      : undefined
     const childState =
-      (Object.hasOwn(this.embedStates, values.embedId)
-        ? this.embedStates[values.embedId]
-        : undefined) ?? (Object.create(null) as RawStateRecord)
+      typeof slice === 'object' && slice !== null && !Array.isArray(slice)
+        ? slice
+        : (Object.create(null) as RawStateRecord)
 
     const child = new Context({
       kind: values.kind,

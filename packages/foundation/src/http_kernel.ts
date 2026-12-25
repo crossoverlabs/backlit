@@ -291,7 +291,6 @@ export class HttpKernel {
    * embed ID from `x-backlit-embed-id` (falling back to the default hashed
    * embed ID for the zone address).
    */
-  // beacon-allow server-package-design: "Write a debug log at each choice that the code makes, such as a fallback" and "Write a debug log when the code skips an input or refuses a change of state" — hot-path URL state parsing stays silent for ignored x-backlit-embed-id headers, malformed v/e/e[embedId] query inputs, and empty state defaults to avoid noisy per-request debug output while EmbedId.fromAddress logs derived fallback hashes.
   #parseUrlState(
     http: HttpData,
     address: HandlerAddress
@@ -303,24 +302,14 @@ export class HttpKernel {
       return {}
     }
 
-    const rawQuery = http.url.search.startsWith('?') ? http.url.search.slice(1) : http.url.search
-    const parsedQuery = rawQuery === '' ? undefined : parseQuery(rawQuery, PICOQUERY_OPTIONS)
-    const rawView = parsedQuery?.v
-    const isViewRecord = typeof rawView === 'object' && rawView !== null && !Array.isArray(rawView)
-    const viewState = isViewRecord
-      ? (rawView as RawStateRecord)
-      : (Object.create(null) as RawStateRecord)
-    const rawEmbeds = parsedQuery?.e
-    const isEmbedsObject = typeof rawEmbeds === 'object' && rawEmbeds !== null
-    const embedStates = isEmbedsObject
-      ? (rawEmbeds as Record<string, RawStateRecord>)
-      : (Object.create(null) as Record<string, RawStateRecord>)
+    const query = parseQuery(http.url.search.slice(1), PICOQUERY_OPTIONS)
+    const embedStates = this.#toEmbedStates(query.e)
 
     /**
      * View requests receive `v[...]` as `ctx.state` and `e[...]` as `ctx.embedStates`.
      */
     if (address.kind === 'view') {
-      return { state: viewState, embedStates }
+      return { state: this.#toStateRecord(query.v), embedStates }
     }
 
     const header = http.headers.get('x-backlit-embed-id')
@@ -332,12 +321,30 @@ export class HttpKernel {
             zone: address.name,
             args: address.args,
           }).toString()
-    const rawSlice = Object.hasOwn(embedStates, embedId) ? embedStates[embedId] : undefined
-    const isSliceRecord =
-      typeof rawSlice === 'object' && rawSlice !== null && !Array.isArray(rawSlice)
-    const state = isSliceRecord ? rawSlice : (Object.create(null) as RawStateRecord)
+    const slice = Object.hasOwn(embedStates, embedId) ? embedStates[embedId] : undefined
 
-    return { embedId, state, embedStates }
+    return { embedId, state: this.#toStateRecord(slice), embedStates }
+  }
+
+  /**
+   * Return `value` when it is a plain record, or an empty null-prototype record.
+   */
+  #toStateRecord(value: unknown): RawStateRecord {
+    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+      return value as RawStateRecord
+    }
+    return Object.create(null) as RawStateRecord
+  }
+
+  /**
+   * Return `value` when it is a non-null object (including sparse arrays created
+   * by `picoquery` for all-digit embed IDs), or an empty null-prototype record.
+   */
+  #toEmbedStates(value: unknown): Record<string, RawStateRecord> {
+    if (typeof value === 'object' && value !== null) {
+      return value as Record<string, RawStateRecord>
+    }
+    return Object.create(null) as Record<string, RawStateRecord>
   }
 
   /**
