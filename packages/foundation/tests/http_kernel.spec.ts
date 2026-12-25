@@ -23,7 +23,6 @@ import {
 import {
   App,
   Context,
-  EmbedId,
   HandlerExecutor,
   HttpException,
   HttpKernel,
@@ -2401,14 +2400,9 @@ test.group('HttpKernel | URL state and embed ID', () => {
       assert.deepEqual(contexts[0]?.embedStates, { other: { currency: 'USD' } })
     })
 
-  test('fall back to the default hashed embedId when x-backlit-embed-id is absent on a zone request', async ({
+  test('leave ctx.embedId undefined and ctx.state empty when x-backlit-embed-id is absent on a zone request', async ({
     assert,
   }) => {
-    const expectedEmbedId = EmbedId.fromAddress({
-      resource: 'invoices',
-      zone: 'totals',
-      args: ['42'],
-    }).toString()
     const contexts: Context[] = []
     const resolver = new InMemoryResolver().addZone(
       { resource: 'invoices', name: 'totals' },
@@ -2422,9 +2416,7 @@ test.group('HttpKernel | URL state and embed ID', () => {
     )
     const http = new HttpDataFactory()
       .merge({
-        url: new URL(
-          `http://localhost/backlit/zones/invoices/totals/42?e[${expectedEmbedId}][currency]=GBP`
-        ),
+        url: new URL('http://localhost/backlit/zones/invoices/totals/42?e[totals][currency]=GBP'),
       })
       .create()
 
@@ -2440,11 +2432,15 @@ test.group('HttpKernel | URL state and embed ID', () => {
     })
 
     assert.lengthOf(contexts, 1)
-    assert.equal(contexts[0]?.embedId, expectedEmbedId)
-    assert.deepEqual(contexts[0]?.state, { currency: 'GBP' })
+    assert.isUndefined(contexts[0]?.embedId)
+    assert.deepEqual(Object.keys(contexts[0]?.state ?? {}), [])
+    assert.isNull(Object.getPrototypeOf(contexts[0]?.state))
+    assert.deepEqual(contexts[0]?.embedStates, { totals: { currency: 'GBP' } })
   })
 
-  test('ignore malformed x-backlit-embed-id ({label}) and fall back to the default hashed embedId')
+  test(
+    'ignore malformed x-backlit-embed-id ({label}) and leave ctx.embedId undefined on a zone request'
+  )
     .with([
       { label: 'empty string', value: '' },
       { label: 'whitespace', value: 'left panel' },
@@ -2453,11 +2449,6 @@ test.group('HttpKernel | URL state and embed ID', () => {
       { label: 'non-ASCII character', value: 'café' },
     ])
     .run(async ({ assert }, { value }) => {
-      const expectedEmbedId = EmbedId.fromAddress({
-        resource: 'invoices',
-        zone: 'totals',
-        args: ['42'],
-      }).toString()
       const contexts: Context[] = []
       const resolver = new InMemoryResolver().addZone(
         { resource: 'invoices', name: 'totals' },
@@ -2471,9 +2462,7 @@ test.group('HttpKernel | URL state and embed ID', () => {
       )
       const http = new HttpDataFactory()
         .merge({
-          url: new URL(
-            `http://localhost/backlit/zones/invoices/totals/42?e[${expectedEmbedId}][currency]=JPY`
-          ),
+          url: new URL('http://localhost/backlit/zones/invoices/totals/42?e[totals][currency]=JPY'),
           headers: new Headers({ 'x-backlit-embed-id': value }),
         })
         .create()
@@ -2491,11 +2480,13 @@ test.group('HttpKernel | URL state and embed ID', () => {
 
       assert.equal(reply.status, 200)
       assert.lengthOf(contexts, 1)
-      assert.equal(contexts[0]?.embedId, expectedEmbedId)
-      assert.deepEqual(contexts[0]?.state, { currency: 'JPY' })
+      assert.isUndefined(contexts[0]?.embedId)
+      assert.deepEqual(Object.keys(contexts[0]?.state ?? {}), [])
+      assert.isNull(Object.getPrototypeOf(contexts[0]?.state))
+      assert.deepEqual(contexts[0]?.embedStates, { totals: { currency: 'JPY' } })
     })
 
-  test('leave ctx.state and ctx.embedStates empty and omit ctx.embedId on action requests', async ({
+  test('parse valid x-backlit-embed-id onto ctx.embedId while leaving URL state empty on action requests', async ({
     assert,
   }) => {
     const contexts: Context[] = []
@@ -2531,10 +2522,49 @@ test.group('HttpKernel | URL state and embed ID', () => {
     })
 
     assert.lengthOf(contexts, 1)
-    assert.isUndefined(contexts[0]?.embedId)
+    assert.equal(contexts[0]?.embedId, 'totals')
     assert.deepEqual(Object.keys(contexts[0]?.state ?? {}), [])
     assert.deepEqual(Object.keys(contexts[0]?.embedStates ?? {}), [])
   })
+
+  test('omit ctx.embedId on action requests when x-backlit-embed-id is absent or malformed')
+    .with([
+      { label: 'absent', headers: new Headers() },
+      { label: 'malformed', headers: new Headers({ 'x-backlit-embed-id': 'panel[0]' }) },
+    ])
+    .run(async ({ assert }, { headers }) => {
+      const contexts: Context[] = []
+      const resolver = new InMemoryResolver().addAction(
+        { resource: 'invoices', name: 'approve' },
+        {
+          isPublic: true,
+          execute: async (ctx) => {
+            contexts.push(ctx)
+            return { ...refreshResponse }
+          },
+        }
+      )
+      const http = new HttpDataFactory()
+        .merge({
+          method: 'POST',
+          headers,
+        })
+        .create()
+
+      await new HttpKernel(new App(resolver), {
+        onError: (reportedError) => {
+          throw reportedError
+        },
+      }).handle(http, {
+        kind: 'action',
+        resource: 'invoices',
+        name: 'approve',
+        args: [],
+      })
+
+      assert.lengthOf(contexts, 1)
+      assert.isUndefined(contexts[0]?.embedId)
+    })
 
   test('expose parsed ctx.state, ctx.embedStates and ctx.embedId to middleware', async ({
     assert,
