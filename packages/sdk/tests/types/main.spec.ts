@@ -41,12 +41,18 @@ import type {
   HandlerExecutor,
   HandlerResult,
   HttpErrorReporter,
+  InferStateValue,
   NumberFormat,
   NumberFormats,
   NumberPlainOptions,
+  ParsedState,
+  RawStateRecord,
+  RawStateValue,
   RedirectResponse,
   RefreshResponse,
   Slot,
+  StateDefinitionContract,
+  StateDefinitions,
   SuccessResponse,
   Tone,
   ZoneAddress,
@@ -86,8 +92,12 @@ test.group('Types | root entry | symbols', () => {
 })
 
 test.group('Types | root entry | constants', () => {
-  test('exclude ZONE_ID_HEADER from the SDK root', ({ expectTypeOf }) => {
+  test('exclude ZONE_ID_HEADER, defineState and state DSL from the SDK root', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf(sdk).not.toHaveProperty('ZONE_ID_HEADER')
+    expectTypeOf(sdk).not.toHaveProperty('defineState')
+    expectTypeOf(sdk).not.toHaveProperty('state')
   })
 
   test('export ZoneEmbedBuilder from the SDK root', ({ expectTypeOf }) => {
@@ -178,5 +188,17 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<sdkTypes.FieldRole>().toEqualTypeOf<protocol.FieldRole>()
     expectTypeOf<sdkTypes.NumberFormats>().toEqualTypeOf<protocol.NumberFormats>()
     expectTypeOf<sdkTypes.Tone>().toEqualTypeOf<protocol.Tone>()
+    expectTypeOf<RawStateValue>().toEqualTypeOf<protocol.RawStateValue>()
+    expectTypeOf<RawStateRecord>().toEqualTypeOf<protocol.RawStateRecord>()
+    expectTypeOf<sdkTypes.RawStateValue>().toEqualTypeOf<protocol.RawStateValue>()
+    expectTypeOf<sdkTypes.RawStateRecord>().toEqualTypeOf<protocol.RawStateRecord>()
+    expectTypeOf<sdkTypes.StateDefinitionContract>().toEqualTypeOf<StateDefinitionContract>()
+    expectTypeOf<sdkTypes.StateDefinitions>().toEqualTypeOf<StateDefinitions>()
+    expectTypeOf<sdkTypes.InferStateValue<StateDefinitionContract<number>>>().toEqualTypeOf<
+      InferStateValue<StateDefinitionContract<number>>
+    >()
+    expectTypeOf<sdkTypes.ParsedState<{ page: StateDefinitionContract<number> }>>().toEqualTypeOf<
+      ParsedState<{ page: StateDefinitionContract<number> }>
+    >()
   })
 })

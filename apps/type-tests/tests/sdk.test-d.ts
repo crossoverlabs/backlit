@@ -36,9 +36,16 @@ import {
   type FieldRemapperEntry,
   type FieldRemapperMap,
   type GetFieldRoleOptionsFor,
+  type RawStateValue,
+  type StateDefinitionContract,
   type ZoneContext,
 } from '@usebacklit/sdk'
+import * as sdk from '@usebacklit/sdk'
 import { NODE_FOR, TO_NODE as SUBPATH_TO_NODE } from '@usebacklit/sdk/symbols'
+import type {
+  ParsedState as SubpathParsedState,
+  StateDefinitionContract as SubpathStateDefinitionContract,
+} from '@usebacklit/sdk/types'
 
 import type { NoteBlock, RatingField } from '../src/protocol.ts'
 import type { NoteBlockBuilder, RatingFieldBuilder } from '../src/sdk.ts'
@@ -360,4 +367,88 @@ test('types ZoneDefinition.execute as ZoneSuccessResponse and omits render in bu
     await payments.execute(totalsContext)
   }
   void checkExecuteNarrowing
+})
+
+test('narrows ctx.state via .state() on views and zones, defaults to Record<string, never>, and omits state on actions in built sdk', () => {
+  expectTypeOf<SubpathStateDefinitionContract<number>>().toEqualTypeOf<
+    StateDefinitionContract<number>
+  >()
+  expectTypeOf<
+    SubpathParsedState<{ readonly page: StateDefinitionContract<number> }>
+  >().toEqualTypeOf<{ readonly page: number }>()
+  expectTypeOf(sdk).not.toHaveProperty('defineState')
+  expectTypeOf(sdk).not.toHaveProperty('state')
+
+  const pageState: SubpathStateDefinitionContract<number> = {
+    parse(raw) {
+      expectTypeOf(raw).toEqualTypeOf<RawStateValue | undefined>()
+      return typeof raw === 'string' ? Number(raw) : 1
+    },
+  }
+  const invoices = defineResource('invoices')
+
+  const statelessView = invoices.view('stateless').use((ctx) => {
+    expectTypeOf(ctx.state).toEqualTypeOf<Record<string, never>>()
+    expectTypeOf(ctx).not.toHaveProperty('embedStates')
+    return blocks.callout('Stateless')
+  })
+
+  const statefulView = invoices
+    .view('index', ['id'])
+    .state({
+      page: pageState,
+      sort: {
+        parse(raw) {
+          return raw === 'asc' ? ('asc' as const) : ('desc' as const)
+        },
+      },
+    })
+    .use((ctx) => {
+      expectTypeOf(ctx.state).toEqualTypeOf<{
+        readonly page: number
+        readonly sort: 'asc' | 'desc'
+      }>()
+      expectTypeOf(ctx).not.toHaveProperty('embedStates')
+      void (() => {
+        // @ts-expect-error -- undeclared state keys are rejected
+        void ctx.state.unknownKey
+        // @ts-expect-error -- parsed state properties are readonly
+        ctx.state.page = 2
+      })
+      return blocks.callout(`${ctx.params.id}:${ctx.state.page}:${ctx.state.sort}`)
+    })
+
+  const statefulZone = invoices
+    .zone('totals', ['id'])
+    .embedData<{ total: number }>()
+    .state({ page: pageState })
+    .use((ctx) => {
+      expectTypeOf(ctx.embedData).toEqualTypeOf<{ total: number } | undefined>()
+      expectTypeOf(ctx.state).toEqualTypeOf<{ readonly page: number }>()
+      expectTypeOf(ctx).not.toHaveProperty('embedStates')
+      return blocks.callout(`${ctx.params.id}:${ctx.state.page}`)
+    })
+
+  invoices.zone('statelessZone').use((ctx) => {
+    expectTypeOf(ctx.state).toEqualTypeOf<Record<string, never>>()
+    expectTypeOf(ctx).not.toHaveProperty('embedStates')
+    return blocks.callout('Stateless zone')
+  })
+
+  invoices.action('approve', ['id']).use((ctx) => {
+    expectTypeOf(ctx).not.toHaveProperty('state')
+    expectTypeOf(ctx).not.toHaveProperty('embedStates')
+    ctx.redirect(statefulView, [ctx.params.id])
+    ctx.refreshZone(statefulZone, [ctx.params.id])
+    return ctx.refresh()
+  })
+
+  blocks.embed(statefulZone, ['42'], { total: 500 })
+
+  void (() => {
+    // @ts-expect-error -- invalid state definition is rejected
+    invoices.view('bad').state({ page: { parse: (raw: string) => Number(raw) } })
+  })
+
+  void statelessView
 })

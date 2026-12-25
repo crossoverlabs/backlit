@@ -37,6 +37,7 @@ import type {
   Manifest,
   Middleware,
   Next,
+  RawStateRecord,
   ResolvedHandler,
   ResolverContract,
   SelfHandledException,
@@ -113,8 +114,18 @@ test.group('Types | the server API of the transports', () => {
 
   test('unify Context constructor options under CreateContextOptions', ({ expectTypeOf }) => {
     expectTypeOf<ConstructorParameters<typeof Context>>().toEqualTypeOf<[CreateContextOptions]>()
+    expectTypeOf<Context['state']>().toEqualTypeOf<RawStateRecord>()
+    expectTypeOf<Context['embedStates']>().toEqualTypeOf<Readonly<Record<string, RawStateRecord>>>()
     expectTypeOf<HandlerExecutor['createContext']>().parameters.toEqualTypeOf<
-      [(Pick<CreateContextOptions, 'http' | 'user' | 'onDefect' | 'sourceZone'> | undefined)?]
+      [
+        (
+          | Pick<
+              CreateContextOptions,
+              'http' | 'user' | 'onDefect' | 'sourceZone' | 'embedId' | 'state' | 'embedStates'
+            >
+          | undefined
+        )?,
+      ]
     >()
     const validOptions: CreateContextOptions = {
       kind: 'view',

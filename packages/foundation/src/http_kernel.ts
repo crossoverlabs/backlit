@@ -10,10 +10,12 @@
 import { RuntimeException } from '@poppinss/exception'
 import MiddlewareStack from '@poppinss/middleware'
 import type { BacklitResponse, ErrorResponse } from '@usebacklit/protocol'
+import { parse as parseQuery } from 'picoquery'
 
 import type { App } from './app.ts'
 import { Context } from './context.ts'
 import debug from './debug.ts'
+import { EmbedId } from './embed_id/main.ts'
 import { HttpException, NotFoundException } from './errors.ts'
 import { isStream } from './is_stream.ts'
 import { responseBuilder } from './response_builder/main.ts'
@@ -28,8 +30,22 @@ import type {
   HttpKernelOptions,
   HttpReply,
   Middleware,
+  RawStateRecord,
   ZoneAddress,
 } from './types.ts'
+
+/**
+ * Shared `picoquery` options matching Backlit’s bracket-nested, repeated-key
+ * query format. `allowSparseArrays` preserves all-digit embed IDs such as
+ * `e[1234567890][page]=3`.
+ */
+const PICOQUERY_OPTIONS = {
+  nesting: true,
+  nestingSyntax: 'index',
+  arrayRepeat: true,
+  arrayRepeatSyntax: 'repeat',
+  allowSparseArrays: true,
+} as const
 
 /**
  * HTTP adapters convert framework requests to `HttpData`, call `handle` and
@@ -146,10 +162,91 @@ export class HttpKernel {
   }
 
   /**
-   * Resolve the handler, read action input, run middleware and format the reply.
-   * All failures throw and funnel through `#toErrorResponse`.
+   * Dispatch the request to the handler for its address kind.
    */
   async #handleRequest(http: HttpData, address: HandlerAddress): Promise<HttpReply> {
+    if (address.kind === 'action') {
+      return this.#handleAction(http, address)
+    }
+
+    if (address.kind === 'view') {
+      return this.#handleView(http, address)
+    }
+
+    return this.#handleZone(http, address)
+  }
+
+  /**
+   * Handle an action request: parse `x-backlit-zone` and `x-backlit-embed-id`,
+   * read the request body, and run middleware and the action handler.
+   */
+  async #handleAction(http: HttpData, address: HandlerAddress): Promise<HttpReply> {
+    const onDefect = this.#app.getDefectReporter()
+    const sourceZone = this.#parseSourceZone(http)
+    const embedId = this.#parseEmbedId(http)
+    return this.#dispatch(
+      address,
+      {
+        http,
+        ...(onDefect !== undefined && { onDefect }),
+        ...(sourceZone !== undefined && { sourceZone }),
+        ...(embedId !== undefined && { embedId }),
+      },
+      () => this.#readActionBody(http, address)
+    )
+  }
+
+  /**
+   * Handle a view request: parse `v[...]` onto `ctx.state` and `e[...]` onto
+   * `ctx.embedStates`, then run middleware and the view handler.
+   */
+  async #handleView(http: HttpData, address: HandlerAddress): Promise<HttpReply> {
+    const onDefect = this.#app.getDefectReporter()
+    const query = parseQuery(http.url.search.slice(1), PICOQUERY_OPTIONS)
+    return this.#dispatch(address, {
+      http,
+      ...(onDefect !== undefined && { onDefect }),
+      state: this.#toStateRecord(query.v),
+      embedStates: this.#toEmbedStates(query.e),
+    })
+  }
+
+  /**
+   * Handle a zone request: read `x-backlit-embed-id`, parse `e[...]` onto
+   * `ctx.embedStates`, slice `e[embedId]` onto `ctx.state` when an embed ID is
+   * present, then run middleware and the zone handler.
+   */
+  async #handleZone(http: HttpData, address: HandlerAddress): Promise<HttpReply> {
+    const onDefect = this.#app.getDefectReporter()
+    const embedId = this.#parseEmbedId(http)
+    const query = parseQuery(http.url.search.slice(1), PICOQUERY_OPTIONS)
+    const embedStates = this.#toEmbedStates(query.e)
+    const slice =
+      embedId !== undefined && Object.hasOwn(embedStates, embedId)
+        ? embedStates[embedId]
+        : undefined
+    return this.#dispatch(address, {
+      http,
+      ...(onDefect !== undefined && { onDefect }),
+      ...(embedId !== undefined && { embedId }),
+      state: this.#toStateRecord(slice),
+      embedStates,
+    })
+  }
+
+  /**
+   * Resolve the handler, create the request context, read any input, run
+   * middleware, and format the reply. All failures funnel through
+   * `#toErrorResponse`.
+   */
+  async #dispatch(
+    address: HandlerAddress,
+    contextOptions: Pick<
+      CreateContextOptions,
+      'http' | 'onDefect' | 'sourceZone' | 'embedId' | 'state' | 'embedStates'
+    >,
+    readInput?: () => Promise<unknown>
+  ): Promise<HttpReply> {
     let ctx: Context | undefined
 
     try {
@@ -163,10 +260,9 @@ export class HttpKernel {
         throw new NotFoundException(`Unknown ${address.kind} "${address.resource}.${address.name}"`)
       }
 
-      const requestCtx = executor.createContext(this.#createContextOptions(http, address))
+      const requestCtx = executor.createContext(contextOptions)
       ctx = requestCtx
-      const input =
-        address.kind === 'action' ? await this.#readActionBody(http, address) : undefined
+      const input = readInput ? await readInput() : undefined
 
       const rawResult: unknown = await this.#middleware
         .runner()
@@ -177,7 +273,7 @@ export class HttpKernel {
       return this.#toHttpReply(rawResult, requestCtx)
       /* oxlint-disable-next-line backlit/catch-rethrows -- Decision 0061 converts request failures into Backlit error replies at the HTTP boundary. */
     } catch (error) {
-      const errorCtx = ctx ?? this.#createFallbackContext(http, address)
+      const errorCtx = ctx ?? this.#createFallbackContext(address, contextOptions)
       const errorResponse = await this.#toErrorResponse(error, errorCtx)
       return this.#toJsonReply(errorResponse)
     }
@@ -250,58 +346,61 @@ export class HttpKernel {
   }
 
   /**
-   * Collect shared request context options for a resolved or fallback context.
+   * Read and validate the `x-backlit-embed-id` header. Returns `undefined`
+   * when absent or invalid.
    */
-  #createContextOptions(
-    http: HttpData,
-    address: HandlerAddress
-  ): Pick<CreateContextOptions, 'http' | 'onDefect' | 'sourceZone'> {
-    const onDefect = this.#app.getDefectReporter()
-    const sourceZone = this.#parseSourceZone(http, address)
-    return {
-      http,
-      ...(onDefect !== undefined && { onDefect }),
-      ...(sourceZone !== undefined && { sourceZone }),
+  #parseEmbedId(http: HttpData): string | undefined {
+    const header = http.headers.get('x-backlit-embed-id')
+    return header !== null && EmbedId.isValid(header) ? header : undefined
+  }
+
+  /**
+   * Return `value` when it is a plain record, or an empty null-prototype record.
+   */
+  #toStateRecord(value: unknown): RawStateRecord {
+    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+      return value as RawStateRecord
     }
+    return Object.create(null) as RawStateRecord
+  }
+
+  /**
+   * Return `value` when it is a non-null object (including sparse arrays created
+   * by `picoquery` for all-digit embed IDs), or an empty null-prototype record.
+   */
+  #toEmbedStates(value: unknown): Record<string, RawStateRecord> {
+    if (typeof value === 'object' && value !== null) {
+      return value as Record<string, RawStateRecord>
+    }
+    return Object.create(null) as Record<string, RawStateRecord>
   }
 
   /**
    * Build a private fallback context when a failure occurs before a
    * `HandlerExecutor` creates the request context.
    */
-  #createFallbackContext(http: HttpData, address: HandlerAddress): Context {
+  #createFallbackContext(
+    address: HandlerAddress,
+    contextOptions: Pick<
+      CreateContextOptions,
+      'http' | 'onDefect' | 'sourceZone' | 'embedId' | 'state' | 'embedStates'
+    >
+  ): Context {
     return new Context({
       kind: address.kind,
       resource: address.resource,
       name: address.name,
       args: address.args,
       isPublic: false,
-      ...this.#createContextOptions(http, address),
+      ...contextOptions,
     })
   }
 
   /**
    * Parse the `x-backlit-zone` header on action requests into a `ZoneAddress`,
-   * omitting `args` when empty. Returns `undefined` for non-action requests or
-   * when the header is missing or malformed.
+   * omitting `args` when empty. Returns `undefined` when absent or malformed.
    */
-  #parseSourceZone(http: HttpData, address: HandlerAddress): ZoneAddress | undefined {
-    /**
-     * Ignore the source zone header on non-action requests
-     */
-    if (address.kind !== 'action') {
-      const shouldLogIgnoredHeader = debug.enabled && http.headers.has('x-backlit-zone')
-      if (shouldLogIgnoredHeader) {
-        debug(
-          'ignoring x-backlit-zone header for %s "%s.%s"',
-          address.kind,
-          address.resource,
-          address.name
-        )
-      }
-      return undefined
-    }
-
+  #parseSourceZone(http: HttpData): ZoneAddress | undefined {
     const header = http.headers.get('x-backlit-zone')
 
     /**

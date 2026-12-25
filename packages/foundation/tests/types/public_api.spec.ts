@@ -15,6 +15,8 @@ import type {
   EmbedNode,
   ErrorResponse,
   Manifest,
+  RawStateRecord,
+  RawStateValue,
   RedirectResponse,
   RefreshResponse,
   Slot,
@@ -86,6 +88,8 @@ test.group('Types | context', () => {
     expectTypeOf<Context>().toHaveProperty('sourceZone').toEqualTypeOf<ZoneAddress | undefined>()
     expectTypeOf<Context>().toHaveProperty('embedData').toEqualTypeOf<unknown>()
     expectTypeOf<Context>().toHaveProperty('embedId').toEqualTypeOf<string | undefined>()
+    expectTypeOf<Context['state']>().toEqualTypeOf<RawStateRecord>()
+    expectTypeOf<Context['embedStates']>().toEqualTypeOf<Readonly<Record<string, RawStateRecord>>>()
     expectTypeOf<Context['embedIds']>().toEqualTypeOf<Set<string>>()
     expectTypeOf<Context['zonesReference']>().toEqualTypeOf<ZonesReference>()
   })
@@ -113,6 +117,8 @@ test.group('Types | context', () => {
       onDefect?: DefectReporter
       sourceZone?: ZoneAddress
       embedId?: string
+      state?: RawStateRecord
+      embedStates?: Readonly<Record<string, RawStateRecord>>
     }>()
     expectTypeOf<ConstructorParameters<typeof Context>>().toEqualTypeOf<[CreateContextOptions]>()
     expectTypeOf(
@@ -202,12 +208,14 @@ test.group('Types | context', () => {
     expectTypeOf<NarrowedContext>().toExtend<Context>()
   })
 
-  test('re-export ZoneAddress, ZoneNode and EmbedNode from the types subpath', ({
+  test('re-export ZoneAddress, ZoneNode, EmbedNode, RawStateValue and RawStateRecord from the types subpath', ({
     expectTypeOf,
   }) => {
     expectTypeOf<FoundationTypes.ZoneAddress>().toEqualTypeOf<ZoneAddress>()
     expectTypeOf<FoundationTypes.ZoneNode>().toEqualTypeOf<ZoneNode>()
     expectTypeOf<FoundationTypes.EmbedNode>().toEqualTypeOf<EmbedNode>()
+    expectTypeOf<FoundationTypes.RawStateValue>().toEqualTypeOf<RawStateValue>()
+    expectTypeOf<FoundationTypes.RawStateRecord>().toEqualTypeOf<RawStateRecord>()
   })
 
   test('define Defect, DefectReporter and Context.reportDefect', ({ expectTypeOf }) => {
@@ -451,7 +459,12 @@ test.group('Types | HandlerExecutor', () => {
     expectTypeOf<HandlerExecutor['isPublic']>().toEqualTypeOf<boolean>()
     expectTypeOf<HandlerExecutor['params']>().toEqualTypeOf<readonly string[] | undefined>()
     expectTypeOf<HandlerExecutor['createContext']>().toEqualTypeOf<
-      (options?: Pick<CreateContextOptions, 'http' | 'user' | 'onDefect' | 'sourceZone'>) => Context
+      (
+        options?: Pick<
+          CreateContextOptions,
+          'http' | 'user' | 'onDefect' | 'sourceZone' | 'embedId' | 'state' | 'embedStates'
+        >
+      ) => Context
     >()
     expectTypeOf<HandlerExecutor['execute']>().toEqualTypeOf<
       (ctx: Context, input?: unknown) => Promise<HandlerResult>

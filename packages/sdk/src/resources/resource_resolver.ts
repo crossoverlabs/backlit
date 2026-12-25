@@ -15,11 +15,14 @@ import type {
 } from '@usebacklit/foundation/types'
 
 import debug from '../debug.ts'
-import type { HandlerContext, ResourceLoader, ResourceLoaders } from '../types/resources.ts'
-import type { ActionDefinition } from './action_definition.ts'
+import type {
+  ActionContext,
+  ResourceLoader,
+  ResourceLoaders,
+  ViewContext,
+  ZoneContext,
+} from '../types/resources.ts'
 import { Resource } from './resource.ts'
-import type { ViewDefinition } from './view_definition.ts'
-import type { ZoneDefinition } from './zone_definition.ts'
 
 /**
  * `defineApp` creates this resolver to load resources on demand. Concurrent
@@ -113,19 +116,52 @@ export class ResourceResolver implements ResolverContract {
   }
 
   /**
-   * Look up a view, zone or action definition on the loaded resource.
+   * Look up a view, zone or action definition on the loaded resource and build
+   * its `ResolvedHandler` entry, or return `null` when not found.
    */
-  #findDefinition(
+  #resolveHandler(
     resource: Resource,
     address: HandlerAddress
-  ): ViewDefinition | ZoneDefinition | ActionDefinition | null {
+  ): (ResolvedHandler & { params: readonly string[] }) | null {
+    /**
+     * Dispatch view addresses to the matching `ViewDefinition`.
+     */
     if (address.kind === 'view') {
-      return resource.findView(address.name)
+      const view = resource.findView(address.name)
+      if (view === null) {
+        return null
+      }
+      return {
+        isPublic: view.isPublic,
+        params: view.params,
+        execute: (ctx) => view.execute(ctx as unknown as ViewContext),
+      }
     }
+
+    /**
+     * Dispatch zone addresses to the matching `ZoneDefinition`.
+     */
     if (address.kind === 'zone') {
-      return resource.findZone(address.name)
+      const zone = resource.findZone(address.name)
+      if (zone === null) {
+        return null
+      }
+      return {
+        isPublic: zone.isPublic,
+        params: zone.params,
+        execute: (ctx) => zone.execute(ctx as unknown as ZoneContext),
+      }
     }
-    return resource.findAction(address.name)
+
+    const action = resource.findAction(address.name)
+    if (action === null) {
+      return null
+    }
+    return {
+      isPublic: action.isPublic,
+      params: action.params,
+      execute: (ctx, input) => action.execute(ctx as ActionContext, input),
+    }
   }
 
   /**
@@ -151,30 +187,26 @@ export class ResourceResolver implements ResolverContract {
     }
 
     const resource = await resourcePromise
-    const definition = this.#findDefinition(resource, address)
-    if (definition === null) {
+    const resolved = this.#resolveHandler(resource, address)
+    if (resolved === null) {
       return null
     }
 
     /**
      * Every parameter is required. Reject both missing and extra arguments.
      */
-    if (definition.params.length !== address.args.length) {
+    if (resolved.params.length !== address.args.length) {
       debug(
         '%s "%s.%s" argument count mismatch (expected %d, received %d)',
         address.kind,
         address.resource,
         address.name,
-        definition.params.length,
+        resolved.params.length,
         address.args.length
       )
       return null
     }
 
-    return {
-      isPublic: definition.isPublic,
-      params: definition.params,
-      execute: (ctx, input) => definition.execute(ctx as HandlerContext, input),
-    }
+    return resolved
   }
 }

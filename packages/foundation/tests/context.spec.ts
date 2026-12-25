@@ -11,7 +11,7 @@ import { test } from '@japa/runner'
 
 import { ContextFactory, HttpDataFactory } from '../src/factories/main.ts'
 import { Context, ZonesReference } from '../src/main.ts'
-import type { Defect } from '../src/types.ts'
+import type { Defect, RawStateRecord } from '../src/types.ts'
 
 test.group('Context | macros', () => {
   test('bind a macro to the current context', ({ assert, cleanup }) => {
@@ -629,5 +629,131 @@ test.group('Context | embedId and embedIds', () => {
     assert.isTrue(secondChild.embedIds.has('left'))
     assert.isTrue(secondChild.embedIds.has('nested'))
     assert.isTrue(parent.embedIds.has('nested'))
+  })
+})
+
+test.group('Context | state and embedStates', () => {
+  test('default state and embedStates to empty null-prototype objects', ({ assert }) => {
+    const ctx = new ContextFactory().create()
+
+    assert.deepEqual(Object.keys(ctx.state), [])
+    assert.isNull(Object.getPrototypeOf(ctx.state))
+    assert.isUndefined(ctx.state.constructor)
+    assert.deepEqual(Object.keys(ctx.embedStates), [])
+    assert.isNull(Object.getPrototypeOf(ctx.embedStates))
+    assert.isUndefined(ctx.embedStates.constructor)
+  })
+
+  test('accept state and embedStates directly without HTTP transport data', ({ assert }) => {
+    const state = Object.assign(Object.create(null), { page: '2', status: ['paid', 'open'] })
+    const embedStates = Object.assign(Object.create(null), {
+      totals: Object.assign(Object.create(null), { currency: 'USD' }),
+    })
+
+    const ctx = new Context({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      isPublic: true,
+      state,
+      embedStates,
+    })
+
+    assert.isUndefined(ctx.http)
+    assert.strictEqual(ctx.state, state)
+    assert.strictEqual(ctx.embedStates, embedStates)
+  })
+
+  test('preserve embedStates by reference and slice child state by embedId across nested children', ({
+    assert,
+  }) => {
+    const totalsState = Object.assign(Object.create(null), { currency: 'USD' })
+    const linesState = Object.assign(Object.create(null), { page: '3' })
+    const embedStates = Object.assign(Object.create(null), {
+      totals: totalsState,
+      lines: linesState,
+    })
+    const parent = new Context({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'show',
+      isPublic: true,
+      state: Object.assign(Object.create(null), { tab: 'overview' }),
+      embedStates,
+    })
+
+    const totalsChild = parent.child({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'totals',
+      isPublic: true,
+      embedId: 'totals',
+    })
+    const linesGrandchild = totalsChild.child({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'lines',
+      isPublic: true,
+      embedId: 'lines',
+    })
+
+    assert.strictEqual(totalsChild.embedStates, embedStates)
+    assert.strictEqual(totalsChild.state, totalsState)
+    assert.strictEqual(linesGrandchild.embedStates, embedStates)
+    assert.strictEqual(linesGrandchild.state, linesState)
+    assert.equal(parent.state.tab, 'overview')
+  })
+
+  test('default child state to an empty null-prototype object when embedId has no slice', ({
+    assert,
+  }) => {
+    const embedStates = {
+      totals: { currency: 'USD' },
+    }
+    const parent = new Context({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'show',
+      isPublic: true,
+      state: { tab: 'overview' },
+      embedStates,
+    })
+
+    const missingChild = parent.child({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'summary',
+      isPublic: true,
+      embedId: 'summary',
+    })
+    const prototypeKeyChild = parent.child({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'summary',
+      isPublic: true,
+      embedId: 'constructor',
+    })
+    const nonRecordParent = new Context({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'show',
+      isPublic: true,
+      embedStates: ['scalar'] as unknown as Record<string, RawStateRecord>,
+    })
+    const nonRecordChild = nonRecordParent.child({
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'summary',
+      isPublic: true,
+      embedId: '0',
+    })
+
+    assert.strictEqual(missingChild.embedStates, embedStates)
+    assert.deepEqual(Object.keys(missingChild.state), [])
+    assert.isNull(Object.getPrototypeOf(missingChild.state))
+    assert.deepEqual(Object.keys(prototypeKeyChild.state), [])
+    assert.isNull(Object.getPrototypeOf(prototypeKeyChild.state))
+    assert.deepEqual(Object.keys(nonRecordChild.state), [])
+    assert.isNull(Object.getPrototypeOf(nonRecordChild.state))
   })
 })

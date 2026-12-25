@@ -70,7 +70,11 @@ export class ZoneEmbedBuilder<
    * const embedded = new ZoneEmbedBuilder(payments, ['42'], invoice)
    * ```
    */
-  constructor(zone: ZoneDefinition<Params, EmbedData>, ...rest: EmbedArgs<Params, EmbedData>) {
+  constructor(
+    /* oxlint-disable-next-line typescript/no-explicit-any -- ZoneEmbedBuilder ignores State and ZoneDefinition is invariant in State */
+    zone: ZoneDefinition<Params, EmbedData, any>,
+    ...rest: EmbedArgs<Params, EmbedData>
+  ) {
     const [args, embedData] = rest as readonly [(readonly string[])?, unknown?]
     const normalizedArgs = args === undefined ? [] : [...args]
 
@@ -289,7 +293,7 @@ export class ZoneEmbedBuilder<
       {
         isPublic: this.#zone.isPublic,
         params: this.#zone.params,
-        execute: (zoneCtx) => this.#zone.execute(zoneCtx as ZoneContext),
+        execute: (zoneCtx) => this.#zone.execute(zoneCtx as unknown as ZoneContext),
       }
     )
 

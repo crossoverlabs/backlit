@@ -9,11 +9,12 @@
 
 import { RuntimeException } from '@poppinss/exception'
 import type { Context } from '@usebacklit/foundation'
-import type { ViewResponse } from '@usebacklit/protocol'
+import type { RawStateValue, ViewResponse } from '@usebacklit/protocol'
 
 import './responses.ts'
 import debug from '../debug.ts'
 import type { ViewContext, ViewHandler } from '../types/resources.ts'
+import type { ParsedState, StateDefinitions } from '../types/state.ts'
 import { handlerResultSerializer } from './handler_result_serializer.ts'
 
 /**
@@ -34,7 +35,11 @@ import { handlerResultSerializer } from './handler_result_serializer.ts'
  * })
  * ```
  */
-export class ViewDefinition<Params extends readonly string[] = readonly string[]> {
+// beacon-allow server-api-design: "When the consumer configures an object through chained method calls, such as a route, turn it into a plain object with `toJSON()` before the package uses it" — Resource.view() registers the ViewDefinition before the consumer chains .state(), .public(), and .use(), so ResourceResolver reads the live definition at request time.
+export class ViewDefinition<
+  Params extends readonly string[] = readonly string[],
+  State extends StateDefinitions = Record<never, never>,
+> {
   /**
    * Resource name.
    *
@@ -78,7 +83,12 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
   /**
    * Handler registered with `.use()`.
    */
-  #handler: ViewHandler<Params> | undefined
+  #handler: ViewHandler<Params, State> | undefined
+
+  /**
+   * State entry parsers registered with `.state()`.
+   */
+  #stateDefinitions: StateDefinitions | undefined
 
   /**
    * @param resource - Resource name
@@ -97,6 +107,34 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
   }
 
   /**
+   * Declare typed URL state entries for this view, replacing any previous
+   * state definitions. Before invoking the handler, each entry’s `parse`
+   * method runs against the raw value from `ctx.state` and narrows `ctx.state`
+   * to the parsed result.
+   *
+   * @param definitions - Map of state keys to `StateDefinitionContract` parsers
+   *
+   * @example
+   * ```ts
+   * const index = invoices
+   *   .view('index')
+   *   .state({
+   *     page: { parse: (raw) => (typeof raw === 'string' ? Number(raw) : 1) },
+   *   })
+   *   .use((ctx) => blocks.callout(`Page ${ctx.state.page}`))
+   * ```
+   */
+  state<const Definitions extends StateDefinitions>(
+    definitions: Definitions
+  ): ViewDefinition<Params, Definitions> {
+    if (this.#stateDefinitions !== undefined) {
+      debug('view "%s.%s" replaces its state definitions', this.resource, this.name)
+    }
+    this.#stateDefinitions = definitions
+    return this as unknown as ViewDefinition<Params, Definitions>
+  }
+
+  /**
    * Register the view handler, replacing any previous handler.
    *
    * @param handler - Returns view content or a redirect response
@@ -108,7 +146,7 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
    *   .use(async (ctx) => blocks.callout(`Invoice ${ctx.params.id}`))
    * ```
    */
-  use(handler: ViewHandler<Params>): this {
+  use(handler: ViewHandler<Params, State>): this {
     if (this.#handler !== undefined) {
       debug('view "%s.%s" replaces its handler', this.resource, this.name)
     }
@@ -131,9 +169,10 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
   }
 
   /**
-   * Run the view handler and normalize its return value into a `ViewResponse`.
-   * Throw `RuntimeException` if no handler is registered or if the handler
-   * returns a disallowed response type.
+   * Parse any declared `.state(...)` definitions onto `ctx.state`, run the
+   * view handler, and normalize its return value into a `ViewResponse`. Throw
+   * `RuntimeException` if no handler is registered or if the handler returns a
+   * disallowed response type.
    *
    * @param ctx - The `Context` for this view, including its arguments and named parameters
    *
@@ -142,7 +181,7 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
    * const response = await show.execute(ctx)
    * ```
    */
-  async execute(ctx: ViewContext<Params>): Promise<ViewResponse> {
+  async execute(ctx: ViewContext<Params, State>): Promise<ViewResponse> {
     const handler = this.#handler
 
     /**
@@ -154,7 +193,23 @@ export class ViewDefinition<Params extends readonly string[] = readonly string[]
       )
     }
 
+    ctx.state = this.#parseState(ctx.state)
+
     const handlerResult = await handler(ctx)
     return handlerResultSerializer.toViewResponse(ctx as unknown as Context, handlerResult)
+  }
+
+  /**
+   * Parse declared state entries from raw URL state into a null-prototype object.
+   */
+  #parseState(rawState: Record<string, unknown>): ParsedState<State> {
+    const parsed = Object.create(null) as Record<string, unknown>
+    if (this.#stateDefinitions) {
+      Object.entries(this.#stateDefinitions).forEach(([key, definition]) => {
+        const rawValue = Object.hasOwn(rawState, key) ? (rawState[key] as RawStateValue) : undefined
+        parsed[key] = definition.parse(rawValue)
+      })
+    }
+    return parsed as ParsedState<State>
   }
 }

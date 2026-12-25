@@ -23,6 +23,7 @@ import {
   type BlockBuilderContract,
   type Defect,
   type EmbedNode,
+  type StateDefinitionContract,
   type ViewSuccessResponse,
   type ZoneContext,
   type ZoneDefinition,
@@ -1889,5 +1890,120 @@ test.group('ZoneEmbedBuilder | duplicate embed detection', () => {
     )
 
     assert.equal(runCount, 1)
+  })
+})
+
+test.group('ZoneEmbedBuilder | state', () => {
+  test('deliver independent e[embedId] state slices to nested and sibling stateful embedded zones', async ({
+    assert,
+  }) => {
+    const pageState: StateDefinitionContract<number> = {
+      parse(raw) {
+        const parsed = typeof raw === 'string' ? Number.parseInt(raw, 10) : Number.NaN
+        return Number.isInteger(parsed) && parsed >= 1 ? parsed : 1
+      },
+    }
+    const sortState: StateDefinitionContract<'asc' | 'desc'> = {
+      parse: (raw) => (raw === 'asc' ? 'asc' : 'desc'),
+    }
+    const invoices = defineResource('invoices')
+    const leaf = invoices
+      .zone('leaf')
+      .state({ sort: sortState })
+      .use((ctx) => blocks.callout(`Leaf:${ctx.state.sort}`))
+    const panel = invoices
+      .zone('panel')
+      .state({ page: pageState })
+      .use((ctx) => [blocks.callout(`Panel:${ctx.state.page}`), blocks.embed(leaf).key('details')])
+    invoices
+      .view('dashboard')
+      .state({ page: pageState })
+      .use((ctx) => [
+        blocks.callout(`View:${ctx.state.page}`),
+        blocks.embed(panel).key('left'),
+        blocks.embed(panel).key('right'),
+      ])
+    const app = defineApp({
+      title: 'Test',
+      resources: { invoices: async () => ({ default: invoices }) },
+      home: { resource: 'invoices', view: 'dashboard' },
+      navigation: [],
+    })
+
+    const leftLeafId = new EmbedId('left').childFromKey('details').toString()
+    const rightLeafId = new EmbedId('right').childFromKey('details').toString()
+    const resolved = await app.resolve({
+      kind: 'view',
+      resource: 'invoices',
+      name: 'dashboard',
+      args: [],
+    })
+    const response = await resolved?.execute(
+      new ContextFactory()
+        .merge({
+          kind: 'view',
+          user: {},
+          state: { page: '5' },
+          embedStates: {
+            left: { page: '2' },
+            right: { page: '9' },
+            [leftLeafId]: { sort: 'asc' },
+          },
+        })
+        .create()
+    )
+
+    assert.deepEqual(response, {
+      backlit: packageJson.version,
+      type: 'success',
+      status: 200,
+      content: [
+        { kind: 'callout', title: 'View:5' },
+        {
+          kind: 'embed',
+          id: 'left',
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'panel' },
+            slots: {
+              content: [
+                { kind: 'callout', title: 'Panel:2' },
+                {
+                  kind: 'embed',
+                  id: leftLeafId,
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'leaf' },
+                    slots: { content: [{ kind: 'callout', title: 'Leaf:asc' }] },
+                  },
+                },
+              ],
+            },
+          },
+        },
+        {
+          kind: 'embed',
+          id: 'right',
+          zone: {
+            kind: 'zone',
+            address: { resource: 'invoices', zone: 'panel' },
+            slots: {
+              content: [
+                { kind: 'callout', title: 'Panel:9' },
+                {
+                  kind: 'embed',
+                  id: rightLeafId,
+                  zone: {
+                    kind: 'zone',
+                    address: { resource: 'invoices', zone: 'leaf' },
+                    slots: { content: [{ kind: 'callout', title: 'Leaf:desc' }] },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      ],
+    })
   })
 })

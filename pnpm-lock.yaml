@@ -132,6 +132,9 @@ catalogs:
     oxlint-tsgolint:
       specifier: 7.0.2009
       version: 7.0.2009
+    picoquery:
+      specifier: 3.0.2
+      version: 3.0.2
     playwright:
       specifier: 1.65.2
       version: 1.65.2
@@ -520,6 +523,9 @@ importers:
       obug:
         specifier: 'catalog:'
         version: 3.0.0
+      picoquery:
+        specifier: 'catalog:'
+        version: 3.0.2
     devDependencies:
       '@japa/assert':
         specifier: 'catalog:'
@@ -7819,6 +7825,9 @@ packages:
   picomatch@4.0.7:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
+
+  picoquery@3.0.2:
+    resolution: {integrity: sha512-o1vWbySWBR53z5iTTYuS17GfvV4/59VBSSqBbfYLyd5c4Crvt8Lf0pXDslTvVN1Rk1e/lgMuUx37SA7JLYH4AQ==}
 
   pino-abstract-transport@3.0.0:
     resolution: {integrity: sha512-wlfUczU+n7Hy/Ha5j9a/gZNy7We5+cXp8YL+X+PG8S0KXxw7n/JXA3c46Y0zQznIJ83URJiwy7Lh56WLokNuxg==}
@@ -16057,6 +16066,8 @@ snapshots:
   picomatch@2.3.2: {}
 
   picomatch@4.0.7: {}
+
+  picoquery@3.0.2: {}
 
   pino-abstract-transport@3.0.0:
     dependencies:
